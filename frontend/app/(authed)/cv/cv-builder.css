@@ -2040,6 +2040,8 @@ mark.cvb-kw {
   display: inline-flex; align-items: center; gap: 8px;
   font-size: var(--tm-fs-meta); font-weight: 600; color: var(--tm-success);
 }
+/* A fact about the asked row, not a win: no success green. */
+.cvb-gs-tally.open { color: var(--tm-text); }
 .cvb-gs-section { display: flex; flex-direction: column; gap: 6px; }
 .cvb-gs-section-h { font-size: var(--tm-fs-meta); font-weight: 600; }
 .cvb-gs-section-h.proven { color: var(--tm-success); }

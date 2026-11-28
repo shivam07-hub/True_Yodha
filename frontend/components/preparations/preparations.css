@@ -139,6 +139,14 @@
   flex-shrink: 0;
 }
 .prp-req-banked { font-size: var(--tm-fs-caption); color: var(--tm-text-faint); flex-shrink: 0; }
+/* A requirement not covered yet: fix it on the CV, or answer it (ONE_PREP P6). */
+.prp-req-actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 12px;
+}
 
 /* gap answer composer */
 .prp-gapq { margin-top: 8px; }
@@ -407,6 +415,10 @@
      the title rather than pushing the head past the viewport. */
   .prp-room-head { flex-wrap: wrap; }
   .prp-room-stage { flex-basis: 100%; }
+  /* Two doors beside a requirement squeezed it to one word a line at 375.
+     They drop under the text, in line with it (marker 18 + gap 10). */
+  .prp-req { flex-wrap: wrap; }
+  .prp-req-actions { flex-basis: 100%; justify-content: flex-start; padding-left: 28px; }
   .prp-band { flex-wrap: wrap; gap: var(--tm-card-gap); padding: var(--tm-card-pad); }
   .prp-ring { width: 62px; height: 62px; }
   .prp-band-pips { width: 100%; justify-content: space-between; }

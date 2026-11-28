@@ -3,6 +3,7 @@
  * Accept, and an empty first deck hands the person the weave offer.
  */
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import test from "node:test"
 
 import { renderToStaticMarkup } from "react-dom/server"
@@ -87,7 +88,7 @@ function session(props: {
       focusRequirement={props.focusRequirement}
       onApplied={noop}
       onClose={noop}
-      onNothingToWalk={props.onNothingToWalk ?? noop}
+      onNothingToWalk={"onNothingToWalk" in props ? props.onNothingToWalk : noop}
     />,
   )
 }
@@ -190,4 +191,45 @@ test("a clicked gap with a CV line opens that line, and Mentor is not called", a
   assert.equal(calls, 0)
   assert.match(html, /Showed Negotiation on a live account/)
   assert.doesNotMatch(html, /Build these in practice/)
+})
+
+// A finished weave has no door: its review closes itself when every line is
+// decided, so a room's "Put it on your CV" on Mindtickle's ABM row opened
+// nothing at all (2026-11-28). With nothing to hand to, the row walks the deck.
+test("a clicked gap with no CV line and no open weave walks the deck instead", () => {
+  const html = session({
+    plan: plan({ latent: ["SQL"], absent: ["Negotiation"] }),
+    firstLanding: false,
+    focusRequirement: "Take qualified leads through proposals, negotiation and signed contracts",
+    onNothingToWalk: undefined,
+  })
+  assert.match(html, /Showed SQL on a live account/)
+  assert.doesNotMatch(html, /cvb-gs-closing/)
+})
+
+test("an empty deck with no open weave keeps the closing panel", () => {
+  const html = session({
+    plan: plan({ absent: ["Kubernetes"] }),
+    firstLanding: true,
+    focusRequirement: "Run Kubernetes clusters",
+    onNothingToWalk: undefined,
+  })
+  assert.match(html, /cvb-gs-closing/)
+})
+
+test("an asked row with nothing on the CV never reads as covered", () => {
+  const html = session({
+    plan: plan({}),
+    firstLanding: false,
+    focusRequirement: "Understand Account-Based Marketing strategies and tools",
+    onNothingToWalk: undefined,
+  })
+  assert.match(html, /Nothing on your CV says this yet/)
+  assert.doesNotMatch(html, /your CV already speaks this role/)
+})
+
+test("the builder offers the weave as a hand-off only while it has something to show", () => {
+  const hook = readFileSync(new URL("../components/cv/builder/use-tailor-landing.ts", import.meta.url), "utf8")
+  assert.match(hook, /const weaveOpens = weaveGet\.isSuccess && !\(facts\.proposal === "current" && facts\.acceptComplete\)/)
+  assert.match(hook, /openWeave: weaveOpens \? \(\) => \{/)
 })

@@ -79,11 +79,13 @@ interface PlaygroundViewProps {
   externalError?: string | null
   /** Practice handoff opens Tailor Order landing — not always the weave overlay. */
   mentorRequested?: boolean
+  /** `?gaps=1[&focus=…]` from a Preparation room's step 1 (ONE_PREP P6). */
+  gapsRequested?: { focus: string | null } | null
 }
 
 export function PlaygroundView({
   token, jobId, playground, cv, profile,
-  onBackToBaseline, externalError, mentorRequested = false,
+  onBackToBaseline, externalError, mentorRequested = false, gapsRequested = null,
 }: PlaygroundViewProps) {
   const {
     selectedVersion, hiddenItems, toggleItem, autosaving, autosaved,
@@ -315,6 +317,7 @@ export function PlaygroundView({
     jobId,
     closableGaps: gapCount,
     mentorRequested,
+    gapsRequested,
   })
   // A job document is a cv_versions row for this job. Until that read settles,
   // the session does not guess.

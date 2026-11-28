@@ -212,10 +212,12 @@ export function GapSession({
   // A clicked Skills-map row with no CV line to rewrite goes there too: Mentor
   // asks what you did and writes it onto the CV. The CV comes before practice —
   // practice stays at the end of the walk and in the Prep room.
-  const handingOff = (isFirst && deck.length === 0) || (focusRequirement != null && deckMatch < 0)
+  // With no door to hand to (a finished weave), a focused row walks the deck.
+  const handingOff = onNothingToWalk != null &&
+    ((isFirst && deck.length === 0) || (focusRequirement != null && deckMatch < 0))
   if (handingOff && !handed.current) {
     handed.current = true
-    queueMicrotask(() => onNothingToWalk?.())
+    queueMicrotask(() => onNothingToWalk())
   }
   if (handingOff) return null
 
@@ -291,6 +293,7 @@ export function GapSession({
               score={score}
               practiceSkills={practiceSkills}
               upgrades={plan.upgrade_offers}
+              unmatched={focusRequirement != null && deckMatch < 0}
               onApplied={onApplied}
               onClose={onClose}
             />
@@ -837,13 +840,16 @@ function PracticeRow({ skill, saved, busy, onToggle }: {
 
 // ── Closing panel: build in practice + claim what you've proven ──────────────
 
-function ClosingPanel({ token, resolved, startScore, score, practiceSkills, upgrades, onApplied, onClose }: {
+function ClosingPanel({ token, resolved, startScore, score, practiceSkills, upgrades, unmatched, onApplied, onClose }: {
   token: string
   resolved: number
   startScore: number
   score: number
   practiceSkills: { skill: string; display_name: string; is_primary: boolean; reason: "absent" | "shallow"; ladder: number }[]
   upgrades: GapPlanResponse["upgrade_offers"]
+  /** A row was asked for and no CV line holds it: "your CV already speaks this
+   *  role" would answer the row with its opposite. */
+  unmatched: boolean
   onApplied: (surfaced?: SurfacedLine) => void
   onClose: () => void
 }) {
@@ -930,7 +936,11 @@ function ClosingPanel({ token, resolved, startScore, score, practiceSkills, upgr
       )}
 
       {resolved === 0 && upgrades.length === 0 && practiceSkills.length === 0 && (
-        <div className="cvb-gs-tally"><Icon name="check" size={14} stroke={3}/> No gaps to close — your CV already speaks this role.</div>
+        unmatched ? (
+          <div className="cvb-gs-tally open" role="status">Nothing on your CV says this yet.</div>
+        ) : (
+          <div className="cvb-gs-tally"><Icon name="check" size={14} stroke={3}/> No gaps to close — your CV already speaks this role.</div>
+        )
       )}
 
       <div className="cvb-gs-foot">

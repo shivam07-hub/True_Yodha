@@ -47,6 +47,9 @@ export function useTailorLanding(opts: {
   jobId: string
   closableGaps: number | null
   mentorRequested: boolean
+  /** `?gaps=1[&focus=…]`: a Preparation room's step 1 asked for the gaps
+   *  session itself (ONE_PREP P6) — the same session, a second door. */
+  gapsRequested?: { focus: string | null } | null
 }) {
   const weaveGet = useQuery({
     queryKey: ["cv-weave", opts.jobId],
@@ -65,8 +68,24 @@ export function useTailorLanding(opts: {
   // Only then may it start a charged weave by itself (openingRun).
   const [pricedPress, setPricedPress] = useState(false)
   const mentorOpened = useRef(false)
+  // A room's door names the gaps session directly; it opens once, before any
+  // Mentor auto-open could pick another overlay. Not before the coverage is in:
+  // the session latches the score it opened on, and the door opening on the
+  // pre-coverage 0 drew "0% ↑ 49" for a climb nobody made.
+  const gapsOpened = useRef(false)
+  const gapsFocus = opts.gapsRequested ? opts.gapsRequested.focus : undefined
+  const scoreKnown = ready && opts.closableGaps !== null
   useEffect(() => {
-    if (mentorOpened.current || !ready) return
+    if (gapsFocus === undefined || gapsOpened.current || !scoreKnown) return
+    gapsOpened.current = true
+    mentorOpened.current = true
+    setFocusGap(gapsFocus)
+    setPricedPress(false)
+    setOverlay("gaps")
+  }, [gapsFocus, scoreKnown])
+  useEffect(() => {
+    // A gaps link owns the landing, even while it waits for the score.
+    if (mentorOpened.current || !ready || gapsFocus !== undefined) return
     // A link asked for Mentor, or this job's CV was never tailored and this
     // person has not been shown it here yet (tailor-order autoOpens).
     const auto = !opts.mentorRequested && autoOpens(facts, seenAuto(opts.jobId))
@@ -78,8 +97,9 @@ export function useTailorLanding(opts: {
     const next = overlayFor(step)
     if (next) emitLoopStep(opts.token, "mentor_opened", opts.jobId, auto ? "auto" : "link")
     setOverlay(next)
-  }, [opts.mentorRequested, ready, step, facts, opts.token, opts.jobId])
+  }, [opts.mentorRequested, ready, gapsFocus, step, facts, opts.token, opts.jobId])
 
+  const weaveOpens = weaveGet.isSuccess && !(facts.proposal === "current" && facts.acceptComplete)
   const showLead = !(ready && step === "paper")
   const leadCost = ready && willCharge(step) ? WEAVE_COST : undefined
 
@@ -104,11 +124,14 @@ export function useTailorLanding(opts: {
     },
     // An empty first deck has nothing to accept. Open the weave offer.
     // The person runs it; this does not.
-    openWeave: () => {
+    // Absent once the weave is finished: its review closes itself when every
+    // line is decided, so a hand-off there shut the session with nothing on
+    // screen. The session then walks its own deck instead.
+    openWeave: weaveOpens ? () => {
       setFocusGap(null)
       setPricedPress(false)
       setOverlay("weave")
-    },
+    } : undefined,
     close: () => {
       setOverlay(null)
       setFocusGap(null)

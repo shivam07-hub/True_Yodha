@@ -8,12 +8,29 @@
  * via the dump pipeline — banked for this interview and every future one.
  * Requirements are server-cached per (user, job) so they never shuffle between
  * visits; "Recheck" recomputes after new stories land.
+ *
+ * Step 1 carries the Gap Plan (ONE_PREP P6): a requirement not yet covered
+ * opens this job's gaps session in the CV builder on that requirement — its CV
+ * line rewritten, or Mentor asking what you did. One session, two doors: the
+ * builder's own Gaps step and this. The room cannot tell a latent row from an
+ * absent one without running the plan, so every open row gets the door and the
+ * session decides. Banking a story answers the interview; the session fixes
+ * the CV.
  */
 
 import * as React from "react"
+import Link from "next/link"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { cv as cvApi, type CoverageRow } from "@/lib/api"
 import { Button } from "@/components/ui/button"
+
+/** This job's gaps session in the CV builder, opened on one requirement
+ *  (ONE_PREP P6). With no requirement it is the builder's own Gaps step. */
+export function gapsHref(jobId: string, requirement?: string): string {
+  const params = new URLSearchParams({ jobId, gaps: "1" })
+  if (requirement) params.set("focus", requirement)
+  return `/cv?${params.toString()}`
+}
 
 const MARKER: Record<string, { glyph: string; cls: string }> = {
   covered: { glyph: "●", cls: "covered" },
@@ -156,15 +173,24 @@ export function CoveragePanel({ token, jobId }: { token: string; jobId: string }
             </div>
             {isBanked ? (
               <span className="prp-req-banked">✓ banked</span>
-            ) : row.status === "gap" ? (
-              <button
-                type="button"
-                className="prp-req-action"
-                onClick={() => setOpenGap(isOpen ? null : row.requirement)}
-              >
-                {isOpen ? "Close" : "Answer it"}
-              </button>
-            ) : null}
+            ) : row.status === "covered" ? null : (
+              <span className="prp-req-actions">
+                {/* Not "On your CV": a covered row's evidence already reads
+                    "Banked · On your CV", and a door must not read as a state. */}
+                <Link className="prp-req-action" href={gapsHref(jobId, row.requirement)}>
+                  Put it on your CV
+                </Link>
+                {row.status === "gap" ? (
+                  <button
+                    type="button"
+                    className="prp-req-action"
+                    onClick={() => setOpenGap(isOpen ? null : row.requirement)}
+                  >
+                    {isOpen ? "Close" : "Answer it"}
+                  </button>
+                ) : null}
+              </span>
+            )}
           </div>
         )
       })}

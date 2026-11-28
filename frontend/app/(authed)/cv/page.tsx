@@ -1,6 +1,6 @@
 "use client"
 
-import { Suspense, useCallback, useEffect, useRef, useState } from "react"
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
@@ -64,6 +64,11 @@ function CVPage() {
   const { isDesktop, settled } = useViewport()
   const jobId = searchParams.get("jobId")
   const mentorRequested = searchParams.get("mentor") === "1"
+  // ONE_PREP P6: a Preparation room's step 1 opens this job's gaps session.
+  const gapsRequested = useMemo(
+    () => (searchParams.get("gaps") === "1" ? { focus: searchParams.get("focus") } : null),
+    [searchParams],
+  )
 
   const [showUpload, setShowUpload] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -623,6 +628,7 @@ function CVPage() {
               onBackToBaseline={backToBaseline}
               externalError={surfacedError}
               mentorRequested={mentorRequested}
+              gapsRequested={gapsRequested}
             />
           )}
 
