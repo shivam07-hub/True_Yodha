@@ -119,23 +119,6 @@ class TestSelect:
                 assert match.why is None
 
 
-class TestRailNote:
-    def test_no_gaps_says_so(self) -> None:
-        assert finlatics_match.rail_note(has_gaps=False, bottleneck_step=2) == (
-            "Nothing in your live rooms is short a level right now."
-        )
-
-    def test_claims_step_two_only_when_step_two_stalls(self) -> None:
-        assert finlatics_match.rail_note(has_gaps=True, bottleneck_step=2).startswith(
-            "Step 2 is where your rooms stall."
-        )
-
-    def test_a_board_stalled_elsewhere_does_not_point_at_step_two(self) -> None:
-        note = finlatics_match.rail_note(has_gaps=True, bottleneck_step=1)
-        assert "Step 2 is where your rooms stall" not in note
-        assert note == "These three cover the levels your live rooms keep asking for."
-
-
 class TestForTarget:
     """No rooms yet: the claim comes from the target band's demand, not a board.
 

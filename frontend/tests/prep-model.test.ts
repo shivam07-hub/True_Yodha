@@ -77,11 +77,11 @@ test("daysInStage clamps garbage to 0", () => {
 })
 
 test("roomFromUrl: the URL alone names the open room and step", () => {
-  assert.deepEqual(roomFromUrl("/preparations", ""), { jobId: null, step: null })
-  assert.deepEqual(roomFromUrl("/preparations/", ""), { jobId: null, step: null })
-  assert.deepEqual(roomFromUrl("/preparations/job-1", ""), { jobId: "job-1", step: null })
-  assert.deepEqual(roomFromUrl("/preparations/job-1", "step=3"), { jobId: "job-1", step: 3 })
-  assert.deepEqual(roomFromUrl("/preparations/a%20b", "step=9"), { jobId: "a b", step: null })
+  assert.deepEqual(roomFromUrl("/preparations", ""), { jobId: null, step: null, skill: null })
+  assert.deepEqual(roomFromUrl("/preparations/", ""), { jobId: null, step: null, skill: null })
+  assert.deepEqual(roomFromUrl("/preparations/job-1", ""), { jobId: "job-1", step: null, skill: null })
+  assert.deepEqual(roomFromUrl("/preparations/job-1", "step=3"), { jobId: "job-1", step: 3, skill: null })
+  assert.deepEqual(roomFromUrl("/preparations/a%20b", "step=9"), { jobId: "a b", step: null, skill: null })
   // A step with no room has nothing to open.
-  assert.deepEqual(roomFromUrl("/preparations", "step=2"), { jobId: null, step: null })
+  assert.deepEqual(roomFromUrl("/preparations", "step=2"), { jobId: null, step: null, skill: null })
 })

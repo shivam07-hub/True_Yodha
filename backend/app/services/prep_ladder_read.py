@@ -87,10 +87,9 @@ def _empty() -> dict[str, Any]:
             "bottleneck_step": totals.bottleneck_step,
             "rooms": 0,
         },
+        # No live room: Prep matches this user on their target band instead
+        # (`/career-skill-path` → `training`).
         "training": [],
-        # No live room, so no sentence about rooms. Prep matches this user on
-        # their target band instead (`/career-skill-path` → `training`).
-        "training_note": None,
     }
 
 
@@ -167,7 +166,4 @@ def assemble(repo: Any, user_id: str) -> dict[str, Any]:
             {"program_id": m.program_id, "why": m.why, "matched": m.matched}
             for m in matches
         ],
-        "training_note": finlatics_match.rail_note(
-            has_gaps=bool(all_gaps), bottleneck_step=totals.bottleneck_step
-        ),
     }

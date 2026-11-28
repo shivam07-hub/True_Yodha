@@ -68,13 +68,25 @@ export function LevelRows({
   rows,
   token,
   jobId,
+  focusKey = null,
 }: {
   rows: LevelRow[]
   token: string
   /** The job room the rows belong to; null in the target-role room. */
   jobId: string | null
+  /** The row a "Skills your rooms ask for" link opened on (ONE_PREP P4): marked,
+   *  scrolled to, its Start focused — one press from practising, never started
+   *  by the link itself (a set is a write). */
+  focusKey?: string | null
 }) {
   const [practising, setPractising] = React.useState<{ key: string; level: number } | null>(null)
+  const focusRef = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    const row = focusRef.current
+    if (!focusKey || !row) return
+    row.scrollIntoView({ block: "center", behavior: "smooth" })
+    row.querySelector<HTMLElement>("button, a")?.focus({ preventScroll: true })
+  }, [focusKey])
   if (rows.length === 0) {
     return (
       <p className="prp-quiet">
@@ -89,7 +101,11 @@ export function LevelRows({
         const open = practising?.key === row.key
         return (
           <React.Fragment key={row.key}>
-            <div className="prp-level">
+            <div
+              className="prp-level"
+              data-focus={row.key === focusKey ? "true" : undefined}
+              ref={row.key === focusKey ? focusRef : undefined}
+            >
               <span className="prp-level-copy">
                 <span className="prp-level-name">{row.name}</span>
                 <span className="prp-level-state">{stateLine(row)}</span>

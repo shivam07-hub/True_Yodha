@@ -29,7 +29,7 @@ test("Prep is ONE screen: the rail lists rooms, the main column holds the open o
   assert.equal(shell.match(/preparations\.ladder\(/g)?.length, 1)
 })
 
-test("The rail carries the head, the pips, then training above skill path", () => {
+test("The rail carries the head, the pips, then the asks above all eleven programmes", () => {
   const rail = code("components/preparations/prep-rail.tsx")
 
   assert.match(rail, /className="mc-ws-rail prp-rail"/)
@@ -37,29 +37,24 @@ test("The rail carries the head, the pips, then training above skill path", () =
   assert.match(rail, /prp-lroom-pips/)
   assert.match(rail, /STEP_LABELS/)
 
-  // Order locked with Shivam 2026-09-06: training sits ABOVE skill path. The
-  // AI Workflow Audit card that sat last retired into the ₹599 pack (ENG5).
-  const train = rail.indexOf("<TrainingCard")
-  const skill = rail.indexOf("<SkillPathRail")
-  assert.ok(train > 0 && skill > train, "rail order changed")
-  assert.doesNotMatch(rail, /AuditCard/)
+  // ONE_PREP P4 (wireframe agreed 2026-11-26): rooms, then "Skills your rooms
+  // ask for" (was Skill path), then Training by Finlatics, all eleven.
+  const asks = rail.indexOf("<AsksRail")
+  const train = rail.indexOf("<TrainingPicker")
+  assert.ok(asks > 0 && train > asks, "rail order changed")
+  assert.doesNotMatch(rail, /SkillPathRail|TrainingCard|AuditCard/)
 })
 
-test("With rooms, the Finlatics block shows three matched programmes, not the catalogue", () => {
-  const train = code("components/preparations/training-card.tsx")
-  const trainCss = read("components/preparations/training-card.css")
+test("The Finlatics block lists all eleven, best match first, each match with its why", () => {
+  const shelf = code("components/preparations/training-shelf.tsx")
+  const shelfCss = read("components/preparations/training-shelf.css")
 
-  assert.match(train, /FINLATICS_BRAND_LABEL/)
-  assert.match(train, /FINLATICS_APPLY_LABEL/)
-  // The `why` is the whole reason this block is not an ad.
-  assert.match(train, /\bwhy\b/)
-  assert.match(train, /matched/)
-  // The disclosure is gone: the blurb is on the card.
-  assert.doesNotMatch(train, /prp-course-toggle/)
-  assert.doesNotMatch(trainCss, /\.prp-course-panel/)
-  // Only the matched card spends accent.
-  assert.match(trainCss, /\.prp-course\.is-matched/)
-  assert.match(trainCss, /\.prp-train \{[\s\S]*?margin-top:\s*auto/)
+  assert.match(shelf, /FINLATICS_BRAND_LABEL/)
+  // Matched first, then the rest in catalogue order — never a top three.
+  assert.match(shelf, /return \[\.\.\.matched, \.\.\.rest\]/)
+  // The `why` is the whole reason this block is not an ad, and it is a claim.
+  assert.match(shelf, /\{why \? <span className="prp-shelf-why">\{why\}<\/span> : null\}/)
+  assert.match(shelfCss, /\.prp-shelf-why \{[^}]*color: var\(--tm-text-muted\);/)
 })
 
 test("No rooms: the rail picks a Finlatics programme, the main column shows it", () => {
@@ -72,8 +67,6 @@ test("No rooms: the rail picks a Finlatics programme, the main column shows it",
   assert.doesNotMatch(shell, /Nothing to prep yet/)
   assert.match(shell, /<TrainingDetail\b/)
   assert.match(rail, /<TrainingPicker\b/)
-  // The picker stands where rooms would, above skill path and audit.
-  assert.ok(rail.indexOf("<TrainingPicker") < rail.indexOf("<SkillPathRail"))
 
   // Matched on the target band through the Skill path's own query — no
   // second request for the same payload.
@@ -91,26 +84,16 @@ test("No rooms: the rail picks a Finlatics programme, the main column shows it",
   assert.match(shelfCss, /\.prp-program-why \{[^}]*color: var\(--tm-text\);/)
 })
 
-test("A Finlatics programme opens in the main column from either rail, with their card", () => {
+test("A Finlatics programme opens in the main column from the rail, with their card", () => {
   const shell = code("components/preparations/prep-shell.tsx")
   const rail = code("components/preparations/prep-rail.tsx")
-  const train = code("components/preparations/training-card.tsx")
   const shelf = code("components/preparations/training-shelf.tsx")
 
-  // With rooms, a picked programme takes the main column; opening a room closes it.
+  // A picked programme takes the main column; opening a room closes it.
   assert.match(shell, /\{picked \? \(/)
   assert.ok(shell.indexOf("{picked ? (") < shell.indexOf("<PrepRoom"))
   assert.match(shell, /function openRoom[\s\S]*?setProgramId\(null\)/)
-  assert.match(rail, /<TrainingCard[\s\S]*?onSelect=\{onOpenProgram\}/)
-
-  // The card body is a button that opens; Apply stays the link that leaves.
-  assert.match(train, /className="prp-course-open[^"]*"[\s\S]*?onClick=\{onOpen\}/)
-  assert.match(train, /href=\{finlaticsHref\(program\)\}/)
-
-  // "All 11" expands the same list the no-rooms picker uses, in place.
-  assert.match(train, /aria-expanded=\{all\}/)
-  assert.match(train, /<TrainingList\b/)
-  assert.doesNotMatch(train, /finlaticsHomeHref/)
+  assert.match(rail, /<TrainingPicker rows=\{training\} selectedId=\{programId\} onSelect=\{onOpenProgram\} \/>/)
 
   // The detail carries Finlatics' own card, linked to the Apply it prints.
   assert.match(shelf, /finlaticsCardSrc\(program\)/)
@@ -118,7 +101,7 @@ test("A Finlatics programme opens in the main column from either rail, with thei
 })
 
 test("Prep speaks the platform's primitives: canonical Button, token radii, no inline layout", () => {
-  const files = ["closing-panel", "coverage-panel", "brief-card", "level-practice", "level-rows", "role-room", "prep-room"]
+  const files = ["closing-panel", "coverage-panel", "brief-card", "level-practice", "level-rows", "role-room", "asks-rail", "prep-room"]
   for (const name of files) {
     const src = code(`components/preparations/${name}.tsx`)
     // The hand-rolled .prp-btn is gone; every CTA is components/ui/button.
@@ -132,7 +115,7 @@ test("Prep speaks the platform's primitives: canonical Button, token radii, no i
   // The offer banner is the celebration; an emoji on top is the slop version.
   assert.doesNotMatch(read("components/preparations/closing-panel.tsx"), /\u{1F389}/u)
 
-  const css = read("components/preparations/preparations.css") + read("components/preparations/training-card.css")
+  const css = read("components/preparations/preparations.css") + read("components/preparations/training-shelf.css")
   assert.doesNotMatch(css, /\.prp-btn\b/)
   assert.doesNotMatch(css, /border-radius:\s*\d+px/, "a radius off the token scale")
   assert.doesNotMatch(css, /filter:\s*brightness/)
@@ -144,7 +127,9 @@ test("Skeleton matches the live workspace so the swap does not move the page", (
   assert.match(skel, /tm-intel-page prp-workspace-page/)
   assert.match(skel, /className="mc-workspace"/)
   assert.match(skel, /className="prp-lroom"/)
-  assert.match(skel, /className="prp-stand prp-train"/)
+  assert.match(skel, /className="prp-asks"/)
+  assert.match(skel, /className="prp-shelf"/)
+  assert.ok(skel.indexOf("<AsksSkeleton") < skel.indexOf("<TrainingSkeleton"))
   assert.match(skel, /prp-legend-label/)
   assert.doesNotMatch(skel, /Loading your rooms/)
   assert.ok(skel.indexOf("mc-ws-rail") < skel.indexOf("mc-ws-main"))

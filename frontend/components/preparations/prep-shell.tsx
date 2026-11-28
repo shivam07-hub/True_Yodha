@@ -39,6 +39,7 @@ import { PrepRail } from "./prep-rail"
 import { PrepRoom } from "./prep-room"
 import { RoleRoom } from "./role-room"
 import { ROLE_ROOM_ID, isRoleRoom, roleRoom } from "./role-room-model"
+import { roomAsks } from "./room-asks"
 import { NoRoomsDoor, TrainingDetail, shelfRows } from "./training-shelf"
 import { furthestBehind, ladderOrder, liveRoomCount, roomFromUrl, roomStage } from "./prep-model"
 import "@/app/(authed)/home/mission-control.css"
@@ -59,7 +60,7 @@ export function PrepShell({ token }: { token: string }) {
   // Any room the URL moves to — a rail click, Back, a link in — closes it.
   React.useEffect(() => {
     setProgramId(null)
-  }, [chosen.jobId, chosen.step])
+  }, [chosen.jobId, chosen.step, chosen.skill])
 
   function openRoom(href: string) {
     // The room already in the URL does not move it, and must still close a pick.
@@ -114,6 +115,16 @@ export function PrepShell({ token }: { token: string }) {
   const training = shelfRows(noJobRooms ? skillPathQ.data?.training : ladderQ.data?.training)
   const picked = training.find((row) => row.program.id === programId)
     ?? (shelfOnly ? training[0] : null)
+  // Skills the rooms still ask for, in the rail's room order, the target-role
+  // room last (ONE_PREP P4). A fold over the rows the screen already holds.
+  const ladderRooms = new Map((ladderQ.data?.rooms ?? []).map((r) => [r.job_id, r]))
+  const asks = roomAsks([
+    ...ordered.flatMap((a) => {
+      const r = ladderRooms.get(a.job_id)
+      return r ? [{ id: a.job_id, levels: r.levels }] : []
+    }),
+    ...(role ? [{ id: ROLE_ROOM_ID, levels: role.levels }] : []),
+  ])
   const behind = totals
     ? furthestBehind(
         (ladderQ.data?.rooms ?? []).filter((r) => r.job_id !== selectedId),
@@ -140,7 +151,6 @@ export function PrepShell({ token }: { token: string }) {
     <div className="tm-intel-page prp-workspace-page">
       <div className="mc-workspace">
         <PrepRail
-          token={token}
           apps={ordered}
           ladder={ladderQ.data}
           // An open programme owns the main column, so no room reads as open.
@@ -148,7 +158,8 @@ export function PrepShell({ token }: { token: string }) {
           live={liveRoomCount(apps)}
           onOpenRoom={openRoom}
           role={role}
-          shelf={noJobRooms ? training : null}
+          asks={asks}
+          training={training}
           programId={picked?.program.id ?? null}
           onOpenProgram={openProgram}
         />
@@ -160,7 +171,7 @@ export function PrepShell({ token }: { token: string }) {
             </>
           ) : roleOpen ? (
             role ? (
-              <RoleRoom key={role.title} token={token} room={role} initialStep={chosen.step} />
+              <RoleRoom key={role.title} token={token} room={role} initialStep={chosen.step} focusSkill={chosen.skill} />
             ) : skillPathQ.isLoading ? null : (
               <div className="prp-empty">
                 <Link href="/onboarding">Pick your target role</Link>
@@ -175,6 +186,7 @@ export function PrepShell({ token }: { token: string }) {
               behind={behind}
               onOpenRoom={openRoom}
               initialStep={chosen.step}
+              focusSkill={chosen.skill}
             />
           ) : chosen.jobId ? (
             <div className="prp-empty">

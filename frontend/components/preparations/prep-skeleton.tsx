@@ -1,8 +1,7 @@
 import { Skeleton } from "@/components/ui/skeleton"
 import "@/app/(authed)/home/mission-control.css"
 import "./preparations.css"
-import "./skill-path-rail.css"
-import "./training-card.css"
+import "./training-shelf.css"
 
 /**
  * Layout-matched loading for Preparations. Uses the live workspace classes
@@ -36,25 +35,16 @@ function RoomRowSkeleton() {
   )
 }
 
-function SkillPathSkeleton() {
+/** "Skills your rooms ask for" (ONE_PREP P4): a title over a few rows. */
+function AsksSkeleton() {
   return (
-    <section className="prp-stand">
-      <header className="prp-sk-head">
-        <div className="prp-sk-lead">
-          <p className="prp-sk-kicker">Skill path</p>
-          <Skeleton style={{ width: "70%", height: 18, borderRadius: 4, marginTop: 6 }} />
-        </div>
-        <span className="prp-sk-radar" style={{ display: "grid", placeItems: "center" }}>
-          <Skeleton style={{ width: 112, height: 112, borderRadius: "50%" }} />
-        </span>
-      </header>
-      <div className="prp-sk-list" aria-hidden="true">
+    <section className="prp-asks" aria-hidden="true">
+      <h3 className="prp-asks-title">Skills your rooms ask for</h3>
+      <div className="prp-asks-list">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="prp-sk-row">
-            <div className="prp-sk-copy">
-              <Skeleton style={{ width: "58%", height: 14, borderRadius: 4 }} />
-              <Skeleton style={{ width: 120, height: 10, borderRadius: 4, marginTop: 6 }} />
-            </div>
+          <div key={i} className="prp-ask">
+            <Skeleton style={{ width: "55%", height: 14, borderRadius: 4 }} />
+            <Skeleton style={{ width: 64, height: 11, borderRadius: 4 }} />
           </div>
         ))}
       </div>
@@ -62,22 +52,19 @@ function SkillPathSkeleton() {
   )
 }
 
-/** Three cards, matching the live block — not eleven. */
+/** All eleven, matching the live list's rows. */
 function TrainingSkeleton() {
   return (
-    <section className="prp-stand prp-train">
+    <section className="prp-shelf" aria-hidden="true">
       <header className="prp-train-lockup">
         <Skeleton style={{ width: 24, height: 24, borderRadius: 4, flexShrink: 0 }} />
         <Skeleton style={{ width: 156, height: 13, borderRadius: 4 }} />
       </header>
-      <div className="prp-courses">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="prp-course">
-            <div className="prp-course-head">
-              <Skeleton style={{ width: 26, height: 26, borderRadius: 6, flexShrink: 0 }} />
-              <Skeleton style={{ flex: 1, minWidth: 0, height: 14, borderRadius: 4 }} />
-            </div>
-            <Skeleton style={{ width: "85%", height: 11, borderRadius: 4 }} />
+      <div className="prp-shelf-list">
+        {Array.from({ length: 11 }, (_, i) => (
+          <div key={i} className="prp-shelf-row">
+            <Skeleton style={{ width: 28, height: 28, borderRadius: 6, flexShrink: 0 }} />
+            <Skeleton style={{ flex: 1, minWidth: 0, height: 14, borderRadius: 4 }} />
           </div>
         ))}
       </div>
@@ -110,8 +97,8 @@ export function PrepSkeleton() {
             <div className="prp-lrooms" aria-hidden="true">
               {[0, 1, 2, 3].map((i) => <RoomRowSkeleton key={i} />)}
             </div>
+            <AsksSkeleton />
             <TrainingSkeleton />
-            <SkillPathSkeleton />
           </div>
         </aside>
         <div className="mc-ws-main" aria-hidden="true">

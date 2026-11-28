@@ -96,6 +96,7 @@ export function PrepRoom({
   behind,
   onOpenRoom,
   initialStep = null,
+  focusSkill = null,
 }: {
   token: string
   app: ApplicationResponse
@@ -108,6 +109,8 @@ export function PrepRoom({
   onOpenRoom: (href: string) => void
   /** `?step=N` — the step a cross-room link asked to open. */
   initialStep?: number | null
+  /** `&skill=KEY` — the step-2 row a rail asks link opened on (ONE_PREP P4). */
+  focusSkill?: string | null
 }) {
   const { updateStatus, updateNotes } = useTrackerBoard("prep")
   const checksQ = useHumanChecks(token)
@@ -122,10 +125,12 @@ export function PrepRoom({
   // different card themselves, their choice wins.
   // The room no longer remounts between jobs, so anything the reader opened in
   // the last one has to be closed here or it leaks into the next.
+  // A new step or skill asked for by a link is a new request, so it reopens
+  // the default too.
   React.useEffect(() => {
     setOpened(null)
     setPickerOpen(false)
-  }, [app.job_id])
+  }, [app.job_id, initialStep, focusSkill])
   const now = new Date()
 
   const stage = roomStage(app.status)
@@ -172,7 +177,7 @@ export function PrepRoom({
   const counts = [room?.evidence, undefined, room?.rehearsal, undefined]
   const bodies = [
     <CoveragePanel key="c" token={token} jobId={app.job_id} />,
-    <LevelRows key="l" rows={room?.levels ?? []} token={token} jobId={app.job_id} />,
+    <LevelRows key="l" rows={room?.levels ?? []} token={token} jobId={app.job_id} focusKey={focusSkill} />,
     <RehearsePanel key="r" token={token} jobId={app.job_id} />,
     <BriefCard key="b" token={token} jobId={app.job_id} />,
   ]

@@ -723,7 +723,59 @@
   padding-top: 14px;
 }
 
+/* ── rail: skills your rooms ask for (ONE_PREP P4, was Skill Path) ── */
+.prp-asks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 18px;
+  border-top: 1px solid var(--tm-border-soft);
+}
+.prp-asks-title {
+  margin: 0;
+  font-size: var(--tm-fs-body);
+  font-weight: 600;
+  color: var(--tm-text);
+}
+.prp-asks-list { display: flex; flex-direction: column; }
+.prp-ask {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  margin: 0 -4px;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--tm-radius-lg);
+  color: var(--tm-text);
+  text-decoration: none;
+  transition: border-color var(--tm-dur) var(--tm-ease);
+}
+.prp-ask:hover { border-color: var(--tm-border-soft); }
+.prp-ask-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--tm-fs-body);
+}
+.prp-ask-meta {
+  flex-shrink: 0;
+  font-family: var(--tm-font-mono);
+  font-size: var(--tm-fs-caption);
+  color: var(--tm-text-muted);
+}
+
 /* ── step 2's rungs ── */
+/* The row an asks link opened on (ONE_PREP P4): the one place to look. */
+.prp-level[data-focus="true"] {
+  margin: 0 -10px;
+  padding: 8px 10px;
+  border: 1px solid var(--tm-int-border);
+  border-radius: var(--tm-radius-lg);
+  background: var(--tm-int-bg-wash);
+}
 /* A level's set runs under its row, full width (ONE_PREP P2). */
 .prp-level-practice {
   padding-top: 12px;

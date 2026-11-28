@@ -78,11 +78,14 @@ export function RoleRoom({
   token,
   room,
   initialStep = null,
+  focusSkill = null,
 }: {
   token: string
   room: RoleRoomData
   /** `?step=N` — the step a link asked to open. */
   initialStep?: number | null
+  /** `&skill=KEY` — the step-2 row a rail asks link opened on (ONE_PREP P4). */
+  focusSkill?: string | null
 }) {
   const steps = room.steps
   const current = room.current_step
@@ -91,6 +94,10 @@ export function RoleRoom({
     [initialStep, current],
   )
   const [opened, setOpened] = React.useState<ReadonlySet<number> | null>(null)
+  // A link asking for a step or a skill is a new request: back to its default.
+  React.useEffect(() => {
+    setOpened(null)
+  }, [initialStep, focusSkill])
   const open = opened ?? fallback
   function toggleStep(index: number) {
     setOpened((prev) => {
@@ -112,7 +119,7 @@ export function RoleRoom({
   ]
   const bodies = [
     <RoleEvidence key="e" cards={room.cards} />,
-    <LevelRows key="l" rows={room.levels} token={token} jobId={null} />,
+    <LevelRows key="l" rows={room.levels} token={token} jobId={null} focusKey={focusSkill} />,
     <NeedsAJob key="r" what="Rehearsal is built from a job's requirements." />,
     <NeedsAJob key="b" what="The brief is written for one job." />,
   ]

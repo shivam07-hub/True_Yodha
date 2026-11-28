@@ -47,19 +47,23 @@ export function ladderOrder(apps: ApplicationResponse[]): ApplicationResponse[] 
   return [...groups.interviewing, ...groups.applied, ...groups.closed]
 }
 
-/** The room and step `/preparations[/jobId][?step=N]` names. The URL is the
- *  only place the open room lives — a rail click pushes it, a link or Back
- *  moves it — so the shell can never show a room the address bar has left. */
+/** The room, step and skill `/preparations[/jobId][?step=N][&skill=KEY]`
+ *  names. The URL is the only place the open room lives — a rail click pushes
+ *  it, a link or Back moves it — so the shell can never show a room the address
+ *  bar has left. `skill` is the step-2 row a "Skills your rooms ask for" row
+ *  opens on (ONE_PREP P4). */
 export function roomFromUrl(
   pathname: string,
   search: string,
-): { jobId: string | null; step: number | null } {
+): { jobId: string | null; step: number | null; skill: string | null } {
   const match = /^\/preparations\/([^/?#]+)/.exec(pathname)
-  if (!match) return { jobId: null, step: null }
-  const step = Number(new URLSearchParams(search).get("step"))
+  if (!match) return { jobId: null, step: null, skill: null }
+  const params = new URLSearchParams(search)
+  const step = Number(params.get("step"))
   return {
     jobId: decodeURIComponent(match[1]),
     step: Number.isInteger(step) && step >= 1 && step <= 4 ? step : null,
+    skill: params.get("skill") || null,
   }
 }
 

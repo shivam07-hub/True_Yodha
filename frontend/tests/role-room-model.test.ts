@@ -49,7 +49,7 @@ function path(cards: SkillPathCard[], extra: Partial<CareerSkillPath> = {}): Car
 
 test("the target-role room has its own address in the room URL", () => {
   assert.equal(ROLE_ROOM_HREF, `/preparations/${ROLE_ROOM_ID}`)
-  assert.deepEqual(roomFromUrl(ROLE_ROOM_HREF, "step=2"), { jobId: ROLE_ROOM_ID, step: 2 })
+  assert.deepEqual(roomFromUrl(ROLE_ROOM_HREF, "step=2"), { jobId: ROLE_ROOM_ID, step: 2, skill: null })
   assert.equal(isRoleRoom(ROLE_ROOM_ID), true)
   assert.equal(isRoleRoom("137440"), false)
   assert.equal(isRoleRoom(null), false)

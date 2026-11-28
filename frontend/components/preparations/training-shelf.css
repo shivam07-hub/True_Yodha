@@ -9,7 +9,35 @@
    the card's own action (outline). */
 
 /* ── rail: the picker ── */
-.prp-shelf { display: flex; flex-direction: column; gap: 8px; }
+/* All eleven, under the rooms and the asks (ONE_PREP P4). The rule above is
+   the block's edge; the lockup names whose programmes these are. */
+.prp-shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 18px;
+  border-top: 1px solid var(--tm-border-soft);
+}
+.prp-train-lockup {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.prp-train-lockup img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}
+.prp-train-lockup h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--tm-fs-body);
+  font-weight: 600;
+  color: var(--tm-text);
+}
 .prp-shelf-list { display: flex; flex-direction: column; }
 
 .prp-shelf-row {
@@ -65,11 +93,22 @@
   border-color: var(--tm-int-border);
   color: var(--tm-text);
 }
-.prp-shelf-name {
+.prp-shelf-copy {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
+}
+.prp-shelf-name {
   font-size: var(--tm-fs-body);
   line-height: 1.3;
+}
+/* A claim, not a control: --tm-text-muted, never the interactive colour. */
+.prp-shelf-why {
+  font-size: var(--tm-fs-caption);
+  line-height: 1.35;
+  color: var(--tm-text-muted);
 }
 .prp-shelf-row[aria-current="true"] .prp-shelf-name { font-weight: 600; }
 
