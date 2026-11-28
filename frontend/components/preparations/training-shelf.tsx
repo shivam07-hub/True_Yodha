@@ -117,7 +117,7 @@ export function NoRoomsDoor() {
   return (
     <div className="prp-door">
       <p>
-        <strong>No rooms yet.</strong> Apply to a job and its room opens here.
+        <strong>No rooms yet.</strong> Save a job and its room opens here.
       </p>
       <Button nativeButton={false} size="sm" render={<Link href="/collections" />}>
         Open Collections

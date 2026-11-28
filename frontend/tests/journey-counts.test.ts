@@ -15,7 +15,7 @@ const record = (stages: Partial<Record<CollectionStage, number>>): CollectionRes
 
 test("the nav reads the resolver's counts, not its own derivation", () => {
   const counts = deriveJourneyCounts(record({ saved: 3, tailored: 2, applied: 1 }))
-  assert.deepEqual(counts, { collected: 3, tailored: 2, liveRooms: 1 })
+  assert.deepEqual(counts, { collected: 3, tailored: 2, liveRooms: null })
 })
 
 test("found is not collected — nothing has been claimed yet", () => {
@@ -29,10 +29,19 @@ test("closed rows never reach the badge", () => {
   // the surface moved those to their own chip — so it counted rows it then hid.
   assert.deepEqual(
     deriveJourneyCounts(record({ saved: 2, closed: 9 })),
-    { collected: 2, tailored: 0, liveRooms: 0 },
+    { collected: 2, tailored: 0, liveRooms: null },
   )
 })
 
 test("an empty collection counts nothing", () => {
-  assert.deepEqual(deriveJourneyCounts(record({})), { collected: 0, tailored: 0, liveRooms: 0 })
+  assert.deepEqual(deriveJourneyCounts(record({})), { collected: 0, tailored: 0, liveRooms: null })
+})
+
+test("the Preparation count is the ladder's live rooms, the rail's own headline (ONE_PREP P5)", () => {
+  // Saved jobs are rooms, but only the server can see a closed listing, so the
+  // count is the ladder's: one definition with the rail's "N live".
+  const ladder = { rooms: [], totals: { step_pct: [0, 0, 0, 0], bottleneck_step: 1, rooms: 6 }, training: [] }
+  assert.equal(deriveJourneyCounts(record({ saved: 8 }), ladder).liveRooms, 6)
+  // No ladder read yet: no number, never a wrong one.
+  assert.equal(deriveJourneyCounts(record({ saved: 8 })).liveRooms, null)
 })

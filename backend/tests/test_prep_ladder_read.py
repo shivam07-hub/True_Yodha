@@ -165,6 +165,29 @@ class TestAssembly:
         assert [room["job_id"] for room in result["rooms"]] == ["j1", "j2", "j3"]
         assert result["totals"]["rooms"] == 3
 
+    def test_a_saved_job_is_a_room_that_counts(self) -> None:
+        """ONE_PREP P5: one room per job you WANT. 89 people had saved a job
+        and 4 had applied, so the ladder read only the 4."""
+        repo = _board()
+        repo._rooms.append({"job_id": "j5", "status": "saved", "company": "WESCO"})
+        result = prep_ladder_read.assemble(repo, "u1")
+        assert [room["job_id"] for room in result["rooms"]] == ["j1", "j2", "j3", "j5"]
+        assert result["totals"]["rooms"] == 4
+        saved = next(room for room in result["rooms"] if room["job_id"] == "j5")
+        assert saved["steps"][2:] == [0, 0]
+
+    def test_a_saved_job_whose_listing_is_down_has_no_room(self) -> None:
+        """Collections drops a down listing (`listing_liveness.is_down`), and a
+        saved job you can no longer apply to is nothing to prepare for. An
+        applied one keeps its room: the application stands."""
+        repo = _board()
+        repo._rooms.append({"job_id": "j5", "status": "saved", "company": "WESCO", "down": True})
+        repo._rooms.append({"job_id": "j6", "status": "applied", "company": "IBM", "down": True})
+        result = prep_ladder_read.assemble(repo, "u1")
+        ids = [room["job_id"] for room in result["rooms"]]
+        assert "j5" not in ids
+        assert "j6" in ids
+
     def test_a_closed_room_never_drags_the_totals(self) -> None:
         """A rejected application is the past, not a stall on the board."""
         result = prep_ladder_read.assemble(_board(), "u1")

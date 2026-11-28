@@ -70,7 +70,7 @@ export function TopbarNav({ nav }: { nav: NavUnlocksVm }) {
         renderKey: "preparations",
         href: "/preparations",
         label: "Preparation",
-        desc: "A prep room for every application",
+        desc: "A room for every job you want",
         stalePill: true,
       },
     ]
@@ -81,7 +81,7 @@ export function TopbarNav({ nav }: { nav: NavUnlocksVm }) {
     if (!counts) return undefined
     if (r.renderKey === "home") return counts.collected
     if (r.renderKey === "cv") return counts.tailored
-    if (r.renderKey === "preparations") return counts.liveRooms
+    if (r.renderKey === "preparations") return counts.liveRooms ?? undefined
     return undefined
   }
 

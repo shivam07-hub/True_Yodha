@@ -31,9 +31,23 @@ logger = logging.getLogger("myro.prep_ladder")
 #: A room is live while it can still be worked. A closed room keeps its ladder
 #: for the record but never enters the totals — a rejected application dragging
 #: the board's "step 3 is 18%" down would be measuring the past.
-LIVE_STATUSES = ("applied", "interviewing")
+#: A saved job is a room too (ONE_PREP P5, PREP1: one room per job you want).
+#: Measured 2026-11-28 on the account with the most (66 rooms, 215 skill rows):
+#: the job_skills and deepenings reads stayed one round trip each, ~310 ms warm
+#: from a laptop, the same as one room.
+LIVE_STATUSES = ("saved", "applied", "interviewing")
 
 _FANOUT_LABEL = "preparations.ladder"
+
+
+def _is_live_room(row: dict[str, Any]) -> bool:
+    """A room that can still move. A saved job on a closed listing cannot be
+    applied to, so it has none (Collections drops it too); an applied one keeps
+    its room after the listing closes, because the application stands."""
+    status = str(row.get("status") or "")
+    if status not in LIVE_STATUSES:
+        return False
+    return not (status == "saved" and row.get("down"))
 
 
 def _rows_by_job(skill_rows: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
@@ -96,7 +110,7 @@ def _empty() -> dict[str, Any]:
 def assemble(repo: Any, user_id: str) -> dict[str, Any]:
     """The whole rail's data: one entry per live room, the totals, the three cards."""
     rows = repo.get_application_rooms(user_id)
-    live = [row for row in rows if str(row.get("status") or "") in LIVE_STATUSES]
+    live = [row for row in rows if _is_live_room(row)]
     job_ids = [str(row["job_id"]) for row in live if row.get("job_id")]
     if not job_ids:
         return _empty()

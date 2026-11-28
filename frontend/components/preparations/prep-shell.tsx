@@ -41,7 +41,7 @@ import { RoleRoom } from "./role-room"
 import { ROLE_ROOM_ID, isRoleRoom, roleRoom } from "./role-room-model"
 import { roomAsks } from "./room-asks"
 import { NoRoomsDoor, TrainingDetail, shelfRows } from "./training-shelf"
-import { furthestBehind, ladderOrder, liveRoomCount, roomFromUrl, roomStage } from "./prep-model"
+import { furthestBehind, ladderOrder, liveRoomCount, roomApps, roomFromUrl, roomStage } from "./prep-model"
 import "@/app/(authed)/home/mission-control.css"
 
 /** The room the list route opens: the first still-workable one, hottest first. */
@@ -99,7 +99,12 @@ export function PrepShell({ token }: { token: string }) {
   const skillPathQ = useCareerSkillPath()
   const role = roleRoom(skillPathQ.data)
 
-  const apps = appsQ.data ?? []
+  // A saved job is a room only once the ladder made one (closed listings have
+  // none, and only the server can see them) — ONE_PREP P5.
+  const apps = roomApps(
+    appsQ.data ?? [],
+    ladderQ.data ? new Set(ladderQ.data.rooms.map((r) => r.job_id)) : null,
+  )
   const ordered = ladderOrder(apps)
   const noJobRooms = ordered.length === 0
   // Default: the hottest job room, else the target-role room (ONE_PREP P1).
@@ -143,6 +148,10 @@ export function PrepShell({ token }: { token: string }) {
   }, [openedRoom, token])
 
   if (appsQ.isLoading) return <PrepSkeleton />
+  // Saved rooms come from the ladder; until it answers, which room opens by
+  // default is not known yet, so the skeleton holds rather than open one room
+  // and jump to another.
+  if ((appsQ.data ?? []).some((a) => a.status === "saved") && ladderQ.isLoading) return <PrepSkeleton />
   // With no job room the role room opens once the path answers. The skeleton
   // holds until then, so the shelf never flashes in front of a room.
   if (noJobRooms && !chosen.jobId && skillPathQ.isLoading) return <PrepSkeleton />

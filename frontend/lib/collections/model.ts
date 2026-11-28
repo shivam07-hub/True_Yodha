@@ -67,7 +67,12 @@ export function heroFor(entry: CollectionEntry): Hero {
     default: {
       const move = verdictMove(entry.job.verdict, gapCount)
       if (move?.kind === "gap") {
-        return { label: move.label, kind: "gap", href: "/practice" }
+        // A saved job has a room (ONE_PREP P5): its gaps close at its step 2.
+        // A found one is not claimed yet, so it has no room to open.
+        const href = entry.stage === "saved"
+          ? `/preparations/${encodeURIComponent(entry.job_id)}?step=2`
+          : "/practice"
+        return { label: move.label, kind: "gap", href }
       }
       return { label: "Tailor CV", kind: "go", href: tailorHref(entry.job_id) }
     }
