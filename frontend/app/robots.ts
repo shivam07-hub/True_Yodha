@@ -41,7 +41,6 @@ export default function robots(): MetadataRoute.Robots {
           "/cv",
           "/dashboard",
           "/diary",
-          "/practice",
           "/home",
           "/collections",
           "/me",

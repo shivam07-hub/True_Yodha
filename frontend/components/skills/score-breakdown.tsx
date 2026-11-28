@@ -4,6 +4,7 @@ import Link from "next/link"
 import type { GapSkill } from "@/lib/api"
 import { buildScoreBreakdown } from "@/lib/score-breakdown"
 import "./score-breakdown.css"
+import { prepHref } from "@/lib/prep-href"
 
 /**
  * Cap on rendered "uncounted domain" chips (default variant only). The real
@@ -93,7 +94,7 @@ export function ScoreBreakdown({
                 <>
                   {rowInner}
                   {d.lever && (
-                    <Link className="sb-lever" href={`/practice?skill=${encodeURIComponent(d.lever.skill)}`}>
+                    <Link className="sb-lever" href={prepHref({ skill: d.lever.skill })}>
                       <span className="sb-lever-text">Level up {d.lever.skill}</span>
                       <span className="sb-gain">+{d.lever.gain} pts</span>
                     </Link>

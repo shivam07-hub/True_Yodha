@@ -32,6 +32,7 @@ import { Button } from "@/components/ui/button"
 import { Icon } from "./icons"
 import { MyroMark } from "@/components/myro-mark"
 import { gapCardMatches } from "@/lib/cv/gap-focus"
+import { prepHref } from "@/lib/prep-href"
 
 /** One line a surfacing rewrote: the CV bullet before, and Mentor's version. */
 export interface SurfacedLine {
@@ -71,8 +72,10 @@ type DeckCard =
 
 type CardPhase = "intro" | "asking" | "proposing" | "diff" | "resolved" | "error"
 
-function forgeHref(skill: string): string {
-  return `/practice?skill=${encodeURIComponent(skill)}`
+/** The skill's row in this job's room — or, if the job has no room, the
+ *  target-role room's (ONE_PREP P7). */
+function forgeHref(skill: string, jobId: string): string {
+  return prepHref({ jobId, skill })
 }
 
 // Cards walked in one sitting before the checkpoint offers to continue. Mirrors
@@ -273,7 +276,7 @@ export function GapSession({
           )}
           {card?.kind === "shallow" && (
             <ShallowCard
-              key={`shallow-${pos}`} token={token} card={card}
+              key={`shallow-${pos}`} token={token} jobId={jobId} card={card}
               onResolved={onResolved} onSkip={skip}
             />
           )}
@@ -288,6 +291,7 @@ export function GapSession({
           {walkedAll && (
             <ClosingPanel
               token={token}
+              jobId={jobId}
               resolved={surfaced}
               startScore={startScore}
               score={score}
@@ -414,8 +418,8 @@ function SurfaceCard({ token, card, onResolved, onSkip }: {
 
 // ── Shallow: surface one notch + earn the rest in practice ───────────────────
 
-function ShallowCard({ token, card, onResolved, onSkip }: {
-  token: string; card: BelowLevelCard; onResolved: (surfaced: SurfacedLine) => void; onSkip: () => void
+function ShallowCard({ token, jobId, card, onResolved, onSkip }: {
+  token: string; jobId: string; card: BelowLevelCard; onResolved: (surfaced: SurfacedLine) => void; onSkip: () => void
 }) {
   const [anecdote, setAnecdote] = useState("")
   const anecRef = useRef<HTMLTextAreaElement>(null)
@@ -458,7 +462,7 @@ function ShallowCard({ token, card, onResolved, onSkip }: {
           />
           <div className="cvb-gs-actions">
             {card.ladder_max_level > 0 && (
-              <Button variant="neutral" size="sm" render={<Link href={forgeHref(card.skill)} target="_blank" rel="noopener noreferrer" />}>
+              <Button variant="neutral" size="sm" render={<Link href={forgeHref(card.skill, jobId)} target="_blank" rel="noopener noreferrer" />}>
                 Earn L{card.required_level} in practice
               </Button>
             )}
@@ -734,8 +738,8 @@ function Checkpoint({ resolved, remaining, onContinue, onWrap }: {
 
 // ── Flywheel upgrade: claim a practice-proven level onto its host bullet ──────
 
-function UpgradeRow({ token, upgrade, onApplied }: {
-  token: string; upgrade: UpgradeOffer; onApplied: (surfaced?: SurfacedLine) => void
+function UpgradeRow({ token, jobId, upgrade, onApplied }: {
+  token: string; jobId: string; upgrade: UpgradeOffer; onApplied: (surfaced?: SurfacedLine) => void
 }) {
   const host = upgrade.host
   const meta = (
@@ -754,7 +758,7 @@ function UpgradeRow({ token, upgrade, onApplied }: {
       )
     }
     return (
-      <Link href={forgeHref(upgrade.skill)} target="_blank" rel="noopener noreferrer" className="cvb-gs-row proven">
+      <Link href={forgeHref(upgrade.skill, jobId)} target="_blank" rel="noopener noreferrer" className="cvb-gs-row proven">
         <span className="cvb-gs-row-name">{upgrade.display_name}</span>
         <span className="cvb-gs-row-meta">{meta}</span>
       </Link>
@@ -807,7 +811,8 @@ function ClaimableUpgrade({ token, upgrade, host, meta, onApplied }: {
 
 // ── Practice row: save the skill to your Forge queue, or open it now ─────────
 
-function PracticeRow({ skill, saved, busy, onToggle }: {
+function PracticeRow({ jobId, skill, saved, busy, onToggle }: {
+  jobId: string
   skill: { skill: string; display_name: string; is_primary: boolean; reason: "absent" | "shallow"; ladder: number }
   saved: boolean
   busy: boolean
@@ -829,7 +834,7 @@ function PracticeRow({ skill, saved, busy, onToggle }: {
           <Icon name={saved ? "check" : "save"} size={12}/> {saved ? "Saved" : "Save"}
         </button>
         {skill.ladder > 0 && (
-          <Link href={forgeHref(skill.skill)} target="_blank" rel="noopener noreferrer" className="cvb-gs-practice">
+          <Link href={forgeHref(skill.skill, jobId)} target="_blank" rel="noopener noreferrer" className="cvb-gs-practice">
             Practice ↗
           </Link>
         )}
@@ -840,8 +845,9 @@ function PracticeRow({ skill, saved, busy, onToggle }: {
 
 // ── Closing panel: build in practice + claim what you've proven ──────────────
 
-function ClosingPanel({ token, resolved, startScore, score, practiceSkills, upgrades, unmatched, onApplied, onClose }: {
+function ClosingPanel({ token, jobId, resolved, startScore, score, practiceSkills, upgrades, unmatched, onApplied, onClose }: {
   token: string
+  jobId: string
   resolved: number
   startScore: number
   score: number
@@ -915,7 +921,7 @@ function ClosingPanel({ token, resolved, startScore, score, practiceSkills, upgr
         <section className="cvb-gs-section">
           <div className="cvb-gs-section-h proven">You&apos;ve already proven these</div>
           {upgrades.map(u => (
-            <UpgradeRow key={u.skill} token={token} upgrade={u} onApplied={onApplied} />
+            <UpgradeRow key={u.skill} token={token} jobId={jobId} upgrade={u} onApplied={onApplied} />
           ))}
         </section>
       )}
@@ -926,6 +932,7 @@ function ClosingPanel({ token, resolved, startScore, score, practiceSkills, upgr
           {practiceSkills.map(s => (
             <PracticeRow
               key={s.skill}
+              jobId={jobId}
               skill={s}
               saved={savedKeys.has(s.skill)}
               busy={busyKeys.has(s.skill)}

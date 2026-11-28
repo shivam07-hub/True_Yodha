@@ -1082,15 +1082,6 @@
   }
 }
 
-/* ── Mobile: /skills page header (ScoreRing) ──────────────────── */
-@media (max-width: 768px) {
-  .tm-skills-header {
-    flex-wrap: wrap !important;
-    align-items: center !important;
-    gap: 12px !important;
-  }
-}
-
 /* ── Mobile: /home MissionHeader hero ─────────────────────────── */
 @media (max-width: 768px) {
   .tm-mission-header-inner {

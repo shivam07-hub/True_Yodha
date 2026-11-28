@@ -4,7 +4,6 @@ import { useAuth } from "@/lib/hooks/use-auth"
 import { PrepShell } from "@/components/preparations/prep-shell"
 import { PrepSkeleton } from "@/components/preparations/prep-skeleton"
 import "@/components/preparations/preparations.css"
-import "@/app/(authed)/practice/practice.css"
 
 /**
  * /preparations/[jobId] — the same screen as /preparations with this room open.

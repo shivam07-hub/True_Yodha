@@ -9,6 +9,7 @@ import { verdictLabel } from "@/lib/jobs/match-verdict"
 import { CompanyLink, companyHref } from "@/components/companies/company-link"
 import "./feed-card.css"
 import Link from "next/link"
+import { prepHref } from "@/lib/prep-href"
 
 /** Deterministic per-company logo-tile colour. Replaces the letter-on-black
  *  monogram (the strongest "terminal" tell) with a warm coloured chip while we
@@ -271,7 +272,7 @@ export function FeedCard({
                   // (design-over-words), so the card reads as "here's the path".
                   <Link
                     key={c.name}
-                    href={`/practice?skill=${encodeURIComponent(c.name)}`}
+                    href={prepHref({ skill: c.name })}
                     className="fc-chip is-gap"
                     title={`Practice ${c.name}`}
                     aria-label={`Missing: ${c.name}. Practice it`}

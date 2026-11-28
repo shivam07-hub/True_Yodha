@@ -17,12 +17,11 @@
  * a room that cleared them without one would be claiming prep it cannot show
  * (agreed with Shivam 2026-11-28, spec §9 Q1).
  */
-import type { LevelRow } from "@/lib/api"
+import type { GapSkill, LevelRow } from "@/lib/api"
 import type { CareerSkillPath, SkillPathCard, SourceSeniority } from "@/lib/career-skill-path"
 
 /** Reserved room id. Job ids are digits, UUIDs or hex; none is this word. */
 export const ROLE_ROOM_ID = "role"
-export const ROLE_ROOM_HREF = `/preparations/${ROLE_ROOM_ID}`
 
 const NOT_STARTED = 0
 const STARTED = 1
@@ -113,4 +112,15 @@ export function bandLine(steps: number[], current: number): string {
   if (current >= 3) return "Steps 1 and 2 clear — save a job to rehearse"
   if (clear.length === 0) return `Nothing cleared yet — start at step ${current} of 4`
   return `Step ${clear.join(" and ")} clear — you're on step ${current} of 4`
+}
+
+/** What moves the Myro Score most: the gap whose next level projects the
+ *  biggest honest gain (`score_delta`, T2-3), then the most-asked. Under one
+ *  point is noise, and a 0 means the gain was never computed — neither is a
+ *  move worth naming (ONE_PREP P7, §9 Q2). */
+export function topMove(gaps: GapSkill[]): { skill: string; gain: number } | null {
+  const best = gaps
+    .filter((g) => (g.score_delta ?? 0) >= 1)
+    .sort((a, b) => (b.score_delta ?? 0) - (a.score_delta ?? 0) || b.job_count_30d - a.job_count_30d)[0]
+  return best ? { skill: best.skill, gain: Math.round(best.score_delta ?? 0) } : null
 }

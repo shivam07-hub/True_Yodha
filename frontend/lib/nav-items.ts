@@ -82,12 +82,9 @@ export const AUTHED_NAV: NavItem[] = [
     surfaces: ["desktop", "mobile"],
     mobileIcon: "mission",
   },
-  // Practice is hidden from the nav while the page is under development — the
-  // surface isn't ready to work yet. The /practice route still exists and is
-  // linked from job cards and the CV gap flow; the "forge" id stays in the
-  // NavItem union (it is a localStorage/coachmark key, not copy) so restoring
-  // is a one-object add, not a contract change.
-  // Re-add the item here when Practice is shippable.
+  // Practice has no tab: it runs in a Preparation room's step 2 (ONE_PREP P7).
+  // The "forge" id stays in the NavItem union — it is a localStorage/coachmark
+  // key, not copy.
   {
     // Tracker merged into CV (tracker→CV merge grill 2026-06-02); desktop splits
     // this slot into CV + Prep tabs (topbar-nav). Always visible (unified-structure

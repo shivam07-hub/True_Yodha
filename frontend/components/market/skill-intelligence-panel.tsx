@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { BarChart3, BookOpen, Briefcase, ExternalLink, Target, X } from "lucide-react"
 import type { SkillReadiness } from "@/lib/skill-intelligence"
+import { prepHref } from "@/lib/prep-href"
 
 type TopCompany = { name: string; value: number }
 type HeatmapCell = { ci: number; si: number } | null
@@ -100,7 +101,7 @@ export function SkillIntelligencePanel({
       </div>
 
       <div className="si-panel-actions">
-        <Link className="si-primary" href={`/practice?skill=${encodedSkill}`}><BookOpen size={16} /> Practice</Link>
+        <Link className="si-primary" href={prepHref({ skill: skillName })}><BookOpen size={16} /> Practice</Link>
         <Link href={`/cv?skill=${encodedSkill}`}><Briefcase size={16} /> Improve CV proof</Link>
         <button type="button" onClick={() => skillName && onViewSkillJobs(skillName)}><Target size={16} /> View jobs</button>
       </div>

@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useQuery } from "@tanstack/react-query"
 import { jobs, type SkillGapItem } from "@/lib/api"
 import { dataKeys } from "@/lib/domain-data"
-import { practiceHref } from "@/lib/practice-mentor-handoff"
+import { prepHref } from "@/lib/prep-href"
 
 /**
  * Instant, job-SPECIFIC readiness (T2-5). "Assess my readiness for this job" used
@@ -91,7 +91,7 @@ function ForgeGapChip({ skill, jobId }: { skill: SkillGapItem; jobId: string }) 
   const delta = skill.required_level > 0 ? ` · L${skill.user_level}→L${skill.required_level}` : ""
   return (
     <Link
-      href={practiceHref(skill.skill, jobId)}
+      href={prepHref({ jobId, skill: skill.skill })}
       style={{ ...CHIP, color: "var(--tm-warning)", borderColor: "var(--tm-warning-border)", background: "var(--tm-warning-wash)", textDecoration: "none" }}
       title={`Practice ${skill.skill}`}
     >

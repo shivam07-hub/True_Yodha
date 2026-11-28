@@ -3,15 +3,17 @@
 import { useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { upskilling } from "@/lib/api"
+import { dataKeys } from "@/lib/domain-data"
 import { useAuth } from "@/lib/hooks/use-auth"
 import { useXPStore } from "@/store/xpStore"
 import { BottomSheet } from "./bottom-sheet"
 import { useMobileUI } from "./mobile-ui"
+import { prepHref } from "@/lib/prep-href"
 
 /* ══════════════════════════════════════════════════════════════════════════
    PracticeSheet — top-bar bolt → the handoff Practice sheet. A launcher: shows
    the next set (from real upskilling.skills) + the L1–L5 ladder, then routes to
-   the full practice yard (/practice) to run it. Streak from real activity dates,
+   the target-role room's step 2 to run it. Streak from real activity dates,
    coins from the wallet store. Graceful-degrade when no data yet.
    ══════════════════════════════════════════════════════════════════════════ */
 
@@ -39,7 +41,7 @@ export function PracticeSheet() {
   const coins = useXPStore(s => s.balance)
 
   const skillsQ = useQuery({
-    queryKey: ["upskilling", "skills", token],
+    queryKey: dataKeys.upskillingSkills(),
     queryFn: () => upskilling.skills(token!),
     enabled: !!token && practiceOpen,
     staleTime: 5 * 60 * 1000,
@@ -63,7 +65,7 @@ export function PracticeSheet() {
 
   const start = () => {
     closePractice()
-    router.push(next ? `/practice?skill=${encodeURIComponent(next.skill_key)}` : "/practice")
+    router.push(prepHref({ skill: next?.skill_key, step: 2 }))
   }
 
   return (

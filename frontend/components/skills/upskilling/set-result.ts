@@ -1,10 +1,10 @@
 /**
  * One practice set, start to result — the parts every runner shares.
  *
- * `/practice` (UpskillingView) and a Preparation room's step 2 (LevelPractice,
- * ARCHITECTURE_ONE_PREP.md P2) both serve a set, grade it and show `Results`.
- * The grading mapping lives here once, so the two can never disagree about
- * what a pass, a best time or a certificate looks like.
+ * A Preparation room's step 2 (LevelPractice, ARCHITECTURE_ONE_PREP.md P2)
+ * serves a set, grades it and shows `Results`. The grading mapping lives here
+ * once, so no runner can disagree about what a pass, a best time or a
+ * certificate looks like.
  */
 import type { StartSetResponse, SubmitSetResponse } from "@/lib/api"
 import { addCertificateHref } from "@/lib/career-skill-path"

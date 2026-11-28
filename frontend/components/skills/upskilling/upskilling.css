@@ -1,27 +1,13 @@
 /* ─────────────────────────────────────────────────────────────
-   Practice page (/practice) — page-scoped styles (ADR-0003)
-   Core primitives (buttons/cards), quiz runner, results, gap
-   readiness, confirm modal + toast. The adaptive bar, hero and
-   climb rows live in practice-bar.css / practice-hero.css / practice-climb.css
-   (Myro Forge redesign — see reference/Myro Forge redesign.zip).
+   The practice kit: quiz runner and results, run in a Preparation
+   room's step 2 (ONE_PREP P2). Imported by LevelPractice. Moved here
+   from the retired practice page in P7.
    ───────────────────────────────────────────────────────────── */
-
-.up-root {
-  position: relative;
-  color: var(--tm-text);
-  font-family: var(--tm-font-sans);
-  font-size: var(--tm-fs-heading);
-  line-height: 1.55;
-}
-.up-root *, .up-root *::before, .up-root *::after { box-sizing: border-box; }
-.up-root ::selection { background: var(--tm-accent-wash); color: var(--tm-text); }
 
 /* screen-reader-only live region */
 .up-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* Content below the sticky bar — centered, page-padded. */
-.up-below-bar { max-width: var(--tm-content-max); margin: 0 auto; padding: 24px var(--tm-page-px) 40px; display: flex; flex-direction: column; gap: 24px; }
-.up-below-bar.up-narrow { max-width: 820px; }
 
 .up-label { font-family: var(--tm-font-mono); font-size: var(--tm-fs-caption); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--tm-text-faint); }
 
@@ -32,41 +18,9 @@
 
 .up-card { background: var(--tm-surface); border: 1px solid var(--tm-border-soft); border-radius: var(--tm-radius-lg); box-shadow: var(--tm-shadow-1); }
 
-.up-empty, .up-empty-card { color: var(--tm-text-muted); }
-.up-empty-card { padding: 28px 24px; text-align: center; }
-.up-empty-card h3 { margin: 0 0 6px; font-size: var(--tm-fs-heading); font-weight: 600; color: var(--tm-text); }
-.up-empty-card p { margin: 0 auto; font-size: var(--tm-fs-body); max-width: 420px; line-height: 1.55; }
-.up-foot-note { text-align: center; font-size: var(--tm-fs-caption); color: var(--tm-text-faint); margin-top: 4px; }
-
 /* ── gap readiness map (Surface B) ─────────────────────────── */
-.up-readiness { display: flex; flex-direction: column; gap: 16px; }
-.up-ready-hero { padding: 22px 24px; display: flex; align-items: center; gap: 20px; }
-.up-ready-pct { font-family: var(--tm-font-mono); font-variant-numeric: tabular-nums; font-size: var(--tm-fs-hero); font-weight: 600; line-height: 1; color: var(--tm-text); letter-spacing: -0.02em; }
-.up-ready-pct-sym { font-size: var(--tm-fs-heading); color: var(--tm-text-faint); }
-.up-ready-hero h2 { margin: 0 0 4px; font-size: var(--tm-fs-heading); font-weight: 600; color: var(--tm-text); }
-.up-ready-hero p { margin: 0; font-size: var(--tm-fs-body); color: var(--tm-text-muted); }
-.up-ready-job { color: var(--tm-interactive-text); font-weight: 600; }
-.up-ready-row { padding: 15px 18px; display: flex; align-items: center; gap: 16px; }
-.up-ready-row .r-id { min-width: 0; flex: 1; }
-.up-ready-row .r-name { font-size: var(--tm-fs-body); font-weight: 600; color: var(--tm-text); }
-.up-ready-row .r-lvls { font-family: var(--tm-font-mono); font-size: var(--tm-fs-caption); color: var(--tm-text-faint); margin-top: 3px; }
-.up-ready-mini { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
-.up-ready-meets { font-size: var(--tm-fs-caption); color: var(--tm-text-faint); font-weight: 600; }
-.up-readout-wrap { margin-top: 8px; max-width: 280px; }
-.up-readout { display: flex; gap: 4px; }
-.up-readout-seg { flex: 1; height: 8px; border-radius: 3px; background: var(--tm-surface-2); border: 1px solid var(--tm-border-soft); box-sizing: border-box; }
-.up-readout-seg.need { background: var(--tm-accent-wash); }
-.up-readout-seg.hit { background: var(--tm-accent); }
-.up-readout-seg.target { border: 1.5px solid var(--tm-accent-pressed); }
-.up-readiness-note { background: var(--tm-accent-wash); border-color: var(--tm-accent-ring); color: var(--tm-interactive-text); }
 
 /* band chips (readiness) — icon + text, never color alone */
-.up-band { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: var(--tm-radius-pill); font-size: var(--tm-fs-caption); font-weight: 600; white-space: nowrap; }
-.up-band-ready { color: var(--tm-tier-strong-fg); background: var(--tm-tier-strong-bg); border: 1px solid var(--tm-tier-strong-border); }
-.up-band-close { color: var(--tm-tier-building-fg); background: var(--tm-tier-building-bg); border: 1px solid var(--tm-tier-building-border); }
-.up-band-gap { color: var(--tm-tier-gap-fg); background: var(--tm-tier-gap-bg); border: 1px solid var(--tm-tier-gap-border); }
-.up-link { display: inline-flex; align-items: center; gap: 6px; background: none; border: none; padding: 0; font: inherit; font-size: var(--tm-fs-body); color: var(--tm-text-muted); cursor: pointer; }
-.up-link:hover { color: var(--tm-text); }
 
 /* ── quiz runner ───────────────────────────────────────────── */
 .up-quiz { display: flex; flex-direction: column; }
@@ -168,26 +122,15 @@
 .up-modal-actions { display: flex; gap: 10px; }
 .up-modal-actions button { flex: 1; }
 
-.up-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: var(--z-toast); background: var(--tm-surface-2); color: var(--tm-interactive); border: 1px solid var(--tm-accent-ring); border-radius: var(--tm-radius-pill); padding: 11px 20px; font-size: var(--tm-fs-body); font-weight: 600; box-shadow: var(--tm-shadow-2); pointer-events: none; animation: up-toastin 200ms var(--tm-ease); }
-
 @keyframes up-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes up-toastin { from { opacity: 0; transform: translateX(-50%) translateY(8px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
 @keyframes up-slidein { from { transform: translateY(6px); } to { transform: translateY(0); } }
 .up-enter { animation: up-slidein var(--tm-dur-slow) var(--tm-ease); }
 
 /* ── mobile ────────────────────────────────────────────────── */
 @media (max-width: 768px) {
-  .up-below-bar { gap: 20px; padding: 18px var(--tm-page-px) 32px; }
   .up-qtext { font-size: var(--tm-fs-heading); }
   .up-res-actions { flex-direction: column-reverse; }
   .up-res-actions button { width: 100%; }
-  .up-ready-hero { flex-direction: column; align-items: stretch; text-align: center; gap: 14px; }
-  .up-ready-row { flex-wrap: wrap; gap: 12px; }
-  .up-ready-mini { width: 100%; justify-content: space-between; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .up-root *, .up-root *::before, .up-root *::after { animation: none !important; transition: none !important; }
 }
 
 /* What the clear bought, in jobs. A stat, not a sentence — the precise claim

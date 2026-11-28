@@ -3298,11 +3298,6 @@ export interface ScoreResponse {
   version?: number
 }
 
-export interface ScoreMapResponse {
-  score: ScoreResponse
-  skills: UserSkillsByDomain
-}
-
 interface ComputeScoreApiResponse {
   score: ScoreResponse
   skills_updated: number
@@ -3316,10 +3311,6 @@ export const scores = {
     }).then((res) => res.score),
   me: (token: string) =>
     request<ScoreResponse>("/scores/me", {
-      headers: { Authorization: `Bearer ${token}` },
-    }),
-  map: (token: string) =>
-    request<ScoreMapResponse>("/scores/map", {
       headers: { Authorization: `Bearer ${token}` },
     }),
 }
@@ -6210,50 +6201,14 @@ export interface LearningCoverageResponse {
   active_reviewed_skill_count: number
 }
 
-// ── Surface B — job-anchored gap calibration ────────────────────────────────
-
-export interface GapSkillSet {
-  skill_id: number
-  skill_key: string
-  display_name: string
-  target_level: number
-  calibration_set: ServedQuestion[]
-}
-
-export interface StartGapResponse {
-  assessment_id: string
-  job_id: string
-  job_title: string | null
-  company_name: string | null
-  skills: GapSkillSet[]
-  /** Why skills is empty: "no_gaps" (CV already meets levels) | "no_bank". */
-  reason?: "no_gaps" | "no_bank" | null
-}
-
-export interface ReadinessRow {
-  skill_id: number
-  skill_key: string
-  skill: string
-  assessed_level: number
-  target_level: number
-  band: "ready" | "close" | "gap"
-  why_it_matters: string | null
-  practice_href: string
-}
-
-export interface SubmitGapResponse {
-  readiness: ReadinessRow[]
-  overall_readiness_pct: number
-}
-
 export const upskilling = {
   skills: (token: string) =>
     request<UpskillingSkill[]>("/upskilling/skills", {
       headers: { Authorization: `Bearer ${token}` },
     }),
 
-  /** A skill by id (the /practice ladder) or by taxonomy key (a Preparation
-   *  room's level row). `jobId` is the room the set starts from. */
+  /** A skill by id or by taxonomy key (a Preparation room's level row).
+   *  `jobId` is the room the set starts from. */
   startSet: (token: string, skill: number | string, level: number, jobId?: string | null) =>
     request<StartSetResponse>("/upskilling/sets", {
       method: "POST",
@@ -6275,24 +6230,6 @@ export const upskilling = {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ answers, idempotency_key: idempotencyKey }),
-    }),
-
-  startGap: (token: string, jobId: string) =>
-    request<StartGapResponse>(`/upskilling/gap/${encodeURIComponent(jobId)}/start`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-    }),
-
-  submitGap: (
-    token: string,
-    jobId: string,
-    assessmentId: string,
-    answers: Array<{ question_id: number; selected_index: number }>,
-  ) =>
-    request<SubmitGapResponse>(`/upskilling/gap/${encodeURIComponent(jobId)}/submit`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ assessment_id: assessmentId, answers }),
     }),
 
   /** Recent upskilling-set submission dates — powers the home practice streak. */

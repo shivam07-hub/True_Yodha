@@ -19,11 +19,12 @@ import Link from "next/link"
 import type { ApplicationResponse, LadderRoom, PrepLadderResponse } from "@/lib/api"
 import { displayJobTitle } from "@/lib/jobs/clean-title"
 import { CompanyAvatar, STAGE_META } from "@/components/cv/builder/library-shared"
-import { ROLE_ROOM_HREF, ROLE_ROOM_ID, type RoleRoom } from "./role-room-model"
+import { ROLE_ROOM_ID, type RoleRoom } from "./role-room-model"
 import { AsksRail } from "./asks-rail"
 import type { RoomAsk } from "./room-asks"
 import { TrainingPicker, type ShelfRow } from "./training-shelf"
 import { STEP_LABELS, STEP_LEGEND, roomStage } from "./prep-model"
+import { prepHref } from "@/lib/prep-href"
 
 function StepPips({ steps, className }: { steps: number[]; className: string }) {
   return (
@@ -108,14 +109,14 @@ function RoleRow({
 }) {
   return (
     <Link
-      href={ROLE_ROOM_HREF}
+      href={prepHref()}
       onClick={(event) => {
         if (
           event.defaultPrevented || event.button !== 0 ||
           event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
         ) return
         event.preventDefault()
-        onOpen(ROLE_ROOM_HREF)
+        onOpen(prepHref())
       }}
       className={["prp-lroom tm-control-focus", selected ? "is-open" : ""].filter(Boolean).join(" ")}
       aria-current={selected ? "true" : undefined}

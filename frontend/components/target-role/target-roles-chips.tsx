@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/hooks/use-auth"
 import { useEditTargetRole, useRoleStanding } from "@/lib/hooks/use-edit-target-role"
 import { RoleFamilyPicker } from "./role-family-picker"
 import "./role-family-picker.css"
+import { prepHref } from "@/lib/prep-href"
 
 interface Props {
   /**
@@ -115,7 +116,7 @@ export function TargetRolesChips({
           never asked about reads as a verdict on the user. */}
       {showReadiness && standing && standing.total > 0 && (
         <Link
-          href="/practice"
+          href={prepHref({ step: 2 })}
           className="tm-link"
           style={STANDING}
           title={`You clear the bar on ${standing.cleared} of the ${standing.total} skills your target roles ask for most`}

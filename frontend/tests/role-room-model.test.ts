@@ -1,6 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { bandLine, isRoleRoom, roleRoom, ROLE_ROOM_HREF, ROLE_ROOM_ID } from "../components/preparations/role-room-model"
+import { bandLine, isRoleRoom, roleRoom, ROLE_ROOM_ID } from "../components/preparations/role-room-model"
+import { prepHref } from "../lib/prep-href"
 import { roomFromUrl } from "../components/preparations/prep-model"
 import type { CareerSkillPath, SkillPathCard } from "../lib/career-skill-path"
 
@@ -48,8 +49,8 @@ function path(cards: SkillPathCard[], extra: Partial<CareerSkillPath> = {}): Car
 }
 
 test("the target-role room has its own address in the room URL", () => {
-  assert.equal(ROLE_ROOM_HREF, `/preparations/${ROLE_ROOM_ID}`)
-  assert.deepEqual(roomFromUrl(ROLE_ROOM_HREF, "step=2"), { jobId: ROLE_ROOM_ID, step: 2, skill: null })
+  assert.equal(prepHref(), `/preparations/${ROLE_ROOM_ID}`)
+  assert.deepEqual(roomFromUrl(prepHref(), "step=2"), { jobId: ROLE_ROOM_ID, step: 2, skill: null })
   assert.equal(isRoleRoom(ROLE_ROOM_ID), true)
   assert.equal(isRoleRoom("137440"), false)
   assert.equal(isRoleRoom(null), false)

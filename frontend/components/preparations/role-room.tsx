@@ -8,20 +8,27 @@
  * levels it asks. Rehearsal and the brief are built from a job's requirements,
  * so they stay shut here and point at the jobs that fit.
  *
- * Every number comes from `GET /career-skill-path` (`role-room-model.ts`); this
- * component asks for nothing of its own.
+ * Every room number comes from `GET /career-skill-path` (`role-room-model.ts`).
+ * Step 1 is headed by the Myro Score and what moves it (P7, §9 Q2) — the part
+ * of the retired Score map page worth keeping; the per-domain map went.
  */
 
 import * as React from "react"
 import Link from "next/link"
+import { useQuery } from "@tanstack/react-query"
 import { CompanyAvatar } from "@/components/cv/builder/library-shared"
 import { PackOffer } from "@/components/apply-pack/pack-offer"
+import { BandPercentileLine } from "@/components/skills/band-percentile-line"
+import { ScoreRing } from "@/components/skills/score-ring"
+import { scores } from "@/lib/api"
+import { dataKeys } from "@/lib/domain-data"
+import { prepHref } from "@/lib/prep-href"
 import { SENIORITY_LABEL, type SkillPathCard } from "@/lib/career-skill-path"
 import { STEP_LABELS } from "./prep-model"
 import { ReadinessRing } from "./prep-room"
 import { LevelRows, nextLevel } from "./level-rows"
 import { StepCard } from "./step-card"
-import { bandLine, type RoleRoom as RoleRoomData } from "./role-room-model"
+import { bandLine, topMove, type RoleRoom as RoleRoomData } from "./role-room-model"
 
 const EVIDENCE: Record<SkillPathCard["state"], { glyph: string; cls: string; label: string }> = {
   on_cv: { glyph: "●", cls: "covered", label: "On your CV" },
@@ -61,6 +68,38 @@ function RoleEvidence({ cards }: { cards: SkillPathCard[] }) {
           </div>
         )
       })}
+    </div>
+  )
+}
+
+/** The Myro Score and the one level that moves it most. Same `scores` read
+ *  as the nav's score chip, so opening the room asks for nothing new. */
+function ScoreHead({ token }: { token: string }) {
+  const scoreQ = useQuery({
+    queryKey: dataKeys.scores(),
+    queryFn: () => scores.me(token),
+    enabled: !!token,
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  })
+  const score = scoreQ.data
+  if (!score) return null
+  const move = topMove(score.gap_skills)
+  return (
+    <div className="prp-score">
+      <ScoreRing score={Math.round(score.total_score)} />
+      <div className="prp-score-copy">
+        <BandPercentileLine className="prp-score-band" band={score.band} topPercent={score.top_percent} />
+        {move ? (
+          <p className="prp-score-move">
+            <span className="prp-score-move-k">What moves it</span>{" "}
+            <Link href={prepHref({ skill: move.skill })} className="tm-link tm-control-focus">
+              {move.skill}
+            </Link>{" "}
+            · one level, <b>+{move.gain}</b>
+          </p>
+        ) : null}
+      </div>
     </div>
   )
 }
@@ -118,7 +157,10 @@ export function RoleRoom({
     "One page for the day: lead-with stories, likely questions, a plan",
   ]
   const bodies = [
-    <RoleEvidence key="e" cards={room.cards} />,
+    <React.Fragment key="e">
+      <ScoreHead token={token} />
+      <RoleEvidence cards={room.cards} />
+    </React.Fragment>,
     <LevelRows key="l" rows={room.levels} token={token} jobId={null} focusKey={focusSkill} />,
     <NeedsAJob key="r" what="Rehearsal is built from a job's requirements." />,
     <NeedsAJob key="b" what="The brief is written for one job." />,

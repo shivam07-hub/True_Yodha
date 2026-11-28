@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useQuery } from "@tanstack/react-query"
 import { Crosshair, CheckCheck, Users, FileText } from "lucide-react"
 import { jobs as jobsApi, type JobMatch } from "@/lib/api"
+import { prepHref } from "@/lib/prep-href"
 
 /**
  * CardDetailRail — the per-section disclosure on a collection card. Four chips
@@ -70,7 +71,7 @@ export function CardDetailRail({
       {tab ? (
         <div className="fc-rail-panel" role="region">
           {tab === "why" ? <WhyPanel job={job} /> : null}
-          {tab === "match" ? <MatchPanel matched={matched} missing={missing} /> : null}
+          {tab === "match" ? <MatchPanel jobId={jobId} matched={matched} missing={missing} /> : null}
           {tab === "reach" ? <ReachPanel token={token} jobId={jobId} job={job} /> : null}
           {tab === "jd" ? <JdPanel token={token} jobId={jobId} job={job} /> : null}
         </div>
@@ -111,7 +112,7 @@ function WhyPanel({ job }: { job: JobMatch }) {
   )
 }
 
-function MatchPanel({ matched, missing }: { matched: string[]; missing: string[] }) {
+function MatchPanel({ jobId, matched, missing }: { jobId: string; matched: string[]; missing: string[] }) {
   if (matched.length === 0 && missing.length === 0) {
     return <p style={{ color: "var(--tm-text-muted)" }}>No skill data for this role yet.</p>
   }
@@ -123,7 +124,7 @@ function MatchPanel({ matched, missing }: { matched: string[]; missing: string[]
           <span key={s} className="fc-chip fc-chip-count">{s}</span>
         ))}
         {missing.map((s) => (
-          <Link key={s} href={`/practice?skill=${encodeURIComponent(s)}`} className="fc-chip is-gap" title={`Practice ${s}`}>
+          <Link key={s} href={prepHref({ jobId, skill: s })} className="fc-chip is-gap" title={`Practice ${s}`}>
             {s}
           </Link>
         ))}

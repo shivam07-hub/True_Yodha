@@ -1,5 +1,6 @@
 import type { GapSkill } from "@/lib/api"
 import { domainLabel } from "@/lib/domain-labels"
+import { prepHref } from "@/lib/prep-href"
 
 /**
  * Post-score "Your next 3 steps" — turns the user's own Myro Score breakdown into
@@ -152,7 +153,7 @@ export function deriveNextBestSteps(input: NextStepsInput): NextBestStep[] {
       eyebrow: "Top skill gap",
       title: `Practice ${gap.skill}`,
       detail: `${inDemand}level ${gap.current_level} → ${gap.target_level}, your highest-impact lift.`,
-      href: `/practice?skill=${encodeURIComponent(gap.skill)}`,
+      href: prepHref({ skill: gap.skill }),
       cta: "Practice",
       short: `Practice ${gap.skill}`,
       metric: gain ? `+${gain}` : undefined,
@@ -165,7 +166,7 @@ export function deriveNextBestSteps(input: NextStepsInput): NextBestStep[] {
       eyebrow: "Build a skill",
       title: `Practice your ${domainLabel(lo.key)} skills`,
       detail: `${domainLabel(lo.key)} is your lowest area at ${Math.round(lo.val)}% — practice lifts it fastest.`,
-      href: "/practice",
+      href: prepHref({ step: 2 }),
       cta: "Practice",
       short: `Practice ${domainLabel(lo.key)}`,
     })

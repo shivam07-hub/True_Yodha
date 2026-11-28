@@ -7,6 +7,7 @@ import { CvAnalysisStage } from "./analysis-stage"
 import { tierForScore } from "@/lib/score-tiers"
 import type { CVUploadPhase } from "@/lib/cv-upload-state"
 import { revealVerdict } from "@/lib/cv/upload-progress"
+import { prepHref } from "@/lib/prep-href"
 
 /**
  * The CV-upload outcome on /cv: the score reveal and the failure state.
@@ -141,12 +142,12 @@ export function CvScoreProgress({ status, phase, startedAt, done, fail, onRetry 
         ) : done.downloadSlot ? (
           <div className="csp-done-actions">
             {done.downloadSlot}
-            <Link href="/practice" className="csp-done-cta-secondary tm-control-focus">
+            <Link href={prepHref()} className="csp-done-cta-secondary tm-control-focus">
               See your next 3 steps →
             </Link>
           </div>
         ) : (
-          <Link href="/practice" className="csp-done-cta tm-control-focus">
+          <Link href={prepHref()} className="csp-done-cta tm-control-focus">
             See your next 3 steps →
           </Link>
         )}

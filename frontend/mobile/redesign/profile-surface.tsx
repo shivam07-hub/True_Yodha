@@ -9,6 +9,7 @@ import { tierForScore } from "@/lib/score-tiers"
 import { useXPStore } from "@/store/xpStore"
 import { useMobileUI } from "./mobile-ui"
 import { useIsAndroidApp } from "@/lib/platform/use-android-app"
+import { prepHref } from "@/lib/prep-href"
 
 /* ══════════════════════════════════════════════════════════════════════════
    ProfileSurface — the handoff Profile tab: Myro Score ring + tier + stats,
@@ -66,7 +67,7 @@ export function ProfileSurface({ token }: { token: string }) {
   const missionsDone = missions.filter(m => m.done).length
 
   const rows: { label: string; meta?: string; danger?: boolean; onTap: () => void }[] = [
-    { label: "Skills & Score", meta: skillsN ? `${skillsN} skills · ${domainsN} domains` : undefined, onTap: () => router.push("/skills") },
+    { label: "Skills & Score", meta: skillsN ? `${skillsN} skills · ${domainsN} domains` : undefined, onTap: () => router.push(prepHref({ step: 1 })) },
     { label: "Practice", meta: "Level up", onTap: openPractice },
     { label: "Intel", meta: "Market mirror", onTap: () => router.push("/intel") },
     { label: "Newsletter", meta: "Weekly signals", onTap: () => router.push("/newsletter") },

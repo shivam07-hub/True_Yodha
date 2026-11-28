@@ -13,6 +13,8 @@
  * points at Finlatics).
  */
 import type { LevelRow } from "@/lib/api"
+import { prepHref } from "@/lib/prep-href"
+import { ROLE_ROOM_ID } from "./role-room-model"
 
 export interface RoomLevels {
   /** A job id, or `role` for the target-role room. */
@@ -70,5 +72,5 @@ export function roomAsks(rooms: RoomLevels[]): RoomAsk[] {
 }
 
 export function askHref(ask: RoomAsk): string {
-  return `/preparations/${encodeURIComponent(ask.roomId)}?step=2&skill=${encodeURIComponent(ask.key)}`
+  return prepHref({ jobId: ask.roomId === ROLE_ROOM_ID ? null : ask.roomId, skill: ask.key })
 }

@@ -6,7 +6,6 @@ import {
   GenericDesktopSkeleton,
   IntelDesktopSkeleton,
   MarketDesktopSkeleton,
-  PracticeDesktopSkeleton,
   ReachDesktopSkeleton,
 } from "@/components/loading/desktop-page-skeletons"
 import {
@@ -14,7 +13,6 @@ import {
   GenericMobileSkeleton,
   IntelMobileSkeleton,
   JobsMobileSkeleton,
-  PracticeMobileSkeleton,
   ProfileMobileSkeleton,
   ReachMobileSkeleton,
 } from "@/components/loading/mobile-page-skeletons"
@@ -34,10 +32,6 @@ function RouteSkeleton({ desktop, mobile }: { desktop: React.ReactNode; mobile: 
       <SkeletonSkin desktop={desktop} mobile={mobile} />
     </div>
   )
-}
-
-export function PracticeSkeleton() {
-  return <RouteSkeleton desktop={<PracticeDesktopSkeleton />} mobile={<PracticeMobileSkeleton />} />
 }
 
 export function DashboardSkeleton() {
@@ -77,10 +71,8 @@ export function ReachSkeleton() {
  *            /collections keeps DashboardSkeleton — it is the page that
  *            inherited that layout, and its page.tsx renders it.
  *
- *   /skills  returned SkillsSkeleton (a header, four stat tiles, three cards).
- *            /skills is the score map, and its page renders PracticeSkeleton
- *            for the 180px ring at its centre. Nothing on the real page is a
- *            stat tile.
+ *   /skills  returned a stat-tile skeleton over the score map's ring. (The
+ *            route retired into the Preparation rooms, ONE_PREP P7.)
  *
  * /cv is delegated whole to CVRouteSkeleton: that route has THREE destinations
  * (library, workstation, export) and a pathname alone cannot separate them.
@@ -93,9 +85,7 @@ export function skeletonForPath(pathname: string): React.ReactNode {
   if (pathname.startsWith("/home")) return <MarketSkeleton />
   if (pathname.startsWith("/market")) return <MarketSkeleton />
   if (pathname.startsWith("/intel")) return <IntelSkeleton />
-  if (pathname.startsWith("/skills")) return <PracticeSkeleton />
   if (pathname.startsWith("/cv")) return <CVRouteSkeleton />
-  if (pathname.startsWith("/practice")) return <PracticeSkeleton />
   if (pathname.startsWith("/preparations/")) return <PrepRoomSkeleton />
   if (pathname.startsWith("/preparations")) return <PrepSkeleton />
   if (pathname.startsWith("/me")) return <ProfileMobileSkeleton />

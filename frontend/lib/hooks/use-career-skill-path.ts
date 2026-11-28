@@ -27,17 +27,3 @@ export function useLearningPathRequest() {
     },
   })
 }
-
-export function useLearningPathWithdraw() {
-  const { token } = useAuth()
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (taxonomyKey: string) => {
-      if (!token) throw new Error("Session not ready — please refresh.")
-      return careerSkillPath.withdraw(token, taxonomyKey)
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: dataKeys.careerSkillPath() })
-    },
-  })
-}

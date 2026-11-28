@@ -29,7 +29,6 @@ test("each authed tab skeleton pairs a desktop skin with the live phone surface"
   const page = code("components/loading/page-skeletons.tsx")
   assert.match(page, /MarketSkeleton[\s\S]*JobsMobileSkeleton/)
   assert.match(page, /DashboardSkeleton[\s\S]*CollectionsMobileSkeleton/)
-  assert.match(page, /PracticeSkeleton[\s\S]*PracticeMobileSkeleton/)
   assert.match(page, /CVRouteSkeleton/)
 })
 

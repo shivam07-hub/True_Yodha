@@ -148,6 +148,26 @@
   gap: 4px 12px;
 }
 
+/* Role room step 1's head: the Myro Score and what moves it (ONE_PREP P7). */
+.prp-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+  padding: 2px 0 14px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--tm-border-soft);
+}
+.prp-score-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.prp-score-band { margin: 0; font-size: var(--tm-fs-caption); color: var(--tm-text-muted); }
+.prp-score-move { margin: 0; font-size: var(--tm-fs-body); color: var(--tm-text); line-height: 1.45; }
+.prp-score-move-k {
+  font-size: var(--tm-fs-caption);
+  font-weight: 600;
+  color: var(--tm-text-muted);
+}
+.prp-score-move b { font-weight: 600; color: var(--tm-success); }
+
 /* gap answer composer */
 .prp-gapq { margin-top: 8px; }
 .prp-gapq textarea {
@@ -861,7 +881,10 @@
   background: transparent;
   border: 1px solid var(--tm-border);
   color: var(--tm-text-muted);
+  font-family: inherit;
+  cursor: pointer;
 }
+.prp-level-cta.is-ghost:disabled { cursor: default; opacity: 0.6; }
 /* Step 2's footer — the room's only Finlatics sentence, and it only appears
    when a row has no drill behind it. */
 .prp-level-foot {

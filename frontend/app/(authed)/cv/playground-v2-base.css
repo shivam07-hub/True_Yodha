@@ -190,20 +190,6 @@
 .cvb-v2-linkbtn:hover { text-decoration: underline; }
 
 /* ── Skill provenance: where each skill came from in the CV (audit, homed here) ── */
-.cvb-score-context {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
-  width: fit-content; max-width: 100%; margin-bottom: 2px;
-  color: var(--tm-text-muted); text-decoration: none;
-  font: 600 var(--tm-fs-caption) var(--tm-font-mono); letter-spacing: 0.04em;
-}
-.cvb-score-context span::after,
-.cvb-score-context strong::after { content: "›"; margin-left: 6px; color: var(--tm-text-faint); }
-.cvb-score-context strong { color: var(--tm-interactive-text); }
-.cvb-score-context em {
-  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  color: var(--tm-text); font-style: normal;
-}
-.cvb-score-context:hover span { text-decoration: underline; }
 .cvb-prov-status {
   margin: 0; padding: 0 2px; font-size: var(--tm-fs-caption); font-weight: 600;
   color: var(--tm-success);

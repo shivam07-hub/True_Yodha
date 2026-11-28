@@ -4,6 +4,7 @@ import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import type { GapAlert } from "@/lib/hooks/use-gap-alert"
 import "./gap-alert-strip.css"
+import { prepHref } from "@/lib/prep-href"
 
 /**
  * The /intel gap-alert strip (Signal Thread 1a Zone 3). Renders only when a
@@ -26,7 +27,7 @@ export function GapAlertStrip({ alert }: { alert: GapAlert | null }) {
       </p>
       <div className="gap-alert-actions">
         <Link href={`/market?skill=${skillParam}`} className="gap-alert-link">See the roles</Link>
-        <Link href={`/practice?skill=${skillParam}`} className="gap-alert-cta">
+        <Link href={prepHref({ skill: alert.skill })} className="gap-alert-cta">
           Practice {alert.skill} <ArrowRight size={14} aria-hidden />
         </Link>
       </div>

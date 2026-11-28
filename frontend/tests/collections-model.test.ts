@@ -44,8 +44,8 @@ test("a stretch's hero is closing gaps, not tailoring", () => {
   }))
   assert.equal(hero.kind, "gap")
   assert.match(hero.label, /Close 2 gaps/)
-  // Not saved yet: no room exists, so practice is the door.
-  assert.equal(hero.href, "/practice")
+  // Not saved yet: no room exists, so the target-role room's step 2 is the door.
+  assert.equal(hero.href, "/preparations/role?step=2")
 })
 
 test("a saved stretch closes its gaps in its own room (ONE_PREP P5)", () => {

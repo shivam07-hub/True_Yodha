@@ -24,9 +24,8 @@ test("a set started in a room is started by key and carries the room's job", () 
   // role room's read are both invalidated.
   assert.match(practice, /dataKeys\.prepLadder\(\)/)
   assert.match(practice, /dataKeys\.careerSkillPath\(\)/)
-  // Grading is the shared mapping, not a second copy of /practice's.
+  // Grading is the shared mapping (set-result.ts), not a copy of its own.
   assert.match(practice, /resultOf\(set, res, answers, elapsedSeconds\)/)
-  assert.match(read("components/skills/upskilling/upskilling-view.tsx"), /resultOf\(quiz, res, answers, elapsedSeconds\)/)
 })
 
 test("the job room passes its job, the target-role room passes none", () => {

@@ -108,9 +108,15 @@ export function PrepShell({ token }: { token: string }) {
   const ordered = ladderOrder(apps)
   const noJobRooms = ordered.length === 0
   // Default: the hottest job room, else the target-role room (ONE_PREP P1).
-  const selectedId = chosen.jobId ?? openByDefault(ordered) ?? (role ? ROLE_ROOM_ID : null)
+  const asked = chosen.jobId ?? openByDefault(ordered) ?? (role ? ROLE_ROOM_ID : null)
+  const askedApp = isRoleRoom(asked) ? null : ordered.find((a) => a.job_id === asked) ?? null
+  // A skill asked of a job that is not a room — a job card's gap chip, a job
+  // never saved — is practised in the target-role room, which serves any skill
+  // (ONE_PREP P7). Without a skill there is nothing to carry, and the job's
+  // missing room says so.
+  const selectedId = asked && !askedApp && !isRoleRoom(asked) && chosen.skill && role ? ROLE_ROOM_ID : asked
   const roleOpen = isRoleRoom(selectedId)
-  const app = roleOpen ? null : ordered.find((a) => a.job_id === selectedId) ?? null
+  const app = roleOpen ? null : askedApp
   const room = ladderQ.data?.rooms.find((r) => r.job_id === selectedId)
   const totals = ladderQ.data?.totals
   // No room of any kind: the Finlatics shelf is the whole screen, as before.

@@ -15,6 +15,7 @@ import {
   DataSection,
   FAQSection,
 } from "@/components/docs/docs-sections"
+import { prepHref } from "@/lib/prep-href"
 
 // ── TOC ───────────────────────────────────────────────────────────────────────
 
@@ -91,7 +92,7 @@ export function DocsPage() {
               One CV in. A tailored version for every role — you decide which to send.
             </p>
             <Link
-              href={isAuthed ? "/skills" : "/signup"}
+              href={isAuthed ? prepHref({ step: 1 }) : "/signup"}
               style={{
                 display: "inline-block",
                 padding: "12px 28px",

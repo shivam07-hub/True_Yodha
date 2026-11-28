@@ -15,6 +15,7 @@ import { ScoreGauge } from "./score-gauge"
 import { KindDot } from "./commit-graph"
 import { formatGlobalVersionLabel, timeAgo } from "@/lib/cv/version-format"
 import { formatKeywordChipLabel, type KeywordTarget } from "./keyword-utils"
+import { prepHref } from "@/lib/prep-href"
 
 interface IntelDrawerProps {
   open: boolean
@@ -110,7 +111,7 @@ export function IntelDrawer({
             </div>
             {missing.length > 0 && (
               <div style={{ fontSize: "var(--tm-fs-caption)", color: "var(--tm-text-faint)", lineHeight: 1.55 }}>
-                <Link href="/practice?view=map" style={{ color: "var(--tm-interactive-text)", textDecoration: "none" }}>
+                <Link href={prepHref({ step: 2 })} style={{ color: "var(--tm-interactive-text)", textDecoration: "none" }}>
                   Practice these gaps →
                 </Link>{" "}
                 to earn Myro Coins and unlock new bullet drafts.

@@ -27,6 +27,7 @@ import { Results } from "@/components/skills/upskilling/results"
 import { PROFICIENCY } from "@/components/skills/upskilling/proficiency"
 import { answerPayload, resultOf, servedSet, type ServedSet } from "@/components/skills/upskilling/set-result"
 import type { ResultModel } from "@/components/skills/upskilling/types"
+import "@/components/skills/upskilling/upskilling.css"
 
 type Phase =
   | { kind: "starting"; level: number }
@@ -96,10 +97,10 @@ export function LevelPractice({
         window.setTimeout(() => fireMoment({ intensity: 1.5 }), 240)
       }
       if (res.passed) {
-        // Every room's rung for this skill, the role room and /practice's list.
+        // Every room's rung for this skill, the role room and the practice ladder.
         void queryClient.invalidateQueries({ queryKey: dataKeys.prepLadder() })
         void queryClient.invalidateQueries({ queryKey: dataKeys.careerSkillPath() })
-        void queryClient.invalidateQueries({ queryKey: ["upskilling-skills"] })
+        void queryClient.invalidateQueries({ queryKey: dataKeys.upskillingSkills() })
       }
     } catch {
       setPhase({ kind: "stopped", message: "Couldn’t grade this set — check your connection and try again." })

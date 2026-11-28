@@ -71,10 +71,10 @@ test("a key with spaces and brackets survives the URL", () => {
 
 test("the asked row is marked and its Start focused, never started by the link", () => {
   const rows = read("components/preparations/level-rows.tsx")
-  assert.match(rows, /data-focus=\{row\.key === focusKey \? "true" : undefined\}/)
+  assert.match(rows, /data-focus=\{row\.key === focusRowKey \? "true" : undefined\}/)
   assert.match(rows, /focus\(\{ preventScroll: true \}\)/)
   // A set is a write: only a press on Start draws one.
-  const effect = rows.slice(rows.indexOf("const focusRef"), rows.indexOf("if (rows.length === 0)"))
+  const effect = rows.slice(rows.indexOf("const focusRef"), rows.indexOf("if (shown.length === 0)"))
   assert.doesNotMatch(effect, /setPractising|LevelPractice/)
 })
 

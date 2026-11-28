@@ -53,6 +53,7 @@ import "./cv-sheet.css"
 import "./cv-builder.css"
 import "./playground-v2.css"
 import "./cv-workstation.css"
+import { prepHref } from "@/lib/prep-href"
 
 type ViewMode = "baseline" | "playground" | "master-edit"
 
@@ -790,7 +791,7 @@ function CVPage() {
                   {displayedUploadError.toLowerCase().startsWith("out of tokens") && (
                     <button
                       type="button"
-                      onClick={() => router.push("/practice")}
+                      onClick={() => router.push(prepHref({ step: 2 }))}
                       style={{
                         marginTop: 8, padding: 0, background: "none", border: "none",
                         color: "var(--tm-interactive)", fontSize: "var(--tm-fs-caption)", cursor: "pointer",
