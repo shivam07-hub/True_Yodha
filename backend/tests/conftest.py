@@ -124,7 +124,7 @@ class RecordedSnapshotWrites:
 _LLM_KEY_FIELDS = (
     "openrouter_api_key", "groq_api_key", "google_api_key", "openai_api_key", "anthropic_api_key",
 )
-#: The same providers as plain environment variables (`skill_tagger` reads these).
+#: The same providers as plain environment variables, for code that reads the environment directly.
 _LLM_KEY_ENV = (
     "OPENROUTER_API_KEY", "GROQ_API_KEY", "GOOGLE_API_KEY", "GEMINI_API_KEY",
     "CEREBRAS_API_KEY", "SAMBANOVA_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY",

@@ -15,6 +15,7 @@ Step 4–5 of the 2026-11-26 one-direction plan. The root keeps the cockpit's co
 - `TASKS.md`: the May task list (India job count, newsletter asks); BACKLOG.md replaced it.
 - `UBIQUITOUS_LANGUAGE.md` and its older copy `docs/UBIQUITOUS_LANGUAGE.md`: folded into CONTEXT.md §Glossary.
 - `.codex_handoff.md` (2026-04-26 repository-layer recovery) and the Continue, Gemini, OpenCode and Superpowers config: retired in `cf99de73`.
+- Code nothing reached (step 6): `skill_tagger.py` (the scraper's tagger; it lives in that repo), `matching/semantic_candidates.py` (7e, parked unwired since 10-14: 1,420 extra jobs for ~11 relevant ones), and 40 frontend files no route, test or script imports (`88ab399b`). `role_dedup` and `story_identity_rules` now share one pair judge (`pair_judge.py`).
 
 ---
 

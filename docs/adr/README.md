@@ -17,7 +17,7 @@ naming the crawler, and a laptop path fails it. A scraper file is cited as
 **Open — code contradicts an accepted ADR; ruling owed (Shivam):**
 - 0006 — logged-out CV scoring (`/cv-preview`, `POST /public/score-cv`) and password signup are back.
 - 0026 — the filing path (DECISIONS APPLY3, `job_filing_authorizations`) is not reconciled with "the extension stops before Submit".
-- 0003 / 0019 — no page mounts `ViewTriadToggle`.
+- 0003 / 0019 — no page ever mounted `ViewTriadToggle`; the unused toggle and `lib/views/triad.ts` were deleted 2026-11-30 (`88ab399b`). The ruling: retire both ADRs, or build the triad again.
 - 0015 — the tool router was never built; Mentor routes by surface.
 
 **There is no ADR-0007.** Nothing was written and nothing was deleted; the
