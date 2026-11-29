@@ -44,18 +44,6 @@ class LearningPathRequests:
         created = self._db.table("learning_path_requests").insert(row).execute().data or []
         return (created[0] if created else row), True
 
-    def withdraw(self, user_id: str, taxonomy_key: str) -> bool:
-        now = datetime.now(timezone.utc).isoformat()
-        result = (
-            self._db.table("learning_path_requests")
-            .update({"withdrawn_at": now})
-            .eq("user_id", user_id)
-            .eq("taxonomy_key", taxonomy_key)
-            .is_("withdrawn_at", "null")
-            .execute()
-        )
-        return bool(result.data)
-
     def pending_unfulfilled(self) -> list[dict[str, Any]]:
         return (
             self._db.table("learning_path_requests")
