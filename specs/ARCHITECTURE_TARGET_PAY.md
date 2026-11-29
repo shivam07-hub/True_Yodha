@@ -152,4 +152,4 @@ asked again while they are away.
 
 - **Q1 · decided 2026-11-25: total CTC.** "Aiming for" is a total-CTC number,
   the same basis as the bands. C3 relabels the field.
-- **Q2.** Confirm that pay stays off the sort order in v1 (D3).
+- **Q2 · decided 2026-11-30: card only.** Pay shows on the card against the target and does not reorder the list in v1 (D3). Revisit once bands sit on most verdicts and people have set targets.

@@ -22,7 +22,7 @@ Broken steps first, nearest the north star (qualified applications sent) first.
 | 4 | Front door | **#57** "Which job do you want?" after upload | [ARCHITECTURE_FRONT_DOOR.md](specs/ARCHITECTURE_FRONT_DOOR.md) · Claude | On `main` 2026-10-17 · link paste fixed `2cc7b264`; 5 clicks to Download `8c372968`; links read from the corpus `515fd697` · phone run owed |
 | 5 | Tailor + download | **#58** CV Tier A | [ARCHITECTURE_CV_TIER_A.md](specs/ARCHITECTURE_CV_TIER_A.md) · Claude | S1–S4 on `main` · S5 closed 2026-11-04 (`4b9be63d`, on `Develop`) · open: the two match numbers |
 | 1 | Find the job | **#60** a tag must be able to say why it exists | [ARCHITECTURE_SKILL_EVIDENCE.md](specs/ARCHITECTURE_SKILL_EVIDENCE.md) · Claude | Spec only, no commits · S0 audit |
-| 6 | Pay | **#56** the ₹199 Apply Pack and the ₹599 pack, each with calls (ENG5); offered after the score (ENG6) | [ARCHITECTURE_PAYMENTS.md](specs/ARCHITECTURE_PAYMENTS.md) §10 · Claude | S1–S5 on `main` since 2026-11-25. 0 real payments ever (2026-11-26). S8 (a call on every check) and S9 (₹199 after the score, both CV surfaces) and S10 (the ₹599 pack: 500 coins, CV check, LinkedIn check, search call, filing; M5 applied) built 2026-11-27 on `Develop`; S11 the same day: the ₹999 Audit retired into ₹599 (0 orders ever). **Shivam:** yes/no on dropping the two empty `ai_workflow_audit*` tables. **Shivam:** Railway `HUMAN_CHECK_REVIEWER_NAME` + `_EMAIL`; Razorpay events `payment.captured` + `payment.failed`; test keys on dev. Closed when one real buyer gets a check back |
+| 6 | Pay | **#56** the ₹199 Apply Pack and the ₹599 pack, each with calls (ENG5); offered after the score (ENG6) | [ARCHITECTURE_PAYMENTS.md](specs/ARCHITECTURE_PAYMENTS.md) §10 · Claude | S1–S5 on `main` since 2026-11-25. 0 real payments ever (2026-11-26). S8 (a call on every check) and S9 (₹199 after the score, both CV surfaces) and S10 (the ₹599 pack: 500 coins, CV check, LinkedIn check, search call, filing; M5 applied) built 2026-11-27 on `Develop`; S11 the same day: the ₹999 Audit retired into ₹599 (0 orders ever). The two empty `ai_workflow_audit*` tables dropped 11-30 (Shivam's yes). **Shivam:** Railway `HUMAN_CHECK_REVIEWER_NAME` + `_EMAIL`; Razorpay events `payment.captured` + `payment.failed`; test keys on dev. Closed when one real buyer gets a check back |
 | 5 | Tailor + download | **Matches → saved a role**, the biggest live leak: last 30 days 27 people had matches, 6 saved one, 3 tailored, 0 applied (2026-11-26, real users) | no spec yet · Claude | **Read 2026-11-27.** Saving a role follows having jobs worth showing: 5 of 11 people with ≥5 such jobs saved one, 1 of 16 with fewer. 10 of 27 ended with **none**, 13 of those 16 set level intern/entry (students, partner SSO). Cause: the /market pile (`live_jobs_for_families`) never read level, so a 0-year student's pile was ~80% roles asking 5+ years that the judge read and the list hid. **Fixed on `Develop` 11-27** (migration `20261127120000`): the pile admits by the same year rule; intern/entry roles in a 0-year pile ~6× (35 → 201). Measure on the next 30-day cohort. The Direction save is not a leak (read 11-27, READ_PATH §39: prod 2.4–2.8 s, 9 reads, 0 timeouts in 60 days; the 28.6 s was a laptop with no Redis). **First screen read 11-27:** real people (30 d) waited a median 74 s for the first job worth showing, 8.6 min for the fifth; 12 of 36 ever saw five; 11% of judged jobs clear 3.5 and a round of 3 took ~19 s. Built on `Develop` 11-27: until 5 jobs clear, a round judges 6 as one wave (`FIRST_SCREEN_BATCH`), and every round logs `metric feed_warm.tick` (setup vs judge ms). Measure on the next week's saves (the QA account cannot: test accounts judge on Groq only, `llm_spender`, and hit its rate limits). **Fixed 11-27 (READ_PATH §40, migration `20261127140000`, live on the shared DB):** the Match Run each direction save starts had failed on its pool read since 11-02 (`candidate_jobs_for_user` 57014; 12 of 12 `initial_match` 11-27). Six real users' pools now complete, slowest page 1.6 s. The Notice closes when `test_candidate_pool_indexes_only.py` reaches `main`. **Still open:** four bars above the first card at 1536×730; 219 live internships for every intern-level student. |
 | 5 · 3 | Prep · Repeat | **#67** the Preparation room is the one upskilling home (PREP1): practice L1–L5 inside step 2, Gap Plan as step 1, all eleven Finlatics programmes in the rail, a target-role room before any job | Wireframe agreed 2026-11-26 · **spec written 2026-11-27** ([ARCHITECTURE_ONE_PREP.md](specs/ARCHITECTURE_ONE_PREP.md)) · Claude | Rooms reach 4 people today; saved jobs 89, a target role 250. Chunks P1–P7 in order: target-role room, practice in step 2, offers in the room, rail (asks + all eleven), saved rooms, Gap Plan in step 1, old pages retire. Q1 and Q2 answered 11-28 as recommended. **P1 built 11-28** (target-role room at `/preparations/role`, the default room with no job room; `room_opened` beacon). **P2 built 11-28**: practice runs in the step-2 row; a room's step 2 now counts levels proven in practice (it read CV levels only, so a pass never moved a rung). **P3 built 11-28**: the ₹199/₹599 card under the steps in both rooms; every order records its door (`billing_payments.surface`: cv, room, stakes, linkedin, fuel, pack, filing, myrology). **P4 built 11-28**: the rail runs rooms → "Skills your rooms ask for" (replaces Skill Path; a row opens its room at step 2 on that skill) → all eleven Finlatics programmes, best match first with the why. **P5 built 11-28**: every saved job on an open listing is a room; the nav count and the rail read the ladder. **Found 11-28, not fixed:** Collections shows saved jobs on closed listings as `uncertain` (QA: 2 of 5 closed listings — `is_active` false, `listing_confidence` closed — appear as tailored/uncertain); cause not traced. **P6 built 11-28**: every open requirement in a job room's step 1 opens the builder's gaps session on that row ("Put it on your CV"); fixed on the way, a Skills-map row with no CV line on a finished weave closed the session with nothing on screen. Not yet seen: a latent row surfaced from the room (QA has none). **P7 built 11-28**: `/practice`, `/skills` and `/diary` are gone; every link goes through `prepHref`, every old URL 308s to the matching room and step, any skill a link names opens as a step-2 row, and the Myro Score plus "what moves it" heads the target-role room's step 1. **#67 P1–P7 all on `Develop`, awaiting `main`.** P7's link guard read the old path in a `prepHref` doc comment as a link: Frontend CI red from 11-28 21:53, so Railway skipped every worker deploy; the guard skips comment lines (11-30). The three backend endpoints P7 left uncalled are deleted (11-29): `GET /scores/map` (the read-load probe's `cv_library` scenario now times `/scores/me`), `POST /upskilling/gap/{job}/start|submit` and `DELETE /career-skill-path/learning-requests/{key}`; their rows (`quiz_attempts` mode `gap_calibration`, `learning_path_requests.withdrawn_at`) stay. |
 | 3 | Repeat | **#61** Myro on Android (TWA), buying hidden, then Play billing | [ARCHITECTURE_APK.md](specs/ARCHITECTURE_APK.md) · Claude | S1–S4, S6–S8 on `Develop`. S8 closed 2026-11-08: `/account/delete`. Next: S9, blocked on the new upload-key SHA-256. Phase 2 waits on #56. Shivam: D-U-N-S, new upload key |
@@ -65,7 +65,7 @@ invariants; a skill-spread Notice belt. Claude.
 verdicts since 11-09, and 0 of 1,120 real users have a pay floor or an expected CTC.
 C0 fixed 11-25: the on-demand verdict write dropped the band, `pick_reason` and `breaks` (one `verdict_columns` now); done when ≥70% of new verdicts carry a band. Then: target =
 `expected_ctc_lpa`, compared on the card and never sent to the brain, plus a Pay
-group in Pre-flight. Q1 decided 11-25: the target is total CTC. Shivam owes Q2.
+group in Pre-flight. Q1 decided 11-25: the target is total CTC. Q2 decided 11-30: pay is on the card only and does not reorder the list in v1.
 Claude.
 
 ---
@@ -79,7 +79,10 @@ Workday: 2,102 open and reopened, 12 false notices to real people withdrawn; 142
 unproven (126 refused with a 403, 16 with no apply link) left closed. Proved on the
 next run: Accenture read `partial`, "source listing stopped before its end"
 (2026-11-03 05:04 UTC). Reading past 2,000 needs the listing split by facet:
-Shivam's call, it adds JD and enrichment cost.
+Not split (Shivam, 2026-11-30): `myro-job-scraper` folds near-identical jobs into one card
+with many links and one stored description, which carries the volume. When that ships,
+this repo's card, Apply and liveness must read every link on a folded card; today each
+reads one. Owner: Claude, once the scraper's schema lands.
 
 ## 2 · APPLY
 
@@ -324,17 +327,18 @@ Chain", QA account):
   above on fresh panels and read 20 proofs by eye.
 - **Match reads 0 for almost everyone.** `matchScore` = coverage % − content
   penalty, clamped at 0 (`match-score.ts`). With honest coverage the QA job reads
-  33 before the penalty. Re-read the header on a fresh panel before deciding
-  whether the penalty belongs in the same number.
+  33 before the penalty. Decided 2026-11-30 (MATCH1): the penalty leaves the
+  number; CV issues stay in the fix list.
 - **Two numbers called "match" for one job (found 2026-10-23, making the
   launch videos).** The card's ring is the Match Verdict `match_score` ("82
   Strong" — CONTEXT.md calls it the ONE fit number). The editor header
   ("/100 · Match", `playground-header.tsx`) and the apply window ("match for
   this job", `apply-modal.tsx`) show `matchScore` instead — coverage minus the
   content penalty (`use-playground-model.ts:121`). A person reads one "match"
-  on the card and a different one at the moment they apply. **Shivam:** rename
-  the CV number (what it measures is how well this CV proves the job) or make
-  both read the verdict. Decide with the penalty question above.
+  on the card and a different one at the moment they apply. **Decided
+  2026-11-30 (Shivam, MATCH1): two names.** "Match" is the judge's number on the
+  card and in the Apply window; the CV header reads "N/M asks proved", with no
+  penalty. Build owed: Claude.
 - **Copied list markers — FIXED at upload `5ad8f6cc`; offered on the CV page
   `d197a058`.** The parser copied bullets verbatim, so "▪ Built…" was stored and
   the page drew its own mark in front: "• ▪ Built…". Uploads now drop it. The 24

@@ -16,6 +16,7 @@ Step 4–5 of the 2026-11-26 one-direction plan. The root keeps the cockpit's co
 - `UBIQUITOUS_LANGUAGE.md` and its older copy `docs/UBIQUITOUS_LANGUAGE.md`: folded into CONTEXT.md §Glossary.
 - `.codex_handoff.md` (2026-04-26 repository-layer recovery) and the Continue, Gemini, OpenCode and Superpowers config: retired in `cf99de73`.
 - Code nothing reached (step 6): `skill_tagger.py` (the scraper's tagger; it lives in that repo), `matching/semantic_candidates.py` (7e, parked unwired since 10-14: 1,420 extra jobs for ~11 relevant ones), and 40 frontend files no route, test or script imports (`88ab399b`). `role_dedup` and `story_identity_rules` now share one pair judge (`pair_judge.py`).
+- Rulings closed with Shivam the same day: ADR-0003 and ADR-0019 retired; ADR-0006, 0015 and 0026 amended to the code (DECISIONS AUTH1, APPLY4); MATCH1; #65 Q2; Accenture left at 2,000 for the scraper's job folding. `ai_workflow_audits` and `ai_workflow_audit_drafts` dropped (0 rows), migration `20261130120000`.
 
 ---
 

@@ -1,6 +1,6 @@
 # Myro Runs A Bounded Tool-Router, Not An Open Agent Loop
 
-**Status:** Accepted
+**Status:** Accepted — amended 2026-11-30: the intent classifier was never built. Each surface calls its own Mentor tool directly, which is the bounded belt with the surface as the router. What stands: no open agent loop.
 **Date:** 2026-06-05
 **Related:** ADR-0008 (durable background work / provider budget), MYRO_TUTOR_DESIGN.md
 
