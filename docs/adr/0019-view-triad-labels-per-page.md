@@ -1,6 +1,6 @@
 # ADR 0019 — View-triad labels are per-page; semantics stay canonical
 
-**Status:** Accepted; its code retired 2026-11-30 (no page ever mounted the toggle)
+**Status:** Retired 2026-11-30 (Shivam). No page ever mounted the toggle and its code was deleted in `88ab399b`. Intel / Map / Audit are no longer reserved words; nothing here is in force.
 **Date:** 2026-06-07
 **Supersedes:** the *label-uniformity* clause of ADR-0003 (the rule that the three triad views carry one user-facing string each, app-wide). ADR-0003's **semantics** (Intel / Map / Audit) and its sticky-pref + page-default machinery remain in force.
 **Related:** ADR-0003 (view triad), nav job-feed redesign (2026-06-01)

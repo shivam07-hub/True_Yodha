@@ -1,6 +1,6 @@
 # ADR 0003 — View triad: Intel / Map / Audit
 
-**Status:** Accepted; its code retired 2026-11-30 (no page ever mounted the toggle)
+**Status:** Retired 2026-11-30 (Shivam). No page ever mounted the toggle and its code was deleted in `88ab399b`. Intel / Map / Audit are no longer reserved words; nothing here is in force.
 **Date:** 2026-05-23
 **Context:** Saturday-morning mobile audit (image 10 / image 8 reading-fatigue findings). Skills page already implements an Intel / Map / Audit segmented control. Other surfaces (Home, CV, Tracker, Market) each invented their own view vocabulary, so the same conceptual switch costs the user a re-learn on every page.
 

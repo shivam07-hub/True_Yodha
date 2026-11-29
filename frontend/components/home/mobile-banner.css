@@ -1,6 +1,6 @@
 /* Mobile top strip (market-feed redesign 2026-06-18). A thin hairline STAT row —
    score · streak · sessions — replacing the old circular dial that ate the first
-   viewport. Page-scoped per ADR-0003. Sticky, non-snapping. Orange spent only on
+   viewport. Component-scoped per docs/DESIGN_SYSTEM.md section 7. Sticky, non-snapping. Orange spent only on
    the score number. Desktop never renders this (branch on useViewport). */
 
 .mb {

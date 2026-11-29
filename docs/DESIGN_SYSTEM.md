@@ -260,7 +260,7 @@ or move the component out of the z-index battle).
 
 ---
 
-## 7 · Component-scoped CSS pattern (ADR-0003)
+## 7 · Component-scoped CSS pattern
 
 For non-trivial components, a sibling `.css` file is loaded by the component
 itself, classes prefixed `tm-<component>-*`. Examples:

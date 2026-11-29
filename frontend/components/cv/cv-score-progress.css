@@ -1,4 +1,4 @@
-/* #6 deploy-style CV-upload progress. Page-scoped per ADR-0003. */
+/* #6 deploy-style CV-upload progress. Component-scoped per docs/DESIGN_SYSTEM.md section 7. */
 
 .csp {
   display: flex;

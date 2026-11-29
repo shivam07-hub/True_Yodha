@@ -1,5 +1,5 @@
 /* The CV-analysis wait — one visual language for every surface that shows it.
-   Page-scoped per ADR-0003.
+   Component-scoped per docs/DESIGN_SYSTEM.md section 7.
 
    Tokens only, and `--tm-*` directly rather than a `--lp-*` alias layer: this
    renders on the logged-out landing surface AND inside the authed app, and the
