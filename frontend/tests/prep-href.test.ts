@@ -26,12 +26,26 @@ test("one builder names the room, the step and the skill", () => {
   assert.deepEqual(roomFromUrl(path, search), { jobId: "ext_a/b", step: 2, skill: "Python (Programming Language)" })
 })
 
+// A comment that names an old path in markdown backticks is history, not a link.
+const COMMENT_LINE = /^[^:]+:\d+:\s*(\*|\/\/|\/\*|\{\/\*)/
+
 test("no link in the app points at /practice or /skills any more", () => {
   const hits = execSync(
     `git grep -nE "[\\"'\\\`(]/(practice|skills)([?\\"'\\\`)/]|$)" -- app components lib mobile ':!lib/api.ts' || true`,
     { encoding: "utf8" },
-  ).trim()
+  )
+    .split("\n")
+    .filter((line) => line && !COMMENT_LINE.test(line))
+    .join("\n")
   assert.equal(hits, "", hits)
+})
+
+test("the link guard still catches a real link, and only skips comments", () => {
+  assert.equal(COMMENT_LINE.test("lib/prep-href.ts:4: * `/practice` and `/skills` stopped"), true)
+  assert.equal(COMMENT_LINE.test("app/x.tsx:9:  // was `/skills`"), true)
+  assert.equal(COMMENT_LINE.test("app/x.tsx:9:  {/* `/practice` */}"), true)
+  assert.equal(COMMENT_LINE.test("app/x.tsx:9:  <Link href={`/practice?skill=${s}`}>"), false)
+  assert.equal(COMMENT_LINE.test('app/x.tsx:9:  router.push("/skills")'), false)
 })
 
 function row(key: string, held = 0, required = 2): LevelRow {
