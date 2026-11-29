@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react"
 /* One-shot particle burst that fires from an anchor point, settles into a
    brief living constellation, then fades itself out and calls onDone.
 
-   Visual language is lifted from components/particle-bg.tsx (the old app-wide
+   Visual language is lifted from the retired particle-bg.tsx (the old app-wide
    cursor field): same accent read from --tm-interactive (azure in dark, a paper-tuned azure
    in light), same shockwave + radial-blast math. The difference is lifecycle —
    this is a celebration that auto-fades, not a persistent interactive field.

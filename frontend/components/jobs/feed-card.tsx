@@ -125,15 +125,6 @@ export interface FeedCardProps {
    *  between the trust row and the actions. Fills the card's dead space with
    *  CTAs, not filler; each opens only its own panel inline. Row variant only. */
   rail?: React.ReactNode
-  /** In-card save confirmation (journey B). Rendered below the actions the moment
-   *  a job is captured.
-   *
-   *  ⚠️ NOT WIRED. No caller passes this, and `<CaptureConfirm>`
-   *  (`components/jobs/capture-confirm.tsx`) — the band it was written for — is
-   *  imported and rendered by nothing. Both are Phase 0/1 scaffolding kept
-   *  pending the Loop Bar work; the confirmation users actually see today is
-   *  the portaled `<NotInterestedUndo>` band. */
-  confirm?: React.ReactNode
   /** "row" = list card (identity tile + bottom actions); "compact" = role-led
    *  dense row for surfaces where the company is context (Intel, company pages);
    *  "immersive" = tall single-screen card (mobile). */
@@ -152,7 +143,7 @@ export interface FeedCardProps {
 }
 
 export function FeedCard({
-  data, fit, fitSize, badges, pulse, actions, rail, confirm, allowGapActions = true, variant = "row", open, leaving, extraClass = "", onOpen, articleProps, lede,
+  data, fit, fitSize, badges, pulse, actions, rail, allowGapActions = true, variant = "row", open, leaving, extraClass = "", onOpen, articleProps, lede,
 }: FeedCardProps) {
   const age = ageLabel(data.ageIso)
   const compact = variant === "compact"
@@ -317,7 +308,6 @@ export function FeedCard({
       {!compact && rail ? rail : null}
       {/* In compact density the capture lives in the head, not a bottom row. */}
       {!compact && actions ? <div className="fc-actions">{actions}</div> : null}
-      {confirm}
     </article>
   )
 }
