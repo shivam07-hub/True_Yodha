@@ -142,7 +142,7 @@ the `## LinkedIn` section, and the Instagram caption in `caption-laptop.txt`
 beside its slides in `Myro Newsletter/Issue 0NN - carousel/`. On LinkedIn the
 slides go up as one document, `issue-0NN-linkedin.pdf` from the same folder, and
 the link goes in the first comment, with `utm_campaign=issue-0NN`. The fill video is
-`brag-output-2026-10-20-155052/` and the match video `brag-output-2026-10-20-134012/`,
+`~/Myro-local/launch-videos/brag-output-2026-10-20-155052/` and the match video `~/Myro-local/launch-videos/brag-output-2026-10-20-134012/`,
 each with its own `linkedin.txt` and `instagram.txt`. On LinkedIn, 022 and 023 are
 paused because they repeat the 25 Sep Ghost Index post.
 

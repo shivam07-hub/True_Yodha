@@ -60,7 +60,7 @@ under Next. After that, the week above.
   issue's rates, Cisco at 0% against the issue's 29.4%, and none of the other six.
 - **Launch video:** someone listens to the soundtrack first. Nobody had listened
   to any of the three as of 2026-10-22. An extension video waits for the store
-  version. Its copy lives beside it in `brag-output*/linkedin.txt` and `instagram.txt`.
+  version. Its copy lives beside it in `~/Myro-local/launch-videos/brag-output*/linkedin.txt` and `instagram.txt`.
 - **Copy:** the brand-guidelines surface file for the channel, then
   write-like-human. Both lints pass (`ai-tells-lint.mjs`, `lint-vocab.sh`).
   No prices, no counts except `loop_reach.py` with its date, no auto-apply.

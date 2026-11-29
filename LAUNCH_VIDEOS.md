@@ -16,7 +16,7 @@ the Distribution Tracker at `/admin/growth`.
 2. **The extension.** Save a job from any page → tailored CV. `Chrome_extension/`.
 3. **Myrology.** The second product line, judged on its own — `frontend/app/myrology/`.
 
-Filmed: the loop, the extension fill, match + apply (`brag-output*/`). Next, both
+Filmed: the loop, the extension fill, match + apply (`~/Myro-local/launch-videos/`). Next, both
 on `main` 2026-10-22: door to Download in 5 clicks (FD2, `8c372968`) and the
 judge reading your /market list (List Reading, `3e4ccc57`).
 
@@ -61,7 +61,7 @@ product. They can appear in a shot; they are never the headline.
 
 ## Output
 
-- Renders go to `brag-output*/` (gitignored). A render is never committed.
+- Renders go to `~/Myro-local/launch-videos/brag-output*/`, outside the repo. A render is never committed.
 - Needs Node, a headless Chromium (Playwright's cached build) and an H.264/AAC
   encoder. This Mac has no ffmpeg and no Homebrew: encode with AVFoundation
   through `swiftc` (Command Line Tools), which needs no download.
