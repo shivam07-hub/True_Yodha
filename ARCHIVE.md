@@ -20,6 +20,12 @@ Step 4–5 of the 2026-11-26 one-direction plan. The root keeps the cockpit's co
 
 ---
 
+## 2026-11-30 — 42,686 closed listings unloaded, by Claude, no model
+
+52,710 closed listings sat past their one-hour clock (oldest 09-14; last retire 11-01). Claude drained them from this machine, no OpenRouter (Shivam's rule, `test_unload_calls_no_model.py`). 42,686 archived to `backend/job_unloads/2026-11-29/` (297 bundles, 284 MB, 384,049 skill edges, every deleted id archived, checksums match), then deleted. 10,025 stay: a person has history on them. The first run died at 17,400 when the lister rescanned held rows past the 8s timeout. `list_due_closed_jobs` reads a cursor window instead (READ_PATH §41, `d14ba610`), and both unload RPCs are now service-role only (they were open to `anon`). `jobs` is 77,990 rows.
+
+---
+
 ## 2026-11-27 — The ₹999 AI Workflow Audit retires into the ₹599 pack
 
 Shipped 2026-09-06 as POSITIONING Wave 3; 0 orders and 0 audits ever. ENG5 folded its review of how someone runs AI into the ₹599 pack's search call (ARCHITECTURE_PAYMENTS §10.4). Card, room, intake, router, service and tests deleted; `/preparations/audit` forwards to `/filing`; the two empty `ai_workflow_audit*` tables await Shivam's yes to drop.
