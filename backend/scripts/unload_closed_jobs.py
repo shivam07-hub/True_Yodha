@@ -31,22 +31,23 @@ def main() -> None:
     )
     total = 0
     batch_size = int(os.getenv("JOB_UNLOAD_BATCH", "150"))
+    cursor = None
     while True:
-        deleted = 0
         for attempt in range(1, 4):
             try:
-                deleted = unload(db, limit=batch_size, archive_dir=root)
+                batch = unload(db, limit=batch_size, archive_dir=root, after=cursor)
                 break
             except Exception as exc:
                 print(f"retry={attempt} err={type(exc).__name__}: {exc}", flush=True)
                 if attempt == 3:
                     raise
                 time.sleep(2 ** attempt)
-        total += deleted
-        print(f"batch={deleted} total={total} dir={root}", flush=True)
-        if deleted == 0:
+        total += batch.deleted
+        print(f"batch={batch.deleted} total={total} cursor={batch.cursor}", flush=True)
+        if batch.cursor is None:
             break
-    print(f"done total={total}")
+        cursor = batch.cursor
+    print(f"done total={total} dir={root}")
 
 
 if __name__ == "__main__":

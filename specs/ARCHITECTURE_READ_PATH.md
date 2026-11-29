@@ -2478,7 +2478,7 @@ this window is about three pages per sweep. `idx_jobs_deletion_eligible`
 scanned 433 times, so the index is in use. Mean 245ms with ~25 shared-buffer
 reads is the 133MB heap plus 280MB of indexes against a 224MB cache.
 
-**Shipped.** `unload` calls `list_unload_candidates`: one statement returns the
+**Shipped** (superseded by §41). `unload` calls `list_unload_candidates`: one statement returns the
 next closed, quarantined, history-free ids. The offset loop and the per-chunk
 history probes are gone. The bundle is still written before `retire_closed_jobs`.
 `claim_verify_targets` was 2.3s a call in this window, fifth, behind the unload.
@@ -3105,3 +3105,27 @@ Notice proof in `test_candidate_pool_indexes_only.py`.
 11-02 are still scanned by other reads (`live_list`), so they stay. The Match
 Run still reads the whole pool (up to 16 pages for a generic CV) to rank it;
 scoping it by direction is ADR-0027's open item, not a read-path fix.
+
+## 41. Unload reads a window, not the first N it may delete (2026-11-30)
+
+The drain of 42,600 due closed listings died at 17,400: `list_unload_candidates`
+hit the 8s `statement_timeout` three times running. Listings a person has
+touched stay in `jobs` and sort first by `deletion_eligible_at`, so every call
+walked past all of them before it found a deletable one. Measured on the stalled
+call: 8,562 rows off `idx_jobs_deletion_eligible` (8,326 held by
+`user_job_matches`) for 236 candidates, 9.7 s, 3,988 buffers read. The cost
+grew with every batch the drain finished.
+
+**Shipped.** `list_due_closed_jobs(p_limit, p_after_at, p_after_id)` reads at
+most `p_limit` due closed rows after a `(deletion_eligible_at, job_id)` cursor
+and flags each `deletable`. `unload` archives the deletable ones, deletes them,
+and returns the cursor of the last row read, so one drain reads each held
+listing once. Worst case (no cursor, held rows first): 150 rows, 494 buffers,
+339 ms. Live: the first two windows were all held rows, 2.1 s and 0.8 s
+end to end. The cursor is `>= coalesce(p_after_at, '-infinity')` so it stays an
+index condition (§40). The largest tie on `deletion_eligible_at` is 968 rows,
+so the single-column index plus a `job_id` filter is enough.
+
+Both functions are `SECURITY DEFINER` and were executable by `anon` and
+`authenticated`. They are now service-role only. Migration
+`20261130090000_unload_reads_a_window.sql`; `test_unload_window_migration.py`.
