@@ -30,7 +30,7 @@ def main() -> None:
         ClientOptions(postgrest_client_timeout=120),
     )
     total = 0
-    batch_size = int(os.getenv("JOB_UNLOAD_BATCH", "50"))
+    batch_size = int(os.getenv("JOB_UNLOAD_BATCH", "150"))
     while True:
         deleted = 0
         for attempt in range(1, 4):
