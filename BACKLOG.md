@@ -338,7 +338,9 @@ Chain", QA account):
   on the card and a different one at the moment they apply. **Decided
   2026-11-30 (Shivam, MATCH1): two names.** "Match" is the judge's number on the
   card and in the Apply window; the CV header reads "N/M asks proved", with no
-  penalty. Build owed: Claude.
+  penalty. Built 2026-11-30 on `Develop`: header, gap session, Apply window.
+  Measured that day: 34 of 43 real coverage panels prove 0 asks before
+  tailoring, so most people will read "0/N" until Mentor closes one.
 - **Copied list markers — FIXED at upload `5ad8f6cc`; offered on the CV page
   `d197a058`.** The parser copied bullets verbatim, so "▪ Built…" was stored and
   the page drew its own mark in front: "• ▪ Built…". Uploads now drop it. The 24

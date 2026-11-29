@@ -2,56 +2,50 @@ import test from "node:test"
 import assert from "node:assert/strict"
 
 import {
-  coveragePct,
-  matchScore,
+  asksProved,
+  projectCoverage,
+  provedPct,
 } from "../components/cv/builder/match-score"
 
-// ── The one-number contract (coverage-only, 2026-07-18) ─────────────────────
-// The JD's real requirements (jd_coverage), classified against the user's
-// stories + CV lines, ARE the Match score; content quality subtracts. No
-// taxonomy keyword layer — a covered CV scores high, an uncovered one low,
-// never a fake 0 from a keyword that never appears verbatim.
+// ── MATCH1 (Shivam, 2026-11-30) ──────────────────────────────────────────────
+// "Match" is the judge's number on the card and in Apply. The CV page counts the
+// job's asks this CV proves: covered rows only, no content penalty, and no count
+// at all before coverage lands.
 
-test("coveragePct: covered full, partial half, missing none", () => {
-  assert.equal(coveragePct({ covered: 10, weak: 0, gap: 0 }), 100)
-  assert.equal(coveragePct({ covered: 0, weak: 10, gap: 0 }), 50)
-  assert.equal(coveragePct({ covered: 0, weak: 0, gap: 10 }), 0)
-  assert.equal(coveragePct({ covered: 9, weak: 1, gap: 4 }), (9.5 / 14) * 100)
+test("asksProved: proved is covered; partial and missing are not", () => {
+  assert.deepEqual(asksProved({ covered: 7, weak: 2, gap: 2 }), { proved: 7, total: 11 })
+  assert.deepEqual(asksProved({ covered: 0, weak: 5, gap: 0 }), { proved: 0, total: 5 })
+  assert.deepEqual(asksProved({ covered: 4, weak: 0, gap: 0 }), { proved: 4, total: 4 })
 })
 
-test("coveragePct: null when nothing to score against", () => {
-  assert.equal(coveragePct(null), null)
-  assert.equal(coveragePct(undefined), null)
-  assert.equal(coveragePct({ covered: 0, weak: 0, gap: 0 }), null)
+test("asksProved: null when there is nothing to count against", () => {
+  assert.equal(asksProved(null), null)
+  assert.equal(asksProved(undefined), null)
+  assert.equal(asksProved({ covered: 0, weak: 0, gap: 0 }), null)
 })
 
-test("coverage IS the score — the readiness fallback is ignored once it lands", () => {
-  // The header bug: brain said "Worth it · 84", taxonomy keyword-only Ready
-  // said 0. Now 12/14 requirements covered scores high regardless of readiness.
-  assert.equal(matchScore({ covered: 12, weak: 0, gap: 2 }, 0, 0), 86) // 12/14
-  assert.equal(matchScore({ covered: 12, weak: 0, gap: 2 }, 100, 0), 86) // fallback ignored
+test("a partial turned covered moves the count by one", () => {
+  const before = asksProved({ covered: 6, weak: 3, gap: 2 })!
+  const after = asksProved({ covered: 7, weak: 2, gap: 2 })!
+  assert.equal(after.proved - before.proved, 1)
+  assert.equal(after.total, before.total)
 })
 
-test("a well-covered CV can reach a high Match honestly", () => {
-  assert.equal(matchScore({ covered: 13, weak: 0, gap: 0 }, 0, 0), 100)
+test("a hidden CV line no longer proves its ask", () => {
+  const rows = [
+    { status: "covered", source: "cv", story_pointer: "Closed 14 enterprise deals." },
+    { status: "covered", source: "story", story_pointer: "Led the APAC launch." },
+    { status: "weak", source: "cv", story_pointer: "Ran demos." },
+  ]
+  assert.deepEqual(asksProved(projectCoverage(rows, new Set())), { proved: 2, total: 3 })
+  assert.deepEqual(
+    asksProved(projectCoverage(rows, new Set(["Closed 14 enterprise deals."]))),
+    { proved: 1, total: 3 },
+  )
 })
 
-test("a genuinely uncovered CV scores low, not a fake 0-vs-100 mismatch", () => {
-  assert.equal(matchScore({ covered: 0, weak: 0, gap: 13 }, 0, 0), 0)
-})
-
-test("content-quality penalty subtracts from the coverage score", () => {
-  const counts = { covered: 10, weak: 0, gap: 0 }
-  assert.equal(matchScore(counts, 100, 0), 100)
-  assert.equal(matchScore(counts, 100, 12), 88)
-})
-
-test("readiness fallback only when coverage has not landed", () => {
-  assert.equal(matchScore(null, 62, 0), 62)
-  assert.equal(matchScore(null, 62, 10), 52)
-})
-
-test("score clamps to 0..100", () => {
-  assert.equal(matchScore(null, 5, 40), 0)
-  assert.equal(matchScore({ covered: 10, weak: 0, gap: 0 }, 100, -5), 100)
+test("provedPct is the meter's fill", () => {
+  assert.equal(provedPct({ proved: 7, total: 11 }), 64)
+  assert.equal(provedPct({ proved: 0, total: 3 }), 0)
+  assert.equal(provedPct({ proved: 3, total: 3 }), 100)
 })

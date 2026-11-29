@@ -107,7 +107,6 @@ export function MasterWorkspace({ token, baseline, cv, profile, onDone }: Master
   const m = usePlaygroundModel(token, "", draft, profile, NO_HIDDEN, {
     mode: "master",
     masterScore: myroScore,
-    penalty: diagnosis.penalty,
   })
 
   const onPatch = useCallback(
@@ -217,7 +216,7 @@ export function MasterWorkspace({ token, baseline, cv, profile, onDone }: Master
           variant="master"
           masterMeta={baseline ? `v${baseline.user_version_number} · autosaves` : "autosaves"}
           jobTitle="" company="" reqCount={0}
-          ready={m.ready}
+          ready={m.masterScore}
           delta={0}
           canApply
           primaryLabel="Done"

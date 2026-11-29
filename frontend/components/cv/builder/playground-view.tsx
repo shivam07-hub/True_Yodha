@@ -47,7 +47,7 @@ import { hasCvContent, latestBaseline } from "@/lib/cv/durable-answer"
 import { usePlaygroundModel } from "./use-playground-model"
 import { useTailorLanding } from "./use-tailor-landing"
 import { useDismissedFixes } from "./use-dismissed-fixes"
-import type { AppliedFix, V2Fix } from "./fix-model"
+import type { V2Fix } from "./fix-model"
 import { dataKeys, invalidateScoreMapData } from "@/lib/domain-data"
 import type { CVPlaygroundState } from "@/lib/hooks/use-cv-playground"
 import { DetailDrawer } from "@/components/jobs/detail-drawer"
@@ -94,7 +94,6 @@ export function PlaygroundView({
   } = playground
   const router = useRouter()
   const queryClient = useQueryClient()
-  const [appliedFixes, setAppliedFixes] = useState<AppliedFix[]>([])
   const [jdOpen, setJdOpen] = useState(false)
   const [applyOpen, setApplyOpen] = useState(false)
   const [exportConfirm, setExportConfirm] = useState(false)
@@ -129,9 +128,16 @@ export function PlaygroundView({
   // ONE scan of the CV per change, shared by the score model and the shell.
   const diagnosis = useCvDiagnosis({ cv, hidden: hiddenItems, atsChecks, dismissed })
 
-  const m = usePlaygroundModel(token, jobId, cv, profile, hiddenItems, {
-    penalty: diagnosis.penalty,
-  })
+  const m = usePlaygroundModel(token, jobId, cv, profile, hiddenItems, {})
+  // The asks-proved count when this job's page first read it. The header shows
+  // what this visit added; a new job starts its own floor.
+  const [provedFloor, setProvedFloor] = useState<{ jobId: string; proved: number } | null>(null)
+  useEffect(() => {
+    if (m.proof && provedFloor?.jobId !== jobId) setProvedFloor({ jobId, proved: m.proof.proved })
+  }, [m.proof, provedFloor, jobId])
+  const provedGain = m.proof && provedFloor?.jobId === jobId
+    ? Math.max(0, m.proof.proved - provedFloor.proved)
+    : 0
   // Same query key as every other skills reader — one cache entry, no refetch.
   const userSkillsQuery = useQuery({
     queryKey: dataKeys.userSkills(),
@@ -177,14 +183,6 @@ export function PlaygroundView({
   })
   const applyHref = capture.target.url ?? ""
 
-  // Every id the scan raised, dismissal included — an applied fix drops off the
-  // session list only when the defect is genuinely gone from the text.
-  const openFixIds = useMemo(
-    () => new Set(diagnosis.allFindings.map(f => f.id)),
-    [diagnosis.allFindings],
-  )
-  const appliedShown = appliedFixes.filter(a => !openFixIds.has(a.id))
-  const sessionRaised = appliedShown.reduce((s, a) => s + a.gain, 0)
 
   function invalidateCV() {
     queryClient.invalidateQueries({ queryKey: dataKeys.cvVersions(jobId) })
@@ -219,13 +217,8 @@ export function PlaygroundView({
     )
   }
 
-  function applyRewrite({ fix, oldText, newText }: { fix: V2Fix | null; oldText: string; newText: string }) {
+  function applyRewrite({ oldText, newText }: { fix: V2Fix | null; oldText: string; newText: string }) {
     editJobLine(oldText, newText)
-    if (!fix) return
-    // Optimistic: the chip is a session receipt, and the next scan puts the
-    // finding back if the write did not land.
-    setAppliedFixes(p => p.some(a => a.id === fix.id) ? p
-      : [...p, { id: fix.id, iid: fix.iid, kind: fix.kind, title: fix.title, gain: fix.gain }])
   }
 
   // NEW MATERIAL is true anywhere: it lands on this job's paper (so the user sees
@@ -248,7 +241,9 @@ export function PlaygroundView({
     await cvApi.applySnapshot(token, {
       job_id: jobId,
       cv_snapshot: {
-        text: m.visibleText, title: m.jobTitle, company: m.company, score: m.ready,
+        text: m.visibleText, title: m.jobTitle, company: m.company,
+        match: m.application?.match_score ?? null,
+        asks_proved: m.proof?.proved ?? null, asks: m.proof?.total ?? null,
         bullets: m.visibleCount, words: m.wordCount,
         structured: cv, hidden: Array.from(hiddenItems),
       },
@@ -333,10 +328,8 @@ export function PlaygroundView({
         jobTitle={m.jobTitle}
         company={m.company}
         reqCount={m.reqCount}
-        ready={m.ready}
-        delta={sessionRaised}
-        hideScore={!m.hasSemantic}
-        scoreCaption={m.hasSemantic ? undefined : "Match"}
+        proof={m.proof}
+        delta={provedGain}
         canApply
         leadLabel={tailor.showLead ? "Tailor with Mentor" : undefined}
         leadCost={tailor.leadCost}
@@ -463,7 +456,7 @@ export function PlaygroundView({
         <GapSession
           token={token}
           jobId={jobId}
-          score={m.ready}
+          proof={m.proof}
           focusRequirement={tailor.focusGap}
           firstLanding={firstLanding}
           onNothingToWalk={tailor.openWeave}
@@ -510,8 +503,7 @@ export function PlaygroundView({
           contact={m.sheetContact}
           company={m.company}
           jobTitle={m.jobTitle}
-          ready={m.ready}
-          delta={sessionRaised}
+          match={m.application?.match_score ?? null}
           pendingFixes={diagnosis.fixes.length}
           onConfirm={confirmApply}
           onClose={() => setApplyOpen(false)}

@@ -3,7 +3,7 @@
  * that scan is derived from the one result.
  *
  * Before this, four call sites each ran their own full `runContentChecks` over
- * the same CV with the same inputs — `contentPenalty` and `buildV2Fixes` inside
+ * the same CV with the same inputs — a penalty and `buildV2Fixes` inside
  * usePlaygroundModel, `lineVerdicts` and `buildV2Fixes` again inside
  * WorkstationShell. Each was individually memoised, which is exactly why nobody
  * noticed: four correct memos over identical inputs still cost four scans.
@@ -14,21 +14,17 @@
  * a fifth accidental scan cannot be added without deleting a function argument.
  *
  * ── The invariant this hook exists to protect ──
- * Dismissing a fix hides its card; it must NEVER buy points. So the penalty is
- * computed from `allFindings` (everything the scan saw) while the rail reads
- * `fixes` / `issues` (dismissal-filtered). One scan, two audiences, and the two
- * can never drift apart because there is only one array underneath.
+ * Dismissing a fix hides its card, never the defect. The line tones read
+ * `allFindings` (everything the scan saw) while the rail reads `fixes` / `issues`
+ * (dismissal-filtered). One scan, two audiences, and the two can never drift
+ * apart because there is only one array underneath.
  */
 "use client"
 
 import { useMemo } from "react"
 import type { CVStructured } from "@/lib/api"
 import type { AtsCheck } from "./ats-checks"
-import {
-  contentPenalty,
-  runContentChecks,
-  type ContentFinding,
-} from "./content-checks"
+import { runContentChecks, type ContentFinding } from "./content-checks"
 import { buildFixes, type V2Fix } from "./fix-model"
 import { lineVerdicts, type LineVerdict } from "./cv-severity"
 import {
@@ -40,10 +36,8 @@ import {
 } from "./issue-model"
 
 export interface CvDiagnosis {
-  /** Everything the scan saw, dismissals included. The score penalty reads THIS. */
+  /** Everything the scan saw, dismissals included. */
   allFindings: readonly ContentFinding[]
-  /** Deterministic point cost of the open findings. Never reduced by dismissal. */
-  penalty: number
   /** Non-dismissed content fixes, worst-severity first. */
   fixes: V2Fix[]
   /** Per-line tone for the CV pane, keyed by editor iid. */
@@ -60,7 +54,7 @@ export interface CvDiagnosisInput {
   /** Lines dropped from this job's projection — excluded before any rule runs. */
   hidden: Set<string>
   atsChecks: AtsCheck[]
-  /** Fix ids the user set aside. Hides cards; never moves the score. */
+  /** Fix ids the user set aside. Hides cards; the defect stays on the line. */
   dismissed?: Set<string>
   /** Empty sections only invite where this surface can actually fill them. */
   sectionInvites?: boolean
@@ -79,7 +73,6 @@ export function useCvDiagnosis({
     const { passed, total } = atsPassTally(atsChecks)
     return {
       allFindings,
-      penalty: contentPenalty(allFindings),
       fixes,
       verdicts: lineVerdicts(cv, hidden, allFindings, { dismissed }),
       issues,

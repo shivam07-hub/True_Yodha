@@ -2,7 +2,7 @@
  * usePlaygroundModel — the CV Playground v2 read model.
  *
  * Turns (job, JD coverage, live CV, hidden set) into what the v2 surface renders:
- * the ONE Match score, the requirement count for the header, the coverage gap
+ * the asks this CV proves (MATCH1), the requirement count for the header, the coverage gap
  * requirements for the intake seed, the content-quality fix list, and the sheet
  * metadata. Pure reads — mutations stay in the view.
  *
@@ -10,7 +10,7 @@
  * the JD-fix work ALL come from jd_coverage (the JD's REAL requirements, parsed
  * by a judgment-lane model and matched against the user's stories + CV lines) —
  * never job_skills. The old keyword-landing layer (verbatim taxonomy terms) is
- * gone: coverage IS the Match score (match-score.ts), and JD weak/gap work lives
+ * gone: coverage IS the asks-proved count (match-score.ts), and JD weak/gap work lives
  * on the Job-fit tab → Tailor with Mentor. Only the content-quality fixes
  * (Quantify / Verb / Cut) stay in the Fixes rail — those are CV-intrinsic.
  */
@@ -23,17 +23,13 @@ import { jobs as jobsApi, cv as cvApi } from "@/lib/api"
 import { itemId } from "@/lib/cv-compose"
 import { hiddenLineTexts } from "@/lib/cv/hidden-lines"
 import { dataKeys } from "@/lib/domain-data"
-import { matchScore, projectCoverage } from "./match-score"
+import { asksProved, projectCoverage } from "./match-score"
 import { resolvePlaygroundCompany, resolvePlaygroundTitle } from "./keyword-utils"
 
 export interface PlaygroundModelOpts {
-  /** The single CV scan for this render (useCvDiagnosis). The model reads its
-   *  penalty rather than re-scanning — see that hook for why four memoised
-   *  scans of identical inputs was still four scans. */
-  penalty: number
   /** "master" = the Main-CV surface: no job, no JD coverage. Score is the
    *  CV-intrinsic Myro Score (passed as masterScore), fixes are recruiter-check
-   *  content only, and no per-job point-gain is claimed. Default "job". */
+   *  content only. Default "job". */
   mode?: "job" | "master"
   /** Myro Score (0–100) — the header meter in master mode. Ignored for jobs. */
   masterScore?: number
@@ -97,31 +93,21 @@ export function usePlaygroundModel(
     return parts.join(" ")
   }, [hiddenItems, cv])
 
-  // Content-quality penalty (#34 S3): open recruiter-check findings subtract real
-  // points from the score, and each fix returns its exact points on a real text
-  // change. Computed from the ONE scan, over ALL findings — dismissing a card
-  // hides it, it never buys back the points.
-  const contentPenaltyPts = opts.penalty
-
-  // Coverage counts drive the score. Null until the parse lands (or if it finds
-  // nothing) → the score falls back to the job's deterministic readiness, never
-  // a fabricated 0.
+  // Coverage counts drive the asks-proved count. Null until the parse lands (or
+  // if it finds nothing) → the header shows no count, never a fabricated one.
   const coverageCounts = useMemo(() => {
     const c = coverageQuery.data
     if (!c || c.requirements.length === 0) return null
     return projectCoverage(c.requirements, hiddenLineTexts(cv, hiddenItems))
   }, [coverageQuery.data, cv, hiddenItems])
-  const hasSemantic = !isMaster && coverageCounts != null
+  const proof = useMemo(
+    () => (isMaster ? null : asksProved(coverageCounts)),
+    [isMaster, coverageCounts],
+  )
 
   // Master: the header shows the Myro Score verbatim (radar-based; a bullet
-  // rewrite never moves it, so the content penalty never subtracts from it). Job:
-  // coverage − content penalty, with the deterministic readiness as the honest
-  // pre-coverage fallback.
-  const fallbackPct = isMaster ? Math.round(opts.masterScore ?? 0) : (job.readiness_pct ?? 0)
-  const ready = useMemo(() => {
-    if (isMaster) return fallbackPct
-    return matchScore(coverageCounts, fallbackPct, contentPenaltyPts)
-  }, [isMaster, fallbackPct, coverageCounts, contentPenaltyPts])
+  // rewrite never moves it).
+  const masterScore = Math.round(opts.masterScore ?? 0)
 
   // The header requirement count — the SAME number as the Job-fit denominator
   // (coverage requirements), so the two never disagree. The gap requirements
@@ -160,7 +146,7 @@ export function usePlaygroundModel(
 
   return {
     job, application, company, jobTitle, jdText, roles,
-    visibleText, ready, hasSemantic, coverageQuery, reqCount, gapRequirements,
+    visibleText, masterScore, proof, coverageQuery, reqCount, gapRequirements,
     visibleCount, wordCount, sheetContact,
   }
 }

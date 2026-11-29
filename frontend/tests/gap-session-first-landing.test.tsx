@@ -70,8 +70,8 @@ function ticks(html: string): number {
 function session(props: {
   plan: GapPlanResponse
   firstLanding: boolean
-  score?: number
-  startScore?: number
+  proved?: number
+  startProved?: number
   accepted?: number
   focusRequirement?: string
   onNothingToWalk?: () => void
@@ -80,8 +80,8 @@ function session(props: {
     <GapSession
       token="tok"
       jobId="job-1"
-      score={props.score ?? 12}
-      startScore={props.startScore}
+      proof={{ proved: props.proved ?? 3, total: 11 }}
+      startProved={props.startProved}
       plan={props.plan}
       firstLanding={props.firstLanding}
       accepted={props.accepted ?? 0}
@@ -101,15 +101,15 @@ test("a first landing walks at most three cards, latent first, with no meter", (
   assert.match(html, /SQL/)
   assert.doesNotMatch(html, /Excel/)
   assert.doesNotMatch(html, /cvb-gs-meter/)
-  assert.doesNotMatch(html, /JD match/)
+  assert.doesNotMatch(html, /asks proved/)
 })
 
 test("the meter appears after one accept and stays off the first card", () => {
   const before = session({ plan: mixed, firstLanding: true, accepted: 0 })
-  const after = session({ plan: mixed, firstLanding: true, accepted: 1, score: 18 })
+  const after = session({ plan: mixed, firstLanding: true, accepted: 1, proved: 4 })
   assert.doesNotMatch(before, /cvb-gs-meter/)
   assert.match(after, /cvb-gs-meter/)
-  assert.match(after, /JD match 18%/)
+  assert.match(after, /4 of 11 asks proved/)
   assert.equal(ticks(after), 3)
 })
 
@@ -139,8 +139,8 @@ test("a later visit with an empty deck keeps the closing panel", async () => {
   const html = session({
     plan: plan({ absent: ["Kubernetes"] }),
     firstLanding: false,
-    score: 68,
-    startScore: 0,
+    proved: 7,
+    startProved: 0,
     onNothingToWalk: () => { calls += 1 },
   })
   await new Promise((resolve) => setTimeout(resolve, 0))
@@ -153,13 +153,13 @@ test("the climb stays hidden when nothing was surfaced", () => {
   const html = session({
     plan: plan({ absent: ["Kubernetes"] }),
     firstLanding: false,
-    score: 68,
-    startScore: 0,
+    proved: 7,
+    startProved: 0,
     accepted: 0,
   })
   assert.match(html, /cvb-gs-closing/)
   assert.doesNotMatch(html, /cvb-gs-climb/)
-  assert.doesNotMatch(html, /0%/)
+  assert.doesNotMatch(html, /asks proved, this session/)
 })
 
 // A Skills-map row is a CV gap first. Practice is the step after the CV, not

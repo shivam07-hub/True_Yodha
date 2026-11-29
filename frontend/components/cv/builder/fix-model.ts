@@ -41,7 +41,8 @@ export interface V2Fix {
   /** The offending phrases, verbatim from the line. Sent to the rewriter so it
    *  knows what to remove, and read back by fix-verify to check it did. */
   offenders: string[]
-  /** Readiness points this fix returns — deterministic, never fabricated. */
+  /** How much the finding costs a recruiter's read (its category weight). Orders
+   *  the list; it is added to no number (MATCH1). */
   gain: number
   /** Host bullet: editor row id + its current text (the rewrite input). */
   iid: string
@@ -50,16 +51,6 @@ export interface V2Fix {
    *  checks, which only rephrase. */
   keywords: string[]
   tier: 0 | 1
-}
-
-/** A fix applied this session — drives the rail's applied count and the ✓ mark
- *  on the host bullet. */
-export interface AppliedFix {
-  id: string
-  iid: string
-  kind: V2FixKind
-  title: string
-  gain: number
 }
 
 function findingBulletText(cv: CVStructured, f: ContentFinding): string | null {

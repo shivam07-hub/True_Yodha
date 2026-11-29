@@ -2,7 +2,8 @@
  * ApplyModal — CV Playground v2 apply confirm (WYSIWYG, CVJT1).
  *
  * Shows the SAME rendered sheet the Preview tab shows (never a text blob), the
- * score + "▲ +N raised in playground" delta, and how many fixes are still open.
+ * judge's Match for this job (the card's number, MATCH1), and how many fixes are
+ * still open.
  * Opening the application page does not claim submission. The exact sheet is
  * frozen only after the user returns and confirms that they submitted it.
  */
@@ -17,8 +18,9 @@ interface ApplyModalProps {
   contact: SheetContact
   company: string
   jobTitle: string
-  ready: number
-  delta: number
+  /** The judge's Match (`match_score`), the number on the job card. Null when the
+   *  job has no verdict yet: then no number shows. */
+  match: number | null
   pendingFixes: number
   onConfirm: () => void
   onClose: () => void
@@ -27,7 +29,7 @@ interface ApplyModalProps {
 }
 
 export function ApplyModal({
-  cv, hidden, contact, company, jobTitle, ready, delta, pendingFixes,
+  cv, hidden, contact, company, jobTitle, match, pendingFixes,
   onConfirm, onClose, onBackToFixes, onDownload,
 }: ApplyModalProps) {
   return (
@@ -49,12 +51,13 @@ export function ApplyModal({
             </p>
 
             <div className="cvb-v2-applyscore">
-              <div className="cvb-v2-applyscore-num">
-                <span className="mono">{ready}</span>
-                <span className="mono cvb-v2-applyscore-100">/100</span>
-                <div className="cvb-v2-applyscore-cap">match for this job</div>
-              </div>
-              {delta > 0 && <span className="cvb-v2-deltachip mono">▲ +{delta} raised in playground</span>}
+              {match != null && (
+                <div className="cvb-v2-applyscore-num">
+                  <span className="mono">{match}</span>
+                  <span className="mono cvb-v2-applyscore-100">/100</span>
+                  <div className="cvb-v2-applyscore-cap">Match</div>
+                </div>
+              )}
               <span className="cvb-v2-applyscore-spacer" />
               {pendingFixes > 0 && (
                 <button type="button" className="cvb-v2-linkbtn" onClick={onBackToFixes}>

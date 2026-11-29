@@ -1,7 +1,8 @@
 /**
- * PlaygroundHeader — job context, Match meter, Tailor / Apply / Download.
- * Requirements pill opens Skills; the job line opens the JD. Score counts up
- * on each applied fix (~480ms; reduced-motion lands instantly).
+ * PlaygroundHeader — job context, the asks-proved meter, Tailor / Apply / Download.
+ * Requirements pill opens Skills; the job line opens the JD. The count rises as
+ * an ask is proved (~480ms; reduced-motion lands instantly). "Match" is the
+ * judge's number on the card and in Apply, never this one (MATCH1).
  */
 "use client"
 
@@ -9,6 +10,7 @@ import { useEffect, useRef, useState } from "react"
 import { CV_TEMPLATES, type CVTemplate } from "@/lib/cv/templates"
 import { displayCompany } from "./keyword-utils"
 import { Icon } from "./icons"
+import { provedPct, type AsksProved } from "./match-score"
 
 /** Count the number up to its target — the one orchestrated moment. */
 export function useCountUp(target: number): number {
@@ -48,7 +50,12 @@ interface PlaygroundHeaderProps {
   jobTitle: string
   company: string
   reqCount: number
-  ready: number
+  /** Master / public meter: the 0–100 score the caption names. */
+  ready?: number
+  /** Job meter: the job's asks this CV proves. Null until coverage lands, and
+   *  then nothing shows rather than a made-up count. */
+  proof?: AsksProved | null
+  /** Job only: asks this visit proved. */
   delta: number
   canApply: boolean
   applyHint: string
@@ -113,7 +120,7 @@ interface PlaygroundHeaderProps {
 }
 
 export function PlaygroundHeader({
-  jobTitle, company, reqCount, ready, delta, canApply, applyHint, saveState,
+  jobTitle, company, reqCount, ready = 0, proof = null, delta, canApply, applyHint, saveState,
   onBack, onReqPill, onApply, onDownload,
   variant = "job", masterMeta, onMeta, primaryLabel = "Apply with this CV", hideOverflow,
   brandLabel, scoreCaption, hideScore, statusValue, hideBack, hideApply,
@@ -128,6 +135,7 @@ export function PlaygroundHeader({
     ? "secondary" : onLead ? "lead" : "primary"
   const rank = (slot: typeof accent) => (accent === slot ? "cvb-v2-applybtn" : "cvb-v2-secondarybtn")
   const shown = useCountUp(ready)
+  const provedShown = useCountUp(proof?.proved ?? 0)
   const [menuOpen, setMenuOpen] = useState(false)
   const isMaster = variant === "master"
   // The job surface identifies itself by the job it is tailoring to, and the
@@ -228,20 +236,31 @@ export function PlaygroundHeader({
             </div>
           </div>
         ) : null
-      ) : (
+      ) : isMaster ? (
         <div className="cvb-v2-score" data-band={scoreBand(shown)}>
           <div className="cvb-v2-score-nums">
             <span className="cvb-v2-score-num mono tabnum">{shown}</span>
-            <span className="cvb-v2-score-cap mono">{scoreCaption ?? (isMaster ? "/100 · Myro Score" : "/100 · Match")}</span>
+            <span className="cvb-v2-score-cap mono">{scoreCaption ?? "/100 · Myro Score"}</span>
           </div>
           <div className="cvb-v2-score-bar" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={ready}
-            aria-label={isMaster ? "Myro Score" : "Match to this job"}>
+            aria-label="Myro Score">
             <div className="cvb-v2-score-fill" style={{ width: `${Math.max(0, Math.min(100, shown))}%` }} />
           </div>
         </div>
-      )}
+      ) : proof ? (
+        <div className="cvb-v2-score" data-band={scoreBand(provedPct(proof))}>
+          <div className="cvb-v2-score-nums">
+            <span className="cvb-v2-score-num mono tabnum">{provedShown}</span>
+            <span className="cvb-v2-score-cap mono">/{proof.total} asks proved</span>
+          </div>
+          <div className="cvb-v2-score-bar" role="meter" aria-valuemin={0} aria-valuemax={proof.total}
+            aria-valuenow={proof.proved} aria-label="Asks proved">
+            <div className="cvb-v2-score-fill" style={{ width: `${provedPct(proof)}%` }} />
+          </div>
+        </div>
+      ) : null}
 
-      {!isMaster && delta > 0 && <span className="cvb-v2-deltachip mono">▲ +{delta} raised</span>}
+      {!isMaster && delta > 0 && <span className="cvb-v2-deltachip mono">▲ +{delta} proved</span>}
 
       {leadLabel && onLead && (
         <button type="button" className={rank("lead")} onClick={onLead}>
