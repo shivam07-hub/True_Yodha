@@ -1,6 +1,6 @@
 """prep_ladder_read — assemble the ladder for every live room in one wave.
 
-Design: `UNIFIED_PREP_V2.md` (repo root).
+Design: `specs/UNIFIED_PREP_V2.md`.
 
 The read shape, and why it is this shape (ARCHITECTURE_READ_PATH.md §2 budgets a
 user-facing request at ≤3 concurrent reads, p95 < 500ms):

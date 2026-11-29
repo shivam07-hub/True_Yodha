@@ -2,7 +2,7 @@
 
 With no rooms, `for_target` argues from the target band instead.
 
-Design: `UNIFIED_PREP_V2.md` (repo root) — the rail's bottom block.
+Design: `specs/UNIFIED_PREP_V2.md` — the rail's bottom block.
 
     Step 2 is where your rooms stall. These three cover the levels your live
     rooms keep asking for.

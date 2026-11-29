@@ -2,7 +2,7 @@
 
 Everything the portal asks for, in its order, ready to paste. Shivam submits;
 Claude prepared it on 2026-11-24 from the portal docs and the Software
-Directory Policy as they read that day. Spec: [ARCHITECTURE_MCP.md](ARCHITECTURE_MCP.md) §3A, O4.
+Directory Policy as they read that day. Spec: [ARCHITECTURE_MCP.md](../specs/ARCHITECTURE_MCP.md) §3A, O4.
 
 Portal: **claude.ai/directory/manage** → Submit new → MCP connector.
 

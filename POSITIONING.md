@@ -87,7 +87,7 @@ every conversion number on this page has an unexplained hole in it.
   skills, and the Ghost Index cross-reference on whether those postings are
   real. Free, and it IS the sales collateral.
 - The live-role feed ships at `GET /partner/v1/roles` under a new `roles.read`
-  scope, documented in [PARTNER_API.md](PARTNER_API.md). Every row carries the
+  scope, documented in [PARTNER_API.md](specs/PARTNER_API.md). Every row carries the
   verification done at the employer's own source, which is the reason to buy it
   rather than scrape. Metered on **distinct roles per month**, so polling for
   freshness is free — MTR1's logic, not a second unit.

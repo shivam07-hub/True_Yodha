@@ -1,6 +1,6 @@
 """prep_rehearsal — step 3's record, kept on the PERSON.
 
-Design: `UNIFIED_PREP_V2.md` (repo root), step 3.
+Design: `specs/UNIFIED_PREP_V2.md`, step 3.
 
 Myro is one platform. The user is upskilling; a job is the occasion for the
 preparation, never its unit. Rehearsing "the Kotak 811 relaunch" out loud is a

@@ -2,7 +2,7 @@
 
 **Status:** locked, not started · **Decided:** 2026-08-18, Shivam + architecture
 **Scope:** the Myro Search pre-flight modal and the Match Run it dispatches.
-**Read first:** [CLAUDE.md](CLAUDE.md) · [CONTEXT.md](CONTEXT.md) §Pre-flight Order, §Job Refresh, §Match Run
+**Read first:** [CLAUDE.md](../CLAUDE.md) · [CONTEXT.md](../CONTEXT.md) §Pre-flight Order, §Job Refresh, §Match Run
 
 This file is the build contract. Every decision below was settled in a grill and
 is **not open for re-litigation**. If you believe one is wrong, say so before you
@@ -139,7 +139,7 @@ Import dedupe: one normalized statement → one line, `wont_take` beats `lean`.
 
 ### S1 · The outage — candidate pool in one call
 
-**Problem:** [`jobs.py:2831 get_jobs_by_ids`](backend/app/repositories/jobs.py:2831)
+**Problem:** [`jobs.py:2831 get_jobs_by_ids`](../backend/app/repositories/jobs.py:2831)
 does `.in_("job_id", job_ids)` with no chunking and no pagination. Called by
 `filter_job_ids_for_eligibility` on every Match Run, fed the whole pool.
 Throws for 38% of users, silently truncates for most of the rest.
@@ -242,7 +242,7 @@ exactly the thing that loses trust.
 **Files:** `frontend/components/preflight/preflight-gate.tsx`,
 `frontend/components/preflight/screen-review.tsx`
 
-The reset at [preflight-gate.tsx:85](frontend/components/preflight/preflight-gate.tsx:85)
+The reset at [preflight-gate.tsx:85](../frontend/components/preflight/preflight-gate.tsx:85)
 sends every open back to "Name the work" and clears `said`. That is the
 re-answer loop. `ScreenReview` renders purely from the server `order`, so
 resuming to it costs **zero LLM calls**.
@@ -280,7 +280,7 @@ reported as a count, not a list — they were not a decision.
    No re-charge — the ticket is already paid. A second failure surfaces the
    named message.
 3. **`commitProposals` must not advance on failure.**
-   [preflight-gate.tsx:200](frontend/components/preflight/preflight-gate.tsx:200)
+   [preflight-gate.tsx:200](../frontend/components/preflight/preflight-gate.tsx:200)
    catches, sets an error, then calls `setScreen(...)` unconditionally — so a
    screen-2 failure is still on screen 4 next to "Run · Free". Stay on
    proposals, show the server's actual reason (the 409 "changed somewhere else"

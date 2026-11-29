@@ -3,7 +3,7 @@
 
 This document specifies the unified CTA visual system for Myro. It governs the
 `Button` primitive (Phase 1) and the intent-driven `Cta` module (Phase 2). It
-sits alongside `DESIGN_CONSTITUTION.md` (the rules) and `UBIQUITOUS_LANGUAGE.md`
+sits alongside `DESIGN_CONSTITUTION.md` (the rules) and `CONTEXT.md` §Glossary
 (the vocabulary) — those two documents are prerequisites for reading this one.
 
 > **Status:** approved 2026-05-09. Phase 1 implementation in progress.
@@ -302,7 +302,7 @@ because they carry information.
    - Props: `intent: "upload-cv" | "enter-forge" | …`, `emphasis: "solid" | "outline" | "ghost" | "inline"`, optional `size`, optional override `label` / `href`.
    - Internal registry maps intent → `{ label, href, analyticsEvent, icon? }`.
 2. Migrate the six Upload-CV call sites to `<Cta intent="upload-cv" emphasis={…} />`.
-3. Add row to `UBIQUITOUS_LANGUAGE.md` for `Cta`.
+3. Add row to `CONTEXT.md` §Glossary for `Cta`.
 
 ---
 

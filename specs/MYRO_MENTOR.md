@@ -5,7 +5,7 @@ Myro has **sixteen** system prompts, **two** memory writers, and **two** surface
 where a user can actually talk to it. This file is the design for collapsing that
 into one mentor, plus everything left open from the standardised-matching work.
 
-Read [CLAUDE.md](CLAUDE.md) first. Then this. Everything below is measured, not
+Read [CLAUDE.md](../CLAUDE.md) first. Then this. Everything below is measured, not
 assumed — the numbers are from production on 2026-08-13.
 
 ---

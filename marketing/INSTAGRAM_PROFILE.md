@@ -150,7 +150,7 @@ After 23 Nov, a new issue takes the next Tuesday (LinkedIn) and Wednesday
 (Instagram).
 
 The kits, issue 021's kit, reels through Publish and a dead-token alarm are
-Cursor's: [ARCHITECTURE_BRAND_DISTRIBUTION.md](ARCHITECTURE_BRAND_DISTRIBUTION.md) (#64).
+Cursor's: [ARCHITECTURE_BRAND_DISTRIBUTION.md](../specs/ARCHITECTURE_BRAND_DISTRIBUTION.md) (#64).
 
 ## Before each post
 

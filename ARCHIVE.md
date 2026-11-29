@@ -6,6 +6,18 @@
 
 ---
 
+## 2026-11-30 — Repo tidy: specs/, marketing/, one glossary
+
+Step 4–5 of the 2026-11-26 one-direction plan. The root keeps the cockpit's core files; build specs moved to `specs/`, distribution docs to `marketing/`, links rewritten. Retired, each readable at `cf99de73`:
+- `HANDOVER_2026_09_24.md`: one session's handover (Shraddha's zero matches); its fixes are in git and BACKLOG.
+- `JOB_TRACKS_HANDOFF.md`: Job Tracks shipped 2026-08-29; the invariants live in CONTEXT.md §Pre-flight Order and §Provisional Match.
+- `REFERRAL_DESK_HANDOFF.md`: parked. A referral desk for openings Shivam can refer, agreed 2026-10-22, nothing built; it does not fix a broken loop step.
+- `TASKS.md`: the May task list (India job count, newsletter asks); BACKLOG.md replaced it.
+- `UBIQUITOUS_LANGUAGE.md` and its older copy `docs/UBIQUITOUS_LANGUAGE.md`: folded into CONTEXT.md §Glossary.
+- `.codex_handoff.md` (2026-04-26 repository-layer recovery) and the Continue, Gemini, OpenCode and Superpowers config: retired in `cf99de73`.
+
+---
+
 ## 2026-11-27 — The ₹999 AI Workflow Audit retires into the ₹599 pack
 
 Shipped 2026-09-06 as POSITIONING Wave 3; 0 orders and 0 audits ever. ENG5 folded its review of how someone runs AI into the ₹599 pack's search call (ARCHITECTURE_PAYMENTS §10.4). Card, room, intake, router, service and tests deleted; `/preparations/audit` forwards to `/filing`; the two empty `ai_workflow_audit*` tables await Shivam's yes to drop.
@@ -412,7 +424,7 @@ match, not new machinery.
 | Work | State |
 |---|---|
 | Authed QA of the CV machine | checklist below — run with the QA account after the baggage cut, 375px + desktop, light + dark |
-| ₹199 Apply Pack | superseded the monthly engagement 2026-09-30 — build is #56 [ARCHITECTURE_PAYMENTS.md](ARCHITECTURE_PAYMENTS.md) |
+| ₹199 Apply Pack | superseded the monthly engagement 2026-09-30 — build is #56 [ARCHITECTURE_PAYMENTS.md](specs/ARCHITECTURE_PAYMENTS.md) |
 | Brand token audit · landing visual warmth | #20, approved |
 | `qa:mobile` into CI | needs playwright + QA creds as repo secrets |
 | Newsletter: Issue 017 OG image · regenerate April dashboards | open |
@@ -519,7 +531,7 @@ measured Free/Nano database ceiling, not unfinished application work.
 
 ### TIER 2 — bounded, meaningful
 
-7. **#33 → superseded by #56 (2026-09-30, Shivam).** The monthly subscription is retired with no live plans; the one-time ₹199 Apply Pack replaces it and the ₹99 coin pack. Spec and Shivam's checklist: [ARCHITECTURE_PAYMENTS.md](ARCHITECTURE_PAYMENTS.md) §7. The LinkedIn door `/job-switch-plan?utm_source=linkedin_services` survives as a redirect to `/apply-pack`.
+7. **#33 → superseded by #56 (2026-09-30, Shivam).** The monthly subscription is retired with no live plans; the one-time ₹199 Apply Pack replaces it and the ₹99 coin pack. Spec and Shivam's checklist: [ARCHITECTURE_PAYMENTS.md](specs/ARCHITECTURE_PAYMENTS.md) §7. The LinkedIn door `/job-switch-plan?utm_source=linkedin_services` survives as a redirect to `/apply-pack`.
 
 7b. **✅ CLOSED 2026-09-18 — the tailor's reword now actually reaches the reservoir.**
     The diagnosis was right and the evidence was worse than the note claimed:

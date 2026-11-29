@@ -19,7 +19,7 @@ Shivam until the publisher is connected. Cursor builds.
   published by Claude in Shivam's Chrome. Nothing since. The fill reel (7 Nov),
   issue 024 (11 Nov) and the match reel (14 Nov) were not posted.
 - **The profile still says the old Myro**: name, bio and three links unchanged.
-  The agreed text is in [INSTAGRAM_PROFILE.md](INSTAGRAM_PROFILE.md). Links can be
+  The agreed text is in [INSTAGRAM_PROFILE.md](../marketing/INSTAGRAM_PROFILE.md). Links can be
   edited only in the phone app.
 - **Publish to Instagram** (`ba1197dd`) is on `main` and has never run: the
   `growth-media` bucket holds 0 files. The Meta app and token are not set up. It
@@ -45,7 +45,7 @@ Shivam until the publisher is connected. Cursor builds.
 | Tracker rows | `growth_*` through `GrowthRepository` (`repositories/growth.py`), keys `asset:issue:<slug>`, `campaign:issue:<slug>`, `message:issue:<slug>:<channel>` | raw SQL, new tables, new key shapes |
 | Instagram API calls | `InstagramClient` in `services/instagram_publisher.py` | a second client, a token in a POST's URL |
 | One publish, never two | `claim_for_instagram` + `metadata.instagram_media_id` + unique `(message_id, external_id)` | another lock or flag |
-| The bio link | fixed, `himyro.com/?utm_source=instagram&utm_medium=social&utm_campaign=ig-bio`, the CV upload ([MARKETING_SCHEDULE.md](MARKETING_SCHEDULE.md)) | a per-post bio link, a newsletter link |
+| The bio link | fixed, `himyro.com/?utm_source=instagram&utm_medium=social&utm_campaign=ig-bio`, the CV upload ([MARKETING_SCHEDULE.md](../marketing/MARKETING_SCHEDULE.md)) | a per-post bio link, a newsletter link |
 | When things go out | MARKETING_SCHEDULE.md and the rows' `planned_at` | dates in code |
 | Telling Shivam something broke | the Notice board belts: `notice/harvest.py`, `notice/fingerprint.py` `_BELTS` | an email, cron or alert of its own |
 

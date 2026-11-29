@@ -1,6 +1,6 @@
 """prep_ladder — the four steps every prep room walks (Unified Prep v2, 2b).
 
-Design: `UNIFIED_PREP_V2.md` (repo root).
+Design: `specs/UNIFIED_PREP_V2.md`.
 
     Four identical steps — evidence, level, rehearsal, brief. Same shape in the
     rail, in the room, on mobile. The platform reads as one machine.

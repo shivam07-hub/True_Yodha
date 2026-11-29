@@ -1,6 +1,6 @@
 """The prep ladder — one contract behind every surface in Unified Prep v2.
 
-Design: `UNIFIED_PREP_V2.md` (repo root).
+Design: `specs/UNIFIED_PREP_V2.md`.
 
 The rail's pips, the room's readiness ring and the mobile stack all render the
 same four steps from this one read, so they cannot disagree about which step a

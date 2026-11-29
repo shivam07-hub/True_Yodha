@@ -6,7 +6,7 @@ Scope: candidates 1, 2 and 4 of the 2026-09-27 architecture review. They are one
 piece of work. Candidates 3 (match-health call sites) and 8 (duplicated
 dead-man probes) are separate and not covered here.
 
-This spec does not re-open [CONTEXT.md](CONTEXT.md) §Listing Verification. It
+This spec does not re-open [CONTEXT.md](../CONTEXT.md) §Listing Verification. It
 **implements** two sentences already locked there that the code does not yet
 obey, and removes a third that contradicts them.
 
@@ -88,7 +88,7 @@ freshness threshold.
 - Returns a **verdict object**, not a boolean. Three states everywhere, never
   two: `confirmed_open` / `unconfirmed` / `closed`. *Unparseable, absent and
   never-checked all collapse to `unconfirmed`* — never to "fresh". Absence is
-  not a verdict ([CONTEXT.md](CONTEXT.md) passim; same rule as F3/F4 seniority).
+  not a verdict ([CONTEXT.md](../CONTEXT.md) passim; same rule as F3/F4 seniority).
 - Total on bad input. No raising, no `None`-vs-passthrough fork. The three
   current decoders disagree on this and that disagreement is the bug.
 - One clock: **UTC**. `job_importer._today_marker` uses server-local today and

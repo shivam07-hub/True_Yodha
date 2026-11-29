@@ -15,7 +15,7 @@ fulfill them… this is the bridge… I want this to come out."
 
 ## 1 · What is true today
 
-**The page** ([landing-page.tsx:68](frontend/components/public/landing-page.tsx)):
+**The page** ([landing-page.tsx:68](../frontend/components/public/landing-page.tsx)):
 top nav → `LandingHero` → `LandingUseCases` (4 tabs) → `LandingFinlaticsRail` →
 `LandingCompanyRail` → `LandingLiveMirror` (the LLM log) → `LandingJobSearch` →
 `LandingCommons` (open source) → `PublicFooter`.

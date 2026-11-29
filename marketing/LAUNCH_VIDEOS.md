@@ -1,7 +1,7 @@
 # Launch videos — how Myro films itself
 
 `/myro-brag` (local skill) runs the upstream `/brag-slim` from `repos/brag/`
-(pinned in [repos/README.md](repos/README.md)) under the rules below. Where the
+(pinned in [repos/README.md](../repos/README.md)) under the rules below. Where the
 two disagree, this file wins. Output is files only; posting is Shivam's.
 Weekly slots: [MARKETING_SCHEDULE.md](MARKETING_SCHEDULE.md). What is planned and posted:
 the Distribution Tracker at `/admin/growth`.
@@ -56,7 +56,7 @@ product. They can appear in a shot; they are never the headline.
   from the product's own copy.
 - Colours from `frontend/app/design-tokens.css`; mark
   `frontend/public/brand/myro-mark.png`; fonts as `frontend/app/layout.tsx`
-  loads them. [ANTI_SLOP.md](ANTI_SLOP.md) applies to every frame.
+  loads them. [ANTI_SLOP.md](../specs/ANTI_SLOP.md) applies to every frame.
 - Vertical 1080×1920 first (LinkedIn, Instagram); landscape for X.
 
 ## Output

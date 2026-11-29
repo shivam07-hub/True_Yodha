@@ -50,7 +50,7 @@ Two root causes, not one:
 Separately, three things were found wrong in the taxonomy layer:
 
 - **`is_primary` is not a signal.** `true` on 340,352 of 361,313 rows (94.2%),
-  and [job_matcher.py:52](backend/app/services/job_matcher.py:52) ranks on it.
+  and [job_matcher.py:52](../backend/app/services/job_matcher.py:52) ranks on it.
   There is no importance weighting in matching today.
 - **`required_level` is well graded** (1: 12.7% · 2: 41.5% · 3: 33.8% · 4: 12%)
   and the matcher never reads it. Gap-planner, upskilling and job-detail do.
@@ -68,7 +68,7 @@ Separately, three things were found wrong in the taxonomy layer:
 - **The one scarce resource: judgment-model seconds per job.** Named, tracked.
   Every proposal states its cost in this unit or it is hand-waving.
 - **Nearest working exemplar: we already have it.** `suggest_skills()` +
-  `_required_zone()` in [job_importer.py:103](backend/app/services/job_importer.py:103)
+  `_required_zone()` in [job_importer.py:103](../backend/app/services/job_importer.py:103)
   is a deterministic taxonomy matcher that already infers importance from
   document position — skills under *Requirements / Must have / Mandatory* score
   higher. Live in the extension preview today. Zero model calls. We adjust this;
