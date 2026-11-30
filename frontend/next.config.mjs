@@ -1,5 +1,55 @@
 const production = process.env.NODE_ENV === "production"
 
+/**
+ * Practice and the Score map retired into the Preparation rooms
+ * (ARCHITECTURE_ONE_PREP.md P7). Every old practice URL lands on the matching
+ * room and step: a skill on step 2 of its job's room (the shell falls back to
+ * the target-role room when the job is not a room) or of the target-role room;
+ * a job alone on its room's step 2. /forge and /diary were already aliases of
+ * /practice, so they take the same rules in one hop. Most specific first.
+ */
+const PRACTICE_SOURCES = ["/practice", "/forge", "/diary"]
+const query = (key, name) => ({ type: "query", key, value: `(?<${name}>.+)` })
+const retiredPractice = PRACTICE_SOURCES.flatMap((source) => [
+  {
+    source,
+    has: [query("skill", "skill"), query("jobId", "job")],
+    destination: "/preparations/:job?step=2&skill=:skill",
+    permanent: true,
+  },
+  {
+    source,
+    has: [query("skill", "skill")],
+    destination: "/preparations/role?step=2&skill=:skill",
+    permanent: true,
+  },
+  {
+    source,
+    has: [query("jobId", "job")],
+    destination: "/preparations/:job?step=2",
+    permanent: true,
+  },
+  {
+    // A job's gap run (`?gap=`) is that job room's step 2 now.
+    source,
+    has: [query("gap", "job")],
+    destination: "/preparations/:job?step=2",
+    permanent: true,
+  },
+  { source, destination: "/preparations/role", permanent: true },
+])
+// The Score map: a skill's own page is that skill's step-2 row; the map is
+// the target-role room's step 1, which the score now heads.
+const retiredScoreMap = [
+  {
+    source: "/skills",
+    has: [query("skill", "skill")],
+    destination: "/preparations/role?step=2&skill=:skill",
+    permanent: true,
+  },
+  { source: "/skills", destination: "/preparations/role?step=1", permanent: true },
+]
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
@@ -81,16 +131,8 @@ const nextConfig = {
         destination: "/cv",
         permanent: false,
       },
-      {
-        // Forge became Practice everywhere a user reads it (2026-05-25 vocab
-        // lock, applied 2026-08-06); the URL was the last surface still saying
-        // Forge. Query state carries over untouched — ?skill= and ?view= mean
-        // the same thing on the renamed route. permanent:true, the old path is
-        // retired.
-        source: "/forge",
-        destination: "/practice",
-        permanent: true,
-      },
+      ...retiredPractice,
+      ...retiredScoreMap,
       {
         // /about was a redirect-only alias used as the "home" target + indexed in
         // the sitemap at priority 1. The alias is gone (logo/links now point at /
@@ -125,7 +167,7 @@ const nextConfig = {
       },
       {
         source: "/dashboard",
-        destination: "/practice",
+        destination: "/preparations/role",
         permanent: true,
       },
       {

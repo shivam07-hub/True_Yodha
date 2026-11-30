@@ -7,9 +7,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { scores, type ScoreResponse } from "@/lib/api"
 import { dataKeys, invalidateScoreData } from "@/lib/domain-data"
 import { useAuth } from "@/lib/hooks/use-auth"
-import { buildScoreMapHref } from "@/lib/score-map"
 import { readIdentitySnapshot, writeIdentitySnapshot } from "@/lib/identity-cache"
 import { SCORE_FORMULA_VERSION, standingLine } from "@/lib/score-methodology"
+import { prepHref } from "@/lib/prep-href"
 
 /**
  * Quiet Myro Score chip — number + standing in the topbar. Recalculate sits
@@ -69,7 +69,7 @@ export function ScoreChip() {
   return (
     <div className="tm-score-chip-wrap">
       <Link
-        href={buildScoreMapHref({ panel: "why" })}
+        href={prepHref({ step: 1 })}
         className={`tm-score-chip${refreshing ? " tm-score-chip--refreshing" : ""}`}
         title={refreshing ? `${label} — refreshing…` : `${label} — see what moves it`}
         aria-label={label}

@@ -6,6 +6,26 @@
 
 ---
 
+## 2026-11-30 — Repo tidy: specs/, marketing/, one glossary
+
+Step 4–5 of the 2026-11-26 one-direction plan. The root keeps the cockpit's core files; build specs moved to `specs/`, distribution docs to `marketing/`, links rewritten. Retired, each readable at `cf99de73`:
+- `HANDOVER_2026_09_24.md`: one session's handover (Shraddha's zero matches); its fixes are in git and BACKLOG.
+- `JOB_TRACKS_HANDOFF.md`: Job Tracks shipped 2026-08-29; the invariants live in CONTEXT.md §Pre-flight Order and §Provisional Match.
+- `REFERRAL_DESK_HANDOFF.md`: parked. A referral desk for openings Shivam can refer, agreed 2026-10-22, nothing built; it does not fix a broken loop step.
+- `TASKS.md`: the May task list (India job count, newsletter asks); BACKLOG.md replaced it.
+- `UBIQUITOUS_LANGUAGE.md` and its older copy `docs/UBIQUITOUS_LANGUAGE.md`: folded into CONTEXT.md §Glossary.
+- `.codex_handoff.md` (2026-04-26 repository-layer recovery) and the Continue, Gemini, OpenCode and Superpowers config: retired in `cf99de73`.
+- Code nothing reached (step 6): `skill_tagger.py` (the scraper's tagger; it lives in that repo), `matching/semantic_candidates.py` (7e, parked unwired since 10-14: 1,420 extra jobs for ~11 relevant ones), and 40 frontend files no route, test or script imports (`88ab399b`). `role_dedup` and `story_identity_rules` now share one pair judge (`pair_judge.py`).
+- Rulings closed with Shivam the same day: ADR-0003 and ADR-0019 retired; ADR-0006, 0015 and 0026 amended to the code (DECISIONS AUTH1, APPLY4); MATCH1; #65 Q2; Accenture left at 2,000 for the scraper's job folding. `ai_workflow_audits` and `ai_workflow_audit_drafts` dropped (0 rows), migration `20261130120000`.
+
+---
+
+## 2026-11-30 — 42,686 closed listings unloaded, by Claude, no model
+
+52,710 closed listings sat past their one-hour clock (oldest 09-14; last retire 11-01). Claude drained them from this machine, no OpenRouter (Shivam's rule, `test_unload_calls_no_model.py`). 42,686 archived to `backend/job_unloads/2026-11-29/` (297 bundles, 284 MB, 384,049 skill edges, every deleted id archived, checksums match), then deleted. 10,025 stay: a person has history on them. The first run died at 17,400 when the lister rescanned held rows past the 8s timeout. `list_due_closed_jobs` reads a cursor window instead (READ_PATH §41, `d14ba610`), and both unload RPCs are now service-role only (they were open to `anon`). `jobs` is 77,990 rows. Since 11-30 every published scrape is followed by an unload: the laptop agent `com.myro.unload-after-scrape` checks hourly and drains once per scrape, an hour after it finishes; the archive stays offline on the laptop for Shivam's drive (Supabase Storage and a Railway bucket ruled out: online and paid). The scrape path cannot reach OpenRouter: the webhook's `sweep=true` fan-out is gone, and the scraper refuses an openrouter.ai endpoint (myro-job-scraper #30). Same day: history holds a listing only while the scraper saw it in 30 days (7,725 held listings became due), and what an unloaded job asked carries onto everyone who saved or applied (`carried_asks`, migration `20261130150000`): an applied room keeps its step 2, saved jobs' skills show in the Prep rail as "From saved jobs", and a saved bookmark leaves with one notice.
+
+---
+
 ## 2026-11-27 — The ₹999 AI Workflow Audit retires into the ₹599 pack
 
 Shipped 2026-09-06 as POSITIONING Wave 3; 0 orders and 0 audits ever. ENG5 folded its review of how someone runs AI into the ₹599 pack's search call (ARCHITECTURE_PAYMENTS §10.4). Card, room, intake, router, service and tests deleted; `/preparations/audit` forwards to `/filing`; the two empty `ai_workflow_audit*` tables await Shivam's yes to drop.
@@ -412,7 +432,7 @@ match, not new machinery.
 | Work | State |
 |---|---|
 | Authed QA of the CV machine | checklist below — run with the QA account after the baggage cut, 375px + desktop, light + dark |
-| ₹199 Apply Pack | superseded the monthly engagement 2026-09-30 — build is #56 [ARCHITECTURE_PAYMENTS.md](ARCHITECTURE_PAYMENTS.md) |
+| ₹199 Apply Pack | superseded the monthly engagement 2026-09-30 — build is #56 [ARCHITECTURE_PAYMENTS.md](specs/ARCHITECTURE_PAYMENTS.md) |
 | Brand token audit · landing visual warmth | #20, approved |
 | `qa:mobile` into CI | needs playwright + QA creds as repo secrets |
 | Newsletter: Issue 017 OG image · regenerate April dashboards | open |
@@ -519,7 +539,7 @@ measured Free/Nano database ceiling, not unfinished application work.
 
 ### TIER 2 — bounded, meaningful
 
-7. **#33 → superseded by #56 (2026-09-30, Shivam).** The monthly subscription is retired with no live plans; the one-time ₹199 Apply Pack replaces it and the ₹99 coin pack. Spec and Shivam's checklist: [ARCHITECTURE_PAYMENTS.md](ARCHITECTURE_PAYMENTS.md) §7. The LinkedIn door `/job-switch-plan?utm_source=linkedin_services` survives as a redirect to `/apply-pack`.
+7. **#33 → superseded by #56 (2026-09-30, Shivam).** The monthly subscription is retired with no live plans; the one-time ₹199 Apply Pack replaces it and the ₹99 coin pack. Spec and Shivam's checklist: [ARCHITECTURE_PAYMENTS.md](specs/ARCHITECTURE_PAYMENTS.md) §7. The LinkedIn door `/job-switch-plan?utm_source=linkedin_services` survives as a redirect to `/apply-pack`.
 
 7b. **✅ CLOSED 2026-09-18 — the tailor's reword now actually reaches the reservoir.**
     The diagnosis was right and the evidence was worse than the note claimed:

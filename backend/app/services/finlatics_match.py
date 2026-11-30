@@ -2,7 +2,7 @@
 
 With no rooms, `for_target` argues from the target band instead.
 
-Design: `UNIFIED_PREP_V2.md` (repo root) — the rail's bottom block.
+Design: `specs/UNIFIED_PREP_V2.md` — the rail's bottom block.
 
     Step 2 is where your rooms stall. These three cover the levels your live
     rooms keep asking for.
@@ -238,16 +238,3 @@ def for_target(gaps: list[TargetGap]) -> list[ProgramMatch]:
         ranked.append((top.skill_jobs, -index, ProgramMatch(program_id, target_why(top), True)))
     ranked.sort(key=lambda item: (item[0], item[1]), reverse=True)
     return [match for _, _, match in ranked]
-
-
-def rail_note(*, has_gaps: bool, bottleneck_step: int) -> str:
-    """The line above the three cards.
-
-    Only claims step 2 is the bottleneck when it actually is — the design's
-    copy assumes it, and on a board stalled at evidence that sentence would be
-    a decoration pointing the reader at the wrong step.
-    """
-    if not has_gaps:
-        return "Nothing in your live rooms is short a level right now."
-    prefix = "Step 2 is where your rooms stall. " if bottleneck_step == 2 else ""
-    return f"{prefix}These three cover the levels your live rooms keep asking for."

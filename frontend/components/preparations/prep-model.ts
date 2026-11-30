@@ -2,15 +2,15 @@
  * Preparations model — pure view-model both the list and the room read
  * (collections/model.ts pattern: one source, skins can't drift).
  *
- * Grill locks 2026-07-15 (memory: project_preparations_surface):
- * a room exists from `applied`; `interviewing` adds the rehearse/drill/brief
- * layer; outcomes (parallel terminal set) flip it to closing mode. Saved jobs
- * NEVER appear here — Collections owns pre-apply.
+ * A room exists from `saved` (ONE_PREP P5, PREP1 — one room per job you WANT;
+ * this reverses the 2026-07-15 lock that kept saved jobs out, and Collections
+ * still owns the saved list). `interviewing` adds the rehearse/brief layer;
+ * outcomes (parallel terminal set) flip a room to closing mode.
  */
 import type { ApplicationResponse, ApplicationStatus, LadderRoom } from "@/lib/api"
 import { APPLICATION_OUTCOMES } from "@/lib/api"
 
-export type RoomStage = "applied" | "interviewing" | "closed"
+export type RoomStage = "saved" | "applied" | "interviewing" | "closed"
 
 /** The four steps every room walks, in order (Unified Prep v2, artboard 2b).
  *  Mirrors `prep_ladder.STEP_LABELS` on the server — the rail, the room and
@@ -39,27 +39,48 @@ export function furthestBehind(
   )[0] ?? null
 }
 
+/** The applications that have a room. Outcomes, applied and interviewing
+ *  always do; a saved job only when the ladder made a room for it — the server
+ *  (`prep_rooms`) is the one judge of a closed listing, which the client cannot
+ *  always see (ONE_PREP P5). `null` = the ladder has not answered: no saved
+ *  room is listed rather than a wrong one. */
+export function roomApps(
+  apps: ApplicationResponse[],
+  ladderRooms: ReadonlySet<string> | null,
+): ApplicationResponse[] {
+  return apps.filter((a) => {
+    const stage = roomStage(a.status)
+    if (stage === null) return false
+    if (stage !== "saved") return true
+    return ladderRooms !== null && ladderRooms.has(a.job_id)
+  })
+}
+
 /** Ordered for the rail: the rooms that can still move, hottest first, then
  *  the closed ones. 2b has one list, not three stage groups — the pips carry
  *  the state the group headers used to. */
 export function ladderOrder(apps: ApplicationResponse[]): ApplicationResponse[] {
   const groups = groupForList(apps)
-  return [...groups.interviewing, ...groups.applied, ...groups.closed]
+  return [...groups.interviewing, ...groups.applied, ...groups.saved, ...groups.closed]
 }
 
-/** The room and step `/preparations[/jobId][?step=N]` names. The URL is the
- *  only place the open room lives — a rail click pushes it, a link or Back
- *  moves it — so the shell can never show a room the address bar has left. */
+/** The room, step and skill `/preparations[/jobId][?step=N][&skill=KEY]`
+ *  names. The URL is the only place the open room lives — a rail click pushes
+ *  it, a link or Back moves it — so the shell can never show a room the address
+ *  bar has left. `skill` is the step-2 row a "Skills your rooms ask for" row
+ *  opens on (ONE_PREP P4). */
 export function roomFromUrl(
   pathname: string,
   search: string,
-): { jobId: string | null; step: number | null } {
+): { jobId: string | null; step: number | null; skill: string | null } {
   const match = /^\/preparations\/([^/?#]+)/.exec(pathname)
-  if (!match) return { jobId: null, step: null }
-  const step = Number(new URLSearchParams(search).get("step"))
+  if (!match) return { jobId: null, step: null, skill: null }
+  const params = new URLSearchParams(search)
+  const step = Number(params.get("step"))
   return {
     jobId: decodeURIComponent(match[1]),
     step: Number.isInteger(step) && step >= 1 && step <= 4 ? step : null,
+    skill: params.get("skill") || null,
   }
 }
 
@@ -71,8 +92,9 @@ export function daysInStage(app: ApplicationResponse, now: Date): number {
   return Math.max(0, Math.floor((now.getTime() - t) / 86_400_000))
 }
 
-/** Which room an application renders. `null` = no room (saved lives in Collections). */
+/** Which room an application renders. Every status has one (ONE_PREP P5). */
 export function roomStage(status: ApplicationStatus): RoomStage | null {
+  if (status === "saved") return "saved"
   if (status === "applied") return "applied"
   if (status === "interviewing") return "interviewing"
   if ((APPLICATION_OUTCOMES as readonly string[]).includes(status)) return "closed"
@@ -97,11 +119,12 @@ export function followUpLine(app: ApplicationResponse, now: Date): string | null
 export interface PrepGroups {
   interviewing: ApplicationResponse[]
   applied: ApplicationResponse[]
+  saved: ApplicationResponse[]
   closed: ApplicationResponse[]
 }
 
 /** Stage-grouped list. Interviewing first (hottest), newest stage-change first
- *  within a group. Saved is filtered out entirely. */
+ *  within a group. */
 export function groupForList(apps: ApplicationResponse[]): PrepGroups {
   const recency = (a: ApplicationResponse) =>
     new Date(a.last_stage_changed_at ?? a.applied_at ?? a.created_at).getTime() || 0
@@ -112,13 +135,15 @@ export function groupForList(apps: ApplicationResponse[]): PrepGroups {
   return {
     interviewing: pick("interviewing"),
     applied: pick("applied"),
+    saved: pick("saved"),
     closed: pick("closed"),
   }
 }
 
-/** Live rooms = the nav Prep tab count and the list headline. */
+/** Live rooms = the list headline: every room that can still move — saved,
+ *  applied, interviewing (ONE_PREP P5). */
 export function liveRoomCount(apps: ApplicationResponse[]): number {
-  return apps.filter((a) => a.status === "applied" || a.status === "interviewing").length
+  return apps.filter((a) => a.status === "saved" || a.status === "applied" || a.status === "interviewing").length
 }
 
 /** "Rooms needing you" — the nav pill count: overdue stage-checks + follow-ups

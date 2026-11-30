@@ -84,49 +84,6 @@ async def test_clear_does_not_raise_existing_cv_matched_level():
     assert store["user_skills"][0]["matched_level"] == 1
 
 
-def test_gap_calibration_records_assessment_without_creating_cv_skill():
-    questions = [
-        {
-            "id": qid,
-            "skill_id": SKILL_ID,
-            "skill_key": "sql",
-            "correct_index": 1,
-        }
-        for qid in range(1, 4)
-    ]
-    store = {
-        "skill_questions": questions,
-        "quiz_attempts": [
-            {
-                "id": "gap-1",
-                "user_id": "u1",
-                "mode": "gap_calibration",
-                "question_ids": [1, 2, 3],
-                "submitted_at": None,
-            }
-        ],
-        "skill_assessed_level": [],
-        "user_skills": [],
-        "skills": [{"id": SKILL_ID, "taxonomy_key": "sql", "display_name": "SQL"}],
-    }
-
-    with patch("app.services.upskilling_service.get_supabase_admin", return_value=_FakeAdmin(store)):
-        result = upskilling_service.submit_gap(
-            user_id="u1",
-            assessment_id="gap-1",
-            answers=[
-                {"question_id": 1, "selected_index": 1},
-                {"question_id": 2, "selected_index": 1},
-                {"question_id": 3, "selected_index": 0},
-            ],
-            targets_by_key={"sql": 3},
-        )
-
-    assert result["readiness"][0]["assessed_level"] == 2
-    assert store["skill_assessed_level"][0]["assessed_level"] == 2
-    assert store["user_skills"] == []
-
-
 def test_unsourced_questions_do_not_make_skill_servable():
     bank = [
         {

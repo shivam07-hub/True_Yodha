@@ -12,6 +12,7 @@ import json
 import logging
 import os
 from collections import Counter
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -91,37 +92,56 @@ def write_archive_bundle(
     return manifest
 
 
+#: (deletion_eligible_at, job_id) of the last due closed row a window read.
+Cursor = tuple[str, str]
+
+
+@dataclass(frozen=True)
+class UnloadBatch:
+    deleted: int
+    #: Where the next window starts; ``None`` once nothing is left to read.
+    cursor: Cursor | None
+
+
 def unload(
     db: Client,
     *,
-    limit: int = 500,
+    limit: int = 150,
     archive_dir: Path | None = None,
-) -> int:
-    """Archive the next closed, quarantined, history-free listings, then delete them.
+    after: Cursor | None = None,
+) -> UnloadBatch:
+    """Archive the deletable listings in the next window, then delete them.
 
-    Returns how many rows left ``jobs``. ``0`` means nothing was retired.
+    ``list_due_closed_jobs`` reads up to ``limit`` due closed rows after
+    ``after`` and flags the ones a person has history on. Those stay; the
+    cursor still moves past them, so a drain reads each held listing once.
     No durable directory means do not read or delete: Railway leaves
     ``JOB_UNLOAD_ARCHIVE_DIR`` unset. A disk failure raises before any delete.
-    Eligibility is ``list_unload_candidates`` (database clock, quarantine, and
-    the four history tables). Callers do not page or name those tables.
     """
     root = archive_dir if archive_dir is not None else _env_archive_dir()
     if root is None:
         log.info("metric job_unload.skipped reason=no_persistent_disk")
-        return 0
-    capped = max(1, min(limit, 5000))
-    listed = (
-        db.rpc("list_unload_candidates", {"p_limit": capped}).execute().data
-        or []
-    )
-    ids = [str(row["job_id"]) for row in listed if isinstance(row, dict) and row.get("job_id")]
+        return UnloadBatch(0, None)
+    capped = max(1, min(limit, 1000))
+    params: dict[str, Any] = {"p_limit": capped}
+    if after is not None:
+        params["p_after_at"], params["p_after_id"] = after
+    window = [
+        row
+        for row in db.rpc("list_due_closed_jobs", params).execute().data or []
+        if isinstance(row, dict) and row.get("job_id")
+    ]
+    if not window:
+        return UnloadBatch(0, None)
+    cursor = (str(window[-1]["deletion_eligible_at"]), str(window[-1]["job_id"]))
+    ids = [str(row["job_id"]) for row in window if row.get("deletable")]
     if not ids:
-        return 0
+        return UnloadBatch(0, cursor)
     jobs = _fetch_jobs(db, ids)
     archived_ids = [str(job["job_id"]) for job in jobs if job.get("job_id")]
     if not archived_ids:
         log.error("metric job_unload.fetch_empty listed=%d", len(ids))
-        return 0
+        return UnloadBatch(0, cursor)
     skills = _fetch_skills(db, archived_ids)
     stamp = datetime.now(timezone.utc)
     batch = stamp.strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex[:8]
@@ -142,7 +162,7 @@ def unload(
         "metric job_unload.archived jobs=%d skills=%d deleted=%d dir=%s",
         len(jobs), len(skills), len(deleted), output_dir,
     )
-    return len(deleted)
+    return UnloadBatch(len(deleted), cursor)
 
 
 def _env_archive_dir() -> Path | None:

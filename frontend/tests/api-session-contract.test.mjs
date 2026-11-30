@@ -82,9 +82,13 @@ test("core onboarding and recommendation surfaces share canonical data keys", ()
   // client to get its fit rings; the resolver joins it server-side now, so the
   // canonical key for this surface is the record.
   const collections = read("lib/collections/use-collection.ts")
-  const practice = read("app/(authed)/practice/page.tsx")
+  // The practice ladder: one key, so a pass in a room refreshes the phone's
+  // practice sheet too (ONE_PREP P7 retired the /practice page that held it).
+  const sheet = read("mobile/redesign/practice-sheet.tsx")
+  const rows = read("components/preparations/level-rows.tsx")
   assert.match(onboardingHook, /dataKeys\.onboarding\(\)/)
   assert.match(result, /dataKeys\.onboardingResult\(\)/)
   assert.match(collections, /dataKeys\.collection\(\)/)
-  assert.match(practice, /dataKeys\.profile\(\)/)
+  assert.match(sheet, /dataKeys\.upskillingSkills\(\)/)
+  assert.match(rows, /dataKeys\.upskillingSkills\(\)/)
 })

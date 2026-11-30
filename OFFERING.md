@@ -2,7 +2,7 @@
 ### The ₹199 and ₹599 packs, the Human Check, and how LinkedIn Services joins the product
 Rewritten 2026-11-23 (#56 S5) from ENG2 (2026-09-30) and ENG3 (2026-11-22), Shivam;
 the packs' calls, the ₹599 pack and the gap door from ENG4–ENG6 (2026-11-26).
-Cockpit: [CLAUDE.md](CLAUDE.md). Build: [ARCHITECTURE_PAYMENTS.md](ARCHITECTURE_PAYMENTS.md).
+Cockpit: [CLAUDE.md](CLAUDE.md). Build: [ARCHITECTURE_PAYMENTS.md](specs/ARCHITECTURE_PAYMENTS.md).
 The ₹199/month Personalised Engagement this file used to describe is retired;
 its contract is in git history (`OFFERING.md` before 2026-11-23).
 

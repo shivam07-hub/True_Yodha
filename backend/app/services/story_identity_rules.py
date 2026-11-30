@@ -11,11 +11,11 @@ part of a larger piece of work is its own achievement (Shivam, 2026-09-12).
 """
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from typing import Any
 
 from app.services import story_depth
+from app.services.pair_judge import Pair, judge_messages, pair_key, parse_verdicts
 from app.services.role_dedup import same_company_family
 
 # Similarity only NOMINATES a pair. Measured on the one real reservoir
@@ -26,8 +26,6 @@ NOMINATE_FLOOR = 0.60
 # At or above this the two are the same document read twice — folds unjudged.
 NEAR_VERBATIM = 0.97
 _CAP = 8  # metric/skill union cap, matching what the extractor emits
-
-Pair = tuple[str, str]
 
 _JUDGE_SYSTEM = (
     "You compare pairs of career achievements from ONE person's history, "
@@ -45,10 +43,6 @@ _JUDGE_SYSTEM = (
 )
 
 _OUTCOME = {"same": "fold", "part_of": "proposed", "unsure": "proposed", "different": "keep_separate"}
-
-
-def pair_key(a: str, b: str) -> Pair:
-    return (a, b) if a < b else (b, a)
 
 
 def norm(text: str | None) -> str:
@@ -265,34 +259,11 @@ def story_text(story: dict[str, Any], company: str, pointer: str) -> str:
 
 
 def build_judge_messages(pair_texts: list[tuple[str, str]]) -> list[dict[str, str]]:
-    blocks = [f"PAIR {i}\nA: {a}\nB: {b}" for i, (a, b) in enumerate(pair_texts)]
-    return [
-        {"role": "system", "content": _JUDGE_SYSTEM},
-        {"role": "user", "content": "\n\n".join(blocks)},
-    ]
+    return judge_messages(_JUDGE_SYSTEM, pair_texts)
 
 
 def parse_judge(raw: str, n: int) -> list[str | None]:
-    """Per-pair verdicts. None where the answer is missing or malformed — the
-    pair is judged again next sweep, never stamped with a guess."""
-    verdicts: list[str | None] = [None] * n
-    text = (raw or "").strip()
-    start, end = text.find("["), text.rfind("]")
-    if start == -1 or end <= start:
-        return verdicts
-    try:
-        items = json.loads(text[start:end + 1])
-    except (ValueError, TypeError):
-        return verdicts
-    if not isinstance(items, list):
-        return verdicts
-    for item in items:
-        if not isinstance(item, dict):
-            continue
-        idx, verdict = item.get("index"), str(item.get("verdict") or "").lower()
-        if isinstance(idx, int) and 0 <= idx < n and verdict in _OUTCOME:
-            verdicts[idx] = verdict
-    return verdicts
+    return parse_verdicts(raw, n, _OUTCOME)
 
 
 def outcome(verdict: str | None) -> str | None:

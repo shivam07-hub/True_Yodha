@@ -5,12 +5,9 @@ import { useCallback, useEffect, useState } from "react"
 /**
  * Persisted sort key for any results panel.
  *
- * Mirrors the useTriadView pattern from ADR-0003: sticky per-user pref via
- * localStorage, page-scoped so /intel and /tracker can persist independently.
- * Default supplied per-page; user override survives reloads.
- *
- * Conceptual integrity with useTriadView is intentional — one mental model for
- * "page-scoped persisted UI state" across the product.
+ * A sticky per-user pref in localStorage, page-scoped so /intel and /tracker
+ * persist independently. Default supplied per-page; the user's override
+ * survives reloads.
  */
 
 export type ResultsSortKey =

@@ -3,10 +3,12 @@
 /**
  * PrepRail — the standing column of Unified Prep v2 (artboard 2b).
  *
- *   Prep · N live       every room, with its four pips
- *   Training by Finlatics — the three matched to this board; each opens in
- *                           the main column, "All 11" lists the rest
- *   Skill path · Audit  — kept below the training block (Shivam, 2026-09-06)
+ *   Prep · N live            every room, with its four pips, then the
+ *                            target-role room (ONE_PREP P1)
+ *   Skills your rooms ask for  the asks across rooms; a row opens its room at
+ *                            step 2 on that skill (ONE_PREP P4, was Skill Path)
+ *   Training by Finlatics    all eleven, best match first, each opening in the
+ *                            main column (ONE_PREP P4; was three + "All 11")
  *
  * The pips are the whole idea: the same four steps the room shows, at a glance,
  * for every room at once. A room the user has not opened reads as four empty
@@ -17,10 +19,12 @@ import Link from "next/link"
 import type { ApplicationResponse, LadderRoom, PrepLadderResponse } from "@/lib/api"
 import { displayJobTitle } from "@/lib/jobs/clean-title"
 import { CompanyAvatar, STAGE_META } from "@/components/cv/builder/library-shared"
-import { SkillPathRail } from "./skill-path-rail"
-import { TrainingCard } from "./training-card"
+import { ROLE_ROOM_ID, type RoleRoom } from "./role-room-model"
+import { AsksRail } from "./asks-rail"
+import type { RoomAsk } from "./room-asks"
 import { TrainingPicker, type ShelfRow } from "./training-shelf"
 import { STEP_LABELS, STEP_LEGEND, roomStage } from "./prep-model"
+import { prepHref } from "@/lib/prep-href"
 
 function StepPips({ steps, className }: { steps: number[]; className: string }) {
   return (
@@ -92,25 +96,72 @@ function RoomRow({
   )
 }
 
+/** The target-role room's row: practise before any job is saved
+ *  (ARCHITECTURE_ONE_PREP.md P1). Same shape as a job room's row. */
+function RoleRow({
+  room,
+  selected,
+  onOpen,
+}: {
+  room: RoleRoom
+  selected: boolean
+  onOpen: (href: string) => void
+}) {
+  return (
+    <Link
+      href={prepHref()}
+      onClick={(event) => {
+        if (
+          event.defaultPrevented || event.button !== 0 ||
+          event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+        ) return
+        event.preventDefault()
+        onOpen(prepHref())
+      }}
+      className={["prp-lroom tm-control-focus", selected ? "is-open" : ""].filter(Boolean).join(" ")}
+      aria-current={selected ? "true" : undefined}
+    >
+      <span className="prp-lroom-top">
+        <CompanyAvatar name={room.title} size={28} />
+        <span className="prp-lroom-main">
+          <span className="prp-lroom-role">{room.title}</span>
+          <span className="prp-lroom-meta">Your target role · practise before you save a job</span>
+        </span>
+        <span className="prp-lroom-pct" data-lead={room.steps.filter((s) => s === 2).length >= 2}>
+          {room.pct}%
+        </span>
+      </span>
+      <StepPips steps={room.steps} className="prp-lroom-pips" />
+    </Link>
+  )
+}
+
 export function PrepRail({
-  token,
   apps,
   ladder,
   selectedJobId,
   live,
   onOpenRoom,
-  shelf,
+  role,
+  asks,
+  carried,
+  training,
   programId,
   onOpenProgram,
 }: {
-  token: string
   apps: ApplicationResponse[]
   ladder: PrepLadderResponse | undefined
   selectedJobId: string | null
   live: number
   onOpenRoom: (href: string) => void
-  /** No rooms: the Finlatics picker stands where the room list would. */
-  shelf: ShelfRow[] | null
+  /** The target-role room, when a target role is set. */
+  role: RoleRoom | null
+  /** Skills the rooms still ask for (ONE_PREP P4). */
+  asks: RoomAsk[]
+  /** Skills from saved jobs whose listings were unloaded (Carried Asks). */
+  carried: RoomAsk[]
+  /** All eleven programmes, best match first. */
+  training: ShelfRow[]
   /** The Finlatics programme open in the main column, if any. */
   programId: string | null
   onOpenProgram: (programId: string) => void
@@ -118,7 +169,7 @@ export function PrepRail({
   const byJob = new Map((ladder?.rooms ?? []).map((room) => [room.job_id, room]))
 
   return (
-    <aside className="mc-ws-rail prp-rail" aria-label="Your rooms, training and skill path">
+    <aside className="mc-ws-rail prp-rail" aria-label="Your rooms, the skills they ask for and training">
       <div className="mc-rail">
         <div className="prp-rail-head">
           <div className="prp-rail-title">
@@ -130,7 +181,7 @@ export function PrepRail({
             wherever it applies.
           </p>
           {/* The legend keys the pip columns. With no rooms it keys nothing. */}
-          {apps.length > 0 ? (
+          {apps.length > 0 || role ? (
             <div className="prp-legend">
               {STEP_LEGEND.map((label) => (
                 <span className="prp-legend-col" key={label}>
@@ -142,7 +193,7 @@ export function PrepRail({
           ) : null}
         </div>
 
-        {apps.length > 0 ? (
+        {apps.length > 0 || role ? (
           <div className="prp-lrooms">
             {apps.map((app) => (
               <RoomRow
@@ -153,20 +204,14 @@ export function PrepRail({
                 onOpen={onOpenRoom}
               />
             ))}
+            {role ? (
+              <RoleRow room={role} selected={selectedJobId === ROLE_ROOM_ID} onOpen={onOpenRoom} />
+            ) : null}
           </div>
         ) : null}
 
-        {shelf ? (
-          <TrainingPicker rows={shelf} selectedId={programId} onSelect={onOpenProgram} />
-        ) : (
-          <TrainingCard
-            matches={ladder?.training}
-            note={ladder?.training_note ?? null}
-            selectedId={programId}
-            onSelect={onOpenProgram}
-          />
-        )}
-        <SkillPathRail token={token} />
+        <AsksRail asks={asks} carried={carried} onOpen={onOpenRoom} />
+        <TrainingPicker rows={training} selectedId={programId} onSelect={onOpenProgram} />
       </div>
     </aside>
   )

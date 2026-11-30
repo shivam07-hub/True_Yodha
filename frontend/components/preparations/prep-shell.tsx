@@ -31,14 +31,17 @@ import * as React from "react"
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
-import { jobs as jobsApi, preparations, type ApplicationResponse } from "@/lib/api"
+import { emitLoopStep, jobs as jobsApi, preparations, type ApplicationResponse } from "@/lib/api"
 import { dataKeys } from "@/lib/domain-data"
 import { useCareerSkillPath } from "@/lib/hooks/use-career-skill-path"
 import { PrepSkeleton } from "./prep-skeleton"
 import { PrepRail } from "./prep-rail"
 import { PrepRoom } from "./prep-room"
+import { RoleRoom } from "./role-room"
+import { ROLE_ROOM_ID, isRoleRoom, roleRoom } from "./role-room-model"
+import { carriedAsks, roomAsks } from "./room-asks"
 import { NoRoomsDoor, TrainingDetail, shelfRows } from "./training-shelf"
-import { furthestBehind, ladderOrder, liveRoomCount, roomFromUrl, roomStage } from "./prep-model"
+import { furthestBehind, ladderOrder, liveRoomCount, roomApps, roomFromUrl, roomStage } from "./prep-model"
 import "@/app/(authed)/home/mission-control.css"
 
 /** The room the list route opens: the first still-workable one, hottest first. */
@@ -57,7 +60,7 @@ export function PrepShell({ token }: { token: string }) {
   // Any room the URL moves to — a rail click, Back, a link in — closes it.
   React.useEffect(() => {
     setProgramId(null)
-  }, [chosen.jobId, chosen.step])
+  }, [chosen.jobId, chosen.step, chosen.skill])
 
   function openRoom(href: string) {
     // The room already in the URL does not move it, and must still close a pick.
@@ -90,24 +93,50 @@ export function PrepShell({ token }: { token: string }) {
     staleTime: 60 * 1000,
   })
 
-  // No rooms: the Finlatics shelf takes their place, matched on the target
-  // band. Same query key as the Skill path block, so no second request.
+  // The target role's band: the role room's whole read, and with no job room
+  // the Finlatics match. Same query key as the Skill path block, so no second
+  // request.
   const skillPathQ = useCareerSkillPath()
+  const role = roleRoom(skillPathQ.data)
 
-  if (appsQ.isLoading) return <PrepSkeleton />
-
-  const apps = appsQ.data ?? []
+  // A saved job is a room only once the ladder made one (closed listings have
+  // none, and only the server can see them) — ONE_PREP P5.
+  const apps = roomApps(
+    appsQ.data ?? [],
+    ladderQ.data ? new Set(ladderQ.data.rooms.map((r) => r.job_id)) : null,
+  )
   const ordered = ladderOrder(apps)
-  const selectedId = chosen.jobId ?? openByDefault(ordered)
-  const app = ordered.find((a) => a.job_id === selectedId) ?? null
+  const noJobRooms = ordered.length === 0
+  // Default: the hottest job room, else the target-role room (ONE_PREP P1).
+  const asked = chosen.jobId ?? openByDefault(ordered) ?? (role ? ROLE_ROOM_ID : null)
+  const askedApp = isRoleRoom(asked) ? null : ordered.find((a) => a.job_id === asked) ?? null
+  // A skill asked of a job that is not a room — a job card's gap chip, a job
+  // never saved — is practised in the target-role room, which serves any skill
+  // (ONE_PREP P7). Without a skill there is nothing to carry, and the job's
+  // missing room says so.
+  const selectedId = asked && !askedApp && !isRoleRoom(asked) && chosen.skill && role ? ROLE_ROOM_ID : asked
+  const roleOpen = isRoleRoom(selectedId)
+  const app = roleOpen ? null : askedApp
   const room = ladderQ.data?.rooms.find((r) => r.job_id === selectedId)
   const totals = ladderQ.data?.totals
-  const shelfMode = ordered.length === 0 && !chosen.jobId
-  // With rooms the ladder matched the programmes to the rooms' gaps; with none,
+  // No room of any kind: the Finlatics shelf is the whole screen, as before.
+  const shelfOnly = noJobRooms && !role && !chosen.jobId
+  // With job rooms the ladder matched the programmes to their gaps; without,
   // the skill path matched them to the target band.
-  const training = shelfRows(shelfMode ? skillPathQ.data?.training : ladderQ.data?.training)
+  const training = shelfRows(noJobRooms ? skillPathQ.data?.training : ladderQ.data?.training)
   const picked = training.find((row) => row.program.id === programId)
-    ?? (shelfMode ? training[0] : null)
+    ?? (shelfOnly ? training[0] : null)
+  // Skills the rooms still ask for, in the rail's room order, the target-role
+  // room last (ONE_PREP P4). A fold over the rows the screen already holds.
+  const ladderRooms = new Map((ladderQ.data?.rooms ?? []).map((r) => [r.job_id, r]))
+  const asks = roomAsks([
+    ...ordered.flatMap((a) => {
+      const r = ladderRooms.get(a.job_id)
+      return r ? [{ id: a.job_id, levels: r.levels }] : []
+    }),
+    ...(role ? [{ id: ROLE_ROOM_ID, levels: role.levels }] : []),
+  ])
+  const carried = carriedAsks(ladderQ.data?.carried ?? [], asks)
   const behind = totals
     ? furthestBehind(
         (ladderQ.data?.rooms ?? []).filter((r) => r.job_id !== selectedId),
@@ -115,27 +144,56 @@ export function PrepShell({ token }: { token: string }) {
       )
     : null
 
+  // One `room_opened` per room per visit — the rail click, a link in, or the
+  // room the list route opened. ONE_PREP §8: who reaches a room at all.
+  const openedRoom = picked ? null : roleOpen ? (role ? ROLE_ROOM_ID : null) : app?.job_id ?? null
+  const counted = React.useRef(new Set<string>())
+  React.useEffect(() => {
+    if (!openedRoom || counted.current.has(openedRoom)) return
+    counted.current.add(openedRoom)
+    emitLoopStep(token, "room_opened", openedRoom, isRoleRoom(openedRoom) ? "role" : "job")
+  }, [openedRoom, token])
+
+  if (appsQ.isLoading) return <PrepSkeleton />
+  // Saved rooms come from the ladder; until it answers, which room opens by
+  // default is not known yet, so the skeleton holds rather than open one room
+  // and jump to another.
+  if ((appsQ.data ?? []).some((a) => a.status === "saved") && ladderQ.isLoading) return <PrepSkeleton />
+  // With no job room the role room opens once the path answers. The skeleton
+  // holds until then, so the shelf never flashes in front of a room.
+  if (noJobRooms && !chosen.jobId && skillPathQ.isLoading) return <PrepSkeleton />
+
   return (
     <div className="tm-intel-page prp-workspace-page">
       <div className="mc-workspace">
         <PrepRail
-          token={token}
           apps={ordered}
           ladder={ladderQ.data}
           // An open programme owns the main column, so no room reads as open.
           selectedJobId={picked ? null : selectedId}
           live={liveRoomCount(apps)}
           onOpenRoom={openRoom}
-          shelf={shelfMode ? training : null}
+          role={role}
+          asks={asks}
+          carried={carried}
+          training={training}
           programId={picked?.program.id ?? null}
           onOpenProgram={openProgram}
         />
         <div className="mc-ws-main">
           {picked ? (
             <>
-              {shelfMode ? <NoRoomsDoor /> : null}
+              {shelfOnly ? <NoRoomsDoor /> : null}
               <TrainingDetail row={picked} />
             </>
+          ) : roleOpen ? (
+            role ? (
+              <RoleRoom key={role.title} token={token} room={role} initialStep={chosen.step} focusSkill={chosen.skill} />
+            ) : skillPathQ.isLoading ? null : (
+              <div className="prp-empty">
+                <Link href="/onboarding">Pick your target role</Link>
+              </div>
+            )
           ) : app ? (
             <PrepRoom
               token={token}
@@ -145,6 +203,7 @@ export function PrepShell({ token }: { token: string }) {
               behind={behind}
               onOpenRoom={openRoom}
               initialStep={chosen.step}
+              focusSkill={chosen.skill}
             />
           ) : chosen.jobId ? (
             <div className="prp-empty">

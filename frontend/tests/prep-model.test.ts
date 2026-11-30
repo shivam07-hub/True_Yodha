@@ -6,6 +6,8 @@ import {
   daysInStage,
   followUpLine,
   groupForList,
+  ladderOrder,
+  roomApps,
   liveRoomCount,
   needsStageCheck,
   roomFromUrl,
@@ -34,8 +36,8 @@ function app(status: ApplicationStatus, daysAgo: number, extra: Partial<Applicat
   } as ApplicationResponse
 }
 
-test("roomStage: saved has NO room; stages and outcomes map correctly", () => {
-  assert.equal(roomStage("saved"), null)
+test("roomStage: a saved job has a room (ONE_PREP P5); stages and outcomes map correctly", () => {
+  assert.equal(roomStage("saved"), "saved")
   assert.equal(roomStage("applied"), "applied")
   assert.equal(roomStage("interviewing"), "interviewing")
   assert.equal(roomStage("offer"), "closed")
@@ -43,14 +45,21 @@ test("roomStage: saved has NO room; stages and outcomes map correctly", () => {
   assert.equal(roomStage("ghosted"), "closed")
 })
 
-test("groupForList: saved filtered out; groups sorted newest first", () => {
+test("groupForList: saved is its own group; groups sorted newest first", () => {
   const older = app("applied", 9)
   const newer = app("applied", 2)
-  const groups = groupForList([app("saved", 1), older, newer, app("interviewing", 3), app("rejected", 4)])
+  const saved = app("saved", 1)
+  const groups = groupForList([saved, older, newer, app("interviewing", 3), app("rejected", 4)])
   assert.equal(groups.applied.length, 2)
   assert.equal(groups.applied[0].job_id, newer.job_id) // newest first
   assert.equal(groups.interviewing.length, 1)
+  assert.equal(groups.saved.length, 1)
   assert.equal(groups.closed.length, 1)
+})
+
+test("ladderOrder: interviewing, applied, then saved, then closed", () => {
+  const order = ladderOrder([app("rejected", 1), app("saved", 1), app("applied", 1), app("interviewing", 1)])
+  assert.deepEqual(order.map((a) => a.status), ["interviewing", "applied", "saved", "rejected"])
 })
 
 test("stage-check fires at 7d applied, not before, never on interviewing", () => {
@@ -68,7 +77,8 @@ test("follow-up line: day 5+, suppressed once followed up", () => {
 
 test("liveRoomCount + attentionCount", () => {
   const apps = [app("saved", 1), app("applied", 8), app("interviewing", 1), app("offer", 1)]
-  assert.equal(liveRoomCount(apps), 2)
+  // A saved job is a room that can still move (ONE_PREP P5).
+  assert.equal(liveRoomCount(apps), 3)
   assert.equal(attentionCount(apps, NOW), 1) // only the 8d applied needs the user
 })
 
@@ -77,11 +87,26 @@ test("daysInStage clamps garbage to 0", () => {
 })
 
 test("roomFromUrl: the URL alone names the open room and step", () => {
-  assert.deepEqual(roomFromUrl("/preparations", ""), { jobId: null, step: null })
-  assert.deepEqual(roomFromUrl("/preparations/", ""), { jobId: null, step: null })
-  assert.deepEqual(roomFromUrl("/preparations/job-1", ""), { jobId: "job-1", step: null })
-  assert.deepEqual(roomFromUrl("/preparations/job-1", "step=3"), { jobId: "job-1", step: 3 })
-  assert.deepEqual(roomFromUrl("/preparations/a%20b", "step=9"), { jobId: "a b", step: null })
+  assert.deepEqual(roomFromUrl("/preparations", ""), { jobId: null, step: null, skill: null })
+  assert.deepEqual(roomFromUrl("/preparations/", ""), { jobId: null, step: null, skill: null })
+  assert.deepEqual(roomFromUrl("/preparations/job-1", ""), { jobId: "job-1", step: null, skill: null })
+  assert.deepEqual(roomFromUrl("/preparations/job-1", "step=3"), { jobId: "job-1", step: 3, skill: null })
+  assert.deepEqual(roomFromUrl("/preparations/a%20b", "step=9"), { jobId: "a b", step: null, skill: null })
   // A step with no room has nothing to open.
-  assert.deepEqual(roomFromUrl("/preparations", "step=2"), { jobId: null, step: null })
+  assert.deepEqual(roomFromUrl("/preparations", "step=2"), { jobId: null, step: null, skill: null })
+})
+
+test("roomApps: a saved job is a room only when the ladder has one for it (ONE_PREP P5)", () => {
+  const live = app("saved", 1)
+  const onClosedListing = app("saved", 2)
+  const applied = app("applied", 3)
+  const rejected = app("rejected", 4)
+  const all = [live, onClosedListing, applied, rejected]
+  // The ladder is the one judge of a closed listing (prep_rooms, server side).
+  const rooms = roomApps(all, new Set([live.job_id, applied.job_id]))
+  assert.deepEqual(rooms.map((a) => a.job_id), [live.job_id, applied.job_id, rejected.job_id])
+  // Before the ladder answers, no saved job is listed rather than a wrong one.
+  assert.deepEqual(roomApps(all, null).map((a) => a.job_id), [applied.job_id, rejected.job_id])
+  // The headline counts what is listed.
+  assert.equal(liveRoomCount(rooms), 2)
 })

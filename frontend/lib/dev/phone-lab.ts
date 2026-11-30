@@ -16,7 +16,6 @@ export const PHONE_LAB_TABS = [
   { id: "cv", label: "CV", path: "/cv" },
   { id: "cv-work", label: "Workstation", path: "/cv?edit=1" },
   { id: "prep", label: "Preparation", path: "/preparations" },
-  { id: "practice", label: "Practice", path: "/practice" },
   { id: "me", label: "Profile", path: "/me" },
 ] as const
 

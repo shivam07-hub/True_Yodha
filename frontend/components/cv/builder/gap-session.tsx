@@ -32,6 +32,8 @@ import { Button } from "@/components/ui/button"
 import { Icon } from "./icons"
 import { MyroMark } from "@/components/myro-mark"
 import { gapCardMatches } from "@/lib/cv/gap-focus"
+import { prepHref } from "@/lib/prep-href"
+import type { AsksProved } from "./match-score"
 
 /** One line a surfacing rewrote: the CV bullet before, and Mentor's version. */
 export interface SurfacedLine {
@@ -42,9 +44,10 @@ export interface SurfacedLine {
 interface GapSessionProps {
   token: string
   jobId: string
-  /** Live JD-match %, owned by the playground; climbs as surfacings land. */
-  score: number
-  /** Called after each accepted surfacing so the parent refetches the score. */
+  /** The job's asks this CV proves, owned by the playground; climbs as
+   *  surfacings land. Null until coverage lands: no meter then. */
+  proof: AsksProved | null
+  /** Called after each accepted surfacing so the parent refetches the count. */
   /** The surfaced line, so the caller can put it on the paper the user is
    *  looking at — a surfacing writes the master, and on a job the paper is
    *  that job's draft. */
@@ -59,8 +62,8 @@ interface GapSessionProps {
   onNothingToWalk?: () => void
   /** A plan already in hand. Omitted, the session reads it. */
   plan?: GapPlanResponse
-  /** Climb floor. Omitted, the score at mount. */
-  startScore?: number
+  /** Climb floor (asks proved). Omitted, the count at the first read. */
+  startProved?: number
   /** Accepts already counted. The live session starts at 0 and counts from Accept. */
   accepted?: number
 }
@@ -71,8 +74,10 @@ type DeckCard =
 
 type CardPhase = "intro" | "asking" | "proposing" | "diff" | "resolved" | "error"
 
-function forgeHref(skill: string): string {
-  return `/practice?skill=${encodeURIComponent(skill)}`
+/** The skill's row in this job's room — or, if the job has no room, the
+ *  target-role room's (ONE_PREP P7). */
+function forgeHref(skill: string, jobId: string): string {
+  return prepHref({ jobId, skill })
 }
 
 // Cards walked in one sitting before the checkpoint offers to continue. Mirrors
@@ -82,8 +87,8 @@ const SESSION_BATCH = 5
 const FIRST_LANDING_CARDS = 3
 
 export function GapSession({
-  token, jobId, score, onApplied, onClose, focusRequirement = null,
-  firstLanding, onNothingToWalk, plan: givenPlan, startScore: givenStart, accepted = 0,
+  token, jobId, proof, onApplied, onClose, focusRequirement = null,
+  firstLanding, onNothingToWalk, plan: givenPlan, startProved: givenStart, accepted = 0,
 }: GapSessionProps) {
   const [plan, setPlan] = useState<GapPlanResponse | null>(givenPlan ?? null)
   const [loadErr, setLoadErr] = useState<string | null>(null)
@@ -95,9 +100,12 @@ export function GapSession({
     for (let i = 0; i < accepted; i += 1) seed[i] = "surfaced"
     return seed
   })
-  // JD-match at the moment the session opened — the floor the header climbs from.
-  // A caller can name the floor when the score prop is already the later number.
-  const [startScore] = useState(givenStart ?? score)
+  // Asks proved when the session opened — the floor the header climbs from. A
+  // caller can name the floor when the count is already the later number.
+  const [startProved, setStartProved] = useState<number | null>(givenStart ?? proof?.proved ?? null)
+  useEffect(() => {
+    if (startProved == null && proof) setStartProved(proof.proved)
+  }, [proof, startProved])
   const [revealed, setRevealed] = useState(SESSION_BATCH)
   // Latched at the first settled read. An Accept creates the job document
   // mid-session; that must not grow this sitting's deck.
@@ -176,13 +184,13 @@ export function GapSession({
   const focusOnly = deckMatch >= 0
   const pos = idx ?? startIdx
   // The meter stays down until a later visit, or until an Accept moves it.
-  const showMeter = isFirst === false || surfaced > 0
+  const showMeter = (isFirst === false || surfaced > 0) && proof != null && startProved != null
 
   if (loadErr) {
     return (
       <Backdrop onClose={onClose}>
         <div className="cvb-modal cvb-gs-modal">
-          <Header score={score} startScore={startScore} plan={null} onClose={onClose} showMeter={showMeter} />
+          <Header proof={proof} startProved={startProved} plan={null} onClose={onClose} showMeter={showMeter} />
           <div className="cvb-gs-body">
             <p className="cvb-rs-error" role="alert">{loadErr}</p>
             <div className="cvb-gs-foot">
@@ -199,7 +207,7 @@ export function GapSession({
     return (
       <Backdrop onClose={onClose}>
         <div className="cvb-modal cvb-gs-modal">
-          <Header score={score} startScore={startScore} plan={null} onClose={onClose} showMeter={showMeter} />
+          <Header proof={proof} startProved={startProved} plan={null} onClose={onClose} showMeter={showMeter} />
           <div className="cvb-gs-body"><div className="cvb-rw-status" role="status">Reading your gaps…</div></div>
         </div>
       </Backdrop>
@@ -212,10 +220,12 @@ export function GapSession({
   // A clicked Skills-map row with no CV line to rewrite goes there too: Mentor
   // asks what you did and writes it onto the CV. The CV comes before practice —
   // practice stays at the end of the walk and in the Prep room.
-  const handingOff = (isFirst && deck.length === 0) || (focusRequirement != null && deckMatch < 0)
+  // With no door to hand to (a finished weave), a focused row walks the deck.
+  const handingOff = onNothingToWalk != null &&
+    ((isFirst && deck.length === 0) || (focusRequirement != null && deckMatch < 0))
   if (handingOff && !handed.current) {
     handed.current = true
-    queueMicrotask(() => onNothingToWalk?.())
+    queueMicrotask(() => onNothingToWalk())
   }
   if (handingOff) return null
 
@@ -243,7 +253,7 @@ export function GapSession({
   return (
     <Backdrop onClose={onClose}>
       <div className="cvb-modal cvb-gs-modal" onClick={e => e.stopPropagation()}>
-        <Header score={score} startScore={startScore} plan={plan} onClose={onClose} showMeter={showMeter} />
+        <Header proof={proof} startProved={startProved} plan={plan} onClose={onClose} showMeter={showMeter} />
 
         {!focusOnly && deck.length > 1 && (
           <div className="cvb-gs-progress" aria-hidden>
@@ -271,7 +281,7 @@ export function GapSession({
           )}
           {card?.kind === "shallow" && (
             <ShallowCard
-              key={`shallow-${pos}`} token={token} card={card}
+              key={`shallow-${pos}`} token={token} jobId={jobId} card={card}
               onResolved={onResolved} onSkip={skip}
             />
           )}
@@ -286,11 +296,13 @@ export function GapSession({
           {walkedAll && (
             <ClosingPanel
               token={token}
+              jobId={jobId}
               resolved={surfaced}
-              startScore={startScore}
-              score={score}
+              startProved={startProved}
+              proof={proof}
               practiceSkills={practiceSkills}
               upgrades={plan.upgrade_offers}
+              unmatched={focusRequirement != null && deckMatch < 0}
               onApplied={onApplied}
               onClose={onClose}
             />
@@ -303,9 +315,9 @@ export function GapSession({
 
 // ── Header: the live match number is the climbing anchor ─────────────────────
 
-function Header({ score, startScore, plan, onClose, showMeter }: {
-  score: number
-  startScore: number
+function Header({ proof, startProved, plan, onClose, showMeter }: {
+  proof: AsksProved | null
+  startProved: number | null
   plan: GapPlanResponse | null
   onClose: () => void
   showMeter: boolean
@@ -316,7 +328,7 @@ function Header({ score, startScore, plan, onClose, showMeter }: {
         <div className="cvb-gs-eyebrow"><MyroMark size={12}/> Tailor with Mentor</div>
         {plan && <div className="cvb-gs-sub">{plan.company ?? "This role"} · {plan.job_title}</div>}
       </div>
-      {showMeter && <LiveMeter score={score} startScore={startScore} />}
+      {showMeter && proof && startProved != null && <LiveMeter proof={proof} startProved={startProved} />}
       <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={onClose}>
         <Icon name="x" size={16}/>
       </Button>
@@ -324,17 +336,18 @@ function Header({ score, startScore, plan, onClose, showMeter }: {
   )
 }
 
-// The match number is the climbing anchor — it count-ups + pulses when an
+// The asks-proved count is the climbing anchor — it counts up + pulses when an
 // accepted surfacing lands, and shows the gain since the session opened so the
 // payoff accumulates in view instead of jumping silently on a late refetch.
-function LiveMeter({ score, startScore }: { score: number; startScore: number }) {
-  const [display, setDisplay] = useState(score)
+function LiveMeter({ proof, startProved }: { proof: AsksProved; startProved: number }) {
+  const proved = proof.proved
+  const [display, setDisplay] = useState(proved)
   const [bumped, setBumped] = useState(false)
-  const prev = useRef(score)
+  const prev = useRef(proved)
 
   useEffect(() => {
     const from = prev.current
-    const to = score
+    const to = proved
     prev.current = to
     if (from === to) { setDisplay(to); return }
 
@@ -356,14 +369,14 @@ function LiveMeter({ score, startScore }: { score: number; startScore: number })
     }
     raf = requestAnimationFrame(step)
     return () => { cancelAnimationFrame(raf); if (bumpTimer) clearTimeout(bumpTimer) }
-  }, [score])
+  }, [proved])
 
-  const gain = score - startScore
+  const gain = proved - startProved
   return (
-    <div className={`cvb-gs-meter${bumped ? " bumped" : ""}`} aria-label={`JD match ${score}%`}>
-      <span className="cvb-gs-meter-num tabnum">{display}<span>%</span></span>
+    <div className={`cvb-gs-meter${bumped ? " bumped" : ""}`} aria-label={`${proved} of ${proof.total} asks proved`}>
+      <span className="cvb-gs-meter-num tabnum">{display}<span>/{proof.total}</span></span>
       <span className="cvb-gs-meter-cap">
-        JD match{gain > 0 && <span className="cvb-gs-meter-gain"> ↑ {gain}</span>}
+        asks proved{gain > 0 && <span className="cvb-gs-meter-gain"> ↑ {gain}</span>}
       </span>
     </div>
   )
@@ -411,8 +424,8 @@ function SurfaceCard({ token, card, onResolved, onSkip }: {
 
 // ── Shallow: surface one notch + earn the rest in practice ───────────────────
 
-function ShallowCard({ token, card, onResolved, onSkip }: {
-  token: string; card: BelowLevelCard; onResolved: (surfaced: SurfacedLine) => void; onSkip: () => void
+function ShallowCard({ token, jobId, card, onResolved, onSkip }: {
+  token: string; jobId: string; card: BelowLevelCard; onResolved: (surfaced: SurfacedLine) => void; onSkip: () => void
 }) {
   const [anecdote, setAnecdote] = useState("")
   const anecRef = useRef<HTMLTextAreaElement>(null)
@@ -455,7 +468,7 @@ function ShallowCard({ token, card, onResolved, onSkip }: {
           />
           <div className="cvb-gs-actions">
             {card.ladder_max_level > 0 && (
-              <Button variant="neutral" size="sm" render={<Link href={forgeHref(card.skill)} target="_blank" rel="noopener noreferrer" />}>
+              <Button variant="neutral" size="sm" render={<Link href={forgeHref(card.skill, jobId)} target="_blank" rel="noopener noreferrer" />}>
                 Earn L{card.required_level} in practice
               </Button>
             )}
@@ -731,8 +744,8 @@ function Checkpoint({ resolved, remaining, onContinue, onWrap }: {
 
 // ── Flywheel upgrade: claim a practice-proven level onto its host bullet ──────
 
-function UpgradeRow({ token, upgrade, onApplied }: {
-  token: string; upgrade: UpgradeOffer; onApplied: (surfaced?: SurfacedLine) => void
+function UpgradeRow({ token, jobId, upgrade, onApplied }: {
+  token: string; jobId: string; upgrade: UpgradeOffer; onApplied: (surfaced?: SurfacedLine) => void
 }) {
   const host = upgrade.host
   const meta = (
@@ -751,7 +764,7 @@ function UpgradeRow({ token, upgrade, onApplied }: {
       )
     }
     return (
-      <Link href={forgeHref(upgrade.skill)} target="_blank" rel="noopener noreferrer" className="cvb-gs-row proven">
+      <Link href={forgeHref(upgrade.skill, jobId)} target="_blank" rel="noopener noreferrer" className="cvb-gs-row proven">
         <span className="cvb-gs-row-name">{upgrade.display_name}</span>
         <span className="cvb-gs-row-meta">{meta}</span>
       </Link>
@@ -804,7 +817,8 @@ function ClaimableUpgrade({ token, upgrade, host, meta, onApplied }: {
 
 // ── Practice row: save the skill to your Forge queue, or open it now ─────────
 
-function PracticeRow({ skill, saved, busy, onToggle }: {
+function PracticeRow({ jobId, skill, saved, busy, onToggle }: {
+  jobId: string
   skill: { skill: string; display_name: string; is_primary: boolean; reason: "absent" | "shallow"; ladder: number }
   saved: boolean
   busy: boolean
@@ -826,7 +840,7 @@ function PracticeRow({ skill, saved, busy, onToggle }: {
           <Icon name={saved ? "check" : "save"} size={12}/> {saved ? "Saved" : "Save"}
         </button>
         {skill.ladder > 0 && (
-          <Link href={forgeHref(skill.skill)} target="_blank" rel="noopener noreferrer" className="cvb-gs-practice">
+          <Link href={forgeHref(skill.skill, jobId)} target="_blank" rel="noopener noreferrer" className="cvb-gs-practice">
             Practice ↗
           </Link>
         )}
@@ -837,13 +851,17 @@ function PracticeRow({ skill, saved, busy, onToggle }: {
 
 // ── Closing panel: build in practice + claim what you've proven ──────────────
 
-function ClosingPanel({ token, resolved, startScore, score, practiceSkills, upgrades, onApplied, onClose }: {
+function ClosingPanel({ token, jobId, resolved, startProved, proof, practiceSkills, upgrades, unmatched, onApplied, onClose }: {
   token: string
+  jobId: string
   resolved: number
-  startScore: number
-  score: number
+  startProved: number | null
+  proof: AsksProved | null
   practiceSkills: { skill: string; display_name: string; is_primary: boolean; reason: "absent" | "shallow"; ladder: number }[]
   upgrades: GapPlanResponse["upgrade_offers"]
+  /** A row was asked for and no CV line holds it: "your CV already speaks this
+   *  role" would answer the row with its opposite. */
+  unmatched: boolean
   onApplied: (surfaced?: SurfacedLine) => void
   onClose: () => void
 }) {
@@ -890,12 +908,12 @@ function ClosingPanel({ token, resolved, startScore, score, practiceSkills, upgr
 
   return (
     <div className="cvb-gs-closing">
-      {resolved > 0 && score > startScore && (
+      {resolved > 0 && proof && startProved != null && proof.proved > startProved && (
         <div className="cvb-gs-climb" role="status">
-          <span className="cvb-gs-climb-from">{startScore}%</span>
+          <span className="cvb-gs-climb-from">{startProved}</span>
           <span className="cvb-gs-climb-arrow" aria-hidden>→</span>
-          <span className="cvb-gs-climb-to tabnum">{score}<span>%</span></span>
-          <span className="cvb-gs-climb-cap">JD match, this session</span>
+          <span className="cvb-gs-climb-to tabnum">{proof.proved}<span>/{proof.total}</span></span>
+          <span className="cvb-gs-climb-cap">asks proved, this session</span>
         </div>
       )}
 
@@ -909,7 +927,7 @@ function ClosingPanel({ token, resolved, startScore, score, practiceSkills, upgr
         <section className="cvb-gs-section">
           <div className="cvb-gs-section-h proven">You&apos;ve already proven these</div>
           {upgrades.map(u => (
-            <UpgradeRow key={u.skill} token={token} upgrade={u} onApplied={onApplied} />
+            <UpgradeRow key={u.skill} token={token} jobId={jobId} upgrade={u} onApplied={onApplied} />
           ))}
         </section>
       )}
@@ -920,6 +938,7 @@ function ClosingPanel({ token, resolved, startScore, score, practiceSkills, upgr
           {practiceSkills.map(s => (
             <PracticeRow
               key={s.skill}
+              jobId={jobId}
               skill={s}
               saved={savedKeys.has(s.skill)}
               busy={busyKeys.has(s.skill)}
@@ -930,7 +949,11 @@ function ClosingPanel({ token, resolved, startScore, score, practiceSkills, upgr
       )}
 
       {resolved === 0 && upgrades.length === 0 && practiceSkills.length === 0 && (
-        <div className="cvb-gs-tally"><Icon name="check" size={14} stroke={3}/> No gaps to close — your CV already speaks this role.</div>
+        unmatched ? (
+          <div className="cvb-gs-tally open" role="status">Nothing on your CV says this yet.</div>
+        ) : (
+          <div className="cvb-gs-tally"><Icon name="check" size={14} stroke={3}/> No gaps to close — your CV already speaks this role.</div>
+        )
       )}
 
       <div className="cvb-gs-foot">

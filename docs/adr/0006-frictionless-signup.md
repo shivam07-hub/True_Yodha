@@ -1,9 +1,21 @@
 # ADR-0006 — Frictionless signup (OAuth + magic-link primary; anon trial killed)
 
 Date: 2026-05-24 (LinkedIn add-on locked same day)
-Status: Accepted
+Status: Accepted — amended 2026-11-30 (Shivam): the rule follows the code, see the amendment below
 Supersedes: Backlog #13 (Anonymous trial flow — upload before signup)
 Route names (2026-10-19): `/forge` below is `/practice` since 2026-08-06 (308 in `next.config.mjs`).
+
+> **Amended 2026-11-30 (Shivam): the rule follows the code.** Two things this ADR
+> killed came back on purpose, and they stay:
+> - **A free CV score before signup** (`/cv-preview`, `POST /public/score-cv`, since
+>   2026-06-15). It is the landing page's front door: drop a CV, see the score and the
+>   gap. Tailoring, Mentor and every charged step stay behind signup.
+> - **Email + password signup** (since 2026-07-10), beside Google, LinkedIn and the
+>   magic link. No screen changed with this amendment.
+>
+> Measured that day, real users, last 90 days: partner sign-in 395, Google 17, email +
+> password 3, LinkedIn 0, magic link 0. Where items 1 and 3 below disagree, this wins.
+> Recorded as DECISIONS AUTH1.
 
 ## Context
 

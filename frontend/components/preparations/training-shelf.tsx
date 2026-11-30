@@ -74,8 +74,8 @@ export function TrainingPicker({
   )
 }
 
-/** The eleven, matched run first. The no-rooms picker and the rooms rail's
- *  "All 11" are this one list. */
+/** All eleven, best match first (ONE_PREP P4): the matched run with its
+ *  `why`, then the rest in catalogue order. The rail always lists them all. */
 export function TrainingList({
   id,
   rows,
@@ -101,7 +101,11 @@ export function TrainingList({
           onClick={() => onSelect(program.id)}
         >
           <span className="prp-shelf-mark" aria-hidden>{program.mark}</span>
-          <span className="prp-shelf-name">{program.title}</span>
+          <span className="prp-shelf-copy">
+            <span className="prp-shelf-name">{program.title}</span>
+            {/* The match's reason, under its name: without it the list is an ad. */}
+            {why ? <span className="prp-shelf-why">{why}</span> : null}
+          </span>
         </button>
       ))}
     </div>
@@ -113,7 +117,7 @@ export function NoRoomsDoor() {
   return (
     <div className="prp-door">
       <p>
-        <strong>No rooms yet.</strong> Apply to a job and its room opens here.
+        <strong>No rooms yet.</strong> Save a job and its room opens here.
       </p>
       <Button nativeButton={false} size="sm" render={<Link href="/collections" />}>
         Open Collections

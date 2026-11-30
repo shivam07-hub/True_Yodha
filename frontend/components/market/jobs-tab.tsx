@@ -23,6 +23,7 @@ import { type MarketJobsTabProps } from "./market-jobs-tab-props"
 import { useCollection } from "@/lib/collections/use-collection"
 import "./market.css"
 import "./market-intel.css"
+import { prepHref } from "@/lib/prep-href"
 
 export type { MarketJobsTabProps } from "./market-jobs-tab-props"
 
@@ -226,7 +227,7 @@ export function MarketJobsTab(props: MarketJobsTabProps) {
     onChangeFilters({ ...DEFAULT_FILTERS })
   }, [onSkillFacetChange, onQueryChange, onChangeFilters])
   const onStoryPrimary = useCallback((s: FeedStory) => {
-    if (s.kind === "skill") router.push(`/practice?skill=${encodeURIComponent(s.skill)}`)
+    if (s.kind === "skill") router.push(prepHref({ skill: s.skill }))
     else onSeeRoles(s.company)
   }, [router, onSeeRoles])
   const onStorySecondary = useCallback((s: FeedStory) => {

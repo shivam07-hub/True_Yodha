@@ -98,23 +98,6 @@ export function CollectionsMobileSkeleton() {
   )
 }
 
-export function PracticeMobileSkeleton() {
-  return (
-    <div style={{ ...PAGE, gap: 18 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <Skeleton style={{ width: 160, height: 26, borderRadius: 8 }} />
-        <Skeleton style={{ width: 110, height: 34, borderRadius: 10 }} />
-      </div>
-      <div style={{ display: "grid", placeItems: "center", padding: "12px 0 8px" }}>
-        <Skeleton style={{ width: 180, height: 180, borderRadius: "50%" }} />
-      </div>
-      <Skeleton style={{ width: "70%", height: 16, borderRadius: 6, alignSelf: "center" }} />
-      <Skeleton style={{ height: 110, borderRadius: 14, border: "1px solid var(--tm-border-soft)" }} />
-      <Skeleton style={{ height: 110, borderRadius: 14, border: "1px solid var(--tm-border-soft)" }} />
-    </div>
-  )
-}
-
 export function ProfileMobileSkeleton() {
   return (
     <div style={PAGE}>

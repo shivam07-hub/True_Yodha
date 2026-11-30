@@ -1,7 +1,7 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-import { jobs as jobsApi, type CollectionResponse } from "@/lib/api"
+import { jobs as jobsApi, preparations, type CollectionResponse, type PrepLadderResponse } from "@/lib/api"
 import { dataKeys } from "@/lib/domain-data"
 import { useAuth } from "@/lib/hooks/use-auth"
 
@@ -21,11 +21,15 @@ export interface JourneyCounts {
   collected: number
   /** Of those, how many already have a tailored CV. THE goal-line number. */
   tailored: number
-  /** Live prep rooms — applied and beyond. */
-  liveRooms: number
+  /** Prep rooms that can still move — the ladder's own count, the rail's
+   *  "N live" (ONE_PREP P5). Null until the ladder has been read. */
+  liveRooms: number | null
 }
 
-export function deriveJourneyCounts(collection: CollectionResponse): JourneyCounts {
+export function deriveJourneyCounts(
+  collection: CollectionResponse,
+  ladder?: PrepLadderResponse,
+): JourneyCounts {
   const { stages } = collection
   return {
     // `found` is not collected — nothing has been claimed yet. It is Myro's
@@ -33,7 +37,9 @@ export function deriveJourneyCounts(collection: CollectionResponse): JourneyCoun
     // never agreed to do.
     collected: stages.saved ?? 0,
     tailored: stages.tailored ?? 0,
-    liveRooms: stages.applied ?? 0,
+    // Saved jobs are rooms, and only the server can see a closed listing, so
+    // the count is the ladder's — one definition with the rail's headline.
+    liveRooms: ladder ? ladder.totals.rooms : null,
   }
 }
 
@@ -50,5 +56,12 @@ export function useJourneyCounts(): JourneyCounts | null {
     enabled: false,
     staleTime: 60 * 1000,
   })
-  return data ? deriveJourneyCounts(data) : null
+  // Passive, like the collection: Preparation owns and seeds this read.
+  const { data: ladder } = useQuery({
+    queryKey: dataKeys.prepLadder(),
+    queryFn: () => preparations.ladder(token!),
+    enabled: false,
+    staleTime: 60 * 1000,
+  })
+  return data ? deriveJourneyCounts(data, ladder) : null
 }

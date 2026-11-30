@@ -210,7 +210,7 @@ def claim_jobs_for_floor(
     itself, so a drain killed mid-batch left its jobs "attempted" with no skills
     — out of the work set for good (96 and 37 of them on 2026-09-30). A lease
     with no verdict is served again after 15 minutes, or at once to its own
-    ``owner`` — the scrape run id, which RQ's retry of a killed drain carries —
+    ``owner`` — the drain's own RQ job id, which RQ's retry of it carries —
     and :func:`settle_floor_claims` writes the verdict once the skills are down.
 
     It deliberately does not derive work from an anti-join over job_skills.

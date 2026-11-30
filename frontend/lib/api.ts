@@ -2483,7 +2483,12 @@ export function emitJourneyPhase(
  *  tailoring, a Mentor run and an apply click each have their own record; these
  *  are the gaps between them. Tied to `CORE_LOOP_STEPS` and the SQL CHECK by
  *  `test_telemetry_vocabulary` — keep this union on one line. */
-export type CoreLoopStep = "card_tailor" | "panel_opened" | "panel_tailor" | "editor_opened" | "mentor_opened" | "downloaded" | "apply_asked" | "door_shown" | "door_paste" | "door_extension" | "door_fit" | "job_imported" | "upload_shown"
+/** The door an order is bought through (ARCHITECTURE_ONE_PREP.md P3). Tied to
+ *  `SaleSurface` in routers/payments.py and the `billing_payments_surface_check`
+ *  constraint — keep this union on one line. */
+export type SaleSurface = "cv" | "room" | "stakes" | "linkedin" | "fuel" | "pack" | "filing" | "myrology"
+
+export type CoreLoopStep = "card_tailor" | "panel_opened" | "panel_tailor" | "editor_opened" | "mentor_opened" | "downloaded" | "apply_asked" | "door_shown" | "door_paste" | "door_extension" | "door_fit" | "job_imported" | "upload_shown" | "room_opened"
 
 const CORE_LOOP_TELEMETRY_PATH = "/v1/telemetry/loop-step"
 
@@ -3293,11 +3298,6 @@ export interface ScoreResponse {
   version?: number
 }
 
-export interface ScoreMapResponse {
-  score: ScoreResponse
-  skills: UserSkillsByDomain
-}
-
 interface ComputeScoreApiResponse {
   score: ScoreResponse
   skills_updated: number
@@ -3311,10 +3311,6 @@ export const scores = {
     }).then((res) => res.score),
   me: (token: string) =>
     request<ScoreResponse>("/scores/me", {
-      headers: { Authorization: `Bearer ${token}` },
-    }),
-  map: (token: string) =>
-    request<ScoreMapResponse>("/scores/map", {
       headers: { Authorization: `Bearer ${token}` },
     }),
 }
@@ -5232,7 +5228,7 @@ const BILLING_RECEIPT_PREFIX: Record<BillingProduct, string> = {
 }
 
 export const billing = {
-  createOrder: (token: string, product: BillingProduct, jobId?: string) =>
+  createOrder: (token: string, product: BillingProduct, jobId?: string, surface?: SaleSurface) =>
     request<RazorpayOrderResponse>("/api/create-order", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -5242,6 +5238,7 @@ export const billing = {
         product,
         receipt: `${BILLING_RECEIPT_PREFIX[product]}_${Date.now()}`,
         ...(jobId ? { job_id: jobId } : {}),
+        ...(surface ? { surface } : {}),
       }),
     }),
 
@@ -6204,53 +6201,23 @@ export interface LearningCoverageResponse {
   active_reviewed_skill_count: number
 }
 
-// ── Surface B — job-anchored gap calibration ────────────────────────────────
-
-export interface GapSkillSet {
-  skill_id: number
-  skill_key: string
-  display_name: string
-  target_level: number
-  calibration_set: ServedQuestion[]
-}
-
-export interface StartGapResponse {
-  assessment_id: string
-  job_id: string
-  job_title: string | null
-  company_name: string | null
-  skills: GapSkillSet[]
-  /** Why skills is empty: "no_gaps" (CV already meets levels) | "no_bank". */
-  reason?: "no_gaps" | "no_bank" | null
-}
-
-export interface ReadinessRow {
-  skill_id: number
-  skill_key: string
-  skill: string
-  assessed_level: number
-  target_level: number
-  band: "ready" | "close" | "gap"
-  why_it_matters: string | null
-  practice_href: string
-}
-
-export interface SubmitGapResponse {
-  readiness: ReadinessRow[]
-  overall_readiness_pct: number
-}
-
 export const upskilling = {
   skills: (token: string) =>
     request<UpskillingSkill[]>("/upskilling/skills", {
       headers: { Authorization: `Bearer ${token}` },
     }),
 
-  startSet: (token: string, skillId: number, level: number) =>
+  /** A skill by id or by taxonomy key (a Preparation room's level row).
+   *  `jobId` is the room the set starts from. */
+  startSet: (token: string, skill: number | string, level: number, jobId?: string | null) =>
     request<StartSetResponse>("/upskilling/sets", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ skill_id: skillId, level }),
+      body: JSON.stringify({
+        ...(typeof skill === "number" ? { skill_id: skill } : { taxonomy_key: skill }),
+        level,
+        ...(jobId ? { job_id: jobId } : {}),
+      }),
     }),
 
   submitSet: (
@@ -6263,24 +6230,6 @@ export const upskilling = {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ answers, idempotency_key: idempotencyKey }),
-    }),
-
-  startGap: (token: string, jobId: string) =>
-    request<StartGapResponse>(`/upskilling/gap/${encodeURIComponent(jobId)}/start`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-    }),
-
-  submitGap: (
-    token: string,
-    jobId: string,
-    assessmentId: string,
-    answers: Array<{ question_id: number; selected_index: number }>,
-  ) =>
-    request<SubmitGapResponse>(`/upskilling/gap/${encodeURIComponent(jobId)}/submit`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ assessment_id: assessmentId, answers }),
     }),
 
   /** Recent upskilling-set submission dates — powers the home practice streak. */
@@ -6434,6 +6383,8 @@ export interface StepProgress {
  *  the room offers a path request rather than a CTA it cannot honour. */
 export interface LevelRow {
   name: string
+  /** The skill's taxonomy key — what step 2 starts a practice set by. */
+  key: string
   held: number
   required: number
   has_drill: boolean
@@ -6453,12 +6404,20 @@ export interface TrainingMatch {
   matched: boolean
 }
 
+/** A skill jobs the person saved asked for, kept after those listings were
+ *  unloaded (Carried Ask): the deepest level any of them asked. */
+export interface CarriedRow extends LevelRow {
+  /** How many of those jobs asked for it. */
+  jobs: number
+}
+
 export interface PrepLadderResponse {
   rooms: LadderRoom[]
   totals: LadderTotals
   training: TrainingMatch[]
-  /** Null when no room is live — there is no board to say anything about. */
-  training_note: string | null
+  /** The rail's "From saved jobs", practised in the target-role room.
+   *  Absent from a backend deployed before Carried Asks. */
+  carried?: CarriedRow[]
 }
 
 /** Step 3's record for one room. `rehearsed` holds STORY ids, not requirement

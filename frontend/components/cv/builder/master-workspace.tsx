@@ -56,15 +56,11 @@ export function MasterWorkspace({ token, baseline, cv, profile, onDone }: Master
   const userKey = profile?.ninja_name?.trim() || profile?.email?.trim() || "anon"
   const autosave = useMasterAutosave({ token, enabled: true, userKey, seed: cv })
   const searchParams = useSearchParams()
-  // Deep links into this surface: the skill audit lands on Skills, and a score-map
-  // "rewrite the line that proves this skill" lands ON that line.
+  // Deep links into this surface: the skill audit lands on Skills.
   const initialRailTab = searchParams.get("tab") === "skills" ? "skills" as const : "fixes" as const
   const requestedMentorSkill = searchParams.get("mentor") === "1" ? searchParams.get("skill") : null
   const requestedProvenSkill = searchParams.get("addProven") === "1" ? searchParams.get("skill") : null
   const requestedCertId = searchParams.get("addCert")
-  const fromScoreMap = searchParams.get("from") === "score-map"
-  const scoreDomain = fromScoreMap ? searchParams.get("domain") : null
-  const scoreSkill = fromScoreMap ? searchParams.get("skill") : null
   const [addingProven, setAddingProven] = useState(false)
   const [provenStatus, setProvenStatus] = useState<string | null>(null)
   const [mentorIid, setMentorIid] = useState<string | null>(null)
@@ -111,7 +107,6 @@ export function MasterWorkspace({ token, baseline, cv, profile, onDone }: Master
   const m = usePlaygroundModel(token, "", draft, profile, NO_HIDDEN, {
     mode: "master",
     masterScore: myroScore,
-    penalty: diagnosis.penalty,
   })
 
   const onPatch = useCallback(
@@ -221,7 +216,7 @@ export function MasterWorkspace({ token, baseline, cv, profile, onDone }: Master
           variant="master"
           masterMeta={baseline ? `v${baseline.user_version_number} · autosaves` : "autosaves"}
           jobTitle="" company="" reqCount={0}
-          ready={m.ready}
+          ready={m.masterScore}
           delta={0}
           canApply
           primaryLabel="Done"
@@ -275,9 +270,7 @@ export function MasterWorkspace({ token, baseline, cv, profile, onDone }: Master
           provenStatus={provenStatus}
           allSkills={allSkills}
           removedSkills={removedSkillsQuery.data ?? []}
-          focusSkill={scoreSkill ?? requestedProvenSkill}
-          scoreDomain={scoreDomain}
-          fromScoreMap={fromScoreMap}
+          focusSkill={requestedProvenSkill}
           onSkillsChanged={async () => {
             void scoreQuery.refetch()
             await Promise.all([skillsQuery.refetch(), removedSkillsQuery.refetch()])

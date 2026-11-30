@@ -33,19 +33,19 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "graphify-out"
 START = "CLAUDE.md"
 
-#: Cited by the cockpit, not part of the loop: history, marketing, upstream repos.
+#: Cited by the cockpit, not part of the loop: history, upstream repos, and
+#: everything under marketing/ (see SKIP_PARTS).
 SKIP_DOCS = (
     "ARCHIVE.md",
-    "NEWSLETTER_QUEUE.md",
-    "MARKETING_SCHEDULE.md",
-    "LAUNCH_VIDEOS.md",
     "repos/README.md",
     "AGENTS.md",
-    "INSTAGRAM_PROFILE.md",
 )
+#: Where a doc cited by bare name can live: the root holds the cockpit's core
+#: files, specs/ the build specs, marketing/ the distribution docs.
+DOC_HOMES = ("", "specs/", "marketing/")
 SKIP_PARTS = (
     "node_modules/", "graphify-out/", ".next/", "__pycache__/", "repos/",
-    "scripts/newsletter-carousel-specs/",
+    "scripts/newsletter-carousel-specs/", "marketing/",
 )
 DOC_EXT = (".md",)
 CODE_EXT = (".py", ".ts", ".tsx", ".mjs", ".js", ".sql")
@@ -69,14 +69,19 @@ def resolve(token: str, files: list[str], by_suffix: dict[str, list[str]]) -> li
     """A cited path to the tracked file it names. Specs cite paths from several
     roots (`lib/cv/x.ts`, `routers/jobs/list.py`), so match on the path's tail
     and keep it only when exactly one file ends that way. A glob names every
-    root file it matches. A bare file name counts only when it is a root file."""
+    file it matches in a doc home. A bare file name counts only when it sits in
+    a doc home (the root, specs/, marketing/)."""
     token = token.lstrip("[(").rstrip(")]").lstrip("./")
     if "*" in token:
-        return [f for f in files if "/" not in f and fnmatch.fnmatchcase(f, token)]
+        return [
+            f for f in files
+            if f.rsplit("/", 1)[0] + "/" in DOC_HOMES or "/" not in f
+            if fnmatch.fnmatchcase(f.rsplit("/", 1)[-1], token)
+        ]
     if token in files:
         return [token]
     if "/" not in token:
-        return []
+        return [home + token for home in DOC_HOMES if home + token in files][:1]
     hits = [f for f in by_suffix.get(token.rsplit("/", 1)[-1], []) if f.endswith("/" + token)]
     return hits if len(hits) == 1 else []
 
@@ -201,7 +206,7 @@ def build() -> None:
 def check() -> None:
     docs, code = loop_corpus()
     assert START in docs
-    assert "ARCHITECTURE_RETENTION.md" in docs, "the cockpit no longer reaches the retention spec"
+    assert "specs/ARCHITECTURE_RETENTION.md" in docs, "the cockpit no longer reaches the retention spec"
     assert "frontend/lib/cv/tailor-order.ts" in code, "a spec's cited owner did not resolve"
     assert not any(d in docs for d in SKIP_DOCS)
     assert all((ROOT / f).is_file() for f in docs + code)

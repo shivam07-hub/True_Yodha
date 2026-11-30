@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Hourly: unload closed listings once per published scrape, an hour after it
+  finished. Archive stays on this laptop (offline, free). No model on this path.
+  Install:
+    cp backend/scripts/launchd/com.myro.unload-after-scrape.plist ~/Library/LaunchAgents/
+    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.myro.unload-after-scrape.plist
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.myro.unload-after-scrape</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/incognito/True_Yodha/backend/.venv/bin/python</string>
+    <string>-m</string>
+    <string>scripts.unload_closed_jobs</string>
+    <string>--after-scrape</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>/Users/incognito/True_Yodha/backend</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>JOB_UNLOAD_ARCHIVE_DIR</key>
+    <string>/Users/incognito/True_Yodha/backend/job_unloads</string>
+  </dict>
+  <key>StartInterval</key>
+  <integer>3600</integer>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>/Users/incognito/True_Yodha/backend/job_unloads/unload_after_scrape.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/incognito/True_Yodha/backend/job_unloads/unload_after_scrape.log</string>
+</dict>
+</plist>

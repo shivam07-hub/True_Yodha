@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import "./mobile-banner.css"
+import { prepHref } from "@/lib/prep-href"
 
 interface MobileBannerProps {
   name: string
@@ -16,18 +17,19 @@ interface MobileBannerProps {
  * Mobile top strip — a thin, glanceable STAT line, not a ring (market-feed
  * redesign 2026-06-18). The circular dial used to eat the whole first viewport
  * before any job; the feed owns the viewport now. Score · streak · sessions sit
- * on one hairline row that taps through to the skill map. Orange is spent only
+ * on one hairline row that taps through to the target-role room, whose step 1
+ * the score heads (ONE_PREP P7). Orange is spent only
  * on the score number (the accent budget); everything else is muted. Its old
- * duty as the *sole* door to /skills moved to the account sheet, so this is now
+ * duty as the *sole* door to the score moved to the account sheet, so this is now
  * purely a stat — free to be small. Sticky, non-snapping. Desktop never renders
  * this (home/market branch on useViewport).
  */
 export function MobileBanner({ score, streak, scoreDelta, sessions }: MobileBannerProps) {
   return (
     <Link
-      href="/skills"
+      href={prepHref({ step: 1 })}
       className="mb tm-control-focus"
-      aria-label={`Myro Score ${score} of 100${scoreDelta > 0 ? `, up ${scoreDelta}` : ""} — open your skill map`}
+      aria-label={`Myro Score ${score} of 100${scoreDelta > 0 ? `, up ${scoreDelta}` : ""} — open your target-role room`}
     >
       <span className="mb-stat mb-stat--score">
         <span className="mb-lab">Score</span>

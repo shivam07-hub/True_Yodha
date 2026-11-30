@@ -4,6 +4,7 @@ import pytest
 
 from app.repositories.job_listing_verification import ListingVerificationRepository
 from app.services.job_listing_verifier import VerificationResult
+from app.services.job_unload_archive import UnloadBatch
 
 
 class Query:
@@ -340,7 +341,7 @@ def test_retire_eligible_archives_before_any_delete(monkeypatch) -> None:
     def fake_unload(db, *, limit=500, archive_dir=None):
         seen["limit"] = limit
         seen["archive_dir"] = archive_dir
-        return 4
+        return UnloadBatch(4, None)
 
     monkeypatch.setattr(
         "app.repositories.job_listing_verification.unload",

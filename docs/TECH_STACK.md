@@ -71,7 +71,6 @@ Remaining Phase 2 Repository Modules:
 | `scoring_engine.py` | Cluster-coverage Mirror Score (P1–P5) + gap analysis + 7-day plan |
 | `job_matcher.py` | Skill overlap scoring against jobs table; top-N selection |
 | `llm_ranker.py` | LLM re-ranks top 5 job matches → explains top 3 |
-| `skill_tagger.py` | Tags diary entries → awards XP per skill |
 | `taxonomy_loader.py` | Loads `lightcast_skills_taxonomy.json`; ensures skills exist in DB |
 | `diary_processor.py` | Processes diary entry text → skill deltas via LLM |
 | `csv_importer.py` | Imports scraped job JSON/CSV into `jobs` table |

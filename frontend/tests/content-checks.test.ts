@@ -5,7 +5,6 @@ import {
   runContentChecks,
   summarizeContentChecks,
   findingsForBullet,
-  contentPenalty,
   contentFindingPoints,
   type ContentFinding,
 } from "../components/cv/builder/content-checks"
@@ -124,20 +123,19 @@ test("findingsForBullet: returns only the findings anchored to that bullet", () 
   assert.ok(first.every(f => f.bulletIndex === 0))
 })
 
-test("penalty: total is the sum of per-finding points, fixing one returns exactly its points", () => {
+test("weights: one messy line raises each category it trips; a clean line raises none", () => {
   const messy = cv({ experience: [exp([
-    "Responsible for the out of the box roadmap.", // weak-verb(2) + buzzword(2) + unquantified(3)
+    "Responsible for the out of the box roadmap.", // weak-verb + buzzword + unquantified
   ])] })
-  const findings = runContentChecks(messy)
-  const total = contentPenalty(findings)
-  assert.equal(total, findings.reduce((s, f) => s + contentFindingPoints(f), 0))
-  assert.ok(total >= 7) // 2 + 2 + 3
-  // removing the finding's trigger drops exactly its points
+  const categories = new Set(runContentChecks(messy).map(f => f.category))
+  assert.ok(categories.has("weak-verb"))
+  assert.ok(categories.has("buzzword"))
+  assert.ok(categories.has("unquantified"))
   const clean = cv({ experience: [exp(["Shipped 10 features in 8 months, cutting latency 30%."])] })
-  assert.equal(contentPenalty(runContentChecks(clean)), 0)
+  assert.equal(runContentChecks(clean).length, 0)
 })
 
-test("penalty: unquantified is weighted highest (recruiter signal)", () => {
+test("weights: unquantified orders first (recruiter signal)", () => {
   const q = runContentChecks(cv({ experience: [exp(["Improved the funnel."])] }))
     .filter(f => f.category === "unquantified")
   const bz = runContentChecks(cv({ summary: "A dynamic team player with 5 years." }))
@@ -145,7 +143,7 @@ test("penalty: unquantified is weighted highest (recruiter signal)", () => {
   assert.ok(contentFindingPoints(q[0]) > contentFindingPoints(bz[0]))
 })
 
-test("hidden: a deselected bullet raises no findings and costs no points", () => {
+test("hidden: a deselected bullet raises no findings", () => {
   const input = cv({ experience: [exp([
     "Worked on the roadmap.",              // weak-verb + unquantified
     "Shipped 10 features in 8 months.",    // clean
@@ -155,7 +153,7 @@ test("hidden: a deselected bullet raises no findings and costs no points", () =>
   const filtered = runContentChecks(input, new Set([hiddenIid]))
   assert.ok(all.some(f => f.bulletIndex === 0))
   assert.equal(filtered.filter(f => f.bulletIndex === 0).length, 0)
-  assert.ok(contentPenalty(filtered) < contentPenalty(all))
+  assert.ok(filtered.length < all.length)
 })
 
 test("hidden: repetition needs two VISIBLE bullets — hiding one twin clears both flags", () => {

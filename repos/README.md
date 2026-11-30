@@ -16,7 +16,7 @@ part every machine reads.
 | Repo | What we use | Where it lands | License | Pin | Kept as |
 |---|---|---|---|---|---|
 | [latent-spaces/brag](https://github.com/latent-spaces/brag) | `/brag-slim` — launch video + share copy from a project or URL | `.claude/skills/myro-brag/` reads `repos/brag/skills/brag-slim/SKILL.md` each run | MIT | `069432ca` (2026-10-13) | clone here |
-| [msitarzewski/agency-agents](https://github.com/msitarzewski/agency-agents) | Agent personas (all 184 in `~/.claude/agents/`) | `~/.claude/agents/` | MIT | `783f6a72` (2026-04-11) | clone at repo root `agency-agents/`, not moved |
+| [msitarzewski/agency-agents](https://github.com/msitarzewski/agency-agents) | Agent personas (all 184 in `~/.claude/agents/`) | `~/.claude/agents/` | MIT | `783f6a72` (2026-04-11) | clone here |
 | [mattpocock/skills](https://github.com/mattpocock/skills) | 21 skills: caveman, design-an-interface, domain-model, edit-article, git-guardrails-claude-code, github-triage, grill-me, improve-codebase-architecture, migrate-to-shoehorn, obsidian-vault, qa, request-refactor-plan, scaffold-exercises, setup-pre-commit, tdd, to-issues, to-prd, triage-issue, ubiquitous-language, write-a-skill, zoom-out | `.claude/skills/` | MIT | content hashes in `skills-lock.json` (local) | `npx skills add`, no clone |
 
 ## Not used from brag

@@ -1,6 +1,7 @@
 import type { CollectionEntry, CollectionOrigin, CollectionStage, JobMatch } from "@/lib/api"
 import { verdictMove } from "@/lib/jobs/match-verdict"
 import type { SortKey } from "@/lib/dashboard/feed-model"
+import { prepHref } from "@/lib/prep-href"
 
 /* ── The Collection Record, client side ───────────────────────────────────────
  * CONTEXT.md → Collection Record. What is LEFT here after the resolver landed:
@@ -67,7 +68,12 @@ export function heroFor(entry: CollectionEntry): Hero {
     default: {
       const move = verdictMove(entry.job.verdict, gapCount)
       if (move?.kind === "gap") {
-        return { label: move.label, kind: "gap", href: "/practice" }
+        // A saved job has a room (ONE_PREP P5): its gaps close at its step 2.
+        // A found one is not claimed yet, so it has no room to open.
+        const href = entry.stage === "saved"
+          ? prepHref({ jobId: entry.job_id, step: 2 })
+          : prepHref({ step: 2 })
+        return { label: move.label, kind: "gap", href }
       }
       return { label: "Tailor CV", kind: "go", href: tailorHref(entry.job_id) }
     }

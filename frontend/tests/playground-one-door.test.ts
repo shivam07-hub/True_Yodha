@@ -34,7 +34,8 @@ test("a Skills row still opens that gap — enter at that line", () => {
   assert.match(view, /onOpenGaps=\{tailor\.openGapsMap\}/)
 })
 
-test("Match hides the meter until coverage can score — a zeroed bar is not 0", () => {
-  assert.match(view, /hideScore=\{!m\.hasSemantic\}/)
+test("the asks-proved meter stays hidden until coverage can count — a zeroed bar is not 0", () => {
+  assert.match(view, /proof=\{m\.proof\}/)
+  assert.match(header, /\) : proof \? \(/)
   assert.match(header, /A zeroed meter is not a neutral placeholder/)
 })

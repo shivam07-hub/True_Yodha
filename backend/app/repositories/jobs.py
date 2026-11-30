@@ -3324,21 +3324,23 @@ class JobsRepository:
         )
 
     def get_application_rooms(self, user_id: str) -> list[dict[str, Any]]:
-        """Lean tracker read for the prep ladder: `job_id`, `status`, `company`.
+        """The prep ladder's rooms: `job_id`, `status`, `company`, `down`, `asks`.
 
-        `get_user_applications` joins fourteen job columns including
-        `job_description` for the card render, and pays a second round trip to
-        `jobs` to do it. The ladder renders no card — the rail already holds the
-        applications list client-side and joins on `job_id` — so it takes the
-        company name off the row's own snapshot instead. All 363 rows carry
-        `job_snapshot.company_name` (checked 2026-09-06), and the `->>`
-        projection leaves `job_description` in the database where it belongs.
+        `asks` is what an unloaded listing asked, carried onto this person
+        (migration 20261130150000); a saved job unloaded with its listing comes
+        back with status `carried`.
+
+        One round trip through `prep_rooms()` (migration 20261128130000), which
+        joins each application to its listing in SQL — `job_applications` has
+        no FK to `jobs`, so PostgREST cannot embed it. `down` is
+        `listing_liveness.is_down`: a saved job on a closed listing has no room
+        (ONE_PREP P5). The function reads `auth.uid()`, so `user_id` only names
+        whose token this repository holds.
         """
+        _ = user_id
         return (
             safe_read(
-                self._db.table("job_applications")
-                .select("job_id, status, company:job_snapshot->>company_name")
-                .eq("user_id", user_id),
+                self._db.rpc("prep_rooms", {}),
                 default=[],
                 context="application_rooms",
             )

@@ -1,12 +1,12 @@
 # Myro Runs A Bounded Tool-Router, Not An Open Agent Loop
 
-**Status:** Accepted
+**Status:** Accepted — amended 2026-11-30: the intent classifier was never built. Each surface calls its own Mentor tool directly, which is the bounded belt with the surface as the router. What stands: no open agent loop.
 **Date:** 2026-06-05
 **Related:** ADR-0008 (durable background work / provider budget), MYRO_TUTOR_DESIGN.md
 
 > **Renamed 2026-09-17.** "Myro Tutor" is **Myro Mentor**: `services/mentor.py`,
 > `mentor_grounding.py`, `mentor_retriever.py`, `mentor_learn.py`, and the live
-> design doc [MYRO_MENTOR.md](../../MYRO_MENTOR.md) at the repo root. The word
+> design doc [MYRO_MENTOR.md](../../specs/MYRO_MENTOR.md) in `specs/`. The word
 > "tutor" appears nowhere in the code. `MYRO_TUTOR_DESIGN.md`, cited below as
 > Related, does not exist and has not for some time — the decision stands, its
 > pointer did not.

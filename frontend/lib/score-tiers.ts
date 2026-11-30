@@ -1,6 +1,6 @@
 /**
  * Myro Score tiers — single source of truth (#6 lock Q5).
- * Consumed by ScoreRing (/skills hero) and CvScoreProgress (upload done-morph)
+ * Consumed by ScoreRing (role room step 1, mission rail) and CvScoreProgress (upload done-morph)
  * so the tier vocabulary never drifts between surfaces. Non-punitive
  * "Next milestone" framing.
  */

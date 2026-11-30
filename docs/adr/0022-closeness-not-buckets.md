@@ -64,8 +64,8 @@ the pick gate, the reach fill, the /market warm's shortlist, and `passed_on`.
 5.8–23.2s on the shared instance (BACKLOG #46 S4), so recall stays indexed until
 the `role_family_pool(family, job_id, matched)` snapshot can be built — the same
 paid-compute gate as #16. When the selector and the feed signal both read that
-snapshot, `role_family`, `role_family_for_job` and `trg_refresh_job_role_family`
-retire together, and this amendment goes with them.
+snapshot, `role_family`, `role_family_for_job` and the `trg_refresh_job_role_family_*`
+triggers retire together, and this amendment goes with them.
 
 That gate did not open: #16 closed 2026-10-14 on the Pro plan with compute kept
 at Micro (Shivam, cost; CLAUDE.md). The snapshot is still not built, so the

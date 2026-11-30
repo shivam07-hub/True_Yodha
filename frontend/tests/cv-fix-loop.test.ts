@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import test from "node:test"
 
-import { runContentChecks, contentPenalty } from "../components/cv/builder/content-checks"
+import { runContentChecks } from "../components/cv/builder/content-checks"
 import { buildFixes } from "../components/cv/builder/fix-model"
 import { didFix, passingVariants } from "../components/cv/builder/fix-verify"
 import { buildIssues } from "../components/cv/builder/issue-model"
@@ -63,7 +63,7 @@ test("a Quantify is closed only by a real number", () => {
 
 // ── the invariant the single-scan refactor had to preserve ───────────────────
 
-test("dismissing a fix hides the card and never returns its points", () => {
+test("dismissing a fix hides the card, never the defect on the line", () => {
   const cv = cvWith([
     "Connected with clients to understand their cloud service needs.",
     "Responsible for running weekly demos.",
@@ -73,13 +73,11 @@ test("dismissing a fix hides the card and never returns its points", () => {
   const open = all.filter(f => !dismissed.has(f.id))
 
   assert.ok(open.length < all.length, "the dismissal must remove a card")
-  assert.equal(
-    contentPenalty(all) > contentPenalty(open),
-    true,
-    "sanity: the filtered set is cheaper — which is exactly why the score must NOT read it",
-  )
-  // useCvDiagnosis computes `penalty` from allFindings for this reason.
-  assert.match(read("components/cv/builder/use-cv-diagnosis.ts"), /penalty:\s*contentPenalty\(allFindings\)/)
+  // The line tones read everything the scan saw; only the rail reads the
+  // dismissal-filtered set.
+  const src = read("components/cv/builder/use-cv-diagnosis.ts")
+  assert.match(src, /lineVerdicts\(cv, hidden, allFindings/)
+  assert.match(src, /buildFixes\(cv, open\)/)
 })
 
 // ── every row can explain itself without a network call ──────────────────────
@@ -298,10 +296,17 @@ test("the apply modal's fix count goes to the fixes", () => {
   assert.match(src.slice(at, at + 200), /tab: "fixes"/)
 })
 
-test("the score model cannot be built without a penalty", () => {
-  // `opts` was optional while `penalty` inside it was required, so omitting opts
-  // gave a Match score with the entire content penalty silently at zero.
-  const src = code("components/cv/builder/use-playground-model.ts")
-  assert.match(src, /opts: PlaygroundModelOpts,/)
-  assert.doesNotMatch(src, /opts\?\.penalty/)
+// MATCH1 (Shivam, 2026-11-30): "Match" is the judge's number, on the card and in
+// Apply. The CV page counts asks proved, and no CV issue subtracts from it.
+test("the CV page counts asks proved; only the judge's number is called Match", () => {
+  const header = code("components/cv/builder/playground-header.tsx")
+  assert.match(header, /asks proved/)
+  assert.doesNotMatch(header, /\/100 · Match/)
+  const model = code("components/cv/builder/use-playground-model.ts")
+  assert.match(model, /asksProved\(coverageCounts\)/)
+  assert.doesNotMatch(model, /penalty/i)
+  const view = code("components/cv/builder/playground-view.tsx")
+  assert.match(view, /match=\{m\.application\?\.match_score \?\? null\}/)
+  const modal = code("components/cv/builder/apply-modal.tsx")
+  assert.doesNotMatch(modal, /match for this job|raised in playground/)
 })

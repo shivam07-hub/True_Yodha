@@ -51,47 +51,6 @@ function StatTiles({ n = 4 }: { n?: number }) {
   )
 }
 
-export function PracticeDesktopSkeleton() {
-  return (
-    <div style={{ minHeight: "100%", padding: "var(--tm-page-py, 28px) var(--tm-page-px, 32px)", display: "flex", flexDirection: "column", gap: 18 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
-        <Bar w={200} h={26} r={8} />
-        <Bar w={120} h={34} r={10} />
-      </div>
-      <div
-        style={{
-          border: "1px solid var(--tm-border-soft)",
-          borderRadius: "var(--tm-radius-lg, 14px)",
-          background: "linear-gradient(180deg, var(--tm-int-bg-subtle), var(--tm-surface) 42%)",
-          padding: 24,
-          display: "grid",
-          gridTemplateColumns: "minmax(260px, 0.9fr) minmax(280px, 1.1fr)",
-          gap: 24,
-          alignItems: "center",
-        }}
-      >
-        <div style={{ display: "grid", placeItems: "center" }}>
-          <Skeleton style={{ width: 180, height: 180, borderRadius: "50%" }} />
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <Bar w={"70%"} h={20} r={6} />
-          <Bar w={"90%"} h={13} r={4} />
-          <Bar w={"60%"} h={13} r={4} />
-          <div style={{ display: "flex", gap: 10, marginTop: 6 }}>
-            <Bar w={120} h={36} r={10} />
-            <Bar w={120} h={36} r={10} />
-          </div>
-        </div>
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        {[0, 1].map((i) => (
-          <Card key={i} h={110} />
-        ))}
-      </div>
-    </div>
-  )
-}
-
 export function DashboardDesktopSkeleton() {
   return (
     <div style={{ ...PAGE, padding: "var(--tm-page-py) var(--tm-page-px) var(--tm-space-xl)" }}>

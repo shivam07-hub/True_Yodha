@@ -7,10 +7,8 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import Link from "next/link"
 import type { UserSkillItem } from "@/lib/api"
 import { users } from "@/lib/api"
-import { buildScoreMapHref } from "@/lib/score-map"
 import { SkillProvenance } from "./skill-provenance"
 
 interface SkillsRailProps {
@@ -23,8 +21,6 @@ interface SkillsRailProps {
   allSkills: UserSkillItem[]
   removedSkills: UserSkillItem[]
   focusSkill?: string | null
-  scoreDomain?: string | null
-  fromScoreMap?: boolean
   /** Called after a correction lands. Resolves once the skills have refetched. */
   onSkillsChanged?: () => void | Promise<void>
 }
@@ -39,8 +35,6 @@ export function SkillsRail({
   allSkills,
   removedSkills,
   focusSkill,
-  scoreDomain,
-  fromScoreMap,
   onSkillsChanged,
 }: SkillsRailProps) {
   const [pending, setPending] = useState<Set<string>>(new Set())
@@ -73,17 +67,6 @@ export function SkillsRail({
 
   return (
     <div className="cvb-v2-railpane">
-      {fromScoreMap && (
-        <Link
-          className="cvb-score-context tm-control-focus"
-          href={buildScoreMapHref({ domain: scoreDomain, skill: focusSkill })}
-        >
-          <span>Score &amp; skills</span>
-          {scoreDomain && <strong>{scoreDomain}</strong>}
-          {focusSkill && <em>{focusSkill}</em>}
-        </Link>
-      )}
-
       <>
         {/* No lede. The field is a comma-separated list and the placeholder
             says so; a paragraph explaining a textarea is the instructional

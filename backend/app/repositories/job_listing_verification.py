@@ -302,7 +302,7 @@ class ListingVerificationRepository:
         )
 
     def retire_eligible(self, *, limit: int = 500) -> int:
-        return unload(self.db, limit=limit)
+        return unload(self.db, limit=limit).deleted
 
     def record_sweep(self, *, targets: int, productive: int) -> None:
         """Stamp that a sweep ran, whether or not anything was due.

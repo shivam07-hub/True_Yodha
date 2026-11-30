@@ -1,6 +1,6 @@
 # Every Application Follows One Procedure
 
-**Status:** Accepted
+**Status:** Accepted — amended 2026-11-30 (Shivam): item 6 has one exception, the ₹599 pack
 **Date:** 2026-10-15
 **Related:** ADR-0016 (no fabrication), ADR-0018 (own connections, the user sends), ADR-0020 (the PDF is the sheet), ADR-0025 (one document per job), CONTEXT.md §Apply Transport, CONTEXT.md §Job Document
 
@@ -16,6 +16,8 @@ A job is applied to in this order, and the next company uses the same order. The
 6. **Apply is one click that carries the job's CV onto the company's form.** The CV is that job's document, rendered from the sheet (ADR-0020). The company still has to recognise the person, so the first visit to a careers site is their sign-in. After that session exists in the browser, the extension attaches the CV and fills the fields Myro already holds, and the click left is Submit. Opening the link and asking afterwards is the receipt, not the apply (Apply Transport).
 
    On desktop Chrome the extension walks every screen it can fill and clicks Next. It stops on the Submit screen and does not click Submit (Shivam, 2026-10-15). A phone has no extension, so Apply there opens the company page and "Did you submit?" stays until the person confirms.
+
+   **One exception: the ₹599 pack (Shivam, 2026-11-30, DECISIONS APPLY4).** There Myro's team files the jobs the person said Yes to, one job at a time, and only while APPLY3's gates hold: the listing is confirmed open, the job is rated 3.5 or higher, and a tailored CV exists for it. The Yes is stored on `job_filing_authorizations`. The job counts as applied only when the company's confirmation arrives. Everyone else presses Submit themselves.
 7. **The company's status URL is saved on the application** — on the application notes until a status-URL column exists.
 8. **Then two notes, from their own connections export.** First, someone they have actually written to. Second, the person whose seat is the motion, even when the thread is cold. Same CV. The person sends. Myro does not (ADR-0018).
 

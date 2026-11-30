@@ -1,7 +1,6 @@
 """Schemas for the Practice → Upskilling overhaul (PRD §7).
 
-Surface A — MCQ ladder: GET /skills, POST /sets, POST /sets/{id}/submit.
-Surface B — job-anchored gap calibration: POST /gap/{job_id}/start + /submit.
+The MCQ ladder: GET /skills, POST /sets, POST /sets/{id}/submit.
 
 The answer key (`correct_index`) is NEVER present in any served-set response —
 grading happens only in the submit path. Result schemas carry it back after
@@ -10,7 +9,7 @@ grading so the client can render the per-question review.
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 # ── Surface A — ladder list ──────────────────────────────────────────────────
 
@@ -39,8 +38,19 @@ class ServedQuestion(BaseModel):
 
 
 class StartSetRequest(BaseModel):
-    skill_id: int
+    """A skill by id (the /practice ladder) or by taxonomy key (a Preparation
+    room's level row). `job_id` is the room the set was started from."""
+
+    skill_id: int | None = None
+    taxonomy_key: str | None = Field(default=None, min_length=1, max_length=200)
     level: int = Field(ge=1, le=5)
+    job_id: str | None = Field(default=None, min_length=1, max_length=200)
+
+    @model_validator(mode="after")
+    def _one_skill(self) -> "StartSetRequest":
+        if (self.skill_id is None) == (self.taxonomy_key is None):
+            raise ValueError("Provide exactly one of skill_id or taxonomy_key.")
+        return self
 
 
 class StartSetResponse(BaseModel):
@@ -81,49 +91,6 @@ class SubmitSetResponse(BaseModel):
     next_level_unlocked: int | None  # null when already at L5
     results: list[QuestionResult]
     certificate: dict | None = None
-
-
-# ── Surface B — gap calibration ──────────────────────────────────────────────
-
-
-class GapSkillSet(BaseModel):
-    skill_id: int
-    skill_key: str
-    display_name: str
-    target_level: int
-    calibration_set: list[ServedQuestion]
-
-
-class StartGapResponse(BaseModel):
-    assessment_id: str               # quiz_attempts.id; "" when skills is empty
-    job_id: str
-    job_title: str | None = None
-    company_name: str | None = None
-    skills: list[GapSkillSet]
-    # Why skills is empty: "no_gaps" (CV already meets required levels) or
-    # "no_bank" (no question banks for this job's gap skills). None when served.
-    reason: str | None = None
-
-
-class SubmitGapRequest(BaseModel):
-    assessment_id: str
-    answers: list[SubmittedAnswer]
-
-
-class ReadinessRow(BaseModel):
-    skill_id: int
-    skill_key: str
-    skill: str
-    assessed_level: int
-    target_level: int
-    band: Literal["ready", "close", "gap"]
-    why_it_matters: str | None = None
-    practice_href: str               # "/forge?skill=…&level=…"
-
-
-class SubmitGapResponse(BaseModel):
-    readiness: list[ReadinessRow]
-    overall_readiness_pct: int
 
 
 # ── Practice activity (home streak) ──────────────────────────────────────────

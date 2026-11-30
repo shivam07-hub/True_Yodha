@@ -47,7 +47,7 @@ def test_an_unsettled_lease_is_served_again_and_its_owner_takes_it_back_at_once(
     claim = _function_body(_LEASE.read_text(), "claim_skill_floor_lease")
 
     assert "skill_floor_claimed_at < now() - interval '15 minutes'" in claim
-    # RQ retries a timed-out drain within seconds under the same scrape run id.
+    # RQ retries a timed-out drain within seconds under the same owner.
     assert "skill_floor_claimed_by = p_owner" in claim
 
 

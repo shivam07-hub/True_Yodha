@@ -6,6 +6,7 @@ import { ArrowRight, BookOpen, Brain, ChevronRight, Compass, Flame, Globe, Shiel
 import { getAccessToken } from "@/lib/session"
 import { MyroLogo } from "@/components/myro-logo"
 import { SkillGraphPreview } from "@/components/skill-graph-preview"
+import { prepHref } from "@/lib/prep-href"
 
 interface MissionContentProps {
   /** Show sign-in/sign-up CTAs — for public landing page */
@@ -65,7 +66,7 @@ export function MissionContent({ showCta = false, compact = false }: MissionCont
         {showCta && (
           <div className="mt-6 flex flex-col sm:flex-row items-center gap-3">
             <Link
-              href={isAuthed ? "/skills" : "/signup"}
+              href={isAuthed ? prepHref({ step: 1 }) : "/signup"}
               className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
             >
               Map my CV <ArrowRight className="h-4 w-4" />
@@ -203,7 +204,7 @@ export function MissionContent({ showCta = false, compact = false }: MissionCont
             One CV in. A tailored version for every role — you decide which to send.
           </p>
           <Link
-            href={isAuthed ? "/skills" : "/signup"}
+            href={isAuthed ? prepHref({ step: 1 }) : "/signup"}
             className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary-foreground px-5 py-2.5 text-sm font-semibold text-primary hover:opacity-90 transition-opacity"
           >
             Map my CV <ArrowRight className="h-4 w-4" />

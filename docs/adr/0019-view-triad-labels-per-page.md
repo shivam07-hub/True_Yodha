@@ -1,6 +1,6 @@
 # ADR 0019 — View-triad labels are per-page; semantics stay canonical
 
-**Status:** Accepted
+**Status:** Retired 2026-11-30 (Shivam). No page ever mounted the toggle and its code was deleted in `88ab399b`. Intel / Map / Audit are no longer reserved words; nothing here is in force.
 **Date:** 2026-06-07
 **Supersedes:** the *label-uniformity* clause of ADR-0003 (the rule that the three triad views carry one user-facing string each, app-wide). ADR-0003's **semantics** (Intel / Map / Audit) and its sticky-pref + page-default machinery remain in force.
 **Related:** ADR-0003 (view triad), nav job-feed redesign (2026-06-01)
@@ -25,7 +25,7 @@ ADR-0003 (2026-05-23) made **Intel / Map / Audit** the canonical 3-view triad an
    - `lib/hooks/use-results-sort.ts` — only *mirrors the pattern* in a comment; does not render the component.
    - **No page mounts `<ViewTriadToggle>`.** Skills/Practice rolled a **bespoke** `PracticeViewToggle` (`components/skills/practice-view-toggle.tsx`) — a file this ADR's own implementation **deleted** (`6af9ed06`), which is what "restore the triad" meant in practice. The paragraph describes the world before it shipped. CV, Tracker, and Home never adopted the triad component at all. ADR-0003's Phases 2–5 (Skills rewire, CV, Tracker, Home) **never shipped**.
 
-2. **The `intel` label drifted.** `lib/views/triad.ts` now has `TRIAD.intel.label = "Live Job Data"`. That string is the **`/market` nav label** (job-feed redesign, 2026-06-01 — see `lib/nav-items.ts`) and appears hardcoded in 11 files (market, myro, tokens, newsletter, top-nav, footer, cv pipeline, playground, nav-items, YourMoveCard, triad.ts). The triad's `intel` *semantic* (signal density — high-throughput lists) got conflated with one specific surface (the public job-data feed).
+2. **The `intel` label drifted.** `lib/views/triad.ts` (deleted 2026-11-30, `88ab399b`) then had `TRIAD.intel.label = "Live Job Data"`. That string is the **`/market` nav label** (job-feed redesign, 2026-06-01 — see `lib/nav-items.ts`) and appears hardcoded in 11 files (market, myro, tokens, newsletter, top-nav, footer, cv pipeline, playground, nav-items, YourMoveCard, triad.ts). The triad's `intel` *semantic* (signal density — high-throughput lists) got conflated with one specific surface (the public job-data feed).
 
 3. **The graph confirms these are different concepts.** The generated graphify report (`graphify-out/GRAPH_REPORT_frontend.md`, gitignored, regenerated locally) detects `components/public/intel` as a **separate community** from `components/skills` and `app/(authed)/forge`. The "intel = Live Job Data" surface and the "intel = your skills list" surface are structurally distinct in the codebase — so a single global label for the `intel` view cannot be correct on both.
 
@@ -37,7 +37,7 @@ ADR-0003 (2026-05-23) made **Intel / Map / Audit** the canonical 3-view triad an
 
 1. **Semantics unchanged.** `intel` = signal density (high-throughput lists, deltas). `map` = spatial layout (radar, heatmap, graph). `audit` = evidence walkthrough. These are reserved ENG/internal ubiquitous language — backend identifiers, query keys, `localStorage["tm.view.{page}"]`, issue text all use `intel`/`map`/`audit` verbatim.
 
-2. **Labels are per-page.** `lib/views/triad.ts` splits the per-view record: keep `key` + `glyph` + `meaning`; move the human string to a resolver `triadLabel(page, view)` backed by a `TRIAD_PAGE_LABELS` map with a sensible default per view. A page declares only the labels where it diverges from the default.
+2. **Labels are per-page.** `lib/views/triad.ts` (deleted 2026-11-30, `88ab399b`) splits the per-view record: keep `key` + `glyph` + `meaning`; move the human string to a resolver `triadLabel(page, view)` backed by a `TRIAD_PAGE_LABELS` map with a sensible default per view. A page declares only the labels where it diverges from the default.
 
 3. **Seed labels (extensible):**
 

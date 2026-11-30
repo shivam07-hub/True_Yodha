@@ -7,6 +7,8 @@ class LevelRow(BaseModel):
     """One level this job tests. `has_drill` False = /practice cannot serve it."""
 
     name: str
+    #: The skill's taxonomy key — what step 2 starts a practice set by.
+    key: str
     held: int
     required: int
     has_drill: bool
@@ -94,9 +96,18 @@ class RehearsalUpdate(BaseModel):
     rehearsed: bool
 
 
+class CarriedRow(LevelRow):
+    """A skill jobs the person saved asked for, kept after those listings were
+    unloaded (Carried Ask): the deepest level any of them asked."""
+
+    #: How many of those jobs asked for it.
+    jobs: int
+
+
 class PrepLadderResponse(BaseModel):
     rooms: list[LadderRoom] = Field(default_factory=list)
     totals: LadderTotals
     training: list[TrainingMatch] = Field(default_factory=list)
-    #: None when no room is live — there is no board to say anything about.
-    training_note: str | None = None
+    #: The rail's "From saved jobs": no room any more, practised in the
+    #: target-role room, which serves any skill (ONE_PREP P7).
+    carried: list[CarriedRow] = Field(default_factory=list)

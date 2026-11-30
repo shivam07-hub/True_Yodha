@@ -1,5 +1,5 @@
 /* Authed nav chrome — journey tabs, counts, chips, and beta badge.
- * Page-scoped per ADR-0003. Full map, day one (unified-structure 2026-07-16,
+ * Component-scoped per docs/DESIGN_SYSTEM.md section 7. Full map, day one (unified-structure 2026-07-16,
  * lock #7): the progressive-unlock coachmark/scrim/NEW-pill styles are retired
  * with their machinery. Animate transform only on entrance (the README "motion
  * gotcha"): opacity-keyframing the nav reveal fights the topbar's own paint.

@@ -55,40 +55,6 @@ export interface BandSkillMap {
   cards: SkillPathCard[]
 }
 
-export type LearningRepoUseCase =
-  | "role_path"
-  | "language"
-  | "framework"
-  | "data_infrastructure"
-  | "practice"
-  | "ai_tooling"
-
-export interface LearningRepoLink {
-  full_name: string
-  html_url: string
-  roadmap_slug: string
-  use_case: LearningRepoUseCase
-  taxonomy_key: string
-}
-
-const LEARNING_REPO_GROUPS: { useCase: LearningRepoUseCase; label: string }[] = [
-  { useCase: "role_path", label: "Role" },
-  { useCase: "language", label: "Language" },
-  { useCase: "framework", label: "Framework" },
-  { useCase: "data_infrastructure", label: "Data" },
-  { useCase: "practice", label: "Practice" },
-  { useCase: "ai_tooling", label: "AI" },
-]
-
-export function groupLearningRepos(
-  repos: readonly LearningRepoLink[],
-): { useCase: LearningRepoUseCase; label: string; repos: LearningRepoLink[] }[] {
-  return LEARNING_REPO_GROUPS.flatMap((group) => {
-    const items = repos.filter((repo) => repo.use_case === group.useCase)
-    return items.length === 0 ? [] : [{ ...group, repos: items }]
-  })
-}
-
 export interface CareerSkillPath {
   needs_target: boolean
   /** What a missing target still needs: `role` (the whole Direction journey) or
@@ -98,7 +64,6 @@ export interface CareerSkillPath {
   lower: BandSkillMap | null
   anchor: BandSkillMap | null
   higher: BandSkillMap | null
-  learning_repos?: LearningRepoLink[]
   /** Finlatics programmes covering a gap in the anchor band, most-asked first.
    *  Matches only — Prep with no rooms lists the rest of the catalogue after. */
   training?: TrainingMatch[]
@@ -132,16 +97,6 @@ export function addCertificateHref(verificationId: string): string {
   return `/cv?edit=1&addCert=${encodeURIComponent(verificationId)}`
 }
 
-/** Prep rail: gaps first, then evidenced, original order inside each group. */
-export function sortAnchorCards(cards: readonly SkillPathCard[]): SkillPathCard[] {
-  return [...cards].sort((a, b) => {
-    const gapA = a.state === "not_evidenced" ? 0 : 1
-    const gapB = b.state === "not_evidenced" ? 0 : 1
-    return gapA - gapB
-  })
-}
-
-/** A path the user can act on now: practise, or add a certificate to the CV. */
 /** What the target gate asks, or null when there is a target.
  *
  *  A direction is a role and a level (Shivam, 2026-10-27). Someone who chose the
@@ -150,45 +105,6 @@ export function sortAnchorCards(cards: readonly SkillPathCard[]): SkillPathCard[
 export function targetAsk(path: Pick<CareerSkillPath, "needs_target" | "missing"> | null | undefined): "level" | "direction" | null {
   if (!path?.needs_target) return null
   return path.missing === "level" ? "level" : "direction"
-}
-
-export function isLivePath(card: SkillPathCard): boolean {
-  if (card.certificate_status === "issued" && card.verification_id) return true
-  if (card.ladder_complete && card.next_practice_level) return true
-  return card.request_status === "fulfilled"
-}
-
-/** Your band, then the lower neighbour, then the next. Missing bands stay out. */
-export function storyBands(path: CareerSkillPath): BandSkillMap[] {
-  return [path.anchor, path.lower, path.higher].filter(
-    (map): map is BandSkillMap => map != null,
-  )
-}
-
-/** Live paths first; demand order from the server is kept inside each group. */
-export function sortStoryCards(cards: readonly SkillPathCard[]): SkillPathCard[] {
-  return [...cards].sort((a, b) => {
-    const liveA = isLivePath(a) ? 0 : 1
-    const liveB = isLivePath(b) ? 0 : 1
-    return liveA - liveB
-  })
-}
-
-/**
- * Skills the story already named that we cannot teach yet.
- * Unique by taxonomy key; your band wins when the same skill appears twice.
- */
-export function requestQueue(path: CareerSkillPath): SkillPathCard[] {
-  const seen = new Set<string>()
-  const queued: SkillPathCard[] = []
-  for (const map of storyBands(path)) {
-    for (const item of map.cards) {
-      if (isLivePath(item) || seen.has(item.taxonomy_key)) continue
-      seen.add(item.taxonomy_key)
-      queued.push(item)
-    }
-  }
-  return queued
 }
 
 export const careerSkillPath = {
@@ -204,11 +120,6 @@ export const careerSkillPath = {
         headers: { Authorization: `Bearer ${token}` },
         body: JSON.stringify({ taxonomy_key: taxonomyKey }),
       },
-    ),
-  withdraw: (token: string, taxonomyKey: string) =>
-    backendRequest<void>(
-      `/career-skill-path/learning-requests/${encodeURIComponent(taxonomyKey)}`,
-      { method: "DELETE", headers: { Authorization: `Bearer ${token}` } },
     ),
   publicCertificate: (verificationId: string) =>
     backendRequest<SkillCertificatePublic>(

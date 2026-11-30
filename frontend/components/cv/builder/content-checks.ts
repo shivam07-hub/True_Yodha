@@ -73,15 +73,10 @@ const CATEGORY_PENALTY: Record<ContentCategory, number> = {
   repetition: 2,
 }
 
-/** Readiness points a single fix returns. */
+/** A finding's category weight: what it costs a recruiter's read. Orders the fix
+ *  list, worst first; it subtracts from no number (MATCH1). */
 export function contentFindingPoints(f: ContentFinding): number {
   return CATEGORY_PENALTY[f.category]
-}
-
-/** Total readiness Ready loses to open content findings — subtracted from the
- *  keyword-match Ready so a clean CV scores higher than a buzzword-heavy one. */
-export function contentPenalty(findings: ContentFinding[]): number {
-  return findings.reduce((sum, f) => sum + CATEGORY_PENALTY[f.category], 0)
 }
 
 function refId(ref: ContentBulletRef): string {

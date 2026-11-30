@@ -1,6 +1,6 @@
 # ADR 0003 — View triad: Intel / Map / Audit
 
-**Status:** Accepted
+**Status:** Retired 2026-11-30 (Shivam). No page ever mounted the toggle and its code was deleted in `88ab399b`. Intel / Map / Audit are no longer reserved words; nothing here is in force.
 **Date:** 2026-05-23
 **Context:** Saturday-morning mobile audit (image 10 / image 8 reading-fatigue findings). Skills page already implements an Intel / Map / Audit segmented control. Other surfaces (Home, CV, Tracker, Market) each invented their own view vocabulary, so the same conceptual switch costs the user a re-learn on every page.
 
@@ -18,7 +18,7 @@ Adopt **Intel / Map / Audit** as the canonical 3-view triad across every primary
 
 ### Defaults
 
-Pages declare which view leads when the user arrives fresh. Defaults live in `lib/views/triad.ts`:
+Pages declare which view leads when the user arrives fresh. Defaults lived in `lib/views/triad.ts` (deleted 2026-11-30 in `88ab399b`: no page ever mounted the toggle):
 
 | Page    | Default view |
 | ------- | ------------ |
@@ -31,6 +31,7 @@ A sticky per-user preference (localStorage key `tm.view.{page}`) overrides the d
 
 ### Shared primitives
 
+Both were deleted 2026-11-30 in `88ab399b`: no page ever mounted the toggle.
 - `lib/views/triad.ts` — `TriadView` type, `TRIAD` semantics map, `TRIAD_DEFAULTS`, `triadStorageKey()`. Single source of truth.
 - `components/ui/view-triad-toggle.tsx` — `<ViewTriadToggle page value onChange />` segmented control + `useTriadView(page)` hook for sticky persistence.
 

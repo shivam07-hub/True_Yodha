@@ -1,23 +1,18 @@
 /**
- * match-score — THE one number for "how close is the present CV to this JD".
+ * match-score — "asks proved": how many of this job's asks the CV in front of
+ * the person proves.
  *
- * Coverage-only (2026-07-18): the Lane C requirement coverage — the JD's REAL
- * requirements (parsed by a judgment-lane model, never job_skills) classified
- * against the user's career stories AND their on-CV lines (covered / partial /
- * missing) — IS the Match score; recruiter-check content findings subtract.
+ * MATCH1 (Shivam, 2026-11-30). One job used to show two numbers called "Match":
+ * the judge's verdict on the card ("82 Strong") and a CV number here that also
+ * subtracted a content penalty, so it read 0 for almost everyone. Someone read 82
+ * on the card and 0 as they applied. Now "Match" is the judge's number alone (the
+ * card and the Apply window, `match_score`), and the CV page counts asks.
  *
- * The old taxonomy keyword-landing layer (verbatim job_skills terms, weighted
- * 30%) is gone: on a non-tech JD it scored garbage targets ("Go (Programming
- * Language)" on a sales role) → the 0/100-beside-"Worth it" header bug. Coverage
- * already counts stories AND on-CV lines, so a CV whose experience genuinely
- * covers the JD scores high and one that doesn't scores low — honestly, never a
- * fake 0 from a keyword that never appears verbatim.
- *
- * Every point stays explainable: the Job-fit rail explains the coverage (one row
- * per requirement); the Fixes rail explains the content penalty. No opaque blend.
- *
- * Honest fallback: before the coverage parse lands (or if it finds nothing), the
- * score falls back to the job's deterministic readiness — never a fabricated 0.
+ * An ask is one of the JD's real requirements (Lane C coverage, parsed by a
+ * judgment-lane model, never job_skills), classified against the person's career
+ * stories AND their on-CV lines. Proved = covered. A partial is not proved yet,
+ * so a fix that turns it into covered moves the count. CV issues (Quantify / Verb
+ * / Cut) are not in it: they stay in the fix list and subtract from nothing.
  */
 
 export interface CoverageCounts {
@@ -46,24 +41,21 @@ export function projectCoverage(
   return { covered, weak, gap }
 }
 
-/** Coverage closeness 0–100: covered = full credit, partial (weak) = half,
- *  missing = none. Null when there are no requirements to score against (parse
- *  pending / empty) — the caller falls back honestly. */
-export function coveragePct(counts: CoverageCounts | null | undefined): number | null {
+export interface AsksProved {
+  proved: number
+  total: number
+}
+
+/** Null until the coverage parse lands (or when it finds nothing): the header
+ *  then shows no count, never a made-up one. */
+export function asksProved(counts: CoverageCounts | null | undefined): AsksProved | null {
   if (!counts) return null
   const total = counts.covered + counts.weak + counts.gap
   if (total <= 0) return null
-  return ((counts.covered + 0.5 * counts.weak) / total) * 100
+  return { proved: counts.covered, total }
 }
 
-/** The ONE header number. Coverage is the whole score when present; `fallbackPct`
- *  is the job's deterministic readiness, used only until coverage lands. */
-export function matchScore(
-  counts: CoverageCounts | null | undefined,
-  fallbackPct: number,
-  contentPenaltyPts: number,
-): number {
-  const coverage = coveragePct(counts)
-  const base = coverage == null ? fallbackPct : coverage
-  return Math.max(0, Math.min(100, Math.round(base - contentPenaltyPts)))
+/** Share proved, 0–100, for the meter's fill and band. */
+export function provedPct(p: AsksProved): number {
+  return Math.round((p.proved / p.total) * 100)
 }

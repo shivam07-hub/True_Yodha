@@ -120,21 +120,24 @@ Jobs come from the scraper repo (Shivam's); this repo only reads them.
 | Locked decisions + data model | [DECISIONS.md](DECISIONS.md) |
 | Servers, domains, env, DNS, deploy order | [INFRA.md](INFRA.md) |
 | Open work, in loop order | [BACKLOG.md](BACKLOG.md) |
-| **Which newsletter to push next · what goes out when** | [NEWSLETTER_QUEUE.md](NEWSLETTER_QUEUE.md) · [MARKETING_SCHEDULE.md](MARKETING_SCHEDULE.md) |
-| **Specs built from** (Cursor stopped 2026-11-23; all Claude's) | `ARCHITECTURE_*.md` at the root — RETURN_LOOP #55 · PAYMENTS #56 · FRONT_DOOR #57 · CV_TIER_A #58 · GOLDEN_DIGEST #59 · SKILL_EVIDENCE #60 · APK #61 · RETENTION #62 · MCP #63 · BRAND_DISTRIBUTION #64 · TARGET_PAY #65 · LANDING_STORY #66 · ONE_PREP #67 |
-| **Prep = one ladder, four steps** | [UNIFIED_PREP_V2.md](UNIFIED_PREP_V2.md) |
-| Vibecoded tells, ruled against our code | [ANTI_SLOP.md](ANTI_SLOP.md) |
-| One Myro voice + one memory writer | [MYRO_MENTOR.md](MYRO_MENTOR.md) |
-| Read-path budget · latency ledger · funnel | [ARCHITECTURE_READ_PATH.md](ARCHITECTURE_READ_PATH.md) · [READ_PATH_PLAYBOOK.md](READ_PATH_PLAYBOOK.md) |
+| **Which newsletter to push next · what goes out when** | [NEWSLETTER_QUEUE.md](marketing/NEWSLETTER_QUEUE.md) · [MARKETING_SCHEDULE.md](marketing/MARKETING_SCHEDULE.md) |
+| **Specs built from** (Cursor stopped 2026-11-23; all Claude's) | `specs/ARCHITECTURE_*.md` — RETURN_LOOP #55 · PAYMENTS #56 · FRONT_DOOR #57 · CV_TIER_A #58 · GOLDEN_DIGEST #59 · SKILL_EVIDENCE #60 · APK #61 · RETENTION #62 · MCP #63 · BRAND_DISTRIBUTION #64 · TARGET_PAY #65 · LANDING_STORY #66 · ONE_PREP #67 |
+| **Prep = one ladder, four steps** | [UNIFIED_PREP_V2.md](specs/UNIFIED_PREP_V2.md) |
+| Vibecoded tells, ruled against our code | [ANTI_SLOP.md](specs/ANTI_SLOP.md) |
+| One Myro voice + one memory writer | [MYRO_MENTOR.md](specs/MYRO_MENTOR.md) |
+| Read-path budget · latency ledger · funnel | [ARCHITECTURE_READ_PATH.md](specs/ARCHITECTURE_READ_PATH.md) · [READ_PATH_PLAYBOOK.md](specs/READ_PATH_PLAYBOOK.md) |
 | Closed work, parked ideas, history | [ARCHIVE.md](ARCHIVE.md) |
 | Domain language and code seams | [CONTEXT.md](CONTEXT.md) |
 | The loop as a graph: specs, decisions and the code they name. Rebuild: `scripts/graphify_loop.py` | `graphify-out/GRAPH_REPORT_loop.md` (frontend AST of 2026-06-14, stale: `GRAPH_REPORT_frontend.md`) |
 | **Every loop + its production reach number** | [FEATURE_LOOP_REGISTRY.md](docs/FEATURE_LOOP_REGISTRY.md) |
-| Upstream repos we build with · launch-video rules (`/myro-brag`) | [repos/README.md](repos/README.md) · [LAUNCH_VIDEOS.md](LAUNCH_VIDEOS.md) |
+| Upstream repos we build with · launch-video rules (`/myro-brag`) | [repos/README.md](repos/README.md) · [LAUNCH_VIDEOS.md](marketing/LAUNCH_VIDEOS.md) |
 
-`/docs` and `.claude/` are gitignored — a NEW file under either is invisible, so
-put new docs at the repo root; exception `docs/adr/` (held by
-`test_adr_numbering.py`). Skills are local shortcuts, never a place to keep knowledge.
+**Where a doc goes.** The root holds only the core files this table names. A new
+build spec goes in `specs/`, a newsletter or distribution doc in `marketing/`, a
+decision in `docs/adr/` (held by `test_adr_numbering.py`). `/docs` and `.claude/`
+are otherwise gitignored, so a NEW file there is invisible. Renders, kits and
+scratch live outside the repo in `~/Myro-local/`. Skills are local shortcuts, never
+a place to keep knowledge.
 
 ---
 
@@ -151,12 +154,12 @@ Order is the loop map — broken steps first, nearest the north star first (Shiv
 
 | # | Step | Now |
 |---|---|---|
-| 1 | Find the job | Scraper not daily: runs 10-14→10-20, 10-26→10-27, 11-02→11-03 (checked 11-03). #55 closed: a return shows the list and re-reads it. |
+| 1 | Find the job | Scraper publishes daily since 11-23, finishing 02:58–04:37 UTC (checked 11-30). Closed listings unload an hour after each publish, from the laptop agent, archived offline. #55 closed: a return shows the list and re-reads it. |
 | 2 | Apply | 6 real Apply clicks since 2026-09-22, 3 people (last 11-02), 2 answered, 0 Yes. Built work is on `main` (#342); measure click → "Did you submit?" → application. |
 | 3 | Repeat | Golden-list digest (#59): email only to `golden_list_since`. Blocked until the preview is approved. |
 | 4 | Front door | #57 on `main`: after skills, paste · extension · jobs that fit. Door to Download in 5 clicks (FD1–FD4) on `main` 2026-10-22; U4 passed desktop 10-19 and 375px 10-22. Real phone owed (Shivam). |
-| 5 | Tailor + download | #58 S1–S5 closed. S1–S4 on `main`. S5 (`4b9be63d`, on `Develop`): add a role or project; a phone edit of a tailored CV writes that CV. Open: the two match numbers. **Until #62 R0 reaches `main`, "tailored" means "opened the page"**: the page wrote the job's CV 1.2 s after it opened (11 of 11 real documents since 09-28). R0 fixed it 11-17 (`22b9eea1`, on `Develop`); rows before it stay as written. #62 R1–R2 on `main`, R0 and R3–R6 on `Develop`. |
-| 6 | Pay | #56 on `main` since 11-25, 0 real payments. [ARCHITECTURE_PAYMENTS.md](ARCHITECTURE_PAYMENTS.md) §10 built on `Develop` 11-27: a call on every check, ₹199 after the score, the ₹599 pack, the ₹999 Audit retired. Owed by Shivam: reviewer name/email on Railway, Razorpay `payment.failed` event, dev test keys. |
+| 5 | Tailor + download | #58 S1–S5 closed. S1–S4 on `main`. S5 (`4b9be63d`, on `Develop`): add a role or project; a phone edit of a tailored CV writes that CV. The two match numbers have two names (MATCH1), built 11-30 on `Develop`. **Until #62 R0 reaches `main`, "tailored" means "opened the page"**: the page wrote the job's CV 1.2 s after it opened (11 of 11 real documents since 09-28). R0 fixed it 11-17 (`22b9eea1`, on `Develop`); rows before it stay as written. #62 R1–R2 on `main`, R0 and R3–R6 on `Develop`. |
+| 6 | Pay | #56 on `main` since 11-25, 0 real payments. [ARCHITECTURE_PAYMENTS.md](specs/ARCHITECTURE_PAYMENTS.md) §10 built on `Develop` 11-27: a call on every check, ₹199 after the score, the ₹599 pack, the ₹999 Audit retired. Owed by Shivam: reviewer name/email on Railway, Razorpay `payment.failed` event, dev test keys. |
 
 Gates on everything: #16 Pro is done, compute stays Micro (Shivam, 2026-10-14, cost). How
 far `Develop` is ahead: `git rev-list --count origin/main..origin/Develop`.

@@ -11,12 +11,13 @@ export const dataKeys = {
   onboardingResult: () => ["onboarding", "result"] as const,
   roleStanding: () => ["skills", "role-standing"] as const,
   scores: () => ["scores"] as const,
-  scoreMap: (token: string | null | undefined) => ["score-map-bootstrap", token ?? ""] as const,
   userSkills: () => ["user-skills"] as const,
   /** Under `userSkills`, so whatever refreshes a user's skills refreshes these. */
   removedSkills: () => ["user-skills", "removed"] as const,
   practiceSaves: () => ["practice-saves"] as const,
   skillUpvotes: () => ["skill-upvotes"] as const,
+  /** The practice ladder: every skill with a servable bank and the level held. */
+  upskillingSkills: () => ["upskilling-skills"] as const,
   jobs: () => ["jobs"] as const,
   hiddenJobs: () => ["jobs", "hidden"] as const,
   feedState: () => ["jobs", "feed-state"] as const,
@@ -98,7 +99,6 @@ export const dataKeys = {
 
 export function invalidateScoreData(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: dataKeys.scores() })
-  queryClient.invalidateQueries({ queryKey: ["score-map-bootstrap"] })
 }
 
 /** Invalidate the complete Score & Skills read model after evidence changes. */

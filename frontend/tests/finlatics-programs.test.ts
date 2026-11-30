@@ -47,7 +47,7 @@ test("the landing rail logo is the committed Finlatics mark in /public/brand", (
 })
 
 test("Prep and landing render the same Training by Finlatics lockup", () => {
-  const train = readFileSync(join(process.cwd(), "components/preparations/training-card.tsx"), "utf8")
+  const train = readFileSync(join(process.cwd(), "components/preparations/training-shelf.tsx"), "utf8")
   const landing = readFileSync(join(process.cwd(), "components/public/landing/finlatics-rail.tsx"), "utf8")
   assert.match(train, /FINLATICS_BRAND_LABEL/)
   assert.match(landing, /FINLATICS_BRAND_LABEL/)
