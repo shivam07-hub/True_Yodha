@@ -388,8 +388,10 @@ function SurfaceCard({ token, card, onResolved, onSkip }: {
   token: string; card: HostBulletCard; onResolved: (surfaced: SurfacedLine) => void; onSkip: () => void
 }) {
   const keywords = card.skills.map(s => s.display_name)
+  // Surfacing names a term the line already implies — the minimal weave edit, not a
+  // reframe (a reframe drops the user's numbers and the guard rejects every draft).
   const { phase, proposed, setProposed, rationale, version, reworking, streaming, applying, propose, refine, accept, reset, errMsg } =
-    useRewrite(token, card.bullet_text, keywords, card)
+    useRewrite(token, card.bullet_text, keywords, card, "weave")
 
   return (
     <article className="cvb-gs-card">
@@ -415,7 +417,7 @@ function SurfaceCard({ token, card, onResolved, onSkip }: {
         phase={phase} proposed={proposed} onProposedChange={setProposed} rationale={rationale}
         version={version} reworking={reworking} streaming={streaming} applying={applying} errMsg={errMsg}
         before={card.bullet_text}
-        onAccept={() => void accept(onResolved)} onDiscard={reset} onRetry={() => void propose()}
+        onAccept={() => void accept(onResolved)} onDiscard={reset} onRetry={() => void propose()} onSkip={onSkip}
         onRefine={note => void refine(note)}
       />
     </article>
@@ -488,7 +490,7 @@ function ShallowCard({ token, jobId, card, onResolved, onSkip }: {
         phase={phase} proposed={proposed} onProposedChange={setProposed} rationale={rationale}
         version={version} reworking={reworking} streaming={streaming} applying={applying} errMsg={errMsg}
         before={host.bullet_text}
-        onAccept={() => void accept(onResolved)} onDiscard={reset} onRetry={() => void propose(anecdote.trim())}
+        onAccept={() => void accept(onResolved)} onDiscard={reset} onRetry={() => void propose(anecdote.trim())} onSkip={onSkip}
         onRefine={note => void refine(note)}
       />
     </article>
@@ -502,6 +504,7 @@ function useRewrite(
   bullet: string,
   keywords: string[],
   host: { section: string; item_index: number; bullet_index: number },
+  intent?: "weave",
 ) {
   const [phase, setPhase] = useState<CardPhase>("intro")
   const [proposed, setProposed] = useState("")
@@ -563,9 +566,9 @@ function useRewrite(
   const propose = useCallback((metric?: string) => {
     retriedNoFabRef.current = false
     setReworking(false); setProposed(""); setPhase("proposing")
-    startStream({ bullet, missing_keywords: keywords, metric, allow_no_metric: !!metric }, "propose")
+    startStream({ bullet, missing_keywords: keywords, metric, allow_no_metric: !!metric, intent }, "propose")
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, bullet, keywords])
+  }, [token, bullet, keywords, intent])
 
   const accept = useCallback(async (done: (surfaced: SurfacedLine) => void) => {
     if (!proposed.trim()) return
@@ -618,12 +621,15 @@ function useRewrite(
 
 // ── Shared rewrite UI (status / diff / error), reusing cvb-rw-* vocabulary ────
 
-function RewriteBody({ phase, proposed, onProposedChange, rationale, version, reworking, streaming, applying, errMsg, before, onAccept, onDiscard, onRetry, onRefine }: {
+export function RewriteBody({ phase, proposed, onProposedChange, rationale, version, reworking, streaming, applying, errMsg, before, onAccept, onDiscard, onRetry, onSkip, onRefine }: {
   phase: CardPhase; proposed: string; onProposedChange: (v: string) => void
   rationale: string | null
   version: number; reworking: boolean; streaming: boolean
   applying: boolean; errMsg: string | null; before: string
   onAccept: () => void; onDiscard: () => void; onRetry: () => void
+  // A failed draft keeps the original line; Skip moves on with it instead of
+  // leaving "Try again" as the only way out.
+  onSkip: () => void
   onRefine: (note: string) => void
 }) {
   const [editing, setEditing] = useState(false)
@@ -642,6 +648,7 @@ function RewriteBody({ phase, proposed, onProposedChange, rationale, version, re
       <div className="cvb-rw-error" role="alert">
         <span>{errMsg}</span>
         <button type="button" className="cvb-rw-skip" onClick={onRetry}>Try again</button>
+        <button type="button" className="cvb-rw-skip" onClick={onSkip}>Skip</button>
       </div>
     )
   }
@@ -808,7 +815,7 @@ function ClaimableUpgrade({ token, upgrade, host, meta, onApplied }: {
       <RewriteBody
         phase={phase} proposed={proposed} onProposedChange={setProposed} rationale={rationale}
         version={version} reworking={reworking} streaming={streaming} applying={applying} errMsg={errMsg} before={host.bullet_text}
-        onAccept={() => void accept(onApplied)} onDiscard={reset} onRetry={() => void propose()}
+        onAccept={() => void accept(onApplied)} onDiscard={reset} onRetry={() => void propose()} onSkip={reset}
         onRefine={note => void refine(note)}
       />
     </div>

@@ -133,3 +133,55 @@ def test_variants_endpoint_returns_finished_versions(monkeypatch):
         assert all("[" not in v["text"] for v in body["variants"])   # tags stripped, no reasoning
     finally:
         _unwire()
+
+
+class _CapturingProvider(_FakeProvider):
+    def __init__(self, tokens: list[str]) -> None:
+        super().__init__(tokens)
+        self.messages: list[dict] = []
+
+    async def stream_complete(self, messages: Any, **kw: Any) -> AsyncIterator[str]:
+        self.messages = list(messages)
+        async for t in super().stream_complete(messages, **kw):
+            yield t
+
+
+def test_weave_intent_streams_the_minimal_edit_not_a_reframe(monkeypatch):
+    # Live 2026-12-01 (Tailor with Mentor → Surface a hidden skill): the gap session
+    # streams, and the stream path ignored intent — so a "name the term" card ran an
+    # open reframe, the model dropped "50+", the numbers guard killed every draft and
+    # "Try again" re-ran the same reframe. Weave must reach the streamed prompt.
+    bullet = "Generated 50+ inbound requirements in 10 months through account penetration"
+    weaved = "Generated 50+ inbound requirements in 10 months through Business Development account penetration"
+    provider = _CapturingProvider([weaved])
+    _wire(monkeypatch, [])
+    monkeypatch.setattr(skill_edit_router, "get_writer_provider", lambda: provider)
+    try:
+        with TestClient(app) as client:
+            res = client.post(
+                "/cv/rewrite-bullet/stream",
+                json={"bullet": bullet, "missing_keywords": ["Business Development"], "intent": "weave"},
+            )
+        frames = _frames(res.text)
+        done = [f for f in frames if f["type"] == "done"]
+        assert done and done[0]["mode"] == "rewrite"
+        assert done[0]["rewritten_text"] == weaved
+        assert "SMALLEST possible edit" in provider.messages[-1]["content"]
+    finally:
+        _unwire()
+
+
+def test_weave_intent_never_asks_for_a_metric(monkeypatch):
+    # Adding a term needs no number — a number-less line must stream, not question.
+    _wire(monkeypatch, ["Owned the Business Development roadmap"])
+    try:
+        with TestClient(app) as client:
+            res = client.post(
+                "/cv/rewrite-bullet/stream",
+                json={"bullet": "Owned the roadmap", "missing_keywords": ["Business Development"],
+                      "intent": "weave"},
+            )
+        done = [f for f in _frames(res.text) if f["type"] == "done"]
+        assert done and done[0]["mode"] == "rewrite"
+    finally:
+        _unwire()

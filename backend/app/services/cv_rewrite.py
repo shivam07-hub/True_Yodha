@@ -247,9 +247,14 @@ async def prepare_rewrite(
     *,
     allow_no_metric: bool = False,
     user_id: str | None = None,
+    weave: bool = False,
 ) -> dict:
     """Resolve everything that must happen BEFORE any token streams — whether this
     turn is a question, a reservoir-number suggestion, an error, or a real rewrite.
+
+    ``weave`` (Surface-skill) = one minimal keyword-insertion edit instead of a
+    reframe, and never the metric question (adding a term needs no number). It
+    lives here so the streamed and the blocking paths ask for the same edit.
 
     Returns one of:
       {"mode": "question", "question": str}
@@ -272,7 +277,7 @@ async def prepare_rewrite(
     query = " ".join(p for p in [bullet, role or "", " ".join(missing_keywords)] if p).strip()
     grounding = await mentor_grounding.assemble(query, user_id=user_id)
 
-    if not allow_no_metric and should_ask_for_metric(bullet, metric):
+    if not (allow_no_metric or weave) and should_ask_for_metric(bullet, metric):
         # Reservoir-first (Q5): a real number in the user's own stories beats a blank
         # ask — offer it with provenance; the user confirms before it lands.
         if grounding.candidate_metrics:
@@ -289,6 +294,8 @@ async def prepare_rewrite(
         return {"mode": "question", "question": metric_question(bullet)}
 
     messages = _build_messages(bullet, role, missing_keywords, metric, grounding)
+    if weave:
+        messages = _with_instruction(messages, _weave_instruction(missing_keywords))
     return {
         "mode": "stream",
         "messages": messages,
@@ -539,6 +546,11 @@ def _fix_instruction(intent: str, phrases: list[str]) -> str:
     )
 
 
+def _with_instruction(messages: list[dict[str, str]], instruction: str) -> list[dict[str, str]]:
+    """Append the fix-kind instruction to the user turn (the last message)."""
+    return [*messages[:-1], {**messages[-1], "content": messages[-1]["content"] + "\n\n" + instruction}]
+
+
 def _weave_instruction(keywords: list[str]) -> str:
     kws = ", ".join(f"“{k}”" for k in keywords[:3] if k.strip()) or "the target keyword"
     return (
@@ -590,7 +602,7 @@ async def suggest_rewrite_variants(
     phrases = [p for p in (target_phrases or []) if p and p.strip()]
     plan = await prepare_rewrite(
         bullet, role, missing_keywords, metric,
-        allow_no_metric=allow_no_metric or weave, user_id=user_id,
+        allow_no_metric=allow_no_metric, user_id=user_id, weave=weave,
     )
     if plan["mode"] != "stream":
         return plan
@@ -598,14 +610,11 @@ async def suggest_rewrite_variants(
     provider = provider or get_writer_provider()
     keywords = plan["missing_keywords"]
     allowed_text = " ".join([metric or "", *keywords])
-    if weave:
-        instruction = _weave_instruction(keywords)
-    elif intent in _FIX_INTENTS:
-        instruction = _variants_instruction() + "\n\n" + _fix_instruction(intent, phrases)
-    else:
-        instruction = _variants_instruction()
-    messages = list(plan["messages"])
-    messages[-1] = {**messages[-1], "content": messages[-1]["content"] + "\n\n" + instruction}
+    messages = plan["messages"]
+    if intent in _FIX_INTENTS:
+        messages = _with_instruction(messages, _variants_instruction() + "\n\n" + _fix_instruction(intent, phrases))
+    elif not weave:
+        messages = _with_instruction(messages, _variants_instruction())
 
     try:
         raw = await provider.complete(messages, max_tokens=VARIANTS_MAX_TOKENS)

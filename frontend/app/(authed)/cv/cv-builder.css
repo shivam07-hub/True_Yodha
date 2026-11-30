@@ -1810,9 +1810,9 @@ mark.cvb-kw {
   margin-top: 3px; opacity: 0.9;
 }
 .cvb-rw-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
-.cvb-rw-error { font-size: var(--tm-fs-caption); color: var(--tm-danger); display: flex; gap: 10px; align-items: center; }
+.cvb-rw-error { font-size: var(--tm-fs-caption); color: var(--tm-danger); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
 @media (max-width: 720px) {
-  .cvb-rw-input, .cvb-rw-panel button { min-height: 44px; }
+  .cvb-rw-input, .cvb-rw-panel button, .cvb-rw-error button { min-height: 44px; }
 }
 
 /* ── Whole-CV "Restructure with Mentor" (Phase 4) ────────────────────────── */
