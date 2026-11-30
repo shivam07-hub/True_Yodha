@@ -416,8 +416,12 @@ Agent-owned. Railway keeps deploy logs 7 days (measured 2026-11-02): read inside
   2026-11-30 (`e2732a87`, on `Develop`): boot drains claimed with no owner, so a
   failed batch's retry could not take it back. 183 jobs waited 48 min on 11-29.
   Every drain now owns its lease (`scrape:<run>`, `boot:<deployment>:<replica>`)
-  and retries for ~21 min. **Open:** the `job_skills` upsert still hits 57014
-  (row-level `trg_refresh_job_role_family`); retries absorb it, nothing fixes it.
+  and retries for ~21 min. The 57014 under it is fixed too (`20261130140000`,
+  applied in prod 11-30): the role-family trigger ran once per skill row, ~12×
+  per job, and re-read the excluded clusters on every joined row. Now it is
+  statement-level, once per job. A 1,008-row chunk went from ~6 s to 1.4 s cold
+  and 0.35 s warm, identical columns on 84/84 jobs (measured in prod, rolled back).
+  **Check:** no `job_skills` 57014 in the next scrape drain's logs.
 - **R10 · Load off Micro, not a bigger Micro** (2026-10-14). The wait is the
   database, not the app (100 threads, 40 in-flight reads, 100-conn pool already).
   Shipped: `9d4ad00d` (an inert verifier result no longer rewrites the `jobs`

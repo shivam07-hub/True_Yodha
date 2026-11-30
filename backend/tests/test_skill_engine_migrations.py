@@ -14,9 +14,12 @@ HARD_SOFT = MIGRATIONS / "20260806h_hard_soft_derived.sql"
 # The judgment queue's guards were re-cut here; this file, not 20260806i, holds
 # the live definition of the claim and the release.
 JUDGMENT_EVIDENCE = MIGRATIONS / "20260807_stage_b_judgment_evidence.sql"
-# Likewise for apply_job_enrichment and refresh_job_role_family: this file holds
-# the live definitions, 20260806b and 20260806e hold their history.
+# Likewise for apply_job_enrichment: this file holds the live definition,
+# 20260806b and 20260806e hold its history.
 FORWARD_FLOW = MIGRATIONS / "20260807b_enrichment_stops_owning_skills.sql"
+# refresh_job_role_family, its triggers and role_family_for_job live here;
+# 20260807b and 20260806h hold their history.
+ROLE_FAMILY_ONCE = MIGRATIONS / "20261130140000_role_family_once_per_job.sql"
 WORKER_ONLY = MIGRATIONS / "20260825130000_worker_rpcs_are_not_public.sql"
 
 
@@ -126,11 +129,15 @@ def test_non_family_clusters_asserts_its_literal_names_resolve() -> None:
 
 
 def test_role_family_asks_the_taxonomy_instead_of_a_literal_list() -> None:
-    sql = HARD_SOFT.read_text()
-    fn = sql.split("CREATE OR REPLACE FUNCTION public.role_family_for_job")[1]
+    sql = ROLE_FAMILY_ONCE.read_text()
+    fn = sql.split("CREATE OR REPLACE FUNCTION public.role_family_for_job")[1].split("$function$;")[0]
 
     assert "public.non_family_clusters()" in fn
     assert "excluded_role_families CONSTANT TEXT[]" not in fn
+    # Read once per call. As the argument of `<> ALL` inside the query, the
+    # STABLE function ran again for every joined row: 3.1 ms a call, not 0.3.
+    assert "<> ALL (public.non_family_clusters())" not in fn
+    assert "excluded_clusters CONSTANT TEXT[] := public.non_family_clusters();" in fn
 
 
 JUDGMENT = MIGRATIONS / "20260806i_stage_b_judgment_queue.sql"
@@ -265,16 +272,43 @@ def test_main_skills_is_derived_from_job_skills() -> None:
     now derives in the trigger that already maintains role_family, so the chips
     a user sees and the rows the matcher ranks cannot disagree.
     """
-    sql = FORWARD_FLOW.read_text()
-    trigger = sql.split("CREATE OR REPLACE FUNCTION public.refresh_job_role_family")[1]
+    sql = ROLE_FAMILY_ONCE.read_text()
+    trigger = " ".join(sql.split("CREATE OR REPLACE FUNCTION public.refresh_job_role_family")[1].split())
 
     assert "main_skills = resolved_main_skills" in trigger
     assert "job_skill.is_primary DESC" in trigger, "the zone leads the chip row"
     # A bare LIMIT over an unordered subquery takes 12 ARBITRARY rows and only
     # then ranks them, dropping must-haves at random.
-    ordered_at = trigger.index("ORDER BY job_skill.is_primary DESC,\n                 job_skill.required_level")
-    limit_at = trigger.index("LIMIT 12")
-    assert ordered_at < limit_at
+    assert (
+        "ORDER BY job_skill.is_primary DESC, job_skill.required_level DESC,"
+        " skill.taxonomy_key ASC LIMIT 12"
+    ) in trigger
+
+
+def test_a_floor_write_recomputes_each_job_once() -> None:
+    """FOR EACH ROW recomputed every job once per skill row — twelve times.
+
+    AFTER row triggers fire once the statement is done, so all twelve calls
+    computed the same finished answer. Re-writing 40 jobs' floors (480 rows)
+    took 2,926 ms, and a 1,000-row Stage A chunk crossed PostgREST's 8 s
+    statement_timeout: 57014 on three of four attempts on 2026-11-30, and the
+    183 jobs stranded on 2026-11-29. Once per distinct job, the same 480 rows
+    took 298 ms (measured in prod 2026-11-30, rolled back).
+    """
+    sql = ROLE_FAMILY_ONCE.read_text()
+    trigger = sql.split("CREATE OR REPLACE FUNCTION public.refresh_job_role_family")[1].split("$function$;")[0]
+
+    assert "SELECT DISTINCT job_id FROM changed_rows" in trigger
+    code = "\n".join(line for line in sql.splitlines() if not line.lstrip().startswith("--"))
+    assert "FOR EACH ROW" not in code
+    assert "DROP TRIGGER IF EXISTS trg_refresh_job_role_family ON public.job_skills;" in sql
+    # Postgres allows a transition table only on a single-event trigger, so
+    # every event that changes a job's skills needs its own.
+    for event, image in (("INSERT", "NEW"), ("UPDATE", "NEW"), ("DELETE", "OLD")):
+        statement = sql.split(f"CREATE TRIGGER trg_refresh_job_role_family_{event.lower()}")[1].split(";")[0]
+        assert f"AFTER {event} ON public.job_skills" in statement
+        assert f"REFERENCING {image} TABLE AS changed_rows" in statement
+        assert "FOR EACH STATEMENT" in statement
 
 
 def test_the_pipeline_claim_rpcs_are_not_reachable_without_service_role() -> None:
