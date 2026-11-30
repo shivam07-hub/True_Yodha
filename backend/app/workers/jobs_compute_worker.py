@@ -77,7 +77,9 @@ def run() -> None:
         "worker boot handlers=%s", ",".join(sorted(registry.registered_job_types()))
     )
     # A deploy killed whatever Stage A drain was running; this boot restarts it.
-    skill_floor_pipeline.enqueue_boot_drain(os.getenv("RAILWAY_DEPLOYMENT_ID", ""))
+    skill_floor_pipeline.enqueue_boot_drain(
+        os.getenv("RAILWAY_DEPLOYMENT_ID", ""), os.getenv("RAILWAY_REPLICA_ID", "")
+    )
     connection = get_redis_connection()
     # Priority order: fast lane (a user is waiting) → bulk → legacy refresh queue
     # (until Job Refresh is ported onto the generalized seam).

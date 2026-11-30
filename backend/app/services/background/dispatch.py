@@ -104,10 +104,12 @@ def enqueue(
     payload: dict[str, Any],
     correlation_id: str | None = None,
     job_timeout_seconds: int | None = None,
+    retry_intervals: tuple[int, ...] | None = None,
 ) -> None:
     """Defer a Background Job. Durable via RQ when REDIS_URL is set, else in-process.
 
     `correlation_id` becomes the RQ job id (idempotent enqueue) when provided.
+    `retry_intervals` replaces the default ladder for a job nobody waits on.
     """
     if lane not in _LANES:
         raise ValueError(f"unknown Work Lane: {lane!r}")
@@ -118,7 +120,7 @@ def enqueue(
         # Queue availability and worker availability are deliberately separate.
         # Redis is the durable intake seam: a worker outage must accumulate work
         # for later delivery, never demote it to a web-process create_task.
-        _enqueue_rq(lane, job_type, payload, correlation_id, job_timeout_seconds)
+        _enqueue_rq(lane, job_type, payload, correlation_id, job_timeout_seconds, retry_intervals)
     else:
         # In-process fallback — preserves pre-ADR-0008 behaviour where no Redis
         # exists. No retry available here, so handlers refund-and-return on fail.
@@ -191,6 +193,7 @@ def _enqueue_rq(
     payload: dict[str, Any],
     correlation_id: str | None,
     job_timeout_seconds: int | None,
+    retry_intervals: tuple[int, ...] | None,
 ) -> None:
     from redis import Redis
     from rq import Queue, Retry
@@ -202,7 +205,11 @@ def _enqueue_rq(
         job_timeout=job_timeout_seconds or _JOB_TIMEOUT,
         result_ttl=3600,
         failure_ttl=24 * 3600,
-        retry=Retry(max=_RETRY_MAX, interval=_RETRY_INTERVALS),
+        retry=(
+            Retry(max=len(retry_intervals), interval=list(retry_intervals))
+            if retry_intervals
+            else Retry(max=_RETRY_MAX, interval=_RETRY_INTERVALS)
+        ),
         on_failure=run_failure_sync,  # instant refund once retries exhaust
     )
     if correlation_id:

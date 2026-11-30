@@ -38,7 +38,7 @@ def test_enqueue_durable_routes_to_rq(monkeypatch):
     monkeypatch.setattr(dispatch.settings, "redis_url", "redis://fake:6379/0")
     captured: dict = {}
 
-    def _fake_rq(lane, job_type, payload, correlation_id, job_timeout_seconds):
+    def _fake_rq(lane, job_type, payload, correlation_id, job_timeout_seconds, retry_intervals):
         captured.update(
             lane=lane,
             job_type=job_type,
@@ -74,7 +74,7 @@ def test_enqueue_durable_stays_queued_when_no_worker_is_active(monkeypatch):
     monkeypatch.setattr(
         dispatch,
         "_enqueue_rq",
-        lambda lane, job_type, payload, correlation_id, job_timeout_seconds: captured.update(
+        lambda lane, job_type, payload, correlation_id, job_timeout_seconds, retry_intervals: captured.update(
             lane=lane,
             job_type=job_type,
             payload=payload,
@@ -286,3 +286,30 @@ def test_a_lane_that_ran_out_on_a_slow_database_is_capacity(exc, key):
         assert rows[0].last_path == "feed_warm"
     finally:
         unbind()
+
+
+def test_a_job_can_carry_its_own_retry_ladder(monkeypatch):
+    """A drain nobody waits on retries for longer than a user's job does."""
+    import redis
+    import rq
+
+    captured: dict = {}
+
+    class _Queue:
+        def __init__(self, *_args, **_kwargs):
+            pass
+
+        def enqueue(self, _fn, *_args, **kwargs):
+            captured.update(kwargs)
+
+    monkeypatch.setattr(rq, "Queue", _Queue)
+    monkeypatch.setattr(redis.Redis, "from_url", classmethod(lambda _cls, _url: object()))
+
+    dispatch._enqueue_rq("bulk", "t_ladder", {}, "cid", None, (5, 60, 300))
+    assert (captured["retry"].max, captured["retry"].intervals) == (3, [5, 60, 300])
+
+    dispatch._enqueue_rq("bulk", "t_ladder", {}, "cid", None, None)
+    assert (captured["retry"].max, captured["retry"].intervals) == (
+        dispatch._RETRY_MAX,
+        dispatch._RETRY_INTERVALS,
+    )
