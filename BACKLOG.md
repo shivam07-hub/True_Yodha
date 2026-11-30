@@ -413,6 +413,11 @@ Agent-owned. Railway keeps deploy logs 7 days (measured 2026-11-02): read inside
   under its Railway deployment id. Live on the worker 2026-11-04 11:53 UTC: both
   replicas logged `metric skill_floor.boot_drain_enqueued`. **Check:** the next
   scrape's jobs settle within about an hour, even on a busy push day.
+  2026-11-30 (`e2732a87`, on `Develop`): boot drains claimed with no owner, so a
+  failed batch's retry could not take it back. 183 jobs waited 48 min on 11-29.
+  Every drain now owns its lease (`scrape:<run>`, `boot:<deployment>:<replica>`)
+  and retries for ~21 min. **Open:** the `job_skills` upsert still hits 57014
+  (row-level `trg_refresh_job_role_family`); retries absorb it, nothing fixes it.
 - **R10 · Load off Micro, not a bigger Micro** (2026-10-14). The wait is the
   database, not the app (100 threads, 40 in-flight reads, 100-conn pool already).
   Shipped: `9d4ad00d` (an inert verifier result no longer rewrites the `jobs`
