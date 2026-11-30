@@ -4,7 +4,8 @@ Not a user surface — guarded by a shared secret header, called by our own
 infrastructure. The scrape-landed webhook hands every published run to the
 deterministic Stage A skill-floor worker. It does not eagerly match users;
 matching is pulled on their next visit (see `services/new_inventory.py`) so
-LLM compute follows intent.
+LLM compute follows intent. A scrape never spends OpenRouter: that account
+pays only for AI a person on Myro asked for (Shivam, 2026-11-30).
 """
 from __future__ import annotations
 
@@ -25,7 +26,6 @@ from app.repositories.partners import PartnersRepository
 from app.schemas.partner import BroadcastRequest, BroadcastResponse
 from app.security.refresh_secret import require_refresh_secret
 from app.services import partner_broadcast, partner_webhooks, skill_floor_pipeline
-from app.services.matching import scrape_sweep
 
 logger = logging.getLogger(__name__)
 
@@ -123,18 +123,14 @@ class ScrapeLandedRequest(BaseModel):
     # scraper's YYYYMMDD marker: that marker is the run-date FOLDER, so a batch
     # imported the morning after its run arrives already dated yesterday.
     since_hours: int = 24
-    # Opt-in eager fan-out (admin only). OFF by design — see the docstring.
-    sweep: bool = False
-    # Partner fan-out. ON by design, and NOT the same trade-off as `sweep`: a
-    # partner's users are not on the site to pull anything, and the broadcast is
-    # deterministic SQL, not LLM ranking, so it costs no provider budget.
+    # Partner fan-out. ON by design: a partner's users are not on the site to
+    # pull anything, and the broadcast is deterministic SQL, not LLM ranking, so
+    # it costs no provider budget.
     notify_partners: bool = True
 
 
 class ScrapeLandedResponse(BaseModel):
     new_jobs: int
-    affected_users: int
-    enqueued: int
     skill_floor_enqueued: bool
     since: str
 
@@ -153,8 +149,10 @@ def scrape_landed(body: ScrapeLandedRequest) -> ScrapeLandedResponse:
     affected user on landing spends the shared LLM budget on people who may never
     return, and it is the users who DO come back that we want to serve.
 
-    `sweep=true` still exists for a deliberate admin fan-out (`run_sweep` +
-    `scrape_sweep_cli`), never for the routine path.
+    It used to take `sweep=true`, which queued a match recompute for every
+    affected user, billed as that user's own work: OpenRouter paying for a
+    scrape. Nothing sent it, and it is gone. A deliberate admin fan-out is
+    `scrape_sweep_cli`, a person's decision, never a scrape's.
     """
     since = datetime.now(timezone.utc) - timedelta(hours=max(1, body.since_hours))
     admin_db = get_supabase_admin()
@@ -164,21 +162,10 @@ def scrape_landed(body: ScrapeLandedRequest) -> ScrapeLandedResponse:
     if body.notify_partners:
         partner_broadcast.enqueue_broadcast()
 
-    if body.sweep:
-        result = scrape_sweep.run_sweep(repo, since=since)
-        logger.info("metric scrape_webhook.landed sweep=1 since=%s result=%s", since, result)
-        return ScrapeLandedResponse(
-            since=since.isoformat(),
-            skill_floor_enqueued=floor_enqueued,
-            **result,
-        )
-
     new_jobs = repo.count_new_jobs_since(since)
-    logger.info("metric scrape_webhook.landed sweep=0 since=%s new_jobs=%d", since, new_jobs)
+    logger.info("metric scrape_webhook.landed since=%s new_jobs=%d", since, new_jobs)
     return ScrapeLandedResponse(
         new_jobs=new_jobs,
-        affected_users=0,
-        enqueued=0,
         skill_floor_enqueued=floor_enqueued,
         since=since.isoformat(),
     )

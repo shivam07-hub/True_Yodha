@@ -1,7 +1,7 @@
 """Backlog #36 — the scrape-landed webhook. Since 2026-07-28 it ACKNOWLEDGES a
 landing and matches nobody: the rows carry `ingested_at`, the user's next visit
-turns that into a prompt, and the user pulls their own match. Eager fan-out is
-opt-in (`sweep=true`) for a deliberate admin backfill only."""
+turns that into a prompt, and the user pulls their own match. A scrape never
+spends OpenRouter: the opt-in `sweep=true` fan-out that did is gone."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from app.config import settings
 from app.main import app
 from app.routers import internal
+from app.services.skill_floor_pipeline import enqueue_drain as real_enqueue_drain
 
 TOKEN = "test-scrape-token"
 HEADERS = {"x-scrape-token": TOKEN}
@@ -41,12 +42,6 @@ def wired(monkeypatch: pytest.MonkeyPatch):
         "enqueue_drain",
         lambda run_id: calls.setdefault("skill_floor_runs", []).append(run_id) or True,
     )
-
-    def _fake_sweep(_repo: Any, *, since: datetime) -> dict[str, int]:
-        calls["swept_since"] = since
-        return {"new_jobs": 3, "affected_users": 2, "enqueued": 2}
-
-    monkeypatch.setattr(internal.scrape_sweep, "run_sweep", _fake_sweep)
     yield calls
     settings.scrape_webhook_token = old
 
@@ -74,10 +69,8 @@ def test_landing_enqueues_skill_floor_without_matching_anyone(wired: dict[str, A
         )
 
     assert r.status_code == 200
-    assert "swept_since" not in wired          # nobody was matched
     body = r.json()
     assert body["new_jobs"] == 30_043
-    assert body["affected_users"] == 0 and body["enqueued"] == 0
     assert body["skill_floor_enqueued"] is True
     assert wired["skill_floor_runs"] == ["20260815-feed-1"]
 
@@ -95,9 +88,32 @@ def test_since_hours_widens_the_window(wired: dict[str, Any]) -> None:
     assert timedelta(hours=71) < datetime.now(timezone.utc) - since < timedelta(hours=73)
 
 
-def test_sweep_flag_is_the_only_path_that_fans_out(wired: dict[str, Any]) -> None:
+def test_a_scrape_never_spends_openrouter(
+    wired: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """OpenRouter pays only for AI a person on Myro asked for (Shivam, 2026-11-30).
+
+    Work billed to nobody cannot reach it (`llm_spender.openrouter_allowed`), so
+    a landing must queue nothing that carries a `user_id`. `sweep=true` did: it
+    queued a match recompute per affected user, billed as that user's own work.
+    Sent today, the flag is an ignored extra field.
+    """
+    queued: list[tuple[str, dict[str, Any]]] = []
+    monkeypatch.setattr(internal.skill_floor_pipeline, "enqueue_drain", real_enqueue_drain)
+    monkeypatch.setattr(
+        internal.skill_floor_pipeline.background,
+        "enqueue",
+        lambda _lane, job_type, **kwargs: queued.append((job_type, kwargs.get("payload") or {})),
+    )
+
     with TestClient(app) as client:
-        r = client.post("/internal/scrape/landed", json={"sweep": True}, headers=HEADERS)
+        r = client.post(
+            "/internal/scrape/landed",
+            json={"run_id": "20261130-feed-1", "sweep": True},
+            headers=HEADERS,
+        )
+
     assert r.status_code == 200
-    assert "swept_since" in wired
-    assert r.json()["enqueued"] == 2
+    assert "sweep" not in internal.ScrapeLandedRequest.model_fields
+    assert {job_type for job_type, _ in queued} == {"skill_floor_drain", "partner_broadcast"}
+    assert not [payload for _, payload in queued if payload.get("user_id")]
