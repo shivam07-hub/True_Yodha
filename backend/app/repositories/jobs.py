@@ -3324,7 +3324,11 @@ class JobsRepository:
         )
 
     def get_application_rooms(self, user_id: str) -> list[dict[str, Any]]:
-        """The prep ladder's rooms: `job_id`, `status`, `company`, `down`.
+        """The prep ladder's rooms: `job_id`, `status`, `company`, `down`, `asks`.
+
+        `asks` is what an unloaded listing asked, carried onto this person
+        (migration 20261130150000); a saved job unloaded with its listing comes
+        back with status `carried`.
 
         One round trip through `prep_rooms()` (migration 20261128130000), which
         joins each application to its listing in SQL — `job_applications` has

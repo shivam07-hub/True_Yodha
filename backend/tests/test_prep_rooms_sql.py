@@ -11,11 +11,14 @@ from pathlib import Path
 
 from app.services.listing_liveness import DOWN_CONFIDENCE
 
-MIGRATION = Path(__file__).parents[2] / "database/migrations/20261128130000_prep_rooms.sql"
+# The live definition; 20261128130000 holds its history. 20261130150000 added
+# `asks`, what an unloaded listing asked, carried onto the person.
+MIGRATION = Path(__file__).parents[2] / "database/migrations/20261130150000_carried_asks.sql"
 
 
 def _body() -> str:
-    return MIGRATION.read_text().split("as $$", 1)[1].split("$$;", 1)[0]
+    fn = MIGRATION.read_text().split("create function public.prep_rooms()", 1)[1]
+    return fn.split("as $$", 1)[1].split("$$;", 1)[0]
 
 
 def test_down_is_inactive_or_a_closing_confidence() -> None:
@@ -39,3 +42,17 @@ def test_it_reads_only_the_callers_applications() -> None:
     assert "set search_path to ''" in sql
     assert "revoke all on function public.prep_rooms() from public, anon" in sql
     assert "grant execute on function public.prep_rooms() to authenticated" in sql
+
+
+def test_a_gone_listing_hands_over_what_it_asked() -> None:
+    """`job_skills` CASCADEs with the listing; the carried asks are what is left."""
+    body = _body()
+    assert "case when j.job_id is null then carried.asks end as asks" in body
+    assert "where c.user_id = auth.uid()" in body
+
+
+def test_an_unloaded_saved_job_comes_back_as_carried_never_as_a_room() -> None:
+    body = _body()
+    assert "select carried.job_id, 'carried', carried.company, true, carried.asks" in body
+    # Only jobs the person no longer has an application row for.
+    assert "a.user_id = auth.uid() and a.job_id = carried.job_id" in body

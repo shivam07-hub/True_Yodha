@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
-import { askHref, roomAsks } from "../components/preparations/room-asks"
+import { askHref, carriedAsks, roomAsks } from "../components/preparations/room-asks"
 import { roomFromUrl } from "../components/preparations/prep-model"
 import type { LevelRow } from "../lib/api"
 
@@ -83,4 +83,27 @@ test("both rooms take the skill a link names, and the rail feeds on every room",
   assert.match(shell, /focusSkill=\{chosen\.skill\}/g)
   assert.equal(shell.match(/focusSkill=\{chosen\.skill\}/g)?.length, 2)
   assert.match(shell, /\.\.\.\(role \? \[\{ id: ROLE_ROOM_ID, levels: role\.levels \}\] : \[\]\)/)
+})
+
+// A listing unloaded after 30 days unseen leaves what it asked on the person
+// (Carried Asks, migration 20261130150000): the rail's "From saved jobs".
+
+test("carried skills open in the target-role room and count the jobs that asked", () => {
+  const carried = carriedAsks(
+    [{ ...row("SQL", 1, 4), jobs: 2 }, { ...row("Excel", 0, 2), jobs: 1 }],
+    [],
+  )
+  assert.deepEqual(carried.map((a) => [a.key, a.rooms, a.required]), [["SQL", 2, 4], ["Excel", 1, 2]])
+  assert.equal(askHref(carried[0]), "/preparations/role?step=2&skill=SQL")
+})
+
+test("a carried skill a live room already lists is shown once, with the room", () => {
+  const shown = roomAsks([{ id: "j1", levels: [row("SQL", 0, 2)] }])
+  const carried = carriedAsks([{ ...row("SQL", 0, 4), jobs: 1 }, { ...row("Excel", 0, 2), jobs: 1 }], shown)
+  assert.deepEqual(carried.map((a) => a.key), ["Excel"])
+})
+
+test("a met or undrillable carried skill is not listed", () => {
+  const carried = carriedAsks([{ ...row("Met", 3, 3), jobs: 1 }, { ...row("Soft", 0, 2, false), jobs: 1 }], [])
+  assert.deepEqual(carried, [])
 })

@@ -144,6 +144,7 @@ export function PrepRail({
   onOpenRoom,
   role,
   asks,
+  carried,
   training,
   programId,
   onOpenProgram,
@@ -157,6 +158,8 @@ export function PrepRail({
   role: RoleRoom | null
   /** Skills the rooms still ask for (ONE_PREP P4). */
   asks: RoomAsk[]
+  /** Skills from saved jobs whose listings were unloaded (Carried Asks). */
+  carried: RoomAsk[]
   /** All eleven programmes, best match first. */
   training: ShelfRow[]
   /** The Finlatics programme open in the main column, if any. */
@@ -207,7 +210,7 @@ export function PrepRail({
           </div>
         ) : null}
 
-        <AsksRail asks={asks} onOpen={onOpenRoom} />
+        <AsksRail asks={asks} carried={carried} onOpen={onOpenRoom} />
         <TrainingPicker rows={training} selectedId={programId} onSelect={onOpenProgram} />
       </div>
     </aside>

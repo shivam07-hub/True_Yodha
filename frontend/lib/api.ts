@@ -6404,10 +6404,20 @@ export interface TrainingMatch {
   matched: boolean
 }
 
+/** A skill jobs the person saved asked for, kept after those listings were
+ *  unloaded (Carried Ask): the deepest level any of them asked. */
+export interface CarriedRow extends LevelRow {
+  /** How many of those jobs asked for it. */
+  jobs: number
+}
+
 export interface PrepLadderResponse {
   rooms: LadderRoom[]
   totals: LadderTotals
   training: TrainingMatch[]
+  /** The rail's "From saved jobs", practised in the target-role room.
+   *  Absent from a backend deployed before Carried Asks. */
+  carried?: CarriedRow[]
 }
 
 /** Step 3's record for one room. `rehearsed` holds STORY ids, not requirement

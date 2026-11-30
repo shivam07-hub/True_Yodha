@@ -96,7 +96,18 @@ class RehearsalUpdate(BaseModel):
     rehearsed: bool
 
 
+class CarriedRow(LevelRow):
+    """A skill jobs the person saved asked for, kept after those listings were
+    unloaded (Carried Ask): the deepest level any of them asked."""
+
+    #: How many of those jobs asked for it.
+    jobs: int
+
+
 class PrepLadderResponse(BaseModel):
     rooms: list[LadderRoom] = Field(default_factory=list)
     totals: LadderTotals
     training: list[TrainingMatch] = Field(default_factory=list)
+    #: The rail's "From saved jobs": no room any more, practised in the
+    #: target-role room, which serves any skill (ONE_PREP P7).
+    carried: list[CarriedRow] = Field(default_factory=list)

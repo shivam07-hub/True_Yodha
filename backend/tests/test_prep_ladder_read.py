@@ -239,9 +239,71 @@ class TestAssembly:
         result = prep_ladder_read.assemble(_FakeRepo(rooms=[]), "u1")
         assert result["rooms"] == []
         assert result["training"] == []
+        assert result["carried"] == []
         # No rooms, so nothing is matched to rooms. The screen matches on the
         # target band instead (/career-skill-path `training`).
         assert "training_note" not in result
+
+
+class TestCarriedAsks:
+    """A listing unloaded after 30 days unseen leaves what it asked on the person
+    (Shivam, 2026-11-30; migration 20261130150000). Its `job_skills` rows are
+    gone, so `prep_rooms()` hands them over as `asks`."""
+
+    def test_a_room_whose_listing_was_unloaded_keeps_its_step_two(self) -> None:
+        """Before, `level_step` of no rows read CLEAR: an applied room looked
+        finished the day its listing was deleted."""
+        repo = _FakeRepo(
+            rooms=[{
+                "job_id": "gone",
+                "status": "applied",
+                "company": "IBM",
+                "asks": [_skill("gone", "SQL", 3), _skill("gone", "Tableau", 2)],
+            }],
+        )
+        room = prep_ladder_read.assemble(repo, "u1")["rooms"][0]
+        assert room["steps"][1] == prep_ladder.NOT_STARTED
+        assert [row["key"] for row in room["levels"]] == ["SQL", "Tableau"]
+
+    def test_a_live_listing_reads_job_skills_not_its_carried_asks(self) -> None:
+        repo = _board()
+        repo._rooms[1]["asks"] = [_skill("j2", "Stale Skill", 4)]
+        repo._skill_rows.append(_skill("j2", "Live Skill", 2))
+        rooms = {r["job_id"]: r for r in prep_ladder_read.assemble(repo, "u1")["rooms"]}
+        assert "Stale Skill" not in [row["key"] for row in rooms["j2"]["levels"]]
+
+    def test_unloaded_saved_jobs_become_the_rails_carried_skills(self) -> None:
+        """One row per skill, the deepest level any of those jobs asked, and how
+        many asked it. Never a room, never in the totals."""
+        repo = _board()
+        repo._rooms += [
+            {"job_id": "s1", "status": "carried", "company": "A", "down": True,
+             "asks": [_skill("s1", "SQL", 2), _skill("s1", "Excel", 2)]},
+            {"job_id": "s2", "status": "carried", "company": "B", "down": True,
+             "asks": [_skill("s2", "SQL", 4)]},
+        ]
+        result = prep_ladder_read.assemble(repo, "u1")
+
+        assert [room["job_id"] for room in result["rooms"]] == ["j1", "j2", "j3"]
+        assert result["totals"]["rooms"] == 3
+        carried = {row["key"]: row for row in result["carried"]}
+        assert carried["SQL"]["required"] == 4 and carried["SQL"]["jobs"] == 2
+        assert carried["Excel"]["required"] == 2 and carried["Excel"]["jobs"] == 1
+
+    def test_a_person_with_only_carried_skills_reads_their_levels_once_more(self) -> None:
+        """No room, so no wave: the rooms read, then the person's levels."""
+        repo = _FakeRepo(
+            rooms=[{"job_id": "s1", "status": "carried", "company": "A", "down": True,
+                    "asks": [_skill("s1", "SQL", 3)]}],
+            user_levels={"sql": 1},
+        )
+        result = prep_ladder_read.assemble(repo, "u1")
+
+        assert repo.calls == ["get_application_rooms", "get_prep_user_state"]
+        assert result["rooms"] == []
+        assert result["carried"] == [
+            {"name": "SQL", "key": "SQL", "held": 1, "required": 3, "has_drill": True, "jobs": 1},
+        ]
 
 
 def test_endpoint_returns_the_ladder() -> None:

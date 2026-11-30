@@ -18,16 +18,41 @@ const SHOWN = 6
 
 export function AsksRail({
   asks,
+  carried,
   onOpen,
 }: {
   asks: RoomAsk[]
+  /** Skills from saved jobs whose listings were unloaded (Carried Asks). */
+  carried: RoomAsk[]
   /** Open a room in place — the same shallow open the room rows use. */
+  onOpen: (href: string) => void
+}) {
+  return (
+    <>
+      <AskList id="prp-asks-title" title="Skills your rooms ask for" asks={asks} unit="room" onOpen={onOpen} />
+      <AskList id="prp-carried-title" title="From saved jobs" asks={carried} unit="job" onOpen={onOpen} />
+    </>
+  )
+}
+
+function AskList({
+  id,
+  title,
+  asks,
+  unit,
+  onOpen,
+}: {
+  id: string
+  title: string
+  asks: RoomAsk[]
+  /** What `rooms` counts: rooms asking, or saved jobs that asked. */
+  unit: "room" | "job"
   onOpen: (href: string) => void
 }) {
   if (asks.length === 0) return null
   return (
-    <section className="prp-asks" aria-labelledby="prp-asks-title">
-      <h3 id="prp-asks-title" className="prp-asks-title">Skills your rooms ask for</h3>
+    <section className="prp-asks" aria-labelledby={id}>
+      <h3 id={id} className="prp-asks-title">{title}</h3>
       <div className="prp-asks-list">
         {asks.slice(0, SHOWN).map((ask) => {
           const href = askHref(ask)
@@ -47,7 +72,7 @@ export function AsksRail({
             >
               <span className="prp-ask-name">{ask.name}</span>
               <span className="prp-ask-meta">
-                {ask.rooms === 1 ? "1 room" : `${ask.rooms} rooms`} · L{ask.required}
+                {ask.rooms === 1 ? `1 ${unit}` : `${ask.rooms} ${unit}s`} · L{ask.required}
               </span>
             </Link>
           )

@@ -12,7 +12,7 @@
  * a skill with no drill cannot be practised from here (its room says so and
  * points at Finlatics).
  */
-import type { LevelRow } from "@/lib/api"
+import type { CarriedRow, LevelRow } from "@/lib/api"
 import { prepHref } from "@/lib/prep-href"
 import { ROLE_ROOM_ID } from "./role-room-model"
 
@@ -69,6 +69,20 @@ export function roomAsks(rooms: RoomLevels[]): RoomAsk[] {
       || b.rooms - a.rooms
       || a.name.localeCompare(b.name),
   )
+}
+
+/**
+ * "From saved jobs": what jobs the person saved asked for, after those listings
+ * were unloaded (Carried Asks). They have no room any more, so each opens in the
+ * target-role room, which serves any skill (ONE_PREP P7). `rooms` counts the
+ * jobs that asked. A skill a live room already lists is shown there, once.
+ */
+export function carriedAsks(rows: CarriedRow[], shown: RoomAsk[]): RoomAsk[] {
+  const listed = new Set(shown.map((ask) => ask.key.toLowerCase()))
+  const jobs = new Map(rows.map((row) => [row.key.toLowerCase(), row.jobs]))
+  return roomAsks([{ id: ROLE_ROOM_ID, levels: rows }])
+    .filter((ask) => !listed.has(ask.key.toLowerCase()))
+    .map((ask) => ({ ...ask, rooms: jobs.get(ask.key.toLowerCase()) ?? 1 }))
 }
 
 export function askHref(ask: RoomAsk): string {

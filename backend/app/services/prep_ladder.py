@@ -123,7 +123,7 @@ def level_rows(
         if not key or key.lower() in seen:
             continue
         seen.add(key.lower())
-        required = int(row.get("required_level") or (4 if row.get("is_primary") else 2))
+        required = _required(row)
         out.append({
             "name": key,
             # What step 2 starts a set by (`POST /upskilling/sets`).
@@ -134,6 +134,29 @@ def level_rows(
         })
     # Deepest unmet ask first — the card's CTA should point at the biggest gap.
     out.sort(key=lambda r: (r["held"] >= r["required"], -(r["required"] - r["held"])))
+    return out
+
+
+def _required(row: dict) -> int:
+    return int(row.get("required_level") or (4 if row.get("is_primary") else 2))
+
+
+def carried_rows(rows: list[dict], user_levels: dict[str, int]) -> list[dict]:
+    """The rail's "From saved jobs": what jobs the person saved asked for, after
+    those listings were unloaded (Carried Asks, migration 20261130150000).
+
+    One row per skill, in step 2's shape, at the deepest level any of those jobs
+    asked, with how many of them asked it. The listings are gone; what they
+    asked of this person is what is left to get ready for the next one.
+    """
+    jobs: dict[str, set[str]] = {}
+    for row in rows:
+        key = ((row.get("skills") or {}).get("taxonomy_key") or "").strip().lower()
+        if key:
+            jobs.setdefault(key, set()).add(str(row.get("job_id") or ""))
+    out = level_rows(sorted(rows, key=lambda row: -_required(row)), user_levels)
+    for row in out:
+        row["jobs"] = len(jobs.get(row["key"].lower(), ()))
     return out
 
 

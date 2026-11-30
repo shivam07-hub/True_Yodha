@@ -39,7 +39,7 @@ import { PrepRail } from "./prep-rail"
 import { PrepRoom } from "./prep-room"
 import { RoleRoom } from "./role-room"
 import { ROLE_ROOM_ID, isRoleRoom, roleRoom } from "./role-room-model"
-import { roomAsks } from "./room-asks"
+import { carriedAsks, roomAsks } from "./room-asks"
 import { NoRoomsDoor, TrainingDetail, shelfRows } from "./training-shelf"
 import { furthestBehind, ladderOrder, liveRoomCount, roomApps, roomFromUrl, roomStage } from "./prep-model"
 import "@/app/(authed)/home/mission-control.css"
@@ -136,6 +136,7 @@ export function PrepShell({ token }: { token: string }) {
     }),
     ...(role ? [{ id: ROLE_ROOM_ID, levels: role.levels }] : []),
   ])
+  const carried = carriedAsks(ladderQ.data?.carried ?? [], asks)
   const behind = totals
     ? furthestBehind(
         (ladderQ.data?.rooms ?? []).filter((r) => r.job_id !== selectedId),
@@ -174,6 +175,7 @@ export function PrepShell({ token }: { token: string }) {
           onOpenRoom={openRoom}
           role={role}
           asks={asks}
+          carried={carried}
           training={training}
           programId={picked?.program.id ?? null}
           onOpenProgram={openProgram}
