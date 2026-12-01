@@ -39,7 +39,7 @@ From the laptop they go out folded into one caption, in slide order. Hashtags go
 
 Slide 1:
 
-Engineers, your third year doubles the jobs open to you. We read 240+ MNC career pages in India on 1 December 2026. Of the engineering roles that state a minimum, 9.1% take 0–2 years, 38.4% ask for 3–5, 27.7% for 6–8 and 24.9% for 9 or more. Find the best MNC jobs for you: link in bio.
+Engineers, your third year doubles the jobs open to you. We read 240+ MNC career pages in India on 1 December 2026. Of the engineering roles that state a minimum, 9.1% take 0–2 years, 38.4% ask for 3–5, 27.7% for 6–8 and 24.9% for 9 or more. Year three takes you from 802 roles to 1,834. Find the best MNC jobs for you: link in bio.
 
 Slide 2:
 
@@ -65,7 +65,7 @@ First comment: #softwareengineer #engineeringjobs #jobsinindia #careergrowth #hi
 
 ### One caption, for the laptop
 
-Engineers, your third year doubles the jobs open to you. We read 240+ MNC career pages in India on 1 December 2026. Of the engineering roles that state a minimum, 9.1% take 0–2 years, 38.4% ask for 3–5, 27.7% for 6–8 and 24.9% for 9 or more. Find the best MNC jobs for you: link in bio.
+Engineers, your third year doubles the jobs open to you. We read 240+ MNC career pages in India on 1 December 2026. Of the engineering roles that state a minimum, 9.1% take 0–2 years, 38.4% ask for 3–5, 27.7% for 6–8 and 24.9% for 9 or more. Year three takes you from 802 roles to 1,834. Find the best MNC jobs for you: link in bio.
 
 Five years in, you can apply for five times the roles: 802 with up to two years, 4,195 with up to five.
 
