@@ -6,7 +6,7 @@
   "slides": [
     {
       "kind": "bars",
-      "headline": "Your third year more than doubles the engineering jobs open to you.",
+      "headline": "Your third year doubles the engineering jobs open to you.",
       "bars": [
         [
           "0–2 years",
@@ -30,8 +30,10 @@
         ]
       ],
       "max": 40,
-      "note": "By experience asked. See yours at himyro.com.",
-      "caption": "Your third year more than doubles the engineering jobs open to you. Of India's engineering roles that state a minimum, 9.1% take 0–2 years, 38.4% ask for 3–5, 27.7% for 6–8 and 24.9% for 9 or more."
+      "note": "Find the best MNC jobs for you: himyro.com",
+      "caption": "Your third year doubles the engineering jobs open to you. We read 240+ MNC career pages in India on 1 December 2026. Of the engineering roles that state a minimum, 9.1% take 0–2 years, 38.4% ask for 3–5, 27.7% for 6–8 and 24.9% for 9 or more. Find the best MNC jobs for you: link in bio.",
+      "link": "Read more →",
+      "foot": "From 240+ MNC career pages in India · 1 Dec 2026"
     },
     {
       "kind": "table",

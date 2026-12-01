@@ -3,7 +3,7 @@
 Post date: Tuesday 1 December 2026 (Shivam: today). LinkedIn company page and Instagram @myrojobs.
 Every link goes to the CV upload, never the newsletter. The issue page follows.
 
-Heading: Your third year more than doubles the engineering jobs open to you.
+Heading: Your third year doubles the engineering jobs open to you.
 
 Data: every live engineering role on 240+ MNC career pages in India, frozen 1 December 2026
 (26,336 postings, 13,030 unique roles; one role counts once however many cities it is posted in).
@@ -29,9 +29,9 @@ The tooling is what changes after year three. CI/CD is named in 23.0% of the 3�
 
 Bengaluru holds half of these roles at every stage. Hyderabad has 12–15% and Pune 9–11%.
 
-Upload your CV and Myro shows you the roles open at your years, then tailors your CV to each. Link in the first comment.
+Find the best MNC jobs for you on Myro. Upload your CV and it shows you the roles open at your years, then tailors your CV to each. Link in the first comment.
 
-First comment: Upload your CV: https://www.himyro.com/?utm_source=linkedin&utm_medium=social&utm_campaign=issue-027
+First comment: Find the best MNC jobs for you: https://www.himyro.com/?utm_source=linkedin&utm_medium=social&utm_campaign=issue-027
 
 ## Instagram captions, one per slide
 
@@ -39,7 +39,7 @@ From the laptop they go out folded into one caption, in slide order. Hashtags go
 
 Slide 1:
 
-Your third year more than doubles the engineering jobs open to you. Of India's engineering roles that state a minimum, 9.1% take 0–2 years, 38.4% ask for 3–5, 27.7% for 6–8 and 24.9% for 9 or more.
+Your third year doubles the engineering jobs open to you. We read 240+ MNC career pages in India on 1 December 2026. Of the engineering roles that state a minimum, 9.1% take 0–2 years, 38.4% ask for 3–5, 27.7% for 6–8 and 24.9% for 9 or more. Find the best MNC jobs for you: link in bio.
 
 Slide 2:
 
