@@ -6,7 +6,16 @@
     <description>Free weekly hiring intelligence. Real skill demand data from thousands of live job postings.</description>
     <language>en</language>
     <atom:link href="https://www.himyro.com/newsletter/rss.xml" rel="self" type="application/rss+xml"/>
-    <lastBuildDate>Tue, 17 Nov 2026 07:00:00 +0000</lastBuildDate>
+    <lastBuildDate>Tue, 01 Dec 2026 07:00:00 +0000</lastBuildDate>
+
+    <item>
+      <title>Your third year doubles the engineering jobs open to you</title>
+      <link>https://www.himyro.com/newsletter/2026-12-engineering-jobs-by-experience-india</link>
+      <guid isPermaLink="true">https://www.himyro.com/newsletter/2026-12-engineering-jobs-by-experience-india</guid>
+      <description>We read every live engineering role on 240+ MNC career pages in India on 1 December 2026. 802 take two years or less; 1,834 are open at three years and 4,195 at five. Consulting and IT services firms post 40.1% of the 3–5 year roles, and CI/CD doubles from 10.8% to 23.0% of roles after year three.</description>
+      <pubDate>Tue, 01 Dec 2026 07:00:00 +0000</pubDate>
+      <author>Shivam Pathak</author>
+    </item>
 
     <item>
       <title>The Big Four post 65.4% of India&apos;s technology-risk roles. 58.2% of them ask for an engineering degree.</title>

@@ -11,9 +11,9 @@ Figures: `Myro Newsletter/data/eng-0-5/figures-out.txt`.
 
 Slides: `Myro Newsletter/Issue 027 - carousel/` (6 PNGs + `issue-027-linkedin.pdf`).
 
-## LinkedIn
+LinkedIn posts as a document: upload `issue-027-linkedin.pdf`, title it "Engineering jobs in India by years of experience".
 
-Post as a document: upload `issue-027-linkedin.pdf`, title it "Engineering jobs in India by years of experience".
+## LinkedIn
 
 Your third year as an engineer more than doubles the jobs open to you.
 
@@ -63,4 +63,16 @@ Upload your CV and see which of these roles fit you. Link in bio.
 
 First comment: #softwareengineer #engineeringjobs #jobsinindia #careergrowth #himyro
 
-Bio link (fixed): https://www.himyro.com/?utm_source=instagram&utm_medium=social&utm_campaign=ig-bio
+### One caption, for the laptop
+
+Your third year doubles the engineering jobs open to you. We read 240+ MNC career pages in India on 1 December 2026. Of the engineering roles that state a minimum, 9.1% take 0–2 years, 38.4% ask for 3–5, 27.7% for 6–8 and 24.9% for 9 or more. Find the best MNC jobs for you: link in bio.
+
+Five years in, you can apply for five times the roles: 802 with up to two years, 4,195 with up to five.
+
+Under three years, roles test your fundamentals. The doors are software engineering, cybersecurity, data and BI, AI and ML, and chip verification, and they ask for Python, C, Java, SQL and Verilog.
+
+At three to five years, your likeliest employer is a consulting firm. Consulting and IT services firms post 40.1% of these roles, Deloitte alone 17.4%. They hire SAP consultants, software engineers, AI engineers, cloud and DevOps engineers, and cybersecurity.
+
+Bengaluru holds half the engineering roles at every stage, from 48.6% to 53.5%. Hyderabad is second, between 12.1% and 15.4%. Kolkata has between 0.9% and 1.5%.
+
+Upload your CV and see which of these roles fit you. Link in bio.

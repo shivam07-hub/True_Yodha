@@ -1,8 +1,38 @@
 {
   "issue": 27,
   "out": "Myro Newsletter/Issue 027 - carousel",
+  "og_out": "frontend/public/newsletter/issue-027-og.png",
   "foot": "13,030 engineering roles in India · 1 Dec 2026",
+  "article": "2026-12-engineering-jobs-by-experience-india",
   "first_comment": "#softwareengineer #engineeringjobs #jobsinindia #careergrowth #himyro",
+  "og": {
+    "series": "CAREER TRAJECTORY",
+    "h1": "Your third year doubles the engineering jobs open to you.",
+    "bars": [
+      [
+        "0–2 years",
+        9.1,
+        "9.1%"
+      ],
+      [
+        "3–5 years",
+        38.4,
+        "38.4%"
+      ],
+      [
+        "6–8 years",
+        27.7,
+        "27.7%"
+      ],
+      [
+        "9+ years",
+        24.9,
+        "24.9%"
+      ]
+    ],
+    "max": 40,
+    "foot": "Share of India's engineering roles by minimum experience asked, 1 December 2026 · himyro.com"
+  },
   "slides": [
     {
       "kind": "bars",
