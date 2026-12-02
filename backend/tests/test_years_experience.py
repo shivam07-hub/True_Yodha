@@ -6,6 +6,8 @@ one rule that matters is that her correction outlives every later re-parse.
 """
 from __future__ import annotations
 
+from datetime import date
+
 from app.services.experience_years import seniority_from_cv
 
 
@@ -20,10 +22,13 @@ def _baseline(*date_ranges: str) -> dict:
 def test_years_sum_each_role_and_never_span_a_career_break():
     """The CV that started this: 2.5 years at one employer, 7 years running a
     business, then 8 months back in engineering. Spanning first-to-last reads
-    fifteen years and would match her against senior roles forever."""
+    fifteen years and would match her against senior roles forever.
+
+    "Present" is pinned: read against the real date, the open role grew until
+    the total crossed 3.5 years on 2026-12-02 and turned main's CI red."""
     suggestion = seniority_from_cv(_baseline(
         "Aug 2026 – Present", "Jan 2026 – Aug 2026", "Jan 2016 – Jul 2018",
-    ))
+    ), today=date(2026, 9, 30))
 
     assert suggestion["years"] == 3
     assert suggestion["value"] == "mid"

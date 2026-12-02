@@ -126,7 +126,7 @@ def seniority_for_candidate_title(title: str) -> str:
     return max(known, key=_SENIORITY_RANK.__getitem__) if known else ""
 
 
-def seniority_from_cv(baseline: dict | None) -> dict:
+def seniority_from_cv(baseline: dict | None, *, today: date | None = None) -> dict:
     """The seniority band this CV implies, with the evidence for it.
 
     ``{"value": band|None, "source": "experience_years"|"title"|"unknown",
@@ -145,7 +145,7 @@ def seniority_from_cv(baseline: dict | None) -> dict:
     contact = structured.get("contact") or {}
     experience = [row for row in (structured.get("experience") or []) if isinstance(row, dict)]
 
-    years = total_experience_years([str(row.get("dates") or "") for row in experience])
+    years = total_experience_years([str(row.get("dates") or "") for row in experience], today=today)
     if years is not None:
         return {
             "value": seniority_for_experience_years(years),
