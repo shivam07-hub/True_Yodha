@@ -73,7 +73,7 @@ return 'quiet'
 
 
 def _owns_alerts() -> bool:
-    """Only prod pages; dev observes the same DB and must not page it twice."""
+    """Only prod pages; a laptop reads the same DB and must not page it twice."""
     from app.config import settings
 
     return settings.is_production

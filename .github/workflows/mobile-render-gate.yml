@@ -23,7 +23,7 @@ name: Mobile render gate
 
 on:
   push:
-    branches: [Develop, main]
+    branches: [main]
     paths:
       - 'frontend/**'
       - 'scripts/qa-mobile-capture.py'

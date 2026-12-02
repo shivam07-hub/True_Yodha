@@ -1,13 +1,13 @@
 name: Frontend CI
 
 # Runs on PUSH as well as pull_request. The repo's standing workflow is to push
-# verified work straight to Develop, so a pull_request-only trigger meant this
-# job almost never fired: 96 test files existed, CI ran one of them, and the
-# workflow that ran it was dormant on the branch everything lands on. Tests that
-# do not run are not tests.
+# verified work straight to main, so a pull_request-only trigger would leave
+# this job dormant, as it was on the old Develop branch: 96 test files existed,
+# CI ran one of them, and the workflow that ran it was dormant on the branch
+# everything landed on. Tests that do not run are not tests.
 on:
   push:
-    branches: [Develop, main]
+    branches: [main]
     paths:
       - 'frontend/**'
       - '.github/workflows/frontend-ci.yml'

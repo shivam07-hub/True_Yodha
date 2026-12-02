@@ -150,8 +150,8 @@ def preflight(base_url: str, env: dict[str, str]) -> None:
     except Exception as e:
         sys.exit(f"PREFLIGHT: API at {api} is unreachable ({e}).\n"
                  f"  Login will fail with a bare 'Network request failed'.\n"
-                 f"  fix: point NEXT_PUBLIC_API_URL at the dev backend\n"
-                 f"       (https://truemirror.up.railway.app), or start uvicorn.")
+                 f"  fix: start the local API (uvicorn) and point\n"
+                 f"       NEXT_PUBLIC_API_URL at it.")
 
     for key in ("MYRO_TEST_EMAIL", "MYRO_TEST_PASSWORD"):
         if not env.get(key):

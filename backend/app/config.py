@@ -3,8 +3,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _ENV_FILE = Path(__file__).parent.parent / ".env"
 
-# The three environments Myro maintains, loosest to strictest.
-_RELEASE_TIERS = ("sandbox", "dev", "prod")
+# The environments Myro maintains, loosest to strictest. There is no hosted
+# dev tier: `Develop`, its API and its Vercel previews were retired 2026-12-02.
+_RELEASE_TIERS = ("sandbox", "prod")
 
 
 class Settings(BaseSettings):
@@ -152,16 +153,9 @@ class Settings(BaseSettings):
     # Environment / release tier.
     #
     # MYRO_ENV is the EXPLICIT release-tier boundary and the only value that
-    # should be trusted going forward: "sandbox" (a laptop), "dev" (the Develop
-    # backend + Vercel preview frontends), "prod" (himyro.com). Everything else
-    # here is inference, and inference is what let the dev API boot for days with
-    # a CORS allowlist that named no dev frontend (2026-07-27). Set MYRO_ENV on
-    # every Railway service; leave it empty locally.
-    #
-    # Railway-specific note: Myro deliberately runs BOTH backend services inside
-    # one Railway environment object named "production", so RAILWAY_ENVIRONMENT
-    # says "production" on the dev service too and can never be the tier by
-    # itself. The service name is the fallback boundary.
+    # should be trusted: "sandbox" (a laptop) or "prod" (himyro.com). Everything
+    # else here is inference. Set MYRO_ENV on every Railway service; leave it
+    # empty locally.
     myro_env: str = ""
     railway_environment: str = "development"
     railway_service_name: str = ""
@@ -201,21 +195,6 @@ class Settings(BaseSettings):
     # links off-site. Empty = the first entry in ALLOWED_ORIGINS.
     app_base_url: str = ""
 
-    # Non-production preview origins, as an anchored regex.
-    #
-    # Vercel mints a NEW origin for every preview deployment
-    # (truemirror-<deploy-hash>-<team>.vercel.app) alongside the stable branch
-    # alias, so the dev tier CANNOT be served by an exact allowlist — it would
-    # break on every push to Develop. That is exactly what happened on
-    # 2026-07-27: the dev API's allowlist named only the prod alias and
-    # localhost, so every preflight from a preview build answered 400 and the
-    # app rendered an empty shell.
-    #
-    # Applied ONLY when release_tier != "prod" (see cors_origin_regex).
-    # Production stays exact-match and validate_runtime_configuration refuses to
-    # boot a prod service that carries a regex.
-    preview_origin_regex: str = r"^https://truemirror-[a-z0-9-]+\.vercel\.app$"
-
     # CV upload fallback + observability
     cv_upload_support_email: str = "support@himyro.com"
     cv_upload_fallback_form_url: str = ""
@@ -244,7 +223,7 @@ class Settings(BaseSettings):
 
     @property
     def release_tier(self) -> str:
-        """Which of the three environments this process is: sandbox | dev | prod.
+        """Which environment this process is: sandbox | prod.
 
         Resolution order, most explicit first. Anything below MYRO_ENV is
         inference kept for services that have not been given the variable yet.
@@ -256,8 +235,6 @@ class Settings(BaseSettings):
         service_name = self.railway_service_name.strip()
         if service_name == "mirror-backend-prod":
             return "prod"
-        if service_name == "mirror-backend-dev":
-            return "dev"
         # Any other Railway service (worker, verifier) reads the platform
         # environment. It says "production" for every Myro service, which is the
         # fail-safe direction: an unlabelled service gets the strictest tier.
@@ -270,20 +247,14 @@ class Settings(BaseSettings):
         return self.release_tier == "prod"
 
     def validate_runtime_configuration(self) -> None:
-        """Reject configuration a tier cannot actually serve, before it takes traffic.
+        """Reject configuration production cannot actually serve, before it takes traffic.
 
-        Runs on EVERY deployed tier, not just production. A dev API with no
-        usable CORS origin, or no Supabase, is just as broken as a misconfigured
-        prod one — it simply fails in a way nobody is paged about. Sandbox is
-        exempt so a laptop can boot on a partial .env.
+        Sandbox is exempt so a laptop can boot on a partial .env.
         """
-        tier = self.release_tier
-        if tier == "sandbox":
+        if not self.is_production:
             return
 
         self._validate_deployed_baseline()
-        if not self.is_production:
-            return
 
         required_values = {
             "SUPABASE_URL": self.supabase_url,
@@ -352,23 +323,14 @@ class Settings(BaseSettings):
             }.items()
             if not value.strip()
         )
-        # A deployed API must be reachable by its OWN frontend. Exact origins
-        # alone are enough for prod; the dev tier may instead (or also) carry the
-        # preview regex, because its frontend origin changes every deploy.
-        if not self.cors_origins and not self.cors_origin_regex:
-            missing.append("ALLOWED_ORIGINS or PREVIEW_ORIGIN_REGEX")
+        # A deployed API must be reachable by its OWN frontend.
+        if not self.cors_origins:
+            missing.append("ALLOWED_ORIGINS")
         if missing:
             names = ", ".join(missing)
             raise ValueError(
                 f"Invalid {self.release_tier} configuration: {names}"
             )
-
-    @property
-    def cors_origin_regex(self) -> str:
-        """Preview-origin regex, honoured only outside production."""
-        if self.is_production:
-            return ""
-        return self.preview_origin_regex.strip()
 
     @property
     def cors_origins(self) -> list[str]:

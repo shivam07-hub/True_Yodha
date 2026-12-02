@@ -68,7 +68,7 @@ def test_a_tier_that_never_answers_says_so() -> None:
     assert missed == "no answer"
 
 
-def test_each_branch_redeploys_its_own_tier() -> None:
+def test_only_main_redeploys_a_tier() -> None:
     assert tier_deployed_by("main") == "prod"
-    assert tier_deployed_by("Develop") == "dev"
+    assert tier_deployed_by("Develop") is None
     assert tier_deployed_by("feature/x") is None

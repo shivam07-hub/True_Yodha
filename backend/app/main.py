@@ -80,7 +80,7 @@ install_auth_rate_limits(app)
 install_error_handling(app)
 install_security_headers(app)
 
-install_cors(app, settings.cors_origins, settings.cors_origin_regex)
+install_cors(app, settings.cors_origins)
 
 # Server-side per-request timing → X-Process-Time header + slow-request log.
 # Added after CORS so timing wraps the inner app (CORS preflight stays instant).
@@ -137,11 +137,10 @@ async def _validate_runtime_configuration() -> None:
     # the deploy log makes "which tier am I, and who may call me" checkable
     # without shelling into the service.
     logger.info(
-        "boot tier=%s service=%s origins=%s preview_regex=%s",
+        "boot tier=%s service=%s origins=%s",
         settings.release_tier,
         settings.railway_service_name or "local",
         ",".join(settings.cors_origins) or "none",
-        settings.cors_origin_regex or "none",
     )
     from app.notice.wiring import bind_from_settings
 

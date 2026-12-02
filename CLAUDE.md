@@ -65,12 +65,12 @@ Every pass is in `backend/app/services/forward_pass.py`; `PASSES` answers "what 
 
 ## ABSOLUTE RULES
 
-- **Never merge to `main`** except a **Notice close** ([CONTEXT.md](CONTEXT.md)):
-  branch from `main`, that Notice’s files only, five gates green. Everything
-  else lands on `Develop`. `main` is production; Shivam merges it — daily when
-  `Develop` is green, at once for a core-loop fix. A core-loop item is closed when
-  it is on `main` and one real user has hit it.
-- **Commit finished work to `Develop` — standing approval, no need to ask.**
+- **`main` is the only branch, and it is production.** `Develop` was removed
+  2026-12-02 (Shivam): work is proved locally, then pushed to `main`, and Railway
+  deploys it within minutes. The six gates below are the only guard, so run all
+  of them before every push. A core-loop item is closed when it is on `main` and
+  one real user has hit it.
+- **Commit finished work to `main` — standing approval, no need to ask.**
   When green, `git add` ONLY your own files, commit, push. **Never `git add -A`
   or `.`** — the tree usually holds someone else's uncommitted work. The same
   commit updates that item's row in [BACKLOG.md](BACKLOG.md).
@@ -158,11 +158,10 @@ Order is the loop map — broken steps first, nearest the north star first (Shiv
 | 2 | Apply | 6 real Apply clicks since 2026-09-22, 3 people (last 11-02), 2 answered, 0 Yes. Built work is on `main` (#342); measure click → "Did you submit?" → application. |
 | 3 | Repeat | Golden-list digest (#59): email only to `golden_list_since`. Blocked until the preview is approved. |
 | 4 | Front door | #57 on `main`: after skills, paste · extension · jobs that fit. Door to Download in 5 clicks (FD1–FD4) on `main` 2026-10-22; U4 passed desktop 10-19 and 375px 10-22. Real phone owed (Shivam). |
-| 5 | Tailor + download | #58 S1–S5 closed. S1–S4 on `main`. S5 (`4b9be63d`, on `Develop`): add a role or project; a phone edit of a tailored CV writes that CV. The two match numbers have two names (MATCH1), built 11-30 on `Develop`. **Until #62 R0 reaches `main`, "tailored" means "opened the page"**: the page wrote the job's CV 1.2 s after it opened (11 of 11 real documents since 09-28). R0 fixed it 11-17 (`22b9eea1`, on `Develop`); rows before it stay as written. #62 R1–R2 on `main`, R0 and R3–R6 on `Develop`. |
-| 6 | Pay | #56 on `main` since 11-25, 0 real payments. [ARCHITECTURE_PAYMENTS.md](specs/ARCHITECTURE_PAYMENTS.md) §10 built on `Develop` 11-27: a call on every check, ₹199 after the score, the ₹599 pack, the ₹999 Audit retired. Owed by Shivam: reviewer name/email on Railway, Razorpay `payment.failed` event, dev test keys. |
+| 5 | Tailor + download | #58 S1–S5 closed. S1–S4 on `main`. S5 (`4b9be63d`) on `main` since 11-08: add a role or project; a phone edit of a tailored CV writes that CV. The two match numbers have two names (MATCH1), on `main` 11-30. **Before 2026-11-18, "tailored" means "opened the page"**: the page wrote the job's CV 1.2 s after it opened (11 of 11 real documents since 09-28). #62 R0 fixed it (`22b9eea1`, on `main` 11-18); rows before it stay as written. #62 R0–R6 on `main`. |
+| 6 | Pay | #56 on `main` since 11-25, 0 real payments. [ARCHITECTURE_PAYMENTS.md](specs/ARCHITECTURE_PAYMENTS.md) §10 on `main` 11-27: a call on every check, ₹199 after the score, the ₹599 pack, the ₹999 Audit retired. Owed by Shivam: reviewer name/email on Railway, Razorpay `payment.failed` event, dev test keys. |
 
-Gates on everything: #16 Pro is done, compute stays Micro (Shivam, 2026-10-14, cost). How
-far `Develop` is ahead: `git rev-list --count origin/main..origin/Develop`.
+Gates on everything: #16 Pro is done, compute stays Micro (Shivam, 2026-10-14, cost).
 
 ---
 
@@ -197,6 +196,6 @@ it**; `match_quality.py` that they were the RIGHT jobs. Reach: `loop_reach.py`.
 - **Closed work leaves.** When something ships, delete it here and add one line
   to [ARCHIVE.md](ARCHIVE.md). Do not leave it struck through.
 - **No session summaries here.** Git log holds those.
-- **Never write "OWED: main merge" or "OWED: deploy dev".** Railway deploys
-  `Develop` automatically. Notice closes merge `main` themselves.
+- **Never write "OWED: main merge" or "OWED: deploy".** A push to `main` is
+  the deploy; Railway builds it automatically.
 - **If you cannot check a claim in seconds, do not write it.** This file stays under 200 lines.

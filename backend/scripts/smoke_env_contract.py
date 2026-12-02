@@ -1,18 +1,17 @@
-"""Assert each deployed tier can actually serve its own frontend.
+"""Assert the deployed API can actually serve its own frontend.
 
-The 2026-07-27 dev outage was invisible from every angle we watch: the service
-was "Online", `/health` was 200, and the deploy log showed a clean boot. What it
-could not do was answer a CORS preflight from the Develop frontend, so every
-authenticated call failed in the browser and the app rendered an empty shell.
+The 2026-07-27 outage (on the dev API, retired 2026-12-02 with `Develop`) was
+invisible from every angle we watch: the service was "Online", `/health` was
+200, and the deploy log showed a clean boot. What it could not do was answer a
+CORS preflight from its frontend, so every authenticated call failed in the
+browser and the app rendered an empty shell.
 
-Nothing in CI asked the one question that mattered: *can the frontend of this
-tier talk to the backend of this tier?* This script asks it from outside, the
-way a browser does, for both tiers — and asks the inverse too, so a passing run
-also proves the allowlist is still a boundary and not a wildcard.
+This script asks from outside, the way a browser does, whether the frontend can
+talk to the API — and asks the inverse too, so a passing run also proves the
+allowlist is still a boundary and not a wildcard.
 
 Usage:
-    python -m scripts.smoke_env_contract            # both tiers
-    python -m scripts.smoke_env_contract --tier dev
+    python -m scripts.smoke_env_contract
     python -m scripts.smoke_env_contract --branch main --sha <pushed sha>
 
 After a push, `--branch` and `--sha` make it wait until the tier that branch
@@ -33,12 +32,9 @@ from dataclasses import dataclass, field
 
 import httpx
 
-# The origin a browser really sends. For dev that is a Vercel preview host,
-# whose deployment hash changes on every push — the exact value is unknowable
-# here on purpose, which is the whole reason the dev tier matches a pattern.
 _PREFLIGHT_PATH = "/users/me"
-# Generous: the dev container is small and cold connects there measured 5-8s
-# right after a redeploy, which is exactly when CI runs this.
+# Generous: cold connects measured 5-8s right after a redeploy, which is exactly
+# when CI runs this.
 _TIMEOUT = 30.0
 _TRANSPORT_ATTEMPTS = 3
 _RETRY_SECONDS = 5.0
@@ -47,8 +43,8 @@ _STATUS_PATH = "/v1/status"
 # slow build without letting a deploy that never lands pass as "still waiting".
 _DEPLOY_WAIT_SECONDS = 600.0
 _POLL_SECONDS = 10.0
-# Railway builds `main` into prod and `Develop` into dev (INFRA.md).
-_TIER_FOR_BRANCH = {"main": "prod", "Develop": "dev"}
+# Railway builds `main` into prod (INFRA.md). There is no other hosted tier.
+_TIER_FOR_BRANCH = {"main": "prod"}
 
 
 @dataclass(frozen=True)
@@ -65,15 +61,6 @@ class TierContract:
 
 
 CONTRACTS = {
-    "dev": TierContract(
-        name="dev",
-        api="https://truemirror.up.railway.app",
-        allowed=(
-            "https://truemirror-git-develop-shivam07-hub.vercel.app",
-            "https://truemirror-k3f9xq2ab-myro.vercel.app",
-            "http://localhost:3000",
-        ),
-    ),
     "prod": TierContract(
         name="prod",
         api="https://api.himyro.com",
@@ -81,8 +68,8 @@ CONTRACTS = {
             "https://himyro.com",
             "https://www.himyro.com",
         ),
-        # Production must reject preview origins outright: a preview build is
-        # unreviewed code and has no business calling the live API.
+        # A preview build is unreviewed code and has no business calling the
+        # live API.
         rejected=(
             "https://evil.example",
             "https://truemirror-k3f9xq2ab-myro.vercel.app",

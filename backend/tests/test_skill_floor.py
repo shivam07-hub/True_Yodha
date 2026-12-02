@@ -300,7 +300,7 @@ def test_only_production_owns_skill_floor_alerts(monkeypatch) -> None:
     from app.config import settings
     from app.services import skill_floor_heartbeat
 
-    monkeypatch.setattr(settings, "myro_env", "dev")
+    monkeypatch.setattr(settings, "myro_env", "sandbox")
     assert skill_floor_heartbeat._owns_alerts() is False
     monkeypatch.setattr(settings, "myro_env", "prod")
     assert skill_floor_heartbeat._owns_alerts() is True

@@ -1,19 +1,18 @@
 name: Environment Contract Smoke
 
-# Can each tier's frontend actually reach its own backend?
+# Can the frontend actually reach the prod API?
 #
 # Nothing asked this until the dev API spent days answering 400 to every
 # preflight while reporting "Online" with a clean boot log (2026-07-27). A green
 # deploy is not evidence that a browser can use the thing.
 #
-# Runs after a deploy lands on either branch, and on a schedule so a config
-# change made directly in the Railway or Vercel dashboard — which ships no
-# commit and triggers no workflow — cannot rot undetected.
+# Runs after a deploy lands on main, and on a schedule so a config change made
+# directly in the Railway dashboard — which ships no commit and triggers no
+# workflow — cannot rot undetected.
 
 on:
   push:
     branches:
-      - Develop
       - main
     paths:
       - "backend/app/config.py"
@@ -45,7 +44,7 @@ jobs:
       # On a push, wait until the tier that branch deploys serves the pushed
       # commit, then ask. A fixed `sleep 90` landed in Railway's cutover on
       # 2026-11-25 and turned a healthy prod deploy into a red `main`.
-      - name: Verify both tiers serve their own frontend
+      - name: Verify the prod API serves its own frontend
         working-directory: backend
         env:
           EVENT: ${{ github.event_name }}
