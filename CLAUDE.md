@@ -121,7 +121,7 @@ Jobs come from the scraper repo (Shivam's); this repo only reads them.
 | Servers, domains, env, DNS, deploy order | [INFRA.md](INFRA.md) |
 | Open work, in loop order | [BACKLOG.md](BACKLOG.md) |
 | **Which newsletter to push next · what goes out when** | [NEWSLETTER_QUEUE.md](marketing/NEWSLETTER_QUEUE.md) · [MARKETING_SCHEDULE.md](marketing/MARKETING_SCHEDULE.md) |
-| **Specs built from** (Cursor stopped 2026-11-23; all Claude's) | `specs/ARCHITECTURE_*.md` — RETURN_LOOP #55 · PAYMENTS #56 · FRONT_DOOR #57 · CV_TIER_A #58 · GOLDEN_DIGEST #59 · SKILL_EVIDENCE #60 · APK #61 · RETENTION #62 · MCP #63 · BRAND_DISTRIBUTION #64 · TARGET_PAY #65 · LANDING_STORY #66 · ONE_PREP #67 |
+| **Specs built from** (Cursor stopped 2026-11-23; all Claude's) | `specs/ARCHITECTURE_*.md` — RETURN_LOOP #55 · PAYMENTS #56 · FRONT_DOOR #57 · CV_TIER_A #58 · GOLDEN_DIGEST #59 · SKILL_EVIDENCE #60 · APK #61 · RETENTION #62 · MCP #63 · BRAND_DISTRIBUTION #64 · TARGET_PAY #65 · LANDING_STORY #66 · ONE_PREP #67 · AI_PRICING #68 · MEANING_TEST #69 · JOB_VECTORS #70 · PERSON_VECTOR #71 · MEANING_ORDER #72 · ONE_HOME #73 |
 | **Prep = one ladder, four steps** | [UNIFIED_PREP_V2.md](specs/UNIFIED_PREP_V2.md) |
 | Vibecoded tells, ruled against our code | [ANTI_SLOP.md](specs/ANTI_SLOP.md) |
 | One Myro voice + one memory writer | [MYRO_MENTOR.md](specs/MYRO_MENTOR.md) |
