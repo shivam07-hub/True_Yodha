@@ -103,7 +103,7 @@ the gap read are what the machine knows about you, not the product.
 Web, mobile-responsive. India first. Coins + the ₹199 Apply Pack: [DECISIONS.md](DECISIONS.md) ENG2.
 
 **Stack:** FastAPI · Next.js 14 · Tailwind + shadcn · Supabase/Postgres ·
-Railway (backend) · Vercel (frontend) · OpenRouter → Groq → Gemini.
+Railway (backend + frontend; Vercel retired 2026-12-02) · OpenRouter → Groq → Gemini.
 
 **The one infrastructure fact to hold:** dev and prod share ONE database and ONE
 worker. A test upload on dev writes to production data. Full map: [INFRA.md](INFRA.md).
