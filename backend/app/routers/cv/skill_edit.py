@@ -317,6 +317,7 @@ async def rewrite_bullet_stream(
     plan = await cv_rewrite.prepare_rewrite(
         body.bullet, body.role, body.missing_keywords, body.metric,
         allow_no_metric=body.allow_no_metric, user_id=principal.id,
+        weave=body.intent == "weave",
     )
     if plan["mode"] == "question":
         return text_stream.response(

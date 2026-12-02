@@ -352,6 +352,15 @@ Chain", QA account):
   sides). Verified on the QA master: 11 → 0, every bullet kept, saved.
   **Gap:** the phone editor has no Fixes queue, so a phone-only person is not
   offered it.
+- **Tailor with Mentor "Surface a hidden skill" looped on Try again — built
+  2026-12-01 on `Develop`.** Shivam hit "The rewrite dropped real numbers from
+  your line" + Try again, with no way on. Cause: the weave edit (`e1c620b9`)
+  reached only the blocking variants path; the gap session streams, so it ran an
+  open reframe, the model dropped "50+", the guard rejected it, and retry re-ran
+  the same reframe. Now `prepare_rewrite(weave=)` serves both paths and the
+  surface card sends `intent: "weave"`; a failed draft offers Skip beside Try
+  again (a card moves on, marked skipped; a claim row goes back to its button).
+  Tests pin both. Not yet seen live: one real surface card after `main`.
 
 Tier B (#48 user-titled sections · #51 outcome not digits · #53 loss notice and
 restore · #54 nine screens) is parked until front-door numbers exist — ARCHIVE

@@ -110,7 +110,7 @@ def main(argv: list[str] | None = None) -> None:
             print(f"{stamp:%Y-%m-%dT%H:%MZ} nothing due: no new scrape an hour past its finish", flush=True)
             return
         print(f"{stamp:%Y-%m-%dT%H:%MZ} scrape={run_id} unloading", flush=True)
-    total = drain(db, root, int(os.getenv("JOB_UNLOAD_BATCH", "150")))
+    total = drain(db, root, int(os.getenv("JOB_UNLOAD_BATCH", "75")))
     if run_id is not None:
         # Written only after the drain finished: a failed drain retries next hour.
         (root / LAST_SCRAPE_FILE).write_text(run_id + "\n")
