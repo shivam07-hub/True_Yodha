@@ -35,7 +35,7 @@ from typing import Any
 from app.services import direction
 from app.services import background, llm_ranker, onboarding_service
 from app.services.llm_provider import LLMProvider
-from app.services.matching import direction_fit, list_reading, on_demand, published_list, ranking, targeting
+from app.services.matching import direction_fit, list_reading, on_demand, pile, published_list, ranking, targeting
 
 logger = logging.getLogger(__name__)
 
@@ -366,37 +366,36 @@ async def run_feed_warm(
     roles = list(direction.of(profile).families)
     if not roles:
         return 0
-    countries = profile.get("target_location_countries") or None
-    ids = [
-        str(job_id) for job_id in (
-            repo.get_candidate_job_ids_for_roles(
-                roles,
-                target_location_countries=countries,
-                profile=profile,
-                limit=published_list.ASPIRATION_READ,
-            ) or []
-        ) if job_id
-    ]
+    the_pile = pile.read(repo, user_id, profile, roles)
     eval_ctx = onboarding_service.eval_context_key(profile)
-    cached = _cached_evals(repo, user_id, ids)
+    cached = _cached_evals(repo, user_id, the_pile.ids)
     # The cards they can already see first: a stale verdict is on their list now,
     # marked re-reading, and it is what they look at when they come back. Then
-    # the rest of the pile, in the pool's order (#55 decision 3).
+    # the followed-company block (#72 M0), then the rest of the pile in the
+    # pool's order (#55 decision 3).
     shown_stale = _shown_stale(repo, user_id, profile)
     first = set(shown_stale)
+
+    def unread(job_ids: list[str]) -> list[str]:
+        return [
+            job_id for job_id in job_ids
+            if job_id not in first
+            and not onboarding_service.eval_matches_context(cached.get(job_id), eval_ctx)
+        ]
+
     # List Reading (ADR-0027): the pile is read only while the list is short of
     # its target — 40 good jobs, or more after Read more. The cards already on
-    # the list are re-read either way.
+    # the list are re-read either way, and so is the followed-company block.
     cleared = published_list.cleared_current(repo, user_id, profile)
     full = cleared >= list_reading.read_target(user_id, eval_ctx)
-    pile = [] if full else [
-        job_id for job_id in ids
-        if job_id not in first
-        and not onboarding_service.eval_matches_context(cached.get(job_id), eval_ctx)
-    ]
+    followed = unread(the_pile.followed)
+    rest = [] if full else unread(the_pile.rest)
     if full:
-        logger.info("metric feed_warm.list_full user=%s stale=%d", user_id, len(shown_stale))
-    pending = shown_stale + pile
+        logger.info(
+            "metric feed_warm.list_full user=%s stale=%d followed=%d",
+            user_id, len(shown_stale), len(followed),
+        )
+    pending = shown_stale + followed + rest
     size = FIRST_SCREEN_BATCH if cleared < FIRST_SCREEN else DRAIN_BATCH
     batch = pending[:size]
     written = 0

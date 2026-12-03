@@ -2496,6 +2496,8 @@ class JobsRepository:
         profile: dict[str, Any] | None = None,
         require_fresh: bool = True,
         limit: int = 400,
+        companies: list[str] | None = None,
+        per_company: int | None = None,
     ) -> list[str]:
         """Role-right jobs as a candidate SELECTOR, independent of skill overlap.
 
@@ -2518,6 +2520,9 @@ class JobsRepository:
         With `profile`, the page also admits by level — the person's year span,
         the rule `/market` shows by — so List Reading never spends a judgment on
         a role the list would hide.
+
+        `companies` / `per_company` read the followed-company block of the pile
+        (#72 M0, `matching.pile`).
         """
         from app.repositories.live_list import jobs_for_families
 
@@ -2528,6 +2533,8 @@ class JobsRepository:
             year_span=person_year_span(profile) if profile is not None else None,
             require_fresh=require_fresh,
             limit=limit,
+            companies=companies,
+            per_company=per_company,
         )
 
     def filter_job_ids_for_eligibility(
@@ -3105,8 +3112,9 @@ class JobsRepository:
         return [str(r["job_id"]) for r in (result.data or []) if r.get("job_id")]
 
     def get_followed_company_names(self, user_id: str) -> set[str]:
-        """Company names the user follows (RLS-scoped). Powers the feed's
-        'Following only' filter without crossing into the users repository."""
+        """Company names the user follows, read without crossing into the users
+        repository. The /market pile reads these companies first (#72 M0,
+        `matching.pile`)."""
         result = (
             self._db.table("followed_companies")
             .select("company_name")

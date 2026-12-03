@@ -51,6 +51,8 @@ def jobs_for_families(
     year_span: tuple[float, float] | None = None,
     require_fresh: bool = True,
     limit: int = 400,
+    companies: list[str] | None = None,
+    per_company: int | None = None,
 ) -> list[str]:
     """Live job ids in these role families, newest verified first.
 
@@ -65,8 +67,15 @@ def jobs_for_families(
     student's pile was mostly roles asking 5+ years, which the judge read and
     the list then hid (migration 20261127120000). Level applies on the live
     path, the only one the feed takes.
+
+    `companies` keeps only those employers, before the page cut, so a followed
+    company's role is found however deep it sits in the family; `per_company`
+    caps how many any one employer contributes (#72 M0, migrations
+    20261203120000 and 20261203121000). Live path only.
     """
     wanted = _clean(families)
+    if companies is not None and not require_fresh:
+        raise ValueError("companies filter exists on the live path only")
     if not wanted or not require_fresh:
         if not wanted:
             return []
@@ -81,6 +90,10 @@ def jobs_for_families(
         lo, hi = year_span
         params["p_year_hi"] = hi
         params["p_centre"] = (lo + hi) / 2.0
+    if companies is not None:
+        params["p_companies"] = _clean(companies)
+    if per_company is not None:
+        params["p_per_company"] = per_company
     rows = (
         db.rpc(_FAMILIES, params).execute()
         .data

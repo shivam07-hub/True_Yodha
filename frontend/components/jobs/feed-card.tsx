@@ -224,6 +224,7 @@ export function FeedCard({
             <>
               <div className={`fc-top${fitInTop ? " fc-top-inlinefit" : ""}`}>
                 <CompanyLink company={data.company} className="fc-co" />
+                {data.followed ? <span className="fc-followed">You follow</span> : null}
                 {badges}
                 {age ? <span className={`fc-age${data.isFresh ? " is-fresh" : ""}`}>{age}</span> : null}
                 {fitInTop ? fitNode : null}

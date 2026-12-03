@@ -111,6 +111,8 @@ export interface FeedCardData {
   listingVenue: ListingVenue
   /** today / 1d — the age pill is a signal, not a timestamp. */
   isFresh: boolean
+  /** The person follows this company (#72 M0); the card says so. */
+  followed?: boolean
 }
 
 /** A pay band on a card. `estimated` is the brain's placement from company and
@@ -226,6 +228,7 @@ export function feedDataFromFeedItem(
     extraChipCount: extra,
     skillCount,
     ageIso: job.first_seen ?? null,
+    followed: job.followed_company ?? false,
     // When the brain has ranked this card it carries a verdict → show the score
     // ring + verdict word (the "judge"); otherwise fall back to the overlap signal.
     fit: job.verdict && job.verdict !== "checking"

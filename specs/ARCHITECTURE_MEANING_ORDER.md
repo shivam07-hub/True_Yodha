@@ -48,7 +48,7 @@ until 40 pass → Read more raises the target. See #69 §1 for what that misses.
 
 | # | What | Done when |
 |---|---|---|
-| **M0** | Followed-company jobs first, read even when the list is full, card tag. Independent of #69–#71. | A follower with a full list gets a fitting followed-company job judged and shown on their next visit; one test per rule |
+| **M0** | Followed-company jobs first, read even when the list is full, card tag. Independent of #69–#71. **Built 2026-12-03:** `matching/pile.py` is the one pile both the drain and the list read; `live_jobs_for_families` takes `p_companies` and `p_per_company` (10 newest per company, because three followed names in two families held 493 live jobs). | A follower with a full list gets a fitting followed-company job judged and shown on their next visit; one test per rule (`test_followed_pile.py`, `test_published_list.py`) |
 | **M1** | SQL: `live_jobs_for_families` takes an optional person vector and orders by distance (the fenced search, #70 V1), followed companies still first. | `/read-path-perf` budget held on the largest family |
 | **M2** | `feed_warm`, Read more and Match Run pass the person vector (#71 P3) for people in the meaning arm (#69 T1). | Both arms read correctly for their people |
 | **M3** | After two weeks, #69 T3: the winning order for everyone, the other deleted, ADR-0027 amended. | One order left in the code |

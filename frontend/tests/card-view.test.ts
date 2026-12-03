@@ -157,3 +157,9 @@ test("under the floor is the server's word, and no band is no chip", () => {
   assert.equal(payView({ ctc_low_lpa: null, ctc_high_lpa: 32 }), null)
   assert.equal(payView({}), null)
 })
+
+test("a job at a company the person follows says so; any other job does not (#72 M0)", () => {
+  assert.equal(feedDataFromFeedItem(feedItem({ followed_company: true })).followed, true)
+  assert.equal(feedDataFromFeedItem(feedItem({ followed_company: false })).followed, false)
+  assert.equal(feedDataFromFeedItem(feedItem({})).followed, false)
+})

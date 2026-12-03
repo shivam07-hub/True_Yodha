@@ -725,6 +725,9 @@ class JobFeedItem(BaseModel):
     #: rules or this person's facts last moved; re-read in place by the drain
     #: (`matching/verdict_currency`, stale). Listed after every current card.
     rereading: bool = False
+    #: The person follows this company. Their jobs are read first (#72 M0,
+    #: `matching/pile`); the card says so.
+    followed_company: bool = False
     #: Which of the user's searches found this card. NULL is track 1 — the
     #: profile — which is every card for the 83% who have one search, and every
     #: card in the browse tail, which no search found at all.

@@ -273,3 +273,66 @@ def test_nothing_left_to_read_offers_nothing(monkeypatch) -> None:
     list_reading._LOCAL.clear()
     _, judgment = assemble(_pile(cleared=40, unread=0), "u1")
     assert judgment["reading"] is False and judgment["can_read_more"] is False
+
+
+# ── Followed companies first (#72 M0) ───────────────────────────────────────
+
+class _FollowedPileRepo(_PileRepo):
+    """A pile whose followed-company block is asked for with `companies=`."""
+
+    def __init__(self, stack: list[dict], pool: list[str], followed_pool: list[str]) -> None:
+        super().__init__(stack, pool)
+        self._followed_pool = followed_pool
+
+    def get_followed_company_names(self, user_id: str) -> set[str]:
+        return {"Acme"}
+
+    def get_candidate_job_ids_for_roles(self, roles, **kw) -> list[str]:
+        return list(self._followed_pool) if kw.get("companies") else list(self._pool)
+
+
+def _full_list_with_followed(followed_pool: list[str]) -> _FollowedPileRepo:
+    now, direction = _keys(7, {**_PROFILE, "target_roles": ["Data Analytics"]})
+    stack = [_row(f"good-{i}", 4.2, eval_hash=now, direction=direction) for i in range(40)]
+    pool = [f"good-{i}" for i in range(40)] + [f"unread-{i}" for i in range(300)]
+    return _FollowedPileRepo(stack, pool, followed_pool)
+
+
+def test_a_full_list_keeps_reading_jobs_at_followed_companies(monkeypatch) -> None:
+    """Shivam, 2026-12-02: a followed company's job is read even when the list
+    already holds its 40, so the list says it is still reading and does not
+    offer Read more over the top of that."""
+    from app.services.matching import list_reading
+    from app.services.matching.published_list import assemble
+
+    monkeypatch.setattr(list_reading.settings, "redis_url", "")
+    list_reading._LOCAL.clear()
+    _, judgment = assemble(_full_list_with_followed(["at-acme"]), "u1")
+    assert judgment["reading"] is True
+    assert judgment["can_read_more"] is False
+
+
+def test_once_followed_jobs_are_read_a_full_list_offers_more_again(monkeypatch) -> None:
+    from app.services.matching import list_reading
+    from app.services.matching.published_list import assemble
+
+    monkeypatch.setattr(list_reading.settings, "redis_url", "")
+    list_reading._LOCAL.clear()
+    _, judgment = assemble(_full_list_with_followed(["good-0"]), "u1")
+    assert judgment["reading"] is False
+    assert judgment["can_read_more"] is True
+
+
+def test_a_card_at_a_followed_company_says_so(monkeypatch) -> None:
+    from app.services.matching import list_reading
+    from app.services.matching.published_list import assemble
+
+    monkeypatch.setattr(list_reading.settings, "redis_url", "")
+    list_reading._LOCAL.clear()
+    now, direction = _keys(7, {**_PROFILE, "target_roles": ["Data Analytics"]})
+    at_acme = {**_row("at-acme", 4.2, eval_hash=now, direction=direction),
+               "jobs": {"job_title": "Analyst", "company_name": "Acme", "is_active": True}}
+    elsewhere = {**_row("elsewhere", 4.0, eval_hash=now, direction=direction),
+                 "jobs": {"job_title": "Analyst", "company_name": "Other", "is_active": True}}
+    cards, _ = assemble(_FollowedPileRepo([at_acme, elsewhere], ["elsewhere"], ["at-acme"]), "u1")
+    assert {c["job_id"]: c["followed_company"] for c in cards} == {"at-acme": True, "elsewhere": False}

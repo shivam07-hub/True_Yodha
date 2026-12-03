@@ -3932,6 +3932,9 @@ export interface JobFeedItem {
    *  moved, listed after every current card and re-read in place. Shown as a
    *  motion state on the ring, never a word. */
   rereading?: boolean
+  /** The person follows this company: its jobs are read first, even on a full
+   *  list (#72 M0). The card says "You follow". */
+  followed_company?: boolean
   /** The family retrieval matched against the user's target roles — the same
    *  vocabulary the role chips are written in, so they can narrow the list. */
   role_family?: string | null

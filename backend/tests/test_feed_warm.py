@@ -256,7 +256,7 @@ def test_rows_without_an_id_are_skipped_and_ids_are_not_repeated() -> None:
 
 
 def test_one_batch_is_not_the_pile() -> None:
-    from app.services.matching.published_list import ASPIRATION_READ
+    from app.services.matching.pile import ASPIRATION_READ
 
     assert feed_warm.DRAIN_BATCH < ASPIRATION_READ
 

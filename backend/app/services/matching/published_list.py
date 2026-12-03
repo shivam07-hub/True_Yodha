@@ -132,11 +132,6 @@ def _join(items: list[str]) -> str:
     return f"{', '.join(items[:-1])}, and {items[-1]}"
 
 
-# How many aspiration-matched jobs one read will open. The cap is the
-# window the client counts. It is not a silent membership cap, and hitting
-# it is not worded as "most recently checked".
-ASPIRATION_READ = 1000
-
 
 def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Cards worth showing, plus the honest account of the pile still open.
@@ -147,7 +142,7 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
     for, not nothing (Verdict Currency, #55 S1).
     """
     from app.services import deal_breakers, direction, onboarding_service
-    from app.services.matching import list_reading, targeting, verdict_currency
+    from app.services.matching import list_reading, pile, targeting, verdict_currency
 
     profile = targeting.for_ranking(repo, user_id).ranking_profile()
     latest = (
@@ -157,19 +152,12 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
     profile["baseline_version_id"] = latest
     currency = verdict_currency.for_profile(profile)
     roles = list(direction.of(profile).families)
-    countries = profile.get("target_location_countries") or None
-    pool: list[str] = []
-    if roles and hasattr(repo, "get_candidate_job_ids_for_roles"):
-        pool = [
-            str(job_id) for job_id in (
-                repo.get_candidate_job_ids_for_roles(
-                    roles,
-                    target_location_countries=countries,
-                    profile=profile,
-                    limit=ASPIRATION_READ,
-                ) or []
-            ) if job_id
-        ]
+    the_pile = (
+        pile.read(repo, user_id, profile, roles)
+        if hasattr(repo, "get_candidate_job_ids_for_roles")
+        else pile.Pile(followed=[], rest=[], companies=frozenset())
+    )
+    pool = the_pile.ids
 
     stack = [
         row for row in (repo.get_user_match_stack(user_id) or [])
@@ -198,12 +186,14 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
     judged = {str(row.get("job_id")) for row in current}
     read = sum(1 for job_id in pool if job_id in judged)
     pending = max(0, len(pool) - read)
+    followed_unread = sum(1 for job_id in the_pile.followed if job_id not in judged)
     # List Reading (ADR-0027): the pile is read until the list holds its target,
-    # then waits for Read more. Stale cards on the list are always re-read.
+    # then waits for Read more. Stale cards on the list are always re-read, and
+    # so are jobs at followed companies (#72 M0), full list or not.
     target = list_reading.read_target(user_id, onboarding_service.eval_context_key(profile))
     full = len(kept(profile, current)) >= target
-    reading = bool(rereading) or (pending > 0 and not full)
-    can_read_more = pending > 0 and full and not rereading
+    reading = bool(rereading) or followed_unread > 0 or (pending > 0 and not full)
+    can_read_more = pending > 0 and full and not rereading and followed_unread == 0
     cause = None if reading or cv_replaced else larger_cut(len(pool), len(visible))
     skills = skill_lines(skipped) if cause == "skills" else []
     text = notice(
@@ -213,8 +203,8 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
         cv_replaced=cv_replaced,
     )
     floor = deal_breakers.read(profile).pay_floor_lpa
-    cards = [_card(row, floor) for row in shown] + [
-        _card(row, floor, rereading=True) for row in rereading
+    cards = [_card(row, floor, followed=the_pile.companies) for row in shown] + [
+        _card(row, floor, rereading=True, followed=the_pile.companies) for row in rereading
     ]
     return cards, {
         "reading": reading,
@@ -231,6 +221,7 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
 
 def _card(
     row: dict[str, Any], floor: float | None = None, *, rereading: bool = False,
+    followed: frozenset[str] = frozenset(),
 ) -> dict[str, Any]:
     from app.schemas.jobs import MatchEval
     from app.services.deal_breakers import below_floor
@@ -277,5 +268,6 @@ def _card(
         "ctc_basis": me.ctc_basis,
         "pay_below_floor": below_floor(floor, me.ctc_high_lpa),
         "rereading": rereading,
+        "followed_company": (job.get("company_name") or "").strip() in followed,
         **hosted_fields(job),
     }
