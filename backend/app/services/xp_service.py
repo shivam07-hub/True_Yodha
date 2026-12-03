@@ -7,11 +7,12 @@ BEFORE INSERT trigger grants `public.welcome_coins()` (DECISIONS XP-DB1).
 """
 
 import logging
+from uuid import uuid4
 
 from fastapi import HTTPException, status
 
 from app.database import get_supabase_admin
-from app.services.xp_policy import LINKEDIN_PROFILE_XP
+from app.services.xp_policy import LINKEDIN_PROFILE_XP, price
 
 _log = logging.getLogger(__name__)
 
@@ -239,3 +240,23 @@ async def reward(
         user_id, action, amount, new_balance, ref_table, ref_id,
     )
     return new_balance
+
+
+# ── A priced press (#68 P2) ───────────────────────────────────────────────────
+# The two halves every priced press runs, named once so no route re-derives
+# them: refuse before any AI runs, charge after the result exists (CONTEXT.md
+# "Coin balance", rule 1). A press whose AI fails or returns nothing is free.
+
+
+async def assert_can_press(user_id: str, action: str) -> int:
+    """Refuse a press of `action` the person cannot pay for, before any AI runs."""
+    return await assert_can_spend_xp(user_id, price(action), action)
+
+
+async def charge_press(
+    user_id: str, action: str, *, ref_table: str = "press", ref_id: str | None = None,
+) -> int:
+    """Charge one press of `action` once its result exists: one coin_ledger row."""
+    return await charge_or_raise(
+        user_id, price(action), action, ref_table=ref_table, ref_id=ref_id or uuid4().hex,
+    )

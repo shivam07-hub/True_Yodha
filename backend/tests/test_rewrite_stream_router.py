@@ -46,7 +46,7 @@ def _unwire() -> None:
     app.dependency_overrides.clear()
 
 
-def test_rewrite_streams_tokens_then_done(monkeypatch):
+def test_rewrite_streams_tokens_then_done(monkeypatch, wallet):
     # The streamed rewrite keeps every source number (no-DELETION guard) — 18% and Q3.
     _wire(monkeypatch, ["Cut ", "churn ", "18% ", "in Q3."])
     try:
@@ -60,13 +60,14 @@ def test_rewrite_streams_tokens_then_done(monkeypatch):
         done = [f for f in frames if f["type"] == "done"]
         assert tokens == "Cut churn 18% in Q3."
         assert done and done[0]["mode"] == "rewrite"
+        assert wallet.charges and done[0]["new_coin_balance"] == wallet.balance
         assert done[0]["rewritten_text"] == "Cut churn 18% in Q3."
         assert "citations" in done[0]
     finally:
         _unwire()
 
 
-def test_no_metric_returns_question_frame_no_tokens(monkeypatch):
+def test_no_metric_returns_question_frame_no_tokens(monkeypatch, wallet):
     _wire(monkeypatch, ["unused"])
     try:
         with TestClient(app) as client:
@@ -78,11 +79,12 @@ def test_no_metric_returns_question_frame_no_tokens(monkeypatch):
         assert not any(f["type"] == "token" for f in frames)   # no prose to type
         done = [f for f in frames if f["type"] == "done"]
         assert done and done[0]["mode"] == "question" and done[0]["question"]
+        assert wallet.charges == []  # a question back is free
     finally:
         _unwire()
 
 
-def test_empty_bullet_returns_error_frame(monkeypatch):
+def test_empty_bullet_returns_error_frame(monkeypatch, wallet):
     _wire(monkeypatch, ["unused"])
     try:
         with TestClient(app) as client:
@@ -107,7 +109,7 @@ class _CompleteProvider:
         return self._text
 
 
-def test_variants_endpoint_returns_finished_versions(monkeypatch):
+def test_variants_endpoint_returns_finished_versions(monkeypatch, wallet):
     app.dependency_overrides[get_principal] = lambda: Principal(id="u1", email="a@b.co")
     # The variants endpoint resolves the writer floor INSIDE the service (not the
     # router), so patch cv_rewrite's own reference.
@@ -129,6 +131,7 @@ def test_variants_endpoint_returns_finished_versions(monkeypatch):
         body = res.json()
         assert res.status_code == 200
         assert body["mode"] == "variants"
+        assert [c[1] for c in wallet.charges] == ["rewrite_bullet"] and body["new_coin_balance"] == wallet.balance
         assert [v["angle"] for v in body["variants"]] == ["metric", "impact", "scope"]
         assert all("[" not in v["text"] for v in body["variants"])   # tags stripped, no reasoning
     finally:
@@ -146,7 +149,7 @@ class _CapturingProvider(_FakeProvider):
             yield t
 
 
-def test_weave_intent_streams_the_minimal_edit_not_a_reframe(monkeypatch):
+def test_weave_intent_streams_the_minimal_edit_not_a_reframe(monkeypatch, wallet):
     # Live 2026-12-01 (Tailor with Mentor → Surface a hidden skill): the gap session
     # streams, and the stream path ignored intent — so a "name the term" card ran an
     # open reframe, the model dropped "50+", the numbers guard killed every draft and
@@ -171,7 +174,7 @@ def test_weave_intent_streams_the_minimal_edit_not_a_reframe(monkeypatch):
         _unwire()
 
 
-def test_weave_intent_never_asks_for_a_metric(monkeypatch):
+def test_weave_intent_never_asks_for_a_metric(monkeypatch, wallet):
     # Adding a term needs no number — a number-less line must stream, not question.
     _wire(monkeypatch, ["Owned the Business Development roadmap"])
     try:

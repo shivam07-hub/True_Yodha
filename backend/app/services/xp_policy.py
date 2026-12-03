@@ -94,20 +94,25 @@ AI_PRICES: dict[str, AIPrice] = {
     # Steps of a priced action.
     "weave_interview": AIPrice(routes=("POST /cv/weave/interview", "POST /cv/weave/answer"), part_of="cv_weave"),
     "myro_search_proposals": AIPrice(routes=("POST /preflight/proposals",), part_of="match_run"),
-    # Runs AI, charged by nobody yet: P2 prices the press.
+    # Charged only when a rewrite or variants come back; a question back is free.
     "rewrite_bullet": AIPrice(
         routes=("POST /cv/rewrite-bullet", "POST /cv/rewrite-bullet/stream", "POST /cv/rewrite-bullet/variants"),
-        owed="P2",
+        coins=50,
     ),
+    # Charged before the projected paper is written; refunded if the write fails.
+    "project_rewrite": AIPrice(routes=("POST /cv/reservoir/project",), coins=50),
+    # Charged only when the writer drafted an answer; profile answers are free.
+    "filing_answers": AIPrice(routes=("POST /jobs/{job_id}/filing/answers",), coins=50),
+    # Message 1 of a conversation, then every 11th: 50 per 10 (routers/mentor.charges_turn).
+    "mentor_chat": AIPrice(routes=("POST /mentor/converse",), coins=50),
+    # Charged only when a new canvas is written; a skipped refresh is free.
+    "persona_refresh": AIPrice(routes=("POST /memory/persona/refresh",), coins=50),
+    # Runs AI, charged by nobody yet: P2 prices the press.
     "gap_plan": AIPrice(routes=("POST /cv/{job_id}/gap-plan",), owed="P2"),
     "jd_coverage": AIPrice(routes=("POST /cv/jd-coverage", "POST /cv/jd-coverage/answer"), owed="P2"),
-    "project_rewrite": AIPrice(routes=("POST /cv/reservoir/project",), owed="P2"),
-    "filing_answers": AIPrice(routes=("POST /jobs/{job_id}/filing/answers",), owed="P2"),
-    "mentor_chat": AIPrice(routes=("POST /mentor/converse",), owed="P2"),
     "career_ingest": AIPrice(
         routes=("POST /cv/reservoir/ingest", "POST /cv/reservoir/stories/{story_id}/answer"), owed="P2",
     ),
-    "persona_refresh": AIPrice(routes=("POST /memory/persona/refresh",), owed="P2"),
     # Every route that judges a job: P4 meters 1 coin per job judged.
     "judge_jobs": AIPrice(
         routes=(

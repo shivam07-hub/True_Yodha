@@ -6,6 +6,7 @@ import base64
 import binascii
 import re
 from datetime import datetime, timezone
+from uuid import uuid4
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from fastapi.responses import Response
@@ -16,7 +17,7 @@ from app.repositories.career_profile import CareerProfileRepository, get_career_
 from app.repositories.connections import ConnectionsRepository, get_token_connections_repository
 from app.repositories.job_filing import JobFilingRepository, get_job_filing_repository
 from app.repositories.jobs import JobsRepository, get_token_jobs_repository
-from app.services import application_yes
+from app.services import application_yes, xp_service
 from app.services.apply_filing import (
     HOLD_REASONS,
     as_cv_id,
@@ -100,6 +101,8 @@ class FilingAnswerOut(BaseModel):
 class FilingAnswersResponse(BaseModel):
     answers: list[FilingAnswerOut]
     blocks: list[str]
+    # Present when the writer drafted an answer and the press was charged.
+    new_coin_balance: int | None = None
 
 
 def _response(
@@ -258,6 +261,8 @@ async def filing_answers(
         return FilingAnswersResponse(answers=[], blocks=["no_tailored_cv"])
     stored, _updated = profiles.get(principal.id)
     profile = stored if isinstance(stored, dict) else {}
+    if body.questions:
+        await xp_service.assert_can_press(principal.id, "filing_answers")
     drafted = await answer_questions(
         structured=cv.get("cv_structured") if isinstance(cv.get("cv_structured"), dict) else None,
         body_text=str(cv.get("body_text") or ""),
@@ -276,12 +281,16 @@ async def filing_answers(
         repo.save_hold(user_id=principal.id, job_id=job_id, reason="unanswered")
     elif body.questions:
         repo.save_hold(user_id=principal.id, job_id=job_id, reason=None)
+    # Answers read from the profile cost nothing; one the writer drafted is the AI work.
+    written = any(item.source == "writer" and item.answer for item in drafted)
+    balance = await xp_service.charge_press(principal.id, "filing_answers", ref_table="job_filing", ref_id=f"{job_id}:{uuid4().hex[:8]}") if written else None
     return FilingAnswersResponse(
         answers=[
             FilingAnswerOut(id=item.id, label=item.label, answer=item.answer, source=item.source)
             for item in drafted
         ],
         blocks=[],
+        new_coin_balance=balance,
     )
 
 

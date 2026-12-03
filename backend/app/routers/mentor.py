@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from app.database import get_supabase_admin
 from app.deps import Principal, get_principal
 from app.repositories.search_queries import SearchQueriesRepository
-from app.services import mentor, mentor_learn
+from app.services import mentor, mentor_learn, xp_service
 from app.services.llm_provider import LLMProvider, get_interactive_provider
 
 router = APIRouter(prefix="/mentor", tags=["mentor"])
@@ -50,6 +50,22 @@ class MentorConverseResponse(BaseModel):
     # Present only on surfaces with a typed accept path. `null` everywhere else,
     # so a client never has to guess whether a proposal is actionable.
     proposed_diff: MentorFilterDiff | None = None
+    # Present when this turn was charged (see `charges_turn`); null otherwise.
+    new_coin_balance: int | None = None
+
+
+#: One price buys this many messages (#68 §3, Shivam 2026-12-02).
+MESSAGES_PER_PRICE = 10
+
+
+def charges_turn(messages: list[dict[str, str]]) -> bool:
+    """Message 1 of a conversation is charged, then every 11th: 50 per 10.
+
+    The client sends the whole conversation each turn (`myro-chat.tsx`), so the
+    person's turn number is the count of their messages in it.
+    """
+    turn = sum(1 for m in messages if m.get("role") == "user")
+    return turn % MESSAGES_PER_PRICE == 1
 
 
 @router.post("/converse", response_model=MentorConverseResponse)
@@ -62,8 +78,12 @@ async def converse(
     db = get_supabase_admin()
     messages = [m.model_dump() for m in body.messages]
     turn_text = mentor.last_user_turn(messages)
+    priced = charges_turn(messages)
+    if priced:
+        await xp_service.assert_can_press(principal.id, "mentor_chat")
 
     turn = await mentor.converse(db, principal.id, body.surface, messages, provider)
+    balance = await xp_service.charge_press(principal.id, "mentor_chat") if priced and turn.answered else None
 
     if turn_text:
         # Best-effort, both off the reply. The query log feeds the batch
@@ -78,4 +98,5 @@ async def converse(
     return MentorConverseResponse(
         reply=turn.reply,
         proposed_diff=MentorFilterDiff(**turn.proposals) if turn.proposals else None,
+        new_coin_balance=balance,
     )

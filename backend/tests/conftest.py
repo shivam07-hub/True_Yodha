@@ -159,3 +159,48 @@ def snapshot_writes(monkeypatch: pytest.MonkeyPatch) -> RecordedSnapshotWrites:
     writes = RecordedSnapshotWrites()
     monkeypatch.setattr(career_target, "get_supabase_admin", lambda: writes)
     return writes
+
+
+class RecordedWallet:
+    """The coin wallet with no database: each priced press's preflight, charge and refund."""
+
+    def __init__(self, balance: int) -> None:
+        self.balance = balance
+        self.preflights: list[tuple[str, str]] = []
+        self.charges: list[tuple[str, str, int]] = []
+        self.refunds: list[tuple[str, str, int]] = []
+
+
+@pytest.fixture
+def wallet(monkeypatch: pytest.MonkeyPatch) -> RecordedWallet:
+    """Opt in where a route charges a press (#68 P2); set `.balance` to test a refusal."""
+    from fastapi import HTTPException
+
+    from app.services import xp_service
+    from app.services.xp_policy import price
+
+    recorded = RecordedWallet(balance=1000)
+
+    async def assert_can_press(user_id: str, action: str) -> int:
+        recorded.preflights.append((user_id, action))
+        if recorded.balance < price(action):
+            raise HTTPException(status_code=400, detail="Insufficient Myro Tokens")
+        return recorded.balance
+
+    async def charge_press(user_id: str, action: str, *, ref_table: str = "press", ref_id: str | None = None) -> int:
+        amount = price(action)
+        if recorded.balance < amount:
+            raise xp_service.InsufficientXPError(amount=amount, balance=recorded.balance, action=action)
+        recorded.balance -= amount
+        recorded.charges.append((user_id, action, amount))
+        return recorded.balance
+
+    async def refund(user_id: str, amount: int, action: str, reason: str, *, ref_table: str, ref_id: str) -> int:
+        recorded.balance += amount
+        recorded.refunds.append((user_id, action, amount))
+        return recorded.balance
+
+    monkeypatch.setattr(xp_service, "assert_can_press", assert_can_press)
+    monkeypatch.setattr(xp_service, "charge_press", charge_press)
+    monkeypatch.setattr(xp_service, "refund", refund)
+    return recorded

@@ -106,7 +106,7 @@ def test_price_reads_a_priced_row() -> None:
     assert priced and all(price(action) == coins for action, coins in priced.items())
 
 
-@pytest.mark.parametrize("action", ["rewrite_bullet", "weave_interview", "add_job"])
+@pytest.mark.parametrize("action", ["gap_plan", "weave_interview", "add_job"])
 def test_price_refuses_a_row_without_coins(action: str) -> None:
     with pytest.raises(ValueError):
         price(action)

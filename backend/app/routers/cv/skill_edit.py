@@ -28,7 +28,7 @@ from app.repositories.cv import (
     get_token_cv_repository,
 )
 from app.repositories.scores import ScoresRepository, get_token_scores_repository
-from app.services import background, cv_compose, cv_rewrite, cv_skill_edit, text_stream
+from app.services import background, cv_compose, cv_rewrite, cv_skill_edit, text_stream, xp_service
 from app.services.llm_provider import get_writer_provider
 from app.services.cv_structured_shape import has_content
 
@@ -108,6 +108,8 @@ class RewriteBulletResponse(BaseModel):
     # Internal grounding record (playbook source titles). NOT shown on the card —
     # grounding is our method, not the user's concern.
     citations:      list[str] = Field(default_factory=list)
+    # Present when this press was charged (a rewrite came back); null otherwise.
+    new_coin_balance: int | None = None
 
 
 class RewriteVariant(BaseModel):
@@ -128,6 +130,7 @@ class RewriteVariantsResponse(BaseModel):
     candidate_value:  str | None = None
     candidate_source: str | None = None
     citations: list[str] = Field(default_factory=list)
+    new_coin_balance: int | None = None
 
 
 class RewriteApplyRequest(BaseModel):
@@ -252,11 +255,13 @@ def skill_edit(
 @router.post("/rewrite-bullet", response_model=RewriteBulletResponse)
 async def rewrite_bullet(
     body: RewriteBulletRequest,
-    principal: Principal = Depends(get_principal),  # noqa: ARG001 — auth gate
+    principal: Principal = Depends(get_principal),
 ) -> RewriteBulletResponse:
     """Propose a stronger rewrite for ONE bullet, or (no-fabrication guard) ask
-    for the real metric. Stateless — applies nothing. Free per ADR-0004 (floor-0
-    wedge; REWRITE pricing is DEC-H, pending)."""
+    for the real metric. Stateless — applies nothing. A press is priced (#68
+    `rewrite_bullet`) and charged only when a rewrite comes back; a question
+    back, or a rewrite the guards refuse, is free."""
+    await xp_service.assert_can_press(principal.id, "rewrite_bullet")
     result = await cv_rewrite.suggest_rewrite(
         body.bullet,
         body.role,
@@ -265,20 +270,23 @@ async def rewrite_bullet(
         allow_no_metric=body.allow_no_metric,
         user_id=principal.id,
     )
-    return RewriteBulletResponse(**result)
+    balance = await xp_service.charge_press(principal.id, "rewrite_bullet") if result["mode"] == "rewrite" else None
+    return RewriteBulletResponse(**result, new_coin_balance=balance)
 
 
 @router.post("/rewrite-bullet/variants", response_model=RewriteVariantsResponse)
 async def rewrite_bullet_variants(
     body: RewriteBulletRequest,
-    principal: Principal = Depends(get_principal),  # noqa: ARG001 — auth gate
+    principal: Principal = Depends(get_principal),
 ) -> RewriteVariantsResponse:
     """Propose the Mentor's recommended rewrite + alternates (strongest-first) for
     ONE bullet, or ask for the real metric — offering a number from the user's own
     stories first (suggest_metric). The writer floor (strong-only, paid-first) is
     owned inside the service; the user is watching a spinner, so the model returns
-    clean bullets, never streamed chain-of-thought. Stateless + free; accepts go
-    through /rewrite-bullet/apply."""
+    clean bullets, never streamed chain-of-thought. Stateless; accepts go
+    through /rewrite-bullet/apply. Priced and charged like /rewrite-bullet:
+    only when variants come back."""
+    await xp_service.assert_can_press(principal.id, "rewrite_bullet")
     result = await cv_rewrite.suggest_rewrite_variants(
         body.bullet,
         body.role,
@@ -297,13 +305,16 @@ async def rewrite_bullet_variants(
         citations=result.get("citations", []),
         candidate_value=result.get("candidate_value"),
         candidate_source=result.get("candidate_source"),
+        new_coin_balance=(
+            await xp_service.charge_press(principal.id, "rewrite_bullet") if result["mode"] == "variants" else None
+        ),
     )
 
 
 @router.post("/rewrite-bullet/stream")
 async def rewrite_bullet_stream(
     body: RewriteBulletRequest,
-    principal: Principal = Depends(get_principal),  # noqa: ARG001 — auth gate
+    principal: Principal = Depends(get_principal),
 ) -> StreamingResponse:
     """Streaming twin of POST /rewrite-bullet (ADR-0009). Types the rewrite out
     token-by-token so the user watches Mentor work instead of staring at a blank
@@ -312,8 +323,10 @@ async def rewrite_bullet_stream(
         done  {mode:"question", question}
         error {recoverable:false, message}
     A real rewrite streams `token`* then `done {mode:"rewrite", rewritten_text,
-    rationale, citations}`. Free + stateless — applies nothing; accepts still go
-    through /rewrite-bullet/apply."""
+    rationale, citations, new_coin_balance}`. Stateless — applies nothing;
+    accepts still go through /rewrite-bullet/apply. Charged inside `finalize`,
+    which runs only on a complete stream that passed the guards."""
+    await xp_service.assert_can_press(principal.id, "rewrite_bullet")
     plan = await cv_rewrite.prepare_rewrite(
         body.bullet, body.role, body.missing_keywords, body.metric,
         allow_no_metric=body.allow_no_metric, user_id=principal.id,
@@ -346,11 +359,16 @@ async def rewrite_bullet_stream(
         result = cv_rewrite.finalize_rewrite(text, grounding, missing, source_bullet=body.bullet, metric=body.metric)
         if result.get("mode") == "error":
             raise text_stream.StreamAbort(result.get("rationale") or "No rewrite produced.", recoverable=True)
+        try:
+            balance = await xp_service.charge_press(principal.id, "rewrite_bullet")
+        except xp_service.InsufficientXPError as exc:
+            raise text_stream.StreamAbort("Out of tokens.", recoverable=False) from exc
         return {
             "mode": "rewrite",
             "rewritten_text": result["rewritten_text"],
             "rationale": result["rationale"],
             "citations": result["citations"],
+            "new_coin_balance": balance,
         }
 
     return text_stream.response(

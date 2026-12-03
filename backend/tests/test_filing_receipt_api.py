@@ -251,7 +251,7 @@ def test_a_hold_does_not_mark_the_job_applied() -> None:
         app.dependency_overrides.clear()
 
 
-def test_answers_copy_the_email_and_hold_when_the_writer_is_blank(monkeypatch) -> None:
+def test_answers_copy_the_email_and_hold_when_the_writer_is_blank(monkeypatch, wallet) -> None:
     async def complete(_messages: list[dict[str, str]]) -> str:
         return "BLANK"
 
@@ -277,6 +277,7 @@ def test_answers_copy_the_email_and_hold_when_the_writer_is_blank(monkeypatch) -
         assert body["answers"][1]["answer"] == ""
         assert repo.holds == ["unanswered"]
         assert jobs.updates == []
+        assert wallet.charges == []  # the writer drafted nothing: free
     finally:
         app.dependency_overrides.clear()
 

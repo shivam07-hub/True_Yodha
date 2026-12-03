@@ -59,6 +59,8 @@ class MentorTurn:
     reply: str
     proposals: dict[str, Any] | None = None
     learned: list[dict[str, str]] = field(default_factory=list)
+    # True when the model wrote the reply; False for the canned fallback.
+    answered: bool = False
 
 
 async def context(db: Any, user_id: str, turn_text: str) -> dict[str, Any]:
@@ -134,7 +136,7 @@ async def converse(
     if result.get("proposed_diff") and surface not in _PROPOSING_SURFACES:
         logger.info("metric mentor.proposal_dropped surface=%s", surface)
 
-    return MentorTurn(reply=reply, proposals=diff or None)
+    return MentorTurn(reply=reply, proposals=diff or None, answered=bool(result.get("answered")))
 
 
 __all__ = ["MentorTurn", "Surface", "context", "converse", "last_user_turn"]

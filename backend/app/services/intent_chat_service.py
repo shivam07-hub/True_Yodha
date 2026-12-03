@@ -194,7 +194,9 @@ async def converse(
     reply = parsed["reply"].strip()
     if extract:
         reply = reply_for_extract(reply)
-    return {"reply": reply, "proposed_diff": _coerce_diff(parsed.get("proposed_diff"))}
+    # `answered` marks a reply the model wrote; the fallback carries none, so a
+    # caller that charges for a turn never charges a canned one.
+    return {"reply": reply, "proposed_diff": _coerce_diff(parsed.get("proposed_diff")), "answered": True}
 
 
 def _coerce_diff(diff: Any) -> dict[str, Any] | None:

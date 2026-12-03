@@ -191,18 +191,20 @@ def merge_pinned(
 
 # ── IO shell (admin-scoped, fail-soft) ───────────────────────────────────────
 
-def maybe_synthesize(user_id: str, force: bool = False) -> None:
+def maybe_synthesize(user_id: str, force: bool = False) -> bool:
     """Background entry (BackgroundTasks). Debounced, fail-soft — a synthesis
-    problem must never affect the user's session; the old canvas stands."""
+    problem must never affect the user's session; the old canvas stands.
+    True when a new canvas was written (the press that forced it is charged)."""
     import asyncio
 
     try:
-        asyncio.run(_run(user_id, force))
+        return asyncio.run(_run(user_id, force))
     except Exception as exc:  # noqa: BLE001 — best-effort background work
         logger.warning("persona_synthesis.failed user=%s reason=%s", user_id, exc.__class__.__name__)
+        return False
 
 
-async def _run(user_id: str, force: bool) -> None:
+async def _run(user_id: str, force: bool) -> bool:
     from app.database import get_supabase_admin
     from app.services import persona_signals
 
@@ -213,11 +215,11 @@ async def _run(user_id: str, force: bool) -> None:
     if generated_at is not None:
         gap = timedelta(minutes=_FORCE_GAP_MINUTES) if force else timedelta(hours=_DEBOUNCE_HOURS)
         if now - generated_at < gap:
-            return
+            return False
 
     collected = persona_signals.collect(db, user_id)
     if collected["total"] < _MIN_SIGNALS:
-        return  # too thin to write anything honest; try again next window
+        return False  # too thin to write anything honest; try again next window
 
     old_paragraphs = list((existing or {}).get("paragraphs") or [])
     pinned = [p for p in old_paragraphs if isinstance(p, dict) and p.get("pinned")]
@@ -232,18 +234,18 @@ async def _run(user_id: str, force: bool) -> None:
         )
     except LLMProviderError:
         logger.info("persona_synthesis: provider/budget unavailable — will retry next window")
-        return
+        return False
 
     canvas = parse_canvas(raw)
     if canvas is None:
         logger.warning("metric persona.parse_failed user=%s", user_id)
-        return
+        return False
 
     allowed = allowed_numbers(collected["lines"], [p.get("text") or "" for p in pinned])
     paragraphs = sanitize(canvas, collected["lines"], allowed)
     if not paragraphs and not pinned:
         logger.warning("metric persona.all_paragraphs_dropped user=%s", user_id)
-        return
+        return False
 
     merged = merge_pinned(paragraphs, old_paragraphs)
     db.table("user_persona").upsert(
@@ -260,6 +262,7 @@ async def _run(user_id: str, force: bool) -> None:
         "persona_synthesis.done user=%s signals=%d paragraphs=%d pinned=%d",
         user_id, collected["total"], len(merged), len(pinned),
     )
+    return True
 
 
 def read_persona(db: Any, user_id: str) -> dict[str, Any] | None:
