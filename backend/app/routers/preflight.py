@@ -33,7 +33,7 @@ from app.services.preflight import lines as line_ops
 from app.services.preflight import payload as ops_payload
 from app.services.preflight import proposals as proposal_engine
 from app.services.preflight.repository import OrderRepository, get_order_repository, now_iso
-from app.services.xp_policy import MATCH_RUN_COST
+from app.services.xp_policy import price as coin_price
 
 from app.services.job_projection import last_monday
 
@@ -317,7 +317,7 @@ def get_price(
     # compute. It also means the button prices as free rather than sitting
     # disabled, so a slow count never blocks the search.
     return PriceOut(
-        run_cost=0 if new_inventory.waives_charge(new_jobs) else MATCH_RUN_COST,
+        run_cost=0 if new_inventory.waives_charge(new_jobs) else coin_price("match_run"),
         new_jobs_count=new_jobs or 0,
     )
 
@@ -513,8 +513,8 @@ async def run_order(
     handed to a threadpool and only the dispatch is awaited.
     """
     # Idempotency FIRST, before any work. A run that appears to do nothing gets
-    # clicked again, and each call that reaches here is another MATCH_RUN_COST
-    # off the wallet. The client's in-flight guard does not survive two tabs, a
+    # clicked again, and each call that reaches here is another Myro Search
+    # charge off the wallet. The client's in-flight guard does not survive two tabs, a
     # reload, or a retry after a timeout; this does.
     existing = await run_in_threadpool(orders.recent_run, principal.id, within_seconds=_RUN_DEDUPE_SECONDS)
     if existing:

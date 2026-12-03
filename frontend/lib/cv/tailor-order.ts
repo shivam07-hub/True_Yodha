@@ -95,7 +95,7 @@ export function willCharge(step: TailorStep): boolean {
  * nothing after: a 0/100 score, a Fixes rail and four buttons, with the paid
  * weave among them. The first door is the free gap step — `landingStep`
  * returns "gaps", which does not charge — so the job's own CV can be written
- * before anyone is asked for 50 coins. A known zero gaps is the only
+ * before anyone is asked for coins. A known zero gaps is the only
  * never-tailored case that opens the weave. `seen` is this person having been
  * shown it on this job already; closing it once leaves the paper alone after that.
  */

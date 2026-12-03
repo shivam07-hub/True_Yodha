@@ -35,7 +35,7 @@ slot is taken the buyer sees "ready by" before paying; the clock starts when
 their slot opens. A late check is delivered late, not refunded.
 
 **The LinkedIn rewrite on its own: 5,000 coins** (ENG3). That sits above the
-3,000 welcome grant on purpose; most people buy a pack and spend its check.
+1,000 welcome grant (since 2026-12-03) on purpose; most people buy a pack and spend its check.
 
 ### Where people are offered it (ENG6)
 

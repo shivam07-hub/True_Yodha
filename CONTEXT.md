@@ -273,7 +273,7 @@ A user-initiated request to recompute the user's Job Matches. Modelled as a disc
 
 **Economy**
 
-- Costs `MATCH_REFRESH_XP_COST` (currently 50) XP per ticket.
+- Costs the `match_run` price in `xp_policy.AI_PRICES` per ticket (#68 P4 replaces it with 1 coin per job judged).
 - XP is debited **at start**, before compute runs. If compute fails for any reason (provider error, exhausted pool, infra), XP is refunded inside the same ticket — refund amount is surfaced on the final `RefreshState`.
 - No cooldown. As long as the jobs feed is being continuously swept by the external crawler (ADR-0001), users can refresh at will.
 - Insufficient XP raises `HTTP 400` from the start endpoint before any ticket exists. Frontend reads the typed error state, no substring matching.
@@ -1083,7 +1083,7 @@ asserts through the response model, not the dispatch layer underneath it.
 
 **Invariants**
 - **Honesty is structural, per role**: a proposed role block must pass `loses_metrics` + `gains_foreign_numbers` (allowed = the user's stories + interview answers) + `loses_substance` over the old lines it claims (`from`/`dropped` accounting — nothing vanishes silently). A failing role falls back to its ORIGINAL bullets, flagged `guarded`; a proposal with zero surviving changes is not delivered (or charged).
-- **Money**: flat 50 coins per weave RUN (`CV_WEAVE_XP_COST`), preflight-funded, charged only after a deliverable proposal exists, unique ledger ref per run; the cached proposal (`job_deepenings:cv_weave`) replays free; interview/answer/apply are free.
+- **Money**: the `cv_weave` price per weave RUN (`xp_policy.price("cv_weave")`, 100 since #68 P1), preflight-funded, charged only after a deliverable proposal exists, unique ledger ref per run; the cached proposal (`job_deepenings:cv_weave`) replays free; interview/answer/apply are free.
 - **Extras are their own card**: a proposed opening summary and skills line are the first review card, decided on their own (ADR-0016) — never a passenger on a role's Keep/Take. Take all decides it with the roles. A summary that already names the employer is left alone; otherwise the seat leads as one sentence, "Role at Company." (`cv_weave.seat_lead`).
 - **Fingerprint gate**: the proposal records a hash of the experience section it was written against — the Job Document when one exists, otherwise the master (ADR-0025). Apply 409s on mismatch.
 - **Coverage reads stories ∪ the CV's own lines** (`jd_coverage.assess(cv_lines=evidence_lines(…))` — bullets, skills line, summary; `source: "story"|"cv"`): a line already on the CV can no longer read "Missing" (the Oracle/mit20 trust breach). Whether that line proves the requirement is **JD Reflection**, not a cosine band. Embedding-less stories self-heal via `career_reservoir.backfill_missing_embeddings` before mining.
@@ -1138,7 +1138,7 @@ The ONE module every match surface routes through (`app/services/matching/match_
 **Invariants**
 - Picks + notify are **best-effort side-effects** (guarded, logged) — a failure in either never loses the compute or its outcome.
 - `notify=False` where the user watches the reveal live (paid Refresh, onboarding initial); background runs (sweep, future login-confirm async) notify — debounced 12h, so it's spam-safe.
-- The **100-coin charge** (`MATCH_RUN_COST`) is a property of a run but lives at the entry seam that owns the wallet + reveal ticket (`job_refresh` charges at dispatch, `_dispatch` refunds on failure). This module owns the WORK, not the charge.
+- The **coin charge** (`match_run` in `xp_policy.AI_PRICES`) is a property of a run but lives at the entry seam that owns the wallet + reveal ticket (`job_refresh` charges at dispatch, `_dispatch` refunds on failure). This module owns the WORK, not the charge.
 - Callers: `job_refresh/_pipeline` (paid Refresh worker), `cv_workflow` (onboarding initial), `scrape_sweep` (background sweep). Every one now gets identical outputs.
 - **The initial run starts the reading of the rest of the pool** (`cv_workflow._trigger_initial_match_compute` → `feed_warm.enqueue_feed_warm(announce=True)`, 2026-09-28). A run judges a handful; the /market pool is read 8 at a time, and used to start only when the person next opened /market — so a direction change came back as two cards. The initial run follows a direction save or a CV upload, work the person started, so this is a forward pass. An announcing drain tells the bell each round through `match_run.announce_fresh`, the same writer the run uses: one unread "N fresh matches" item that grows, counting only rows Admission will show. A drain started from /market does not announce — they are watching the rows land. The background sweep never starts one.
 - **A run that searched nothing stamps nothing.** `cache_hit` and `needs_onboarding` return before a profile is read, so they carry no `context_key` — and since 2026-09-25 that means neither half of the marker is written, not just a null key. The timestamp is not bookkeeping: **Match Freshness** reads it, so a bare stamp from a no-op run permanently answers "were these matches computed for the direction this user holds" with a lie. A missed stamp on a real run is logged (`metric match_run.stamp_missed`) and left to the forward pass — re-raising would re-run a full LLM compute to repair one column.

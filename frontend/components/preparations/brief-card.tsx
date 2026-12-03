@@ -2,7 +2,7 @@
 
 /**
  * BriefCard — the day-of brief, the room's ONE paid artifact (grill Q5:
- * 30 coins, charge-on-success, replay free; everything that builds the habit
+ * charge-on-success, replay free; everything that builds the habit
  * stays free). Grounded on the JD + the user's own stories — never invented
  * company facts (ADR-0016). A brief the POST stopped waiting for is waited on,
  * never re-run (`lib/run-wait.ts`).

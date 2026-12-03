@@ -21,14 +21,14 @@ gets you applying. People pay at two moments inside that machine, and both sell
 | | |
 |---|---|
 | **Product** | **Apply Pack** — ₹199, one-time (19900 paise). Bought again when needed. |
-| **Contents** | **500 coins** (10 AI-tailored CVs at `CV_WEAVE_XP_COST = 50`) **+ 1 Human Check**, returned **within 24 hours** by a named reviewer. A check is one of two kinds (ENG3): **`cv_job`**, your tailored CV read against one job, or **`linkedin`**, your LinkedIn profile rewritten for you to paste on a short call. |
+| **Contents** | **500 coins** (5 AI-tailored CVs at the weave's 100 since #68 P1, 2026-12-03; was 10 at 50) **+ 1 Human Check**, returned **within 24 hours** by a named reviewer. A check is one of two kinds (ENG3): **`cv_job`**, your tailored CV read against one job, or **`linkedin`**, your LinkedIn profile rewritten for you to paste on a short call. |
 | **Door 1 · Fuel** | The "Not enough Myro Coins" modal (`XPGateModal`). Today its only action links to `/tokens`, which has no buy button. |
 | **Door 2 · Stakes** | "Human check before you apply" on a job's tailored CV (the playground header). The check arrives pre-assigned to that job. |
 | **Door 3 · LinkedIn** | On the CV page after the Myro Score. **5,000 coins, or the Apply Pack** with its check spent on LinkedIn. 5,000 sits above `WELCOME_XP` on purpose (0 real users held 5,000 on 2026-11-22). The user gives their `/in/{vanity}` URL and a WhatsApp number. |
 | **Retired** | ₹99 coin pack (`myro_xp_launch_pack`) and ₹199 / month Personalised Engagement (`myro_job_switch_plan`, Razorpay Subscriptions). Folded, not re-priced. |
 | **Untouched here** | ₹999 AI Workflow Audit (a different buyer) and Myrology ₹299 (awaiting the baggage decision). Both move onto Settlement; their products do not change. |
 | **Amended 2026-11-26** | ENG4–ENG6: every check ends in a call, a ₹599 pack carries the Audit's scope, and the packs are offered after the score. See §10. |
-| **Not changed** | `WELCOME_XP = 3000`. The free allowance is tuned later from front-door numbers, not now. |
+| **Not changed** | `WELCOME_XP = 3000` (changed by #68 Q3 on 2026-12-03: 1,000, `public.welcome_coins()`). The free allowance is tuned later from front-door numbers, not now. |
 
 Product rules that shape the code:
 

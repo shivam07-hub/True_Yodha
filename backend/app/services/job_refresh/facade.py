@@ -11,7 +11,7 @@ from app.security import ServiceUnavailable
 from app.services import new_inventory
 from app.services.job_refresh import _dispatch, _xp_charge
 from app.services.job_refresh.types import SEARCH_UNAVAILABLE, RefreshState, RefreshTicket
-from app.services.xp_policy import MATCH_RUN_COST
+from app.services.xp_policy import price as coin_price
 
 
 class JobRefresh:
@@ -34,7 +34,7 @@ class JobRefresh:
           matched against and told them so. Billing them to look at inventory they
           didn't ask for taxes the exact pull we want, and at 100 coins it prices
           out the newest users hardest.
-        - **User-initiated → flat `MATCH_RUN_COST`.** No new inventory, they just
+        - **User-initiated → the flat `match_run` price (`xp_policy.AI_PRICES`).** No new inventory, they just
           want another pass. That is a genuine ask for compute.
 
         Server decides — `count_new_jobs_for_user` — because a client-supplied
@@ -51,7 +51,7 @@ class JobRefresh:
         if _dispatch.cannot_run():
             raise ServiceUnavailable(SEARCH_UNAVAILABLE)
         excluded_job_ids = repo.get_existing_match_job_ids(user_id)
-        price = 0 if new_inventory.waives_charge(new_inventory.count_for_user(repo, user_id)) else MATCH_RUN_COST
+        price = 0 if new_inventory.waives_charge(new_inventory.count_for_user(repo, user_id)) else coin_price("match_run")
         new_balance = await _xp_charge.charge(user_id, price) if price else None
         return await _dispatch.dispatch(
             user_id=user_id,

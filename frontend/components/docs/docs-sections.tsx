@@ -1,5 +1,7 @@
 import Link from "next/link"
 import { FAQPricing } from "./faq-pricing"
+import { formatCount } from "@/lib/format"
+import { MYRO_COINS_POLICY } from "@/lib/xp-policy"
 
 // ── Primitives ────────────────────────────────────────────────────────────────
 
@@ -157,8 +159,8 @@ export function MatchingSection() {
 
 // ── Section 5: Myro Coins ─────────────────────────────────────────────────────────
 
-const EARN_ROWS = [["Welcome bonus", "+3,000 Myro Coins"], ["Clear an upskilling set", "+20–50 Myro Coins"], ["Daily diary entry", "+30 Myro Coins"]]
-const SPEND_ROWS = [["Refresh your job matches", "150 Myro Coins"]]
+const EARN_ROWS = [["Welcome bonus", `+${formatCount(MYRO_COINS_POLICY.welcomeBaseline)} Myro Coins`], ["Clear an upskilling set", "+20–50 Myro Coins"], ["Daily diary entry", "+30 Myro Coins"]]
+const SPEND_ROWS = [["Myro Search", `${MYRO_COINS_POLICY.matchRefreshCost} Myro Coins`]]
 
 export function XPSection() {
   return (

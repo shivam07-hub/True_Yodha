@@ -35,7 +35,7 @@ def count_for_user(repo: Any, user_id: str) -> int | None:
 
     **None means we could not tell** — and that is a different fact from zero.
     It returned 0 on failure until 2026-08-22, and 0 is the value that PRICES A
-    RUN AT `MATCH_RUN_COST`: the query read-timed-out four times in one hour of
+    RUN AT the full Myro Search price: the query read-timed-out four times in one hour of
     prod logs on 2026-08-21, and every one of those would have billed a user 100
     coins because our database was slow. Absence is not a verdict
     (feedback_absence_is_not_a_verdict).

@@ -90,7 +90,7 @@ class WeaveInterviewResponse(BaseModel):
     #: `len(questions)`: the interview is capped (cv_weave_interview.MAX_QUESTIONS)
     #: and the rest still reach the weave through the requirements digest.
     unproven: int
-    cost: int = xp_policy.CV_WEAVE_XP_COST
+    cost: int = xp_policy.price("cv_weave")
 
 
 class WeaveAnswerRequest(BaseModel):
@@ -152,7 +152,7 @@ class WeaveRunResponse(BaseModel):
     proposal: WeaveProposal
     cached: bool = False
     stale: bool = False
-    cost: int = xp_policy.CV_WEAVE_XP_COST
+    cost: int = xp_policy.price("cv_weave")
     new_coin_balance: int | None = None
 
 
@@ -454,7 +454,7 @@ async def _claimed_run(
         )
 
     # Preflight funding so we never spend an LLM call the user can't pay for.
-    await xp_service.assert_can_spend_xp(user.id, xp_policy.CV_WEAVE_XP_COST, "cv_weave")
+    await xp_service.assert_can_spend_xp(user.id, xp_policy.price("cv_weave"), "cv_weave")
 
     jd_text = job.get("job_description") or ""
     answers = [
@@ -485,14 +485,13 @@ async def _claimed_run(
             "Couldn't draft your tailored CV right now. Try again shortly — you were not charged.",
         )
 
-    cost = xp_policy.CV_WEAVE_XP_COST if cv_weave.reworks_experience(proposal) else 0
+    cost = xp_policy.price("cv_weave") if cv_weave.reworks_experience(proposal) else 0
     if cost:
         try:
             new_balance = await xp_service.charge_or_raise(
                 user.id,
                 cost,
                 "cv_weave",
-                floor=xp_policy.CV_WEAVE_XP_FLOOR,
                 ref_table="job_deepenings",
                 ref_id=f"{body.job_id}:{cv_weave.CACHE_PROMPT_KEY}:{uuid.uuid4().hex[:8]}",
             )

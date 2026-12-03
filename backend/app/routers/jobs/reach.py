@@ -104,7 +104,7 @@ class ReachPack(BaseModel):
 class ReachPackResponse(BaseModel):
     purchased: bool
     pack: ReachPack | None
-    cost: int = xp_policy.REACH_PACK_XP_COST
+    cost: int = xp_policy.price("reach_pack")
     new_coin_balance: int | None = None
     #: A run for this pack is working now. A client that stopped waiting on the
     #: POST reads this until the pack lands or the run ends without one.
@@ -173,7 +173,7 @@ async def _claimed_pack(
     description = meta.get("job_description") or ""
 
     # Preflight funding so we never spend an LLM call the user can't pay for.
-    await xp_service.assert_can_spend_xp(user_id, xp_policy.REACH_PACK_XP_COST, "reach_pack")
+    await xp_service.assert_can_spend_xp(user_id, xp_policy.price("reach_pack"), "reach_pack")
 
     intel = build_reach_intel(job_title=role, job_description=description, company=company)
     baseline = cv_repo.latest_baseline(user_id) or {}
@@ -203,9 +203,8 @@ async def _claimed_pack(
     try:
         new_balance = await xp_service.charge_or_raise(
             user_id,
-            xp_policy.REACH_PACK_XP_COST,
+            xp_policy.price("reach_pack"),
             "reach_pack",
-            floor=xp_policy.REACH_PACK_XP_FLOOR,
             ref_table="job_deepenings",
             ref_id=f"{job_id}:{_PACK_PROMPT_KEY}",
         )

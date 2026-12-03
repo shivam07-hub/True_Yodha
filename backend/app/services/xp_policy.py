@@ -8,73 +8,20 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-WELCOME_XP = 3000
 DIARY_ENTRY_XP = 30
 LINKEDIN_PROFILE_XP = 50
+
+# The welcome gift is not here: the database grants it when a profile row is
+# made (DECISIONS XP-DB1), and `public.welcome_coins()` is its one number.
 
 # Behavioural reward — granted once per job added to the tracker (any source:
 # manual, pasted JD, or parsed file/image). Extraction itself stays free.
 ADD_JOB_REWARD_XP = 20
 
-# Per-bullet Mentor rewrite is FREE and has no constant, deliberately.
-#
-# There was a `REWRITE_BULLET_XP_COST = 0` here, described as pricing "pending
-# Shivam". It was not pending: no router ever imported it. All four rewrite
-# endpoints (routers/cv/skill_edit.py, routers/public.py) charge nothing and
-# import no policy, so setting the number would have changed nothing while
-# teaching every reader that a charge existed and was currently zero.
-#
-# The CV-fix wedge stays free on purpose — it is the first thing a new user
-# does, and taxing it taxes the funnel. If a charge is ever wanted, add the
-# constant AND the charge_or_raise call in the same commit; a price with no
-# caller is worse than no price.
-
-# Whole-CV "Restructure with Mentor" (DESIGN_cv_playground_redesign §6.2, CVJT1).
-# Proposing is FREE; the charge fires ONLY when the user KEEPS the proposal, so
-# failed / rejected / discarded proposals cost nothing. Floor 0 (premium action —
-# the user must hold the full cost; no debt).
-RESTRUCTURE_CV_XP_COST = 20
-RESTRUCTURE_CV_XP_FLOOR = 0
-
 # Following a company is FREE — the compare-slot cap is the only constraint.
 # (The old FOLLOW_COMPANY_XP_COST/FLOOR were retired 2026-07-19; following no
 # longer spends coins.)
 FOLLOWED_COMPANY_LIMIT = 10
-
-# Per-job Reach Pack (backlog #35, ADR-0018): the automated full reach plan —
-# outreach drafted in the user's voice from their CV + referral-ask + timing +
-# any warm intros. The free tier (which roles to search, search URLs) charges
-# nothing; this is the LLM-bearing pack. Floor 0 (premium action; charged on
-# success only, idempotent replay is free). The one-click extension search and
-# the in-drawer search list stay free.
-REACH_PACK_XP_COST = 50
-REACH_PACK_XP_FLOOR = 0
-
-# Preparations room day-of brief (grill lock Q5, 2026-07-15): the ONE paid
-# artifact in the prep room — coverage / rehearse / drills / gap-banking stay
-# free (never tax the flywheel). Charged on success only; replay free.
-PREP_BRIEF_XP_COST = 30
-PREP_BRIEF_XP_FLOOR = 0
-
-# "Tailor with Mentor" whole-CV weave (grill lock L6, 2026-07-16 — memory
-# project_tailor_weave_mentor): flat 50 per weave RUN, explicit tap only, charged
-# on delivery (provider failure charges nothing); the cached proposal replays
-# free. Interview, answer-banking, and apply stay free. Floor 0.
-CV_WEAVE_XP_COST = 50
-CV_WEAVE_XP_FLOOR = 0
-
-# Standardized matcher: every match run costs the same flat price — no free tier, no
-# vanity surcharge (reverses the old "free when new jobs / 150 for vanity" waiver,
-# #36 N2). A run is the strong-judgment triage + 6-block eval over the overlap ∪
-# title_filter pool; the user pays 100 to ask Myro to match. See CONTEXT.md "Match Run".
-MATCH_RUN_COST = 100
-
-# ADR-0004 — LLM-bearing actions cost XP. Floor 0 for core flows.
-CV_UPLOAD_XP_COST = 200
-CV_UPLOAD_XP_FLOOR = 0
-
-# One job read against the person's CV, streamed (`/jobs/analyse/{id}/stream`).
-ANALYSE_XP_COST = 10
 
 
 # Upskilling ladder (PRD §4.3). Strictly performance-based: tokens are earned
@@ -93,23 +40,25 @@ def upskilling_award_for(score: int) -> int:
     return UPSKILLING_CLEAR_TIERS.get(score, 0) if score >= UPSKILLING_PASS_BAR else 0
 
 
-# ── AI_PRICES: every action that can reach a paid AI provider (#68 P0) ──────
+# ── AI_PRICES: every action that can reach a paid AI provider (#68) ─────────
 #
-# A route that can reach `llm_provider` or `embeddings` (OpenRouter) must be
-# named here, with what it charges TODAY. `test_ai_prices.py` walks the source
-# from every route's endpoint and fails on one that reaches AI without a row, or
-# on a row naming a route that no longer exists. So a new AI door cannot ship
-# unpriced by accident; it ships priced, or with its reason written down.
+# The one place an AI price lives. A route that can reach `llm_provider` or
+# `embeddings` (OpenRouter) is named here with what it charges, and the route
+# reads that number through `price()`. `test_ai_prices.py` walks the source from
+# every route's endpoint and fails on one that reaches AI without a row, or on a
+# row naming a route that no longer exists: a new AI door ships priced, or with
+# its reason written down. A price with no caller is worse than no price.
 #
 # Exactly one of the four is set on each row:
-#   coins    charged per press today (the constant the route already reads)
+#   coins    charged per press (the route reads it through `price()`)
 #   owed     runs AI uncharged today; the #68 chunk that prices it
 #   part_of  a step of another action, priced with it (#68 §2.2: one press,
 #            one price, however many AI calls it fans into)
 #   exempt   why it carries no price
 #
-# The numbers here are today's. The #68 §3 prices land in P1, the owed charges
-# in P2 (presses), P4 (every judged job, 1 coin) and P5 (visitors).
+# Every charge has floor 0: the person holds the full price or the press is
+# refused (#68 Q6, nothing goes negative). Owed charges land in P2 (presses),
+# P4 (every judged job, 1 coin) and P5 (visitors).
 
 
 @dataclass(frozen=True)
@@ -126,20 +75,22 @@ _FORWARD = "forward pass on a read: finishes work the person started (CLAUDE.md,
 _RETAG = "a CV edit is free; the skill re-tag it queues is part of the edit"
 
 AI_PRICES: dict[str, AIPrice] = {
-    # Priced today.
-    "cv_upload": AIPrice(
+    # Priced.
+    "cv_upload": AIPrice(  # ADR-0004; a cached parse replays free, a failed one is refunded
         routes=("POST /cv/upload", "POST /cv/upload/finalize", "POST /cv/text",
                 "POST /onboarding/baseline/approve"),
-        coins=CV_UPLOAD_XP_COST,
+        coins=200,
     ),
-    "match_run": AIPrice(routes=("POST /preflight/run", "POST /jobs/refresh"), coins=MATCH_RUN_COST),
-    "cv_weave": AIPrice(routes=("POST /cv/weave",), coins=CV_WEAVE_XP_COST),  # only when it reworks experience
-    "restructure_cv": AIPrice(
-        routes=("POST /cv/versions/{version_id}/restructure",), coins=RESTRUCTURE_CV_XP_COST,  # on keep
-    ),
-    "reach_pack": AIPrice(routes=("POST /jobs/{job_id}/reach/pack",), coins=REACH_PACK_XP_COST),
-    "prep_brief": AIPrice(routes=("POST /jobs/{job_id}/prep/brief",), coins=PREP_BRIEF_XP_COST),
-    "analyse_job": AIPrice(routes=("POST /jobs/analyse/{job_id}/stream",), coins=ANALYSE_XP_COST),
+    # Flat per Myro Search run (CONTEXT.md "Match Run"); P4 replaces it with 1 coin per job judged.
+    "match_run": AIPrice(routes=("POST /preflight/run", "POST /jobs/refresh"), coins=100),
+    # Charged on delivery and only when it reworks experience; the cached proposal replays free.
+    "cv_weave": AIPrice(routes=("POST /cv/weave",), coins=100),
+    # Proposing is free; charged only when the person keeps the proposal.
+    "restructure_cv": AIPrice(routes=("POST /cv/versions/{version_id}/restructure",), coins=50),
+    # Charged on success; replay free. The search list and extension search stay free.
+    "reach_pack": AIPrice(routes=("POST /jobs/{job_id}/reach/pack",), coins=50),
+    "prep_brief": AIPrice(routes=("POST /jobs/{job_id}/prep/brief",), coins=50),  # on success; replay free
+    "analyse_job": AIPrice(routes=("POST /jobs/analyse/{job_id}/stream",), coins=50),
     # Steps of a priced action.
     "weave_interview": AIPrice(routes=("POST /cv/weave/interview", "POST /cv/weave/answer"), part_of="cv_weave"),
     "myro_search_proposals": AIPrice(routes=("POST /preflight/proposals",), part_of="match_run"),
@@ -204,3 +155,11 @@ AI_PRICES: dict[str, AIPrice] = {
         exempt="reads a run's progress and starts nothing; the walk reaches the run through JobRefresh",
     ),
 }
+
+
+def price(action: str) -> int:
+    """The coins one press of `action` costs. Only a priced row has one."""
+    coins = AI_PRICES[action].coins
+    if coins is None:
+        raise ValueError(f"{action} has no coin price in AI_PRICES")
+    return coins

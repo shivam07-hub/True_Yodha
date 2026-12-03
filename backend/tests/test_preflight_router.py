@@ -86,13 +86,13 @@ def test_the_price_is_its_own_read_and_states_the_waiver():
 
 
 def test_no_new_inventory_prices_the_run_at_the_flat_cost():
-    from app.services.xp_policy import MATCH_RUN_COST
+    from app.services.xp_policy import price
 
     repo = _CountingJobsRepo(new_jobs=0)
     client = _client(orders=_FakeOrders(_bundle()), repo=repo)
 
     assert client.get("/preflight/price").json() == {
-        "run_cost": MATCH_RUN_COST,
+        "run_cost": price("match_run"),
         "new_jobs_count": 0,
     }
 
@@ -106,7 +106,7 @@ class _TimingOutJobsRepo:
 
 def test_a_run_we_cannot_price_is_free_not_a_hundred_coins():
     """`count_for_user` swallowed the timeout and returned 0 — and 0 is the
-    value that charges `MATCH_RUN_COST`. Every one of those four timeouts would
+    value that charges the full price. Every one of those four timeouts would
     have billed a user 100 coins because our database was slow.
 
     Absence is not a verdict. We failed to compute it, so we do not charge for

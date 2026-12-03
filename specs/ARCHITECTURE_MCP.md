@@ -77,7 +77,7 @@ have, the chunk is BLOCKED: say so, do not write the logic in the adapter.
 | Reading a pasted job | `POST /jobs/import/extract-url`, `/extract-text`, then `POST /jobs/import` (`routers/jobs/apply.py:233-275`) | fetch the link in the adapter (the SSRF guard lives in `job_link_reader`); a second saver |
 | The verdict on one job | `POST /jobs/{job_id}/brain` (`routers/jobs/match.py:284`) | wait on a model; call the judge |
 | Tailoring | `POST /cv/weave` (:404), `GET /cv/weave/{job_id}` (:373), `POST /cv/weave/apply` (:524) in `routers/cv/weave.py` | compose a CV in the adapter; add a CV kind |
-| The price | `xp_policy.CV_WEAVE_XP_COST`, charged inside `weave.py` `_claimed_run` | charge, refund or quote a different price in chat |
+| The price | `xp_policy.price("cv_weave")`, charged inside `weave.py` `_claimed_run` | charge, refund or quote a different price in chat |
 | "I applied" | `PUT /jobs/applications/{job_id}` (`apply.py:359`, `application_yes.say_yes`) | write `job_applications` any other way |
 | CV and skills state | `GET /onboarding/checklist` (`routers/onboarding.py:335`) | read `cv_versions` to decide it |
 | Loop steps | `core_loop.record_step` with surface `"mcp"` | a new step name; a tool-call table |

@@ -237,7 +237,7 @@ def test_refresh_excludes_all_prior_match_jobs_for_novelty(monkeypatch: pytest.M
     assert ticket.id == "ticket-1"
     assert repo.batch_week_arg is None
     assert captured["excluded_job_ids"] == ["old-job", "older-job"]
-    assert captured["xp_charged"] == 100  # MATCH_RUN_COST — flat, every run
+    assert captured["xp_charged"] == 100  # the match_run price — flat, every run
 
 
 def test_refresh_is_free_when_myro_landed_new_inventory(monkeypatch: pytest.MonkeyPatch) -> None:

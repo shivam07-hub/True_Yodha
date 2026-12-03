@@ -3,7 +3,7 @@ import asyncio
 import json
 import logging
 
-from app.services import cv_weave, cv_weave_cache, cv_weave_interview, jd_coverage
+from app.services import cv_weave, cv_weave_cache, cv_weave_interview, jd_coverage, xp_policy
 from app.services.cv_weave_interview import StoryMaterial
 from app.services.jd_coverage import CoverageItem
 
@@ -591,8 +591,8 @@ def test_router_weave_charges_on_delivery_and_caches(monkeypatch):
         r = client.post("/cv/weave", json={"job_id": "j1"})
         assert r.status_code == 200, r.text
         body = r.json()
-        assert body["cached"] is False and body["new_coin_balance"] == 950 and body["cost"] == 50
-        assert charges and charges[0][0] == 50 and charges[0][1] == "cv_weave"
+        assert body["cached"] is False and body["new_coin_balance"] == 950 and body["cost"] == xp_policy.price("cv_weave")
+        assert charges and charges[0][0] == xp_policy.price("cv_weave") and charges[0][1] == "cv_weave"
         assert cv_weave.CACHE_PROMPT_KEY in jobs_repo.deepenings
         got = client.get("/cv/weave/j1")
         assert got.status_code == 200 and got.json()["purchased"] is True and got.json()["applied"] is False

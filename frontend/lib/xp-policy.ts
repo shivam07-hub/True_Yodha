@@ -1,16 +1,25 @@
+// A copy of the backend's numbers for display. backend/tests/test_ai_prices.py
+// fails when welcomeBaseline, analyseJobCost, matchRefreshCost or tailorCost drift from
+// xp_policy.AI_PRICES and public.welcome_coins().
 export const MYRO_COINS_POLICY = {
-  welcomeBaseline: 3000,
+  welcomeBaseline: 1000,
   linkedInProfile: 50,
   diaryEntry: 30,
   // Following a company is FREE — the 10 compare-slot cap is the only limit.
   followedCompanyLimit: 10,
-  analyseJobCost: 10,
-  // Myro Search — flat, every run (no free-if-new tier). Mirrors the backend
-  // MATCH_RUN_COST=100. Charged on confirm; refund only on system failure.
+  analyseJobCost: 50,
+  // One Tailor with Mentor run (the weave) that reworks experience.
+  tailorCost: 100,
+  // Myro Search — flat, every run. Charged on confirm; refund only on system failure.
   matchRefreshCost: 100,
   verifiedInviteReward: 100,
   addJobReward: 20,
 } as const
+
+/** How many Tailor runs a coin amount pays for, for offer copy. */
+export function tailoredCvsFor(coins: number): number {
+  return Math.floor(coins / MYRO_COINS_POLICY.tailorCost)
+}
 
 export const XP_EARN_ACTIONS = [
   {
@@ -35,8 +44,8 @@ export const XP_EARN_ACTIONS = [
     status: "live",
   },
   {
-    title: "Build your CV baseline",
-    detail: "Upload a CV or write your experience during onboarding.",
+    title: "Join Myro",
+    detail: "A welcome gift when your account is made.",
     amount: `+${MYRO_COINS_POLICY.welcomeBaseline} Myro Coins`,
     meta: "once",
     status: "live",

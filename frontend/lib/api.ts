@@ -1915,7 +1915,7 @@ export const cv = {
           section_order: sectionOrder ?? null,
         }),
       }),
-    // Whole-CV Restructure: propose is FREE + stateless; keep charges 20 coins.
+    // Whole-CV Restructure: propose is FREE + stateless; only a keep charges.
     restructure: (token: string, versionId: number) =>
       request<RestructureProposalResponse>(`/cv/versions/${versionId}/restructure`, {
         method: "POST",
@@ -2222,7 +2222,7 @@ export const cv = {
       }),
   },
   /** "Tailor with Mentor" — the draft-first whole-CV weave for one job.
-   *  Interview + answer-banking + apply are free; the weave RUN is 50 coins,
+   *  Interview + answer-banking + apply are free; the weave RUN is priced,
    *  charged on delivery only (a cached proposal replays free). */
   weave: {
     interview: (token: string, jobId: string) =>
@@ -4215,7 +4215,7 @@ export interface ReachTargetList {
   due_count: number
 }
 
-// Preparations room day-of brief (30 coins, charge-on-success, replay free).
+// Preparations room day-of brief (charge-on-success, replay free).
 export interface PrepBriefLead {
   story: string
   why: string

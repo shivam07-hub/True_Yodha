@@ -51,7 +51,7 @@ class PrepBrief(BaseModel):
 class PrepBriefResponse(BaseModel):
     purchased: bool
     brief: PrepBrief | None
-    cost: int = xp_policy.PREP_BRIEF_XP_COST
+    cost: int = xp_policy.price("prep_brief")
     new_coin_balance: int | None = None
     #: A run for this brief is working now. A client that stopped waiting on
     #: the POST reads this until the brief lands or the run ends without one.
@@ -125,7 +125,7 @@ async def _claimed_brief(
     jd_text = meta.get("job_description") or ""
 
     # Preflight funding so we never spend an LLM call the user can't pay for.
-    await xp_service.assert_can_spend_xp(user_id, xp_policy.PREP_BRIEF_XP_COST, "prep_brief")
+    await xp_service.assert_can_spend_xp(user_id, xp_policy.price("prep_brief"), "prep_brief")
 
     async def _write() -> dict | None:
         # Ground on the room's own coverage panel — cached, else computed inline
@@ -168,9 +168,8 @@ async def _claimed_brief(
     try:
         new_balance = await xp_service.charge_or_raise(
             user_id,
-            xp_policy.PREP_BRIEF_XP_COST,
+            xp_policy.price("prep_brief"),
             "prep_brief",
-            floor=xp_policy.PREP_BRIEF_XP_FLOOR,
             ref_table="job_deepenings",
             ref_id=f"{job_id}:{_BRIEF_PROMPT_KEY}",
         )

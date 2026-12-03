@@ -8,6 +8,7 @@ that decides "can reach" catches each way the code hands work to AI.
 
 from __future__ import annotations
 
+import re
 import textwrap
 from pathlib import Path
 
@@ -15,10 +16,11 @@ import pytest
 from fastapi.routing import APIRoute
 
 from app.main import app
-from app.services.xp_policy import AI_PRICES
+from app.services.xp_policy import AI_PRICES, price
 from tests.ai_reach_support import SINK, Graph, endpoint_node
 
 BACKEND = Path(__file__).resolve().parents[1]
+REPO = BACKEND.parent
 CHUNKS_THAT_PRICE = {"P2", "P4", "P5"}
 
 
@@ -32,7 +34,7 @@ def _routes() -> dict[str, object]:
 
 
 def _named() -> dict[str, str]:
-    return {route: action for action, price in AI_PRICES.items() for route in price.routes}
+    return {route: action for action, row in AI_PRICES.items() for route in row.routes}
 
 
 def _show(path: list[tuple[str, str]]) -> str:
@@ -72,8 +74,8 @@ def test_every_row_names_a_route_that_exists_and_reaches_ai(graph: Graph) -> Non
 def test_each_route_has_one_row() -> None:
     seen: dict[str, str] = {}
     twice = []
-    for action, price in AI_PRICES.items():
-        for route in price.routes:
+    for action, row in AI_PRICES.items():
+        for route in row.routes:
             if route in seen:
                 twice.append(f"{route}: {seen[route]} and {action}")
             seen[route] = action
@@ -82,21 +84,66 @@ def test_each_route_has_one_row() -> None:
 
 @pytest.mark.parametrize("action", sorted(AI_PRICES))
 def test_each_row_says_one_thing(action: str) -> None:
-    price = AI_PRICES[action]
-    said = [field for field in ("coins", "owed", "part_of", "exempt") if getattr(price, field) is not None]
+    row = AI_PRICES[action]
+    said = [field for field in ("coins", "owed", "part_of", "exempt") if getattr(row, field) is not None]
     assert len(said) == 1, f"{action} sets {said or 'nothing'}; set exactly one"
-    assert price.routes
-    if price.coins is not None:
-        assert price.coins > 0, "a zero price is no price: use owed or exempt"
-    if price.owed is not None:
-        assert price.owed in CHUNKS_THAT_PRICE
-    if price.part_of is not None:
-        parent = AI_PRICES.get(price.part_of)
+    assert row.routes
+    if row.coins is not None:
+        assert row.coins > 0, "a zero price is no price: use owed or exempt"
+    if row.owed is not None:
+        assert row.owed in CHUNKS_THAT_PRICE
+    if row.part_of is not None:
+        parent = AI_PRICES.get(row.part_of)
         assert parent is not None and parent.part_of is None and parent.exempt is None, (
-            f"{action} is part of {price.part_of}, which must itself be priced or owed"
+            f"{action} is part of {row.part_of}, which must itself be priced or owed"
         )
-    if price.exempt is not None:
-        assert price.exempt.strip()
+    if row.exempt is not None:
+        assert row.exempt.strip()
+
+
+def test_price_reads_a_priced_row() -> None:
+    priced = {action: row.coins for action, row in AI_PRICES.items() if row.coins is not None}
+    assert priced and all(price(action) == coins for action, coins in priced.items())
+
+
+@pytest.mark.parametrize("action", ["rewrite_bullet", "weave_interview", "add_job"])
+def test_price_refuses_a_row_without_coins(action: str) -> None:
+    with pytest.raises(ValueError):
+        price(action)
+
+
+# ── the frontend's copy: one place to change a price ──────────────────────
+
+
+def _frontend_number(key: str) -> int:
+    source = (REPO / "frontend/lib/xp-policy.ts").read_text()
+    found = re.search(rf"\b{key}:\s*(\d+)", source)
+    assert found, f"{key} not found in frontend/lib/xp-policy.ts"
+    return int(found.group(1))
+
+
+def _welcome_coins() -> int:
+    """The number the newest migration gives `public.welcome_coins()`."""
+    defining = sorted(
+        path for path in (REPO / "database/migrations").glob("*.sql")
+        if "FUNCTION public.welcome_coins()" in path.read_text()
+    )
+    assert defining, "no migration defines public.welcome_coins()"
+    found = re.search(r"SELECT\s+(\d+)", defining[-1].read_text())
+    assert found
+    return int(found.group(1))
+
+
+@pytest.mark.parametrize(("key", "expected"), [
+    ("analyseJobCost", lambda: price("analyse_job")),
+    ("matchRefreshCost", lambda: price("match_run")),
+    ("tailorCost", lambda: price("cv_weave")),
+    ("welcomeBaseline", _welcome_coins),
+])
+def test_frontend_shows_the_backend_price(key: str, expected) -> None:
+    assert _frontend_number(key) == expected(), (
+        f"frontend/lib/xp-policy.ts {key} has drifted from the backend; change it to match"
+    )
 
 
 # ── the walk itself: break it on purpose ─────────────────────────────────

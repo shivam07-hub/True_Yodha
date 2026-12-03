@@ -1,10 +1,10 @@
 """Tests for xp_service — idempotency, guards, accumulation."""
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
-from app.services.xp_service import earn_xp, get_xp_balance, grant_welcome_xp, spend_xp
+from app.services.xp_service import earn_xp, get_xp_balance, spend_xp
 
 
 def _mock_admin(balance: int = 100, welcome_granted: bool = False):
@@ -24,36 +24,6 @@ async def test_get_xp_balance_returns_integer():
     with patch("app.services.xp_service.get_supabase_admin", return_value=_mock_admin(balance=250)):
         result = await get_xp_balance("user-1")
     assert result == 250
-
-
-@pytest.mark.asyncio
-async def test_grant_welcome_xp_idempotent_when_already_granted():
-    admin = _mock_admin(balance=1200, welcome_granted=True)
-    with patch("app.services.xp_service.get_supabase_admin", return_value=admin):
-        balance = await grant_welcome_xp("user-1")
-    # Should return current balance without updating
-    assert balance == 1200
-    admin.table.return_value.update.assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_grant_welcome_xp_grants_via_rpc_on_first_call():
-    from app.services.xp_policy import WELCOME_XP
-
-    admin = _mock_admin(balance=0, welcome_granted=False)
-    # RPC returns post-update balance (atomic in DB).
-    admin.rpc.return_value.execute.return_value.data = WELCOME_XP
-
-    with patch("app.services.xp_service.get_supabase_admin", return_value=admin):
-        balance = await grant_welcome_xp("user-1")
-
-    assert balance == WELCOME_XP
-    admin.rpc.assert_called_once_with(
-        "increment_xp_and_grant_welcome",
-        {"p_user_id": "user-1", "p_amount": WELCOME_XP},
-    )
-    # No Python-side fallback UPDATE — atomicity lives in the DB.
-    admin.table.return_value.update.assert_not_called()
 
 
 @pytest.mark.asyncio

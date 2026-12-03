@@ -13,7 +13,7 @@ from app.services.llm_provider import (
     get_blocking_judgment_provider,
 )
 from app.services.job_projection import last_monday
-from app.services.xp_policy import ANALYSE_XP_COST
+from app.services import xp_policy
 
 router = APIRouter()
 
@@ -152,7 +152,7 @@ async def analyse_job_stream(
 
     # Funding preflight (no mutation). Frontend gates broke users, but defend the
     # LLM call here too — never spend a provider slot we can't charge for.
-    await xp_service.assert_can_spend_xp(user_id, ANALYSE_XP_COST, "analyse_job")
+    await xp_service.assert_can_spend_xp(user_id, xp_policy.price("analyse_job"), "analyse_job")
 
     user_skill_map = repo.get_user_skill_map(user_id)
     user_lower = {k.lower(): v for k, v in user_skill_map.items()}
@@ -174,7 +174,7 @@ async def analyse_job_stream(
         # Charge-on-success: atomic charge + persist only after a complete stream.
         try:
             new_balance = await xp_service.charge_or_raise(
-                user_id, ANALYSE_XP_COST, "analyse_job",
+                user_id, xp_policy.price("analyse_job"), "analyse_job",
                 ref_table="user_job_matches", ref_id=f"{job_id}:{batch_week}",
             )
         except xp_service.InsufficientXPError as exc:

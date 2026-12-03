@@ -1,3 +1,6 @@
+import { formatCount } from "@/lib/format"
+import { MYRO_COINS_POLICY } from "@/lib/xp-policy"
+
 const FREE_FEATURES = [
   "Your Myro Score",
   "Full 10-domain analysis",
@@ -27,8 +30,8 @@ export function FAQPricing() {
           <FeatureList heading="Uses Myro Coins" features={COIN_FEATURES} subdued />
         </div>
         <p className="docs-pricing-footnote">
-          Start with 3,000 Myro Coins — about 2 months of normal use. Earn more as you practice;
-          top up anytime.
+          Start with {formatCount(MYRO_COINS_POLICY.welcomeBaseline)} Myro Coins: enough to upload your CV,
+          get your first list and tailor a few CVs. Earn more as you practice; top up anytime.
         </p>
       </div>
     </section>

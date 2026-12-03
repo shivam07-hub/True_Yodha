@@ -2,7 +2,8 @@
 XP wallet service.
 
 All mutations use the admin client (bypasses RLS) so the service can be called
-from any context. grant_welcome_xp is idempotent — safe to call on every CV upload.
+from any context. The welcome gift is not granted here: the user_profiles
+BEFORE INSERT trigger grants `public.welcome_coins()` (DECISIONS XP-DB1).
 """
 
 import logging
@@ -10,7 +11,7 @@ import logging
 from fastapi import HTTPException, status
 
 from app.database import get_supabase_admin
-from app.services.xp_policy import LINKEDIN_PROFILE_XP, WELCOME_XP
+from app.services.xp_policy import LINKEDIN_PROFILE_XP
 
 _log = logging.getLogger(__name__)
 
@@ -25,32 +26,6 @@ async def get_xp_balance(user_id: str) -> int:
         .execute()
     )
     return int((result.data or {}).get("coin_balance", 0))
-
-
-async def grant_welcome_xp(user_id: str) -> int:
-    """Grant 3000 XP once after first successful CV analysis. Idempotent.
-
-    Atomicity lives in the DB: increment_xp_and_grant_welcome flips
-    welcome_xp_granted FALSE → TRUE in the same statement as the balance
-    increment, so concurrent callers cannot double-grant.
-    """
-    admin = get_supabase_admin()
-    check = (
-        admin.table("user_profiles")
-        .select("coin_balance, welcome_coins_granted")
-        .eq("id", user_id)
-        .single()
-        .execute()
-    )
-    data = check.data or {}
-    if data.get("welcome_coins_granted"):
-        return int(data.get("coin_balance", 0))
-
-    result = admin.rpc(
-        "increment_xp_and_grant_welcome",
-        {"p_user_id": user_id, "p_amount": WELCOME_XP},
-    ).execute()
-    return int(result.data)
 
 
 async def earn_xp(user_id: str, amount: int) -> int:

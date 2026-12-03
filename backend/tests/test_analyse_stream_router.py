@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from app.deps import Principal, get_principal
 from app.main import app
 from app.repositories.jobs import get_token_jobs_repository
-from app.services import xp_service
+from app.services import xp_policy, xp_service
 from app.services.llm_provider import LLMProviderError, get_blocking_judgment_provider
 
 
@@ -100,7 +100,7 @@ def test_stream_charges_on_success_and_persists(monkeypatch):
     done = [f for f in frames if f["type"] == "done"]
     assert tokens == "Strong match."
     assert done and done[0]["new_coin_balance"] == 90
-    assert charged["amt"] == 10
+    assert charged["amt"] == xp_policy.price("analyse_job")
     assert charged["ref_table"] == "user_job_matches"
     assert len(repo.upserts) == 1
     assert repo.upserts[0]["llm_explanation"] == "Strong match."

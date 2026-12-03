@@ -176,14 +176,14 @@ def test_get_replays_purchased_brief_free(monkeypatch):
     body = resp.json()
     assert body["purchased"] is True
     assert body["brief"]["snapshot"]
-    assert body["cost"] == xp_policy.PREP_BRIEF_XP_COST
+    assert body["cost"] == xp_policy.price("prep_brief")
 
 
 def test_get_without_purchase_is_unpurchased():
     resp = _client(_FakeRepo(), _StubProvider("unused")).get("/jobs/j1/prep/brief")
     assert resp.status_code == 200
     assert resp.json() == {"purchased": False, "brief": None,
-                           "cost": xp_policy.PREP_BRIEF_XP_COST, "new_coin_balance": None,
+                           "cost": xp_policy.price("prep_brief"), "new_coin_balance": None,
                            "building": False}
 
 
@@ -204,7 +204,7 @@ def test_post_charges_on_success_and_caches(monkeypatch):
     body = resp.json()
     assert body["purchased"] is True
     assert body["new_coin_balance"] == 2970
-    assert charged == [("u1", xp_policy.PREP_BRIEF_XP_COST, "prep_brief", "j1:prep_brief")]
+    assert charged == [("u1", xp_policy.price("prep_brief"), "prep_brief", "j1:prep_brief")]
     assert "prep_brief" in repo.deepenings
     # Grounded on the CACHED coverage — the [NOT COVERED] gap reached the model.
     assert "[NOT COVERED] Rust systems" in provider.messages[1]["content"]
@@ -273,7 +273,7 @@ def test_post_insufficient_coins_is_402(monkeypatch):
     monkeypatch.setattr(
         xp_service, "charge_or_raise",
         _araise(xp_service.InsufficientXPError(
-            amount=xp_policy.PREP_BRIEF_XP_COST, balance=5, action="prep_brief")),
+            amount=xp_policy.price("prep_brief"), balance=5, action="prep_brief")),
     )
     resp = _client(repo, _StubProvider(_GOOD_REPLY)).post("/jobs/j1/prep/brief")
     assert resp.status_code == 402

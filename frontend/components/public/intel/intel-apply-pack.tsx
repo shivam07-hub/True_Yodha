@@ -4,10 +4,11 @@ import Link from "next/link"
 import { ArrowRight, Compass } from "lucide-react"
 
 import { rupees, sellable, useCatalogue } from "@/lib/use-catalogue"
+import { tailoredCvsFor } from "@/lib/xp-policy"
 import "./intel-apply-pack.css"
 
 const POINTS = [
-  "500 Myro Coins: enough for 10 CVs tailored to the jobs you want",
+  `500 Myro Coins: enough for ${tailoredCvsFor(500)} CVs tailored to the jobs you want`,
   "One Human Check: a named reviewer reads your CV against one job, or rewrites your LinkedIn",
   "A 30-minute call with your reviewer. Back within 24 hours, bought once, when a job matters",
 ]

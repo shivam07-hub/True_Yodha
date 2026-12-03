@@ -422,10 +422,10 @@ def test_refresh_free_run_reports_a_null_balance(monkeypatch) -> None:
 
 
 def test_refresh_paid_run_reports_the_balance_it_charged(monkeypatch) -> None:
-    # No new inventory → the user asked for another pass → flat MATCH_RUN_COST,
+    # No new inventory → the user asked for another pass → the flat match_run price,
     # and the balance the charge returned is what the client reconciles against.
     from app.services.job_refresh import _xp_charge
-    from app.services.xp_policy import MATCH_RUN_COST
+    from app.services.xp_policy import price
 
     repo = _FakeJobsRepo(
         stack=[{"job_id": "j1", "computed_at": "2026-06-04T09:00:00+00:00"}],
@@ -450,9 +450,9 @@ def test_refresh_paid_run_reports_the_balance_it_charged(monkeypatch) -> None:
 
     assert response.status_code == 202
     body = response.json()
-    assert body["xp_charged"] == MATCH_RUN_COST
+    assert body["xp_charged"] == price("match_run")
     assert body["new_coin_balance"] == 900
-    assert charges == [("u1", MATCH_RUN_COST)]
+    assert charges == [("u1", price("match_run"))]
 
 
 def test_the_band_names_the_directions_it_stopped_picking() -> None:

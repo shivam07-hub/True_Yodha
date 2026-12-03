@@ -118,7 +118,7 @@ class RestructureProposalResponse(BaseModel):
     rationale:     str | None = None
     playbook:      str | None = None
     uncertainty:   str | None = None
-    cost:          int = xp_policy.RESTRUCTURE_CV_XP_COST  # charged only on keep
+    cost:          int = xp_policy.price("restructure_cv")  # charged only on keep
 
 
 class RestructureApplyRequest(BaseModel):
@@ -619,9 +619,8 @@ async def restructure_apply(
     try:
         await xp_service.charge_or_raise(
             user_id,
-            xp_policy.RESTRUCTURE_CV_XP_COST,
+            xp_policy.price("restructure_cv"),
             "cv_restructure",
-            floor=xp_policy.RESTRUCTURE_CV_XP_FLOOR,
             ref_table="cv_restructure",
             ref_id=body.proposal_id,
         )
@@ -659,7 +658,7 @@ async def restructure_apply(
         # Write failed after the charge — give the coins back (idempotent on ref).
         await xp_service.refund(
             user_id,
-            xp_policy.RESTRUCTURE_CV_XP_COST,
+            xp_policy.price("restructure_cv"),
             "cv_restructure",
             "write_failed",
             ref_table="cv_restructure",

@@ -20,7 +20,7 @@ from app.services.background import TransientJobError
 from app.services.job_projection import last_monday
 from app.services.llm_provider import get_cv_skill_provider
 from app.services.model_outcome import retry_transient
-from app.services.xp_policy import CV_UPLOAD_XP_COST, CV_UPLOAD_XP_FLOOR
+from app.services.xp_policy import price
 from app.services.xp_service import InsufficientXPError, charge_or_raise, get_xp_balance, refund
 
 _log = logging.getLogger(__name__)
@@ -391,7 +391,7 @@ async def start_cv_upload_job(
     return await _start_async_upload_job(
         user_id, raw_text=raw_text, content_hash=content_hash, action="cv_upload",
         idempotency_key=idempotency_key, source=source,
-        xp_cost=0 if cached else CV_UPLOAD_XP_COST,
+        xp_cost=0 if cached else price("cv_upload"),
     )
 
 
@@ -541,7 +541,7 @@ async def start_cv_upload_job_from_text(
         user_id, raw_text=raw_text, content_hash=content_hash,
         action=charge_action_for_source(source),
         idempotency_key=idempotency_key, source=source,
-        xp_cost=0 if cached else CV_UPLOAD_XP_COST,
+        xp_cost=0 if cached else price("cv_upload"),
     )
 
 
@@ -553,7 +553,7 @@ async def _start_async_upload_job(
     action: str,
     idempotency_key: str | None = None,
     source: str = "pdf_upload",
-    xp_cost: int = CV_UPLOAD_XP_COST,
+    xp_cost: int,
 ) -> dict[str, Any]:
     """Shared job-creation path for both upload + typed-text flows.
 
@@ -576,7 +576,6 @@ async def _start_async_upload_job(
         try:
             await charge_or_raise(
                 user_id, xp_cost, action,
-                floor=CV_UPLOAD_XP_FLOOR,
                 ref_table="cv_upload_jobs",
                 ref_id=job_id,
             )
@@ -954,7 +953,7 @@ async def _fail_and_refund(
         return
     try:
         await refund(
-            user_id, CV_UPLOAD_XP_COST, "cv_upload", reason=error_code,
+            user_id, price("cv_upload"), "cv_upload", reason=error_code,
             ref_table="cv_upload_jobs", ref_id=job_id,
         )
         refunded = True

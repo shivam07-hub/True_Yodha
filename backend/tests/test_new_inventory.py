@@ -226,7 +226,7 @@ def test_count_failure_is_unknown_not_zero() -> None:
     """It may never take the page down — but "we could not tell" is not "zero".
 
     This asserted `== 0` until 2026-08-22, and 0 is the value that prices a run
-    at `MATCH_RUN_COST`. The query read-timed-out four times in one hour of prod
+    at the full Myro Search price. The query read-timed-out four times in one hour of prod
     logs on 2026-08-21, and every one of those would have billed a user 100
     coins because our database was slow.
 

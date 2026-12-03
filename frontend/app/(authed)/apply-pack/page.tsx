@@ -13,6 +13,7 @@ import Link from "next/link"
 import { ApplyPackBuy } from "@/components/apply-pack/apply-pack-buy"
 import { heldCheck, useHumanChecks } from "@/components/apply-pack/use-human-checks"
 import { SalePage } from "@/components/sale-gate"
+import { tailoredCvsFor } from "@/lib/xp-policy"
 import { captureAttribution } from "@/lib/attribution"
 import { getAccessToken } from "@/lib/session"
 import { rupees, useCatalogue } from "@/lib/use-catalogue"
@@ -34,6 +35,7 @@ export default function ApplyPackPage() {
   const pack = catalogueQ.data?.products.find((p) => p.alias === "apply_pack")
   const held = heldCheck(checksQ.data)
   const price = pack ? rupees(pack.price_paise) : null
+  const packCoins = pack ? pack.coins : 500
 
   return (
     <SalePage pitch={held ? false : true}>
@@ -46,7 +48,7 @@ export default function ApplyPackPage() {
         <ul className="ap-contents">
           <li>
             <span className="ap-k">Myro Coins</span>
-            <span>{pack ? pack.coins : 500} · enough for 10 tailored CVs</span>
+            <span>{packCoins} · enough for {tailoredCvsFor(packCoins)} tailored CVs</span>
           </li>
           <li>
             <span className="ap-k">Human Check</span>

@@ -140,7 +140,7 @@ def test_upload_returns_202_with_job_id_on_fresh_content(monkeypatch) -> None:
     body = res.json()
     assert body["status"] == "processing"
     assert body["job_id"] == "job-abc"
-    assert state["charged"] == 200  # CV_UPLOAD_XP_COST
+    assert state["charged"] == 200  # AI_PRICES["cv_upload"]
     assert state["balance"] == 2800
     # Charge MUST be tied to the job_id so the ledger row + refund idempotency work.
     assert state["last_ref"] == ("cv_upload_jobs", "job-abc")
