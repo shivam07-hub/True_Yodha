@@ -40,7 +40,7 @@ export interface UseStreamingText {
   recoverable: boolean
   /** POST `path` with bearer `token`, stream the response. `body` (if given) is
    * sent as JSON — for endpoints that need request data (e.g. the bullet to
-   * rewrite); analyse/deepen carry everything in the path and pass none. onDone
+   * rewrite); analyse carries everything in the path and passes none. onDone
    * gets the terminal event. */
   start: (path: string, token: string, onDone?: (ev: StreamEvent) => void, body?: unknown) => void
   reset: () => void

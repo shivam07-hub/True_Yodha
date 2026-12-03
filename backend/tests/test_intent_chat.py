@@ -1,9 +1,9 @@
-"""Delta-4 intent chat — the LLM proposes, apply routes through the setters."""
+"""intent_chat_service.converse — the LLM proposes a filter diff, it never writes."""
 from __future__ import annotations
 
 import pytest
 
-from app.services import intent_chat_service, onboarding_service
+from app.services import intent_chat_service
 
 
 class _FakeProvider:
@@ -89,63 +89,3 @@ async def test_extract_fallback_is_not_an_interview() -> None:
     )
     assert out["proposed_diff"] is None
     assert "?" not in out["reply"]
-
-
-class _FakeUsersRepo:
-    def __init__(self, profile):
-        self.profile = profile
-        self.updates = {}
-
-    def get_profile(self, _uid):
-        return self.profile
-
-    def update_profile(self, _uid, updates):
-        self.updates = updates
-
-
-class _FakeMem:
-    def __init__(self):
-        self.added = []
-
-    def add(self, _uid, *, kind, text, source="authored", **_k):
-        self.added.append((kind, text, source))
-
-
-def test_apply_diff_adds_role_via_save_target(monkeypatch) -> None:
-    users = _FakeUsersRepo({"target_role_titles": ["Data Analyst"]})
-    mem = _FakeMem()
-    calls = {}
-    monkeypatch.setattr(intent_chat_service, "UsersRepository", lambda _db: users)
-    monkeypatch.setattr(intent_chat_service, "UserMemoryRepository", lambda _db: mem)
-    monkeypatch.setattr(
-        onboarding_service, "save_target",
-        lambda _db, _uid, **kw: calls.update(kw),
-    )
-
-    changed = intent_chat_service.apply_diff(
-        object(), "u1",
-        {"add_roles": ["Product Manager"], "remove_roles": [], "locations": ["Remote"],
-         "seniority": None, "work_mode": "remote", "salary": "20 LPA+"},
-    )
-
-    # role union goes through save_target (recompute-wired)
-    assert calls["role_titles"] == ["Data Analyst", "Product Manager"]
-    assert changed["roles"] == ["Data Analyst", "Product Manager"]
-    # location writes through profile
-    assert users.updates["target_locations"] == ["Remote"]
-    # non-columnized prefs land in memory as distilled facts
-    kinds = {k for k, _t, _s in mem.added}
-    assert kinds == {"work_mode", "salary"}
-    assert all(s == "distilled" for _k, _t, s in mem.added)
-
-
-def test_apply_diff_removal_keeps_at_least_one_role(monkeypatch) -> None:
-    users = _FakeUsersRepo({"target_role_titles": ["Data Analyst"]})
-    calls = {}
-    monkeypatch.setattr(intent_chat_service, "UsersRepository", lambda _db: users)
-    monkeypatch.setattr(intent_chat_service, "UserMemoryRepository", lambda _db: _FakeMem())
-    monkeypatch.setattr(onboarding_service, "save_target", lambda _db, _uid, **kw: calls.update(kw))
-
-    # removing the only role must not empty the target (save_target falls back)
-    intent_chat_service.apply_diff(object(), "u1", {"remove_roles": ["Data Analyst"], "add_roles": ["Data Scientist"]})
-    assert calls["role_titles"] == ["Data Scientist"]

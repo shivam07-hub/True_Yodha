@@ -11,7 +11,7 @@ Scope + trust (grill 2026-07-06):
 - Writes ONLY the user_memory kinds (aspiration/constraint/habit/preference/salary/
   work_mode/target_company/note) — all reversible + PV1-visible. It does NOT touch
   the profile columns (target_roles/locations/seniority): those are the propose-
-  only axes, and the user confirms changes there through the intent-chat loop
+  only axes, and the user confirms changes there line by line in Myro Search
   (Q3 trust guardrail), never a silent auto-flip.
 - Every distilled fact carries `source='distilled'` so the user can see + edit +
   dismiss it. A DISMISSED fact is a tombstone — never re-derived.
@@ -42,7 +42,7 @@ _MAX_NEW_FACTS = 8             # cap what one batch can add
 _MAX_TOKENS = 500
 
 # The kinds the distiller is allowed to emit — the columnless user_memory set.
-# role/location/seniority are deliberately absent (propose-only, via intent-chat).
+# role/location/seniority are deliberately absent (propose-only, via Myro Search).
 _ALLOWED_KINDS = {"aspiration", "constraint", "habit", "preference", "salary", "work_mode", "target_company", "note"}
 
 _SYSTEM = (

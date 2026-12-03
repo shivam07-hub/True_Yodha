@@ -5,7 +5,6 @@ See CONTEXT.md for the domain vocabulary (CV Version, CV Lineage, Writer Seam).
 Endpoints (mounted under /cv):
     GET    /versions[?job_id=...]              list baselines + per-job rows
     POST   /versions                           create deterministic from playground
-    POST   /versions/{version_id}/polish       create polished child (LLM rewrite)
     POST   /versions/{version_id}/edit         create edited child with {edited_items}
 
 Baseline rows are written by /cv/upload (services/cv_workflow). They are NOT created
@@ -34,12 +33,9 @@ from app.services import (
     xp_policy,
     xp_service,
 )
-from app.services.job_path._db import _fetch_milestones, _fetch_targets, _get_job
-from app.services.job_path.llm_polish import _call_ai_polish
+from app.services.job_path._db import _fetch_targets, _get_job
 from app.services.cv_role_guard import drop_invented
-from app.services.llm_provider import get_writer_provider
 from app.routers.cv.structured import CVStructuredResponse
-from app.security import ServiceUnavailable
 
 
 def _master_structured(
@@ -486,73 +482,6 @@ def set_footer_mark(
     """Toggle the Myro footer mark on a CV Version (certified ⇄ un-certified)."""
     row = cv_repo.set_footer_mark(version_id, principal.id, body.hidden)
     return _to_response(row)
-
-
-@router.post(
-    "/{version_id}/polish",
-    response_model=CVVersionResponse,
-    status_code=status.HTTP_201_CREATED,
-)
-async def polish_cv_version(
-    version_id: int,
-    principal: Principal = Depends(get_principal),
-    cv_repo: CVVersionsRepository = Depends(get_token_cv_repository),
-    db: Client = Depends(get_user_db),
-) -> CVVersionResponse:
-    """Create a new child version with LLM-polished text. Parent stays immutable."""
-    user_id = principal.id
-    parent = cv_repo.find(version_id, user_id)
-    if not parent:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Parent CV version not found.",
-        )
-    if not parent.get("job_id"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Baselines cannot be polished. Save a deterministic version first.",
-        )
-
-    job_id = parent["job_id"]
-    job = _get_job(db, job_id)
-    targets = _fetch_targets(db, user_id, job_id)
-    completed_rows = [
-        row for row in _fetch_milestones(db, user_id, job_id) if row.get("completed_at")
-    ]
-    completed = sorted(completed_rows, key=lambda row: str(row.get("completed_at") or ""))
-
-    polished_text = await _call_ai_polish(
-        baseline_text=parent.get("body_text") or "",
-        job=job,
-        targets=targets,
-        completed=completed,
-        provider=get_writer_provider(),
-    )
-    if not polished_text:
-        raise ServiceUnavailable("AI polish unavailable right now. Please try again in a minute.")
-
-    next_n = cv_repo.next_user_version_number(user_id)
-    structured = drop_invented(
-        _master_structured(cv_repo, user_id, parent),
-        parent.get("cv_structured") or {},
-    )
-    spec = CVVersionWriteSpec(
-        kind="polished",
-        job_id=job_id,
-        parent_version_id=parent["id"],
-        body_text=parent.get("body_text") or "",
-        cv_structured=structured,
-        polished_text=polished_text,
-        hidden_items=parent.get("hidden_items") or [],
-        edited_items=parent.get("edited_items") or {},
-        title=_auto_title("polished", next_n),
-        snapshot_hash=cv_compose.item_id("polish", next_n, polished_text),
-        confidence_label="ai-polished",
-        proof_count=len(completed),
-        ai_polished=True,
-        ai_polish_used_at=datetime.now(timezone.utc).isoformat(),
-    )
-    return _to_response(cv_repo.create(user_id, spec))
 
 
 @router.post(

@@ -1364,17 +1364,6 @@ export interface SkillEditConflictDetail {
 
 export type SkillEditConflict = SkillEditConflictDetail & { conflict: true }
 
-// Combine two near-duplicate bullets into one — Myro Mentor (same no-DELETION
-// guard as rewrite, applied to the concatenated pair).
-export interface MergeBulletResponse {
-  mode: "merge" | "lossy" | "error"
-  merged_text?: string | null
-  /** Named facts a "lossy" merge would drop — the receipts for the eyes-open choice. */
-  drops?: string[]
-  rationale?: string | null
-  citations?: string[]
-}
-
 export interface CVUploadFallbackSubmissionRequest {
   attempts: number
   reason_code: string
@@ -1514,21 +1503,6 @@ export interface GapPlanResponse {
   total_actionable: number
   shown: number
   remaining: number
-}
-
-// "Add from your experience" — POST /cv/intake-draft. Mentor shapes the user's
-// own words into JD-aligned bullets, each mapped to the gap skills it shows and
-// the best-fit existing role (role_index into the roles[] the client passed).
-export interface IntakeBullet {
-  text: string
-  skills_covered: string[]
-  role_index: number | null
-  needs_metric: boolean
-}
-export interface IntakeDraftResponse {
-  mode: "draft" | "error"
-  bullets: IntakeBullet[]
-  rationale: string | null
 }
 
 // Career Story Reservoir — the comprehensive profile built from the user's dump
@@ -1941,12 +1915,6 @@ export const cv = {
           section_order: sectionOrder ?? null,
         }),
       }),
-    polish: (token: string, versionId: number) =>
-      request<CVVersion>(`/cv/versions/${versionId}/polish`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        timeoutMs: LLM_REQUEST_TIMEOUT_MS,
-      }),
     // Whole-CV Restructure: propose is FREE + stateless; keep charges 20 coins.
     restructure: (token: string, versionId: number) =>
       request<RestructureProposalResponse>(`/cv/versions/${versionId}/restructure`, {
@@ -2115,26 +2083,6 @@ export const cv = {
     request<GapPlanResponse>(`/cv/${jobId}/gap-plan`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
-      timeoutMs: LLM_REQUEST_TIMEOUT_MS,
-    }),
-  // "Add from your experience": shape the user's own words into JD-aligned bullets,
-  // mapped to gap skills + best-fit role. Stateless/free; accepts write via saveMaster.
-  intakeDraft: (
-    token: string,
-    body: { raw_text: string; jd_text?: string | null; gap_skills?: string[]; roles?: string[] },
-  ) =>
-    request<IntakeDraftResponse>("/cv/intake-draft", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-      body: JSON.stringify(body),
-      timeoutMs: LLM_REQUEST_TIMEOUT_MS,
-    }),
-  // Weave a user-supplied real number into a drafted bullet (Myro never invents it).
-  intakePlaceMetric: (token: string, body: { bullet: string; metric: string }) =>
-    request<{ text: string }>("/cv/intake-place-metric", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-      body: JSON.stringify(body),
       timeoutMs: LLM_REQUEST_TIMEOUT_MS,
     }),
   // Freeze the submitted CV against a job on Apply (CVJT1 immutable attempt).
@@ -2342,27 +2290,6 @@ export const cv = {
     body: { old_text: string; new_text: string; section_hint?: string | null; item_index?: number | null; bullet_index?: number | null },
   ) =>
     request<SkillEditResponse>("/cv/rewrite-bullet/apply", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-      body: JSON.stringify(body),
-    }),
-  // Propose a combined line for two selected bullets. Stateless, free.
-  mergeBullet: (token: string, body: { bullet_a: string; bullet_b: string; role?: string | null }) =>
-    request<MergeBulletResponse>("/cv/merge-bullet", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-      body: JSON.stringify(body),
-      timeoutMs: LLM_REQUEST_TIMEOUT_MS,
-    }),
-  // Apply an accepted merge — writes a new baseline (mirrors rewriteApply).
-  mergeBulletApply: (
-    token: string,
-    body: {
-      old_text_a: string; old_text_b: string; merged_text: string
-      section_hint: string; item_index: number; bullet_index_a: number; bullet_index_b: number
-    },
-  ) =>
-    request<SkillEditResponse>("/cv/merge-bullet/apply", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
       body: JSON.stringify(body),

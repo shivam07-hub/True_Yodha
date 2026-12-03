@@ -4,7 +4,7 @@ services/matching/filter_spec.py — the canonical FilterSpec.
 Before this, "what jobs to search for" was expressed three different ways:
   - the NL parser dict  {role, location_city, location_country, location_mode, skills}
   - the authed list's shortlist_jobs(...)
-  - the intent-chat diff {add_roles, remove_roles, locations, seniority, work_mode, salary}
+  - Mentor's proposed diff {add_roles, remove_roles, locations, seniority, work_mode, salary}
 
 FilterSpec is the ONE structured filter vocabulary all of them map into. Producers
 (``from_nl_parse`` / ``from_intent_diff`` / ``from_memory``) build a spec; the
@@ -92,12 +92,11 @@ class FilterSpec:
 
     @classmethod
     def from_intent_diff(cls, diff: dict[str, Any]) -> "FilterSpec":
-        """Delta-4 intent chat: the confirmed ``proposed_diff`` as a query shape.
+        """Mentor's confirmed ``proposed_diff`` as a query shape.
 
-        The *persistence* of a confirmed diff still flows through the tested setters
-        (intent_chat_service.apply_diff). This factory is the read-side twin — it
-        expresses the same intent as a FilterSpec so a re-feed preview / Phase-2
-        distillation speaks one filter vocabulary.
+        Persisting a confirmed diff is Myro Search's (`/preflight/order/apply`).
+        This factory expresses the same intent as a FilterSpec so a re-feed
+        preview / Phase-2 distillation speaks one filter vocabulary.
         """
         roles = tuple(t for t in (diff.get("add_roles") or []) if isinstance(t, str) and t.strip())
         locations = [loc for loc in (diff.get("locations") or []) if isinstance(loc, str) and loc.strip()]

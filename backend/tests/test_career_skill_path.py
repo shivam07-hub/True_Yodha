@@ -129,13 +129,10 @@ def test_retired_title_seniority_helpers_are_gone() -> None:
 def test_targeting_columns_only_write_through_commit() -> None:
     root = Path(__file__).resolve().parents[1]
     confirmation = (root / "app/services/skill_confirmation.py").read_text()
-    intent = (root / "app/services/intent_chat_service.py").read_text()
     onboarding = (root / "app/services/onboarding_service.py").read_text()
     writer = (root / "app/services/targeting_write.py").read_text()
     assert "targeting_write.commit" in confirmation
     assert 'users_repo.update_profile(user_id, {"target_seniority"' not in confirmation
-    assert "targeting_write.commit" in intent
-    assert '{"target_locations": locations, "target_location"' not in intent
     assert 'users_repo.update_profile(user_id, {"target_seniority": value})' not in onboarding
     assert "record_from_profile(user_id, profile or {})" in writer
 

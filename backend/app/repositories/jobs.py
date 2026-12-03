@@ -3211,7 +3211,7 @@ class JobsRepository:
             on_conflict="user_id,job_id",
         ).execute()
 
-    # ── Q8 deepeners — XP-gated follow-up answers, cached per (user, job, prompt)
+    # ── job_deepenings — per-(user, job, prompt_key) stores; keys in deepening_keys
     def get_deepening(self, user_id: str, job_id: str, prompt_key: str) -> str | None:
         result = (
             self._db.table("job_deepenings")
@@ -3355,39 +3355,11 @@ class JobsRepository:
             or []
         )
 
-    def list_deepenings(self, user_id: str, job_id: str) -> list[dict[str, Any]]:
-        result = (
-            self._db.table("job_deepenings")
-            .select("prompt_key, answer")
-            .eq("user_id", user_id)
-            .eq("job_id", job_id)
-            .execute()
-        )
-        return result.data or []
-
     def upsert_deepening(self, user_id: str, job_id: str, prompt_key: str, answer: str) -> None:
         self._admin_db.table("job_deepenings").upsert(
             {"user_id": user_id, "job_id": job_id, "prompt_key": prompt_key, "answer": answer},
             on_conflict="user_id,job_id,prompt_key",
         ).execute()
-
-    def get_deepening_sampled(self, user_id: str) -> bool:
-        # user_profiles PK is `id`, not `user_id` — filtering on user_id raises
-        # 42703 "column user_profiles.user_id does not exist" and 500s /deepenings.
-        rows = safe_read(
-            self._db.table("user_profiles")
-            .select("deepening_sampled")
-            .eq("id", user_id)
-            .limit(1),
-            default=[],
-            context="deepening_sampled",
-        )
-        return bool(rows and rows[0].get("deepening_sampled"))
-
-    def set_deepening_sampled(self, user_id: str) -> None:
-        self._admin_db.table("user_profiles").update(
-            {"deepening_sampled": True}
-        ).eq("id", user_id).execute()
 
     def get_user_skill_rows(self, user_id: str) -> list[dict[str, Any]]:
         result = (
@@ -3730,7 +3702,7 @@ class JobsRepository:
     def mark_first_offer_if_unset(self, user_id: str, timestamp_iso: str) -> bool:
         # Q6: set first_offer_at exactly once per user. Returns True only when this
         # call was the one that wrote it (drives the one-time sparkle on the tracker card).
-        # user_profiles PK is `id`, not `user_id` (see get_deepening_sampled).
+        # user_profiles PK is `id`, not `user_id`.
         existing = safe_read(
             self._db.table("user_profiles")
             .select("first_offer_at")

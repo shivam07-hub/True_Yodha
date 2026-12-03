@@ -6,11 +6,9 @@ from .analyse import router as analyse_router
 from .apply import router as apply_router
 from .filing import router as filing_router
 from .collections import router as collections_router
-from .deepen import router as deepen_router
 from .detail import router as detail_router
 from .intelligence import router as intelligence_router
 from .internships import router as internships_router
-from .intent_chat import router as intent_chat_router
 from .list import router as list_router
 from .match import router as match_router
 from .milestone import router as milestone_router
@@ -43,10 +41,8 @@ router.include_router(review_router)
 router.include_router(milestone_router)
 router.include_router(detail_router)
 router.include_router(analyse_router)
-router.include_router(deepen_router)
 router.include_router(prep_router)
 router.include_router(reach_router)
 router.include_router(report_router)
-router.include_router(intent_chat_router)
 
 __all__ = ["router", "job_importer", "job_path_service"]

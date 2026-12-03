@@ -29,5 +29,4 @@ def content_bundle() -> dict[str, Any]:
         "cv_confidence_labels": _load_json("cv_confidence_labels.json"),
         "follow_up_playbooks": _load_json("follow_up_playbooks.json"),
         "job_card_copy": _load_json("job_card_copy.json"),
-        "ai_polish_prompt": _load_text("ai_polish_prompt.md"),
     }

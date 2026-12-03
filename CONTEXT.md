@@ -1054,7 +1054,7 @@ credit (`/payments/verify`). Two corollaries, both learned the hard way:
   `POST /upskilling/sets/{id}/submit` ran a `get_xp_balance` on every submit and
   every replay to populate a field with zero consumers on either side — a round
   trip bought for nothing. A read-back that a client *does* consume is a
-  different thing and is fine: the free-replay paths (analyse stream, deepen,
+  different thing and is fine: the free-replay paths (analyse stream,
   prep, reach, weave) deliberately resync the wallet chip after a cache hit.
 
 `POST /jobs/refresh` is the canonical case: a Myro-initiated run (new inventory

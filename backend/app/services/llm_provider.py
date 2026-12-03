@@ -12,8 +12,7 @@ Fallback order:
 Scope: Myro cloud stack only. The scraper (skill_tagger.py / LM Studio) is intentionally
 separate — do not merge those stacks.
 
-Callers: llm_ranker, llm_polish (per-job CV polish via /cv/versions),
-cv_parser, diary processor.
+Callers: llm_ranker, cv_parser, diary processor.
 """
 
 from __future__ import annotations

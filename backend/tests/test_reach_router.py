@@ -3,8 +3,8 @@
 Also guards the 50-coin pack against the charge rule (CONTEXT.md "Coin balance"):
 coins are charged only if the LLM was charged, so a provider that returns nothing
 usable must cost the user nothing. Every other paid surface asserts this
-(`test_post_provider_failure_is_503_and_never_charges`, the analyse-stream and
-deepen equivalents); the pack was the one paid route with no router test at all.
+(`test_post_provider_failure_is_503_and_never_charges`, the analyse-stream
+equivalent); the pack was the one paid route with no router test at all.
 """
 from __future__ import annotations
 

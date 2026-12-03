@@ -59,8 +59,9 @@ to refuel.
 **Proposed column confirmed by Shivam 2026-12-02** (grill, question 1).
 
 First pass from a code walk: 37 modules call an AI provider. **P0 completed it
-(2026-12-03): 71 of 327 routes can reach AI, and every one is a row in
-`xp_policy.AI_PRICES`** with today's charge, the chunk that prices it, the
+(2026-12-03): 71 of 327 routes could reach AI, and every one is a row in
+`xp_policy.AI_PRICES`**. Eight of them had no caller and were deleted the same
+day (below), leaving 63 of 318 with today's charge, the chunk that prices it, the
 action it is part of, or why it is exempt. The rows below marked *P0* were found
 by that walk.
 
@@ -78,7 +79,6 @@ by that walk.
 | Rewrite a bullet (variants and stream included) | `/cv/rewrite-bullet*` | 0 | **50** |
 | Gap plan | `/cv/{job_id}/gap-plan` | 0 | **50** |
 | Evidence step for one job (answers included) | `/cv/jd-coverage`, `/answer` | 0 | **50** |
-| Intake draft | `/cv/intake-draft` | 0 | **50** |
 | Project rewrite | `/cv/reservoir/project` | 0 | **50** |
 | Filing answers | `/jobs/{id}/filing/answers` | 0 | **50** |
 | Open a job with no score (brain on open) | `POST /jobs/{id}/brain` | 0 | metered: 1, silent, judged on open as today |
@@ -90,7 +90,7 @@ by that walk.
 | *P0* Weave interview and answers | `/cv/weave/interview`, `/cv/weave/answer` | 0 | part of the weave |
 | *P0* Myro Search "say what you want" | `/preflight/proposals` (`mentor.converse`) | part of Match Run | from P4, when the flat 100 goes: counts as a Mentor message |
 | *P0* Memory upkeep, forward pass on a read | `/career-profile`, `/memory`, `/home/bootstrap`, `/cv/structured`, `/cv/reservoir/profile` and others | 0 | exempt: Myro's own upkeep, or finishing work the person started |
-| *P0* No screen, extension or MCP calls it | `/jobs/intent-chat`, `/cv/merge-bullet`, `/cv/versions/{id}/polish`, `/jobs/{id}/deepen/*` (5 coins today), `/cv/intake-draft` and `/intake-place-metric` | — | delete, or price before a screen calls it |
+| *P0* No screen, extension or MCP called it | `/jobs/intent-chat`, `/cv/merge-bullet`, `/cv/versions/{id}/polish`, `/jobs/{id}/deepen/*`, `/cv/intake-draft`, `/cv/intake-place-metric` | — | **deleted 2026-12-03** (Shivam): each was superseded by a live feature (Myro Search, the repetition card + Rewrite/Restructure, Restructure, gap plan/analyse/prep room, Add + career material + the Tailor interview, Rewrite's metric) |
 | Visitor: score CV, fit preview, rewrite, restructure, job search | `/public/*` | none | one free per door |
 
 ## 4 · Chunks

@@ -15,15 +15,10 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import pytest
 
-from app.routers.jobs import deepen, prep, reach, reach_targets
+from app.routers.jobs import prep, reach, reach_targets
 from app.services import cv_weave, jd_brief, jd_coverage
-from app.services.deepening_keys import (
-    DeepeningKey,
-    assert_deepener_namespace_is_disjoint,
-    reserved,
-)
+from app.services.deepening_keys import DeepeningKey
 
 APP = Path(__file__).resolve().parents[1] / "app"
 REGISTRY = APP / "services" / "deepening_keys.py"
@@ -33,7 +28,6 @@ def test_every_store_key_is_unique_and_non_empty():
     values = [k.value for k in DeepeningKey]
     assert len(values) == len(set(values))
     assert all(v.strip() for v in values)
-    assert reserved() == set(values)
 
 
 def test_the_keys_still_spell_exactly_what_is_already_in_the_table():
@@ -51,14 +45,6 @@ def test_both_reach_modules_read_the_same_key_object():
     """Not merely equal — the SAME member, so they cannot drift apart."""
     assert reach._PACK_PROMPT_KEY is reach_targets._PACK_PROMPT_KEY
     assert reach._PACK_PROMPT_KEY is DeepeningKey.REACH_PACK
-
-
-def test_a_deepener_may_not_claim_a_reserved_store():
-    assert not set(deepen._PROMPTS) & reserved()
-    with pytest.raises(RuntimeError, match="collide"):
-        assert_deepener_namespace_is_disjoint({"cv_weave": "steal the proposal"})
-    # An unrelated namespace is fine.
-    assert_deepener_namespace_is_disjoint({"funnel": "...", "compare": "..."})
 
 
 def test_no_module_outside_the_registry_types_a_key_literal():

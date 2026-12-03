@@ -1,11 +1,7 @@
 """POST /mentor/converse — one Myro, whichever screen you are on.
 
-Replaces the shape of `/jobs/intent-chat`, not its behaviour. That route still
-exists and now delegates here, because it is live and the point of this slice is
-one seam, not a flag day: the frontend moves surface by surface, and the old
-path is deleted in its own commit once nothing calls it. Dropping a column
-before the code that reads it had shipped cost this project four minutes of
-broken production earlier the same week; the same rule applies to a route.
+Replaced the shape of `/jobs/intent-chat`, not its behaviour. The old route
+was deleted 2026-12-03, once nothing called it.
 
 `surface` selects the task framing and which proposals are possible — never the
 personality. One voice, four jobs (see myro_voice, mentor).

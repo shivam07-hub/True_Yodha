@@ -7,8 +7,6 @@ from .connections import router as connections_router
 from .evidence import router as evidence_router
 from .export import router as export_router
 from .gap_plan import router as gap_plan_router
-from .intake import router as intake_router
-from .merge import router as merge_router
 from .phrasings import router as phrasings_router
 from .reservoir_status import router as reservoir_status_router
 from .review import router as review_router
@@ -27,10 +25,8 @@ router.include_router(versions_router)
 router.include_router(evidence_router)
 router.include_router(export_router)
 router.include_router(skill_edit_router)
-router.include_router(merge_router)
 router.include_router(skills_refresh_router)
 router.include_router(gap_plan_router)
-router.include_router(intake_router)
 router.include_router(career_router)
 router.include_router(reservoir_status_router)
 router.include_router(review_router)

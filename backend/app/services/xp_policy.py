@@ -76,8 +76,6 @@ CV_UPLOAD_XP_FLOOR = 0
 # One job read against the person's CV, streamed (`/jobs/analyse/{id}/stream`).
 ANALYSE_XP_COST = 10
 
-# A job deepener answer. The first one on an account is free.
-DEEPEN_XP_COST = 5
 
 # Upskilling ladder (PRD §4.3). Strictly performance-based: tokens are earned
 # ONLY on a clear, and ONLY the first clear of each (skill, level). Below the
@@ -126,7 +124,6 @@ class AIPrice:
 _MEMORY = "memory upkeep Myro runs for itself (persona, distillation, recall vectors); part of what started it"
 _FORWARD = "forward pass on a read: finishes work the person started (CLAUDE.md, never a new start)"
 _RETAG = "a CV edit is free; the skill re-tag it queues is part of the edit"
-_NO_CLIENT = "no screen, extension or MCP calls it (checked 2026-12-03)"
 
 AI_PRICES: dict[str, AIPrice] = {
     # Priced today.
@@ -143,11 +140,9 @@ AI_PRICES: dict[str, AIPrice] = {
     "reach_pack": AIPrice(routes=("POST /jobs/{job_id}/reach/pack",), coins=REACH_PACK_XP_COST),
     "prep_brief": AIPrice(routes=("POST /jobs/{job_id}/prep/brief",), coins=PREP_BRIEF_XP_COST),
     "analyse_job": AIPrice(routes=("POST /jobs/analyse/{job_id}/stream",), coins=ANALYSE_XP_COST),
-    "deepen_job": AIPrice(routes=("POST /jobs/{job_id}/deepen/{prompt_key}/stream",), coins=DEEPEN_XP_COST),
     # Steps of a priced action.
     "weave_interview": AIPrice(routes=("POST /cv/weave/interview", "POST /cv/weave/answer"), part_of="cv_weave"),
     "myro_search_proposals": AIPrice(routes=("POST /preflight/proposals",), part_of="match_run"),
-    "intake_place_metric": AIPrice(routes=("POST /cv/intake-place-metric",), part_of="intake_draft"),
     # Runs AI, charged by nobody yet: P2 prices the press.
     "rewrite_bullet": AIPrice(
         routes=("POST /cv/rewrite-bullet", "POST /cv/rewrite-bullet/stream", "POST /cv/rewrite-bullet/variants"),
@@ -155,7 +150,6 @@ AI_PRICES: dict[str, AIPrice] = {
     ),
     "gap_plan": AIPrice(routes=("POST /cv/{job_id}/gap-plan",), owed="P2"),
     "jd_coverage": AIPrice(routes=("POST /cv/jd-coverage", "POST /cv/jd-coverage/answer"), owed="P2"),
-    "intake_draft": AIPrice(routes=("POST /cv/intake-draft",), owed="P2"),
     "project_rewrite": AIPrice(routes=("POST /cv/reservoir/project",), owed="P2"),
     "filing_answers": AIPrice(routes=("POST /jobs/{job_id}/filing/answers",), owed="P2"),
     "mentor_chat": AIPrice(routes=("POST /mentor/converse",), owed="P2"),
@@ -202,17 +196,11 @@ AI_PRICES: dict[str, AIPrice] = {
     ),
     "skill_retag": AIPrice(
         routes=("POST /cv/skill-edit", "PUT /cv/master", "POST /cv/master/revisions/{revision_id}/restore",
-                "POST /cv/rewrite-bullet/apply", "POST /cv/merge-bullet/apply",
-                "POST /upskilling/sets/{set_id}/submit"),
+                "POST /cv/rewrite-bullet/apply", "POST /upskilling/sets/{set_id}/submit"),
         exempt=_RETAG,
     ),
     "match_run_progress": AIPrice(
         routes=("GET /jobs/refresh/{ticket_id}", "GET /jobs/refresh/{ticket_id}/stream"),
         exempt="reads a run's progress and starts nothing; the walk reaches the run through JobRefresh",
-    ),
-    "no_client": AIPrice(
-        routes=("POST /jobs/intent-chat", "POST /jobs/intent-chat/apply", "POST /cv/merge-bullet",
-                "POST /cv/versions/{version_id}/polish"),
-        exempt=_NO_CLIENT,
     ),
 }

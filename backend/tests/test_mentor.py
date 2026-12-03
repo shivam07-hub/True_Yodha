@@ -7,9 +7,6 @@ surface" is safe rather than just tidy:
   change with no button;
 - context assembly is fail-soft in every direction, because the user is
   mid-conversation and a thinner reply beats an error.
-
-The third is deploy safety: `/jobs/intent-chat` is live and must keep behaving
-exactly as it did while the frontend moves across.
 """
 
 from __future__ import annotations
@@ -171,14 +168,3 @@ def test_every_surface_in_the_seam_is_accepted_by_the_route() -> None:
 
     route_surfaces = set(typing.get_args(MentorConverseRequest.model_fields["surface"].annotation))
     assert route_surfaces == set(typing.get_args(mentor.Surface))
-
-
-def test_the_live_route_is_not_deleted_before_its_callers_move() -> None:
-    """Expand-contract, the same rule a column gets. Dropping `cv_upload_jobs.score`
-    before the code that read it had deployed broke production for four minutes
-    this week; a route is no different."""
-    from app.main import app
-
-    paths = {r.path for r in app.routes}
-    assert "/jobs/intent-chat" in paths
-    assert "/mentor/converse" in paths

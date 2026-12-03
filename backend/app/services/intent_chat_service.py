@@ -1,17 +1,12 @@
-"""intent_chat_service — the Delta-4 "Myro can't satisfy you → talk → fix it" loop.
+"""intent_chat_service — Myro reading what someone wants from their search.
 
-When the feed disappoints, the user shouldn't dead-end. Myro opens a chat, asks
-ONE focused question at a time (never a form), and when it understands enough,
-proposes a CONCRETE filter diff the user one-tap confirms. On confirm the diff
-writes through the existing setters (save_target / profile / memory) and the feed
-re-runs. The delta = "it understood me and fixed it in 20s" vs "I gave up".
+`mentor.converse` calls `converse(profile, messages, provider)` on every Mentor
+surface: Mentor chat interviews (ONE focused question at a time, never a form),
+and Myro Search's "say what you want" step extracts. When it understands enough
+it proposes a CONCRETE filter diff -> {reply, proposed_diff|None}.
 
-Two calls:
-  • converse(profile, messages, provider) -> {reply, proposed_diff|None}
-  • apply_diff(db, user_id, diff) -> applied summary   (only on user confirm)
-
-The LLM never mutates anything — it only proposes. Every write goes through the
-already-tested, recompute-wired setters, so there is one source per fact.
+The LLM never mutates anything — it only proposes. The person answers each
+proposed line in Myro Search, and `/preflight/order/apply` writes it.
 """
 from __future__ import annotations
 
@@ -19,11 +14,7 @@ import json
 import logging
 from typing import Any, Literal
 
-from supabase import Client
-
-from app.repositories.user_memory import UserMemoryRepository
-from app.repositories.users import UsersRepository
-from app.services import myro_voice, onboarding_service
+from app.services import myro_voice
 from app.services.career_target import MAX_TARGET_ROLES
 from app.services.llm_provider import LLMProvider, LLMProviderError
 from app.services import direction
@@ -264,66 +255,3 @@ def _second_search(raw: Any) -> dict[str, Any] | None:
     if not label or not titles:
         return None
     return {"label": label[:80], "role_titles": titles}
-
-
-def apply_diff(db: Client, user_id: str, diff: dict[str, Any]) -> dict[str, Any]:
-    """Write a confirmed diff through the existing setters. Returns what changed."""
-    users_repo = UsersRepository(db)
-    profile = users_repo.get_profile(user_id) or {}
-    changed: dict[str, Any] = {}
-
-    current = list(direction.of(profile).titles)
-    add = diff.get("add_roles") or []
-    remove = {r.casefold() for r in (diff.get("remove_roles") or [])}
-    new_titles = [t for t in current if t.casefold() not in remove]
-    for t in add:
-        if t.casefold() not in {x.casefold() for x in new_titles}:
-            new_titles.append(t)
-    new_titles = new_titles[:MAX_TARGET_ROLES]
-
-    roles_changed = new_titles and [t.casefold() for t in new_titles] != [t.casefold() for t in current]
-    seniority = diff.get("seniority")
-    if roles_changed or seniority:
-        # save_target requires ≥1 title; fall back to existing if a removal emptied it.
-        onboarding_service.save_target(
-            db, user_id,
-            role_titles=new_titles or current or None,
-            seniority=seniority,
-        )
-        if roles_changed:
-            changed["roles"] = new_titles
-        if seniority:
-            changed["seniority"] = seniority
-
-    locations = diff.get("locations") or []
-    if locations:
-        from app.services import targeting_write
-        targeting_write.commit(users_repo, user_id, {"target_locations": locations})
-        changed["locations"] = locations
-
-    # Non-columnized prefs land in memory (the "knows me" layer).
-    mem = UserMemoryRepository(db)
-    if diff.get("work_mode"):
-        mem.add(user_id, kind="work_mode", text=f"Prefers {diff['work_mode']} work", source="distilled")
-        changed["work_mode"] = diff["work_mode"]
-    if diff.get("salary"):
-        mem.add(user_id, kind="salary", text=diff["salary"], source="distilled")
-        changed["salary"] = diff["salary"]
-
-    # Applied HERE too, not just in the modal's draft: the concierge can propose
-    # these on either surface, and a field that a reply proposes but an apply
-    # silently drops is the half-behaviour this codebase keeps paying for. They land
-    # as facts, which the brain reads as `known_facts`. Nothing here writes a column.
-    for text in diff.get("deal_breakers") or []:
-        mem.add(user_id, kind="constraint", text=text, source="distilled")
-    if diff.get("deal_breakers"):
-        changed["deal_breakers"] = diff["deal_breakers"]
-    if diff.get("career_goal"):
-        mem.add(user_id, kind="aspiration", text=diff["career_goal"], source="distilled")
-        changed["career_goal"] = diff["career_goal"]
-    if diff.get("superpower"):
-        # No memory kind of its own, so it rides as a note.
-        mem.add(user_id, kind="note", text=f"Superpower: {diff['superpower']}", source="distilled")
-        changed["superpower"] = diff["superpower"]
-
-    return changed

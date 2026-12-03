@@ -8,7 +8,7 @@
  *   - Hydration of hiddenItems happens on initial load OR after an explicit user pick.
  *     Background refetches never overwrite the user's playground state. This kills the
  *     race that made saved versions appear to vanish during the post-save refetch.
- *   - selectedVersionId points to the row the user is editing AGAINST. After a save/polish/edit,
+ *   - selectedVersionId points to the row the user is editing AGAINST. After a save/edit,
  *     it advances to the new child. After a manual pick, it tracks the picked id.
  *   - isDirty compares the current hiddenItems against the selected version's hidden_items.
  *     A freshly-saved version has matching items → isDirty=false → CVCommitPane renders saved.
@@ -87,7 +87,6 @@ export interface CVPlaygroundState {
 
   // Mutations
   saveVersion: ReturnType<typeof useMutation<CVVersion, Error, void>>
-  polishVersion: ReturnType<typeof useMutation<CVVersion, Error, number>>
   editVersion: ReturnType<typeof useMutation<
     CVVersion,
     Error,
@@ -98,7 +97,7 @@ export interface CVPlaygroundState {
   error: string | null
 }
 
-export type CVWriteAction = "save" | "polish" | "edit"
+export type CVWriteAction = "save" | "edit"
 
 export interface CVWriteReceipt {
   action: CVWriteAction
@@ -287,12 +286,6 @@ export function useCVPlayground({ token, jobId, enabled }: UseCVPlaygroundArgs):
     onError: (err) => setError(err instanceof Error ? err.message : "Could not save version."),
   })
 
-  const polishVersion = useMutation({
-    mutationFn: (versionId: number) => cv.versions.polish(token!, versionId),
-    onSuccess: (v) => onMutationSuccess("polish", v),
-    onError: (err) => setError(err instanceof Error ? err.message : "Could not polish version."),
-  })
-
   const editVersion = useMutation({
     mutationFn: ({ versionId, edits }: { versionId: number; edits: Record<string, string> }) =>
       cv.versions.edit(token!, versionId, edits),
@@ -472,7 +465,6 @@ export function useCVPlayground({ token, jobId, enabled }: UseCVPlaygroundArgs):
     autosaved,
     flushHidden,
     saveVersion,
-    polishVersion,
     editVersion,
     error,
   }

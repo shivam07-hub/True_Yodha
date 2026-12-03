@@ -1,10 +1,10 @@
 """text_stream — the one seam for live generative text over SSE (ADR-0009).
 
-Every surface that types an LLM answer at the user (why-you-fit, deepeners,
-per-bullet Mentor rewrite, …) speaks the SAME token/done/error envelope, obeys
-the SAME provider rule ("never swap provider mid-stream"), guards the SAME empty
-stream, and charges only on `done`. That contract used to be hand-inlined in
-each router (`analyse` + `deepen` had byte-identical copies). It lives here now.
+Every surface that types an LLM answer at the user (why-you-fit, per-bullet
+Mentor rewrite, …) speaks the SAME token/done/error envelope, obeys the SAME
+provider rule ("never swap provider mid-stream"), guards the SAME empty stream,
+and charges only on `done`. That contract used to be hand-inlined in each router
+(`analyse` and the old deepener had byte-identical copies). It lives here now.
 
 Two ways in:
 

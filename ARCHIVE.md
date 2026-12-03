@@ -6,6 +6,17 @@
 
 ---
 
+## 2026-12-03 — Six AI doors nothing called, deleted
+
+Found by the #68 P0 walk: routes that ran paid AI with no screen, extension or MCP calling them. Each lost its button when a live feature took its job; Shivam approved the deletion.
+- `/jobs/intent-chat` (+ `/apply`): feed complaint → filter diff. Myro Search's conversation does it since 08-16; `intent_chat_service.converse` stays as Mentor's brain, `apply_diff` went.
+- `/cv/merge-bullet` (+ `/apply`): two bullets → one. Button gone 08-25; the repetition card + Rewrite/Restructure with Mentor cover it.
+- `/cv/versions/{id}/polish`: whole-CV AI polish. Restructure with Mentor replaced it 06-12.
+- `/jobs/{id}/deepen/*` (+ `GET /deepenings`): three paid job questions. Panel gone 10-14; the "interview funnel" prompt guessed stages ADR-0016 forbids. Old `job_deepenings` rows stay, unread.
+- `/cv/intake-draft`, `/cv/intake-place-metric`: own words → bullets, number → bullet. Gone 08-25; Add on the CV page, career material and Rewrite's metric cover it.
+
+---
+
 ## 2026-11-30 — Repo tidy: specs/, marketing/, one glossary
 
 Step 4–5 of the 2026-11-26 one-direction plan. The root keeps the cockpit's core files; build specs moved to `specs/`, distribution docs to `marketing/`, links rewritten. Retired, each readable at `cf99de73`:

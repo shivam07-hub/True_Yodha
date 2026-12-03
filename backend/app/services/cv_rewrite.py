@@ -343,7 +343,7 @@ def _extract_bullet(raw: str) -> str:
 
 def clean_bullet_output(raw: str) -> str | None:
     """Extract + validate a single bullet from raw model output. Shared by
-    finalize_rewrite and any other single-bullet completion (e.g. cv_merge) so
+    finalize_rewrite and any other single-bullet completion so
     the leaked-reasoning salvage and unresolved-template-token guard live once.
     Returns None when the output is empty or still carries a template token."""
     text = _extract_bullet(raw)

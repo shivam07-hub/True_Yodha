@@ -7,8 +7,8 @@ MYRO_MENTOR's seam, and slice 4. Everything that speaks routes through here.
 
 WHY THIS EXISTS RATHER THAN A SECOND CHAT ROUTE
 
-`/jobs/intent-chat` works, and it is shaped like the one thing it does: it
-returns a filter diff. That shape is why the CV screen has never been able to
+`/jobs/intent-chat` (deleted 2026-12-03) was shaped like the one thing it did:
+it returned a filter diff. That shape is why the CV screen has never been able to
 have a Myro on it — the endpoint could only ever help with a search. Widening it
 in place would have made "job intent" the name of the general case forever.
 
@@ -115,8 +115,8 @@ async def converse(
     the user is waiting on this reply, and a fact is not worth a slower answer.
 
     `extract=True` is the pre-flight after they have already said what they want:
-    named claims become proposal rows, the reply is never a question. The feed's
-    intent chat leaves this off — it still interviews.
+    named claims become proposal rows, the reply is never a question. Mentor
+    chat leaves this off — it still interviews.
     """
     from app.services import intent_chat_service
 
