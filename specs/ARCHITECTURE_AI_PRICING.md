@@ -1,7 +1,7 @@
 # AI pricing: every action that runs AI on OpenRouter has a coin price
 
-**Architecture spec #68. DRAFT 2026-12-02, written by Claude from prod reads and
-a code walk. Numbers in §3 wait on Shivam's confirmation.**
+**Architecture spec #68. Written 2026-12-02 by Claude from prod reads and
+a code walk; every question closed with Shivam in the 2026-12-02/03 grill.**
 
 > **VERIFY IN CODE before building.** Paths are from `d4910dcc`. One chunk = one
 > commit on `Develop`, six gates green, `git add` only your own files.
@@ -32,9 +32,17 @@ to refuel.
    normal ceiling **100**, above 100 only for a named larger action (CV upload,
    200).
 2. **The price is on the person's action, not on each AI call inside it.** One
-   press = one price, however many model calls it fans into. Background work the
-   person did not ask for (the drain after an upload, re-reads after a CV change,
-   memory distillation, persona synthesis) is part of the action that started it.
+   press = one price, however many model calls it fans into. Memory distillation
+   and persona synthesis are part of the action that started them.
+   **One exception, metered: every job judged costs 1 coin, taken silently in the
+   backend** (Shivam, 2026-12-02: "just like how Claude works … keeps the
+   tokenization in the backend running"). That covers every judgment however it
+   starts: the drain after an upload, re-reads after a CV change, opening an
+   unscored job, Read more, Myro Search. No price on screen for it. Since
+   2026-10-20 only **14.6%** of judged jobs pass the bar, so a full first list of
+   40 is about **270 judgments = ~270 coins**; the median person had 59 judged.
+   Shivam first set 10 per job, then 1 once the first-list cost (~2,700 of the
+   3,000 welcome) was on the table.
 3. **From the day it ships. No backfill, no clawback.** A price change never puts
    anyone's balance below what it was (CLAUDE.md absolute rule; Shivam agreed
    "from today onward" 2026-12-02). At 100 per judgment, the person in §1 would
@@ -48,15 +56,18 @@ to refuel.
 
 ## 3 · Price list: today and proposed
 
+**Proposed column confirmed by Shivam 2026-12-02** (grill, question 1).
+
 First pass from a code walk: 37 modules call an AI provider. P0 completes it.
 "Verify" = the route reaches an AI module but the walk did not confirm the call
 runs on every press.
 
 | Action | Route | Today | Proposed |
 |---|---|---:|---:|
-| CV upload, includes the first list of up to 40 | `cv_workflow` (`/cv/upload`, text upload) | 200 | 200 |
-| Myro Search (Match Run) | `preflight.py` | 100 | 100 |
-| Read more (the next list) | `POST /jobs/feed/read-more` | 0 | **100** |
+| **Every job judged**, however started (drain, re-read, open, Read more, Myro Search) | `feed_warm.warm_feed_shortlist`, `on_demand.open_job_eval`, Match Run | 0 | **1 per job, silent** |
+| CV upload | `cv_workflow` (`/cv/upload`, text upload) | 200 | 200 (the first list's judgments are metered on top, ~270) |
+| Myro Search (Match Run) | `preflight.py` | 100 | **metered only** (1 per job judged; the flat 100 goes, so nobody pays twice) |
+| Read more (the next list) | `POST /jobs/feed/read-more` | 0 | **metered only** (1 per job judged) |
 | CV weave | `/cv/weave` | 50, only when it reworks experience | **100** |
 | Restructure CV | `/cv/versions` restructure | 20, on keep | **50**, on keep |
 | Reach pack | `/jobs/{id}/reach` | 50 | 50 |
@@ -68,9 +79,10 @@ runs on every press.
 | Intake draft | `/cv/intake-draft` | 0 | **50** |
 | Project rewrite | `/cv/reservoir/project` | 0 | **50** |
 | Filing answers | `/jobs/{id}/filing/answers` | 0 | **50** |
-| Open a job with no score (brain on open) | `POST /jobs/{id}/brain` | 0 | Q1 |
+| Open a job with no score (brain on open) | `POST /jobs/{id}/brain` | 0 | metered: 1, silent, judged on open as today |
 | Add a job (extract from URL, file, text) | `/jobs/import/extract-*` | +20 reward | Q2 |
-| Skill edit · fit batch · practice · Mentor chat | `skill_edit.py`, `analyse.py`, `upskilling.py`, `mentor.py` | 0 | verify, then price or exempt |
+| Mentor chat | `POST /mentor/converse` (`get_interactive_provider`) | 0 | **50 per 10 messages**: message 1 of a conversation is charged, then every 11th (Shivam, 2026-12-02) |
+| Skill edit · fit batch · practice quiz | `/cv/skill-edit`, `/jobs/fit-batch` (`job_matcher.overlap`), `/upskilling/sets` | 0 | exempt: no AI call (checked 2026-12-02) |
 | Visitor: score CV, fit preview, rewrite, restructure, job search | `/public/*` | none | one free per door |
 
 ## 4 · Chunks
@@ -80,20 +92,34 @@ runs on every press.
 | **P0** | **Audit and guard.** One table, `xp_policy.AI_PRICES`, names every action that may reach an OpenRouter provider, with its price or an exempt reason. A test walks the routers and fails on any route that reaches `llm_provider` or `embeddings` without an entry. Break it on purpose once: a zero you have not tried to break is not a guard. | The test fails on an unpriced route and passes on `Develop` |
 | **P1** | **Prices move into the table.** The scattered constants (`CV_WEAVE_XP_COST`, `ANALYSE_XP_COST` in `routers/jobs/analyse.py`, …) are read from `AI_PRICES`; the §3 numbers apply. | One place to change a price |
 | **P2** | **Charge the newly priced actions** with the existing pattern: `assert_can_spend_xp` before, debit on success, refund on failure (`cv_workflow` is the model). | Each priced route writes one `coin_ledger` row per press |
-| **P3** | **Every priced button shows its price before the press** (the Mentor weave rule, 2026-11-17) and keeps the four beats of a click (ANTI_SLOP). At zero: the ₹199 door. | Walked at 375 and desktop |
-| **P4** | **Read more costs 100.** The first list stays inside the upload. | A Read more writes one ledger row; the first list writes none |
+| **P3** | **Silent buttons, visible balance** (Q5): no price on buttons (the weave's price line goes too); the balance in the account menu; a coin history page reading `coin_ledger` newest first, one line per deduction in plain words ("Judged 34 jobs", "Tailored CV for Zinnov"). Judgment rows roll up per day. Buttons keep the four beats of a click (ANTI_SLOP). At zero: Q6. | Walked at 375 and desktop; reach-checked |
+| **P4** | **The judgment meter.** Every written verdict debits 1 coin (`spend_xp`, floor 0) at the one place verdicts are written, so the drain, re-reads, open-a-job, Read more and Myro Search all pass through it. Read more's and Match Run's flat charges go (`MATCH_RUN_COST` deleted). At 0 the drain pauses (Q6). Ledger rows roll up per person per day (`judged_jobs`), not one row per job. | A drain tick of 34 verdicts moves the balance by 34; at 0 the drain writes nothing more |
 | **P5** | **Visitors:** one free try per public AI door, then sign-up. | Second try from the same visitor gets the sign-up door |
 
 **Measure after two weeks:** coins spent per week, priced presses per person,
 uploads per signup (does 200 still convert?), ₹199 fuel-door orders.
 
-## 5 · Open questions for Shivam
+## 5 · Questions, closed in the 2026-12-02/03 grill
 
-- **Q1 · Opening a job with no score.** In the open feed, jobs past the picks have
-  no verdict until read. 50 per open makes scrolling expensive. Recommended: free
-  up to 10 a day, then 50.
-- **Q2 · Add a job.** Recommended: extraction stays free and the +20 reward stays.
-  It is a front door (#57), and a job added is a job the person wants.
-- **Q3 · Welcome gift.** 3,000 coins is 30–60 priced actions. Keep it?
-- **Q4 · A CV change re-reads the 40 on the list** (Verdict Currency). Recommended:
-  part of the CV save, not priced; measure how often it fires.
+- **Q1 · Opening a job with no score. Closed 2026-12-02:** 1 coin, silent, the
+  judgment runs on open as today (the per-job meter, §2.2).
+- **Q4 · Re-reads after a CV change. Closed 2026-12-02:** 1 coin per job re-read
+  (the per-job meter).
+- **Q5 · Silent everywhere? Closed 2026-12-03:** no price on any button. The
+  balance is always visible in the account menu, and a coin history page lists
+  every deduction (like Claude's usage page). This **reverses the 2026-11-17 rule**
+  that a paid weave starts only after a button showing its price. Today the
+  balance (`GET /xp`) shows only inside the not-enough-coins popup and no history
+  page exists, so both are new work (P3).
+- **Q6 · At zero coins. Closed 2026-12-03:** background judging pauses at 0 and
+  the list keeps every job already judged. Any priced press, or the end of the
+  list, shows "Out of coins" with the ₹199 pack (500 coins). Nothing goes
+  negative: judgments use `spend_xp` with a 0 floor, never `spend_xp_to_floor`.
+- **Q2 · Add a job. Closed 2026-12-03:** reading the pasted job stays free and
+  the +20 reward stays (#57 front door; a job added is a job the person wants).
+  Judging its fit costs 1 coin like every judged job.
+- **Q3 · Welcome gift. Closed 2026-12-03:** new signups get **1,000** (was
+  3,000; `xp_policy.WELCOME_XP`), about one full pass: upload 200, first list
+  ~270, three tailors 300, a few rewrites and a prep brief ~300. Then the ₹199
+  pack. Existing balances are untouched (no clawback); the change applies to
+  signups from the day it ships. Lands in P1.

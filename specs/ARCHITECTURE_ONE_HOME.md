@@ -1,6 +1,6 @@
 # One home: Jobs and Collections become one page with two rails
 
-**Architecture spec #73. DRAFT 2026-12-02, written by Claude from a design
+**Architecture spec #73. Written 2026-12-02, decided 2026-12-03 in a grill, from a design
 session with Shivam (three mockups, 2026-12-02) and a code walk.**
 
 > **VERIFY IN CODE before building.** Paths are from `d4910dcc`. One chunk = one
@@ -62,6 +62,38 @@ all-caps labels above the fold, against its own rule "mono only on numerals".
 - Skill-demand bars encode the number or go (`SpreadBar` caps at 14 ticks, so
   every row above 14 employers draws the same bar).
 
+**Also from the 2026-12-02 front-end review:**
+
+- **One search box.** "Run Myro Search · Free" banner, the "Myro Search" button,
+  Collections' "Search again" and "Paste a job" / "Add a job" become one search
+  box plus one Add a job button. The "47,505 new roles" count becomes a line under
+  the box.
+- **Three text colours.** Primary, secondary, accent. Amber means warning only;
+  today it also marks missing skills and the verdict ring.
+- **Company logos** on every card, a grey letter as the fallback (today a
+  coloured letter tile, `feed-card.tsx` `logoStyle`). No logo or company-domain
+  column exists in the database (checked 2026-12-02); the source is Q2.
+- **Icon-only controls get a word** (the eye-slash that opens hidden jobs).
+- **Skills read as people say them:** "Python", not "Python (Programming
+  Language)". Skill demand shows the skills the person's target roles ask for, not
+  the city's top skills (a GTM person was shown Python, SQL, Software Development).
+- **The haze between cards** (shadows plus the light field) goes from this page;
+  Q3 decides the light field.
+- **New code on this page uses tokens and classes, not inline `style={{}}`.**
+  1,368 inline style objects today are why spacing and radius drift (`SkillChip`
+  radius 10 against tokens 4/6/8).
+
+**H0 before H4 — find which number is wrong.** The live card showed 84 "Worth
+it" beside "0 of 8 skills", and "Automotive Manufacturing" as a skill to close
+for a private-equity Engagement Manager role. Either the skill count misses the
+CV's skills or the gap list is wrong; root cause first (CLAUDE.md), then the
+display rule. Cross-check with #60, which owns whether a skill tag should exist.
+
+**Rejected, so nobody rebuilds it:** the list-plus-detail split (LinkedIn's job
+search layout). Shivam, 2026-12-02: "did not like this at all"; the continuous
+feed with both rails replaces it. **Claude Design:** not used; every piece already
+exists in code, so this is built here.
+
 ## 3 · Chunks
 
 | # | What | Done when |
@@ -72,7 +104,17 @@ all-caps labels above the fold, against its own rule "mono only on numerals".
 | **H4** | Card content fixes and the mono/caps sweep with its drift counter. | Counter at 0, gate fails when one is reintroduced |
 | **H5** | 375px: left rail becomes a one-line strip (score + next move) above the feed, right rail drops below it. | Walked at 375 on a real phone (Shivam) and in the browser |
 
-## 4 · Open question for Shivam
+## 4 · Questions, closed in the 2026-12-03 grill
 
-- **Q1 · The URL.** Recommended: keep `/market` as the page (most links point
-  there) and redirect `/collections?…` to its tabs.
+- **Q1 · The URL. Closed 2026-12-03 (Claude, technical):** `/market` stays the
+  page (most links point there); `/collections?…` redirects to its tabs.
+- **Q2 · Where logos come from. Closed 2026-12-03:** the scraper saves each
+  company's logo once, when it reads the career page, into Supabase (a
+  scraper-repo change). Free, and nothing outside Myro is called when a card is
+  viewed. A grey letter until a company has one.
+- **Q3 · The light field. Closed 2026-12-03:** it goes, across the product.
+  Shivam: LinkedIn, Naukri and Indeed don't do it, and it looks "very sad or very
+  stupid". Flat `--tm-bg`. Built in H4; the same commit moves ANTI_SLOP item 31
+  from LOCKED to removed and frees its budget slot. **The dark starfield stays**
+  (Shivam, same day): only the light dawn field (`design-tokens.css`, "Dawn
+  field") goes. Myrology's drifting field stays too (its own product line).
