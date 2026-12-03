@@ -13,10 +13,10 @@ from app.services.llm_provider import (
     get_blocking_judgment_provider,
 )
 from app.services.job_projection import last_monday
+from app.services.xp_policy import ANALYSE_XP_COST
 
 router = APIRouter()
 
-ANALYSE_XP_COST = 10
 
 # Upper bound on one fit-batch request. The /intel drill only ever shows a
 # single company's open roles (~6–20); the cap stops a crafted request from

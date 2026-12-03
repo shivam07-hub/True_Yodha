@@ -8,10 +8,10 @@ from app.repositories.jobs import JobsRepository, get_token_jobs_repository
 from app.services import job_matcher, text_stream, xp_service
 from app.services.llm_provider import LLMProvider, get_llm_provider
 from app.services.deepening_keys import assert_deepener_namespace_is_disjoint
+from app.services.xp_policy import DEEPEN_XP_COST
 
 router = APIRouter()
 
-DEEPEN_XP_COST = 5
 
 # Fixed prompt set (Q8 — freeform is v2). Keys are the contract with the
 # The dashboard deepener panel was removed with the unmounted detail subtree.

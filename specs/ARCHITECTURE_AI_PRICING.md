@@ -4,7 +4,7 @@
 a code walk; every question closed with Shivam in the 2026-12-02/03 grill.**
 
 > **VERIFY IN CODE before building.** Paths are from `d4910dcc`. One chunk = one
-> commit on `Develop`, six gates green, `git add` only your own files.
+> commit on `main`, six gates green, `git add` only your own files.
 
 ---
 
@@ -58,9 +58,11 @@ to refuel.
 
 **Proposed column confirmed by Shivam 2026-12-02** (grill, question 1).
 
-First pass from a code walk: 37 modules call an AI provider. P0 completes it.
-"Verify" = the route reaches an AI module but the walk did not confirm the call
-runs on every press.
+First pass from a code walk: 37 modules call an AI provider. **P0 completed it
+(2026-12-03): 71 of 327 routes can reach AI, and every one is a row in
+`xp_policy.AI_PRICES`** with today's charge, the chunk that prices it, the
+action it is part of, or why it is exempt. The rows below marked *P0* were found
+by that walk.
 
 | Action | Route | Today | Proposed |
 |---|---|---:|---:|
@@ -82,14 +84,20 @@ runs on every press.
 | Open a job with no score (brain on open) | `POST /jobs/{id}/brain` | 0 | metered: 1, silent, judged on open as today |
 | Add a job (extract from URL, file, text) | `/jobs/import/extract-*` | +20 reward | Q2 |
 | Mentor chat | `POST /mentor/converse` (`get_interactive_provider`) | 0 | **50 per 10 messages**: message 1 of a conversation is charged, then every 11th (Shivam, 2026-12-02) |
-| Skill edit · fit batch · practice quiz | `/cv/skill-edit`, `/jobs/fit-batch` (`job_matcher.overlap`), `/upskilling/sets` | 0 | exempt: no AI call (checked 2026-12-02) |
+| Skill edit · fit batch · practice quiz | `/cv/skill-edit`, `/jobs/fit-batch` (`job_matcher.overlap`), `/upskilling/sets` | 0 | exempt. *P0:* the edit itself runs no AI, but skill edit, CV save, revision restore, bullet apply and a passed practice set each queue a skill re-tag (`cv_parser`) that does; part of the edit, free |
+| *P0* Add career material (dump, or answer a story's question) | `/cv/reservoir/ingest`, `/cv/reservoir/stories/{id}/answer` | 0 | **50** (rule 1) |
+| *P0* Refresh the persona | `POST /memory/persona/refresh` | 0 | **50** (rule 1) |
+| *P0* Weave interview and answers | `/cv/weave/interview`, `/cv/weave/answer` | 0 | part of the weave |
+| *P0* Myro Search "say what you want" | `/preflight/proposals` (`mentor.converse`) | part of Match Run | from P4, when the flat 100 goes: counts as a Mentor message |
+| *P0* Memory upkeep, forward pass on a read | `/career-profile`, `/memory`, `/home/bootstrap`, `/cv/structured`, `/cv/reservoir/profile` and others | 0 | exempt: Myro's own upkeep, or finishing work the person started |
+| *P0* No screen, extension or MCP calls it | `/jobs/intent-chat`, `/cv/merge-bullet`, `/cv/versions/{id}/polish`, `/jobs/{id}/deepen/*` (5 coins today), `/cv/intake-draft` and `/intake-place-metric` | — | delete, or price before a screen calls it |
 | Visitor: score CV, fit preview, rewrite, restructure, job search | `/public/*` | none | one free per door |
 
 ## 4 · Chunks
 
 | # | What | Done when |
 |---|---|---|
-| **P0** | **Audit and guard.** One table, `xp_policy.AI_PRICES`, names every action that may reach an OpenRouter provider, with its price or an exempt reason. A test walks the routers and fails on any route that reaches `llm_provider` or `embeddings` without an entry. Break it on purpose once: a zero you have not tried to break is not a guard. | The test fails on an unpriced route and passes on `Develop` |
+| **P0** | **Audit and guard.** One table, `xp_policy.AI_PRICES`, names every action that may reach an OpenRouter provider, with its price or an exempt reason. A test walks the routers and fails on any route that reaches `llm_provider` or `embeddings` without an entry. Break it on purpose once: a zero you have not tried to break is not a guard. | The test fails on an unpriced route and passes on `main`. **Built 2026-12-03:** `test_ai_prices.py` walks the source from each endpoint (`tests/ai_reach_support.py`: references through imports, classes, dispatch tables and Background Jobs enqueued by name); broken twice on purpose (a row removed, a new unpriced route), red both times |
 | **P1** | **Prices move into the table.** The scattered constants (`CV_WEAVE_XP_COST`, `ANALYSE_XP_COST` in `routers/jobs/analyse.py`, …) are read from `AI_PRICES`; the §3 numbers apply. | One place to change a price |
 | **P2** | **Charge the newly priced actions** with the existing pattern: `assert_can_spend_xp` before, debit on success, refund on failure (`cv_workflow` is the model). | Each priced route writes one `coin_ledger` row per press |
 | **P3** | **Silent buttons, visible balance** (Q5): no price on buttons (the weave's price line goes too); the balance in the account menu; a coin history page reading `coin_ledger` newest first, one line per deduction in plain words ("Judged 34 jobs", "Tailored CV for Zinnov"). Judgment rows roll up per day. Buttons keep the four beats of a click (ANTI_SLOP). At zero: Q6. | Walked at 375 and desktop; reach-checked |
