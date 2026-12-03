@@ -6,6 +6,10 @@
 
 ---
 
+## 2026-12-03 — The coin functions answered the public key
+
+`reward_coins`, `charge_coins`, `refund_coins` and the dead `increment_xp_and_grant_welcome` are SECURITY DEFINER, take any user id and amount, and still carried Postgres' default EXECUTE for PUBLIC: anyone with the anon key in the frontend bundle could mint or drain any account's balance over `/rest/v1/rpc`. Only the backend's service-role client calls them. Migration `20261203140000` made them service-role only; probed: anon gets 42501, the backend still charges. No sign it was used: no real account holds over 4,970, and every positive ledger action is a known one. Found while tracing the dead welcome RPC.
+
 ## 2026-12-03 — Six AI doors nothing called, deleted
 
 Found by the #68 P0 walk: routes that ran paid AI with no screen, extension or MCP calling them. Each lost its button when a live feature took its job; Shivam approved the deletion.
