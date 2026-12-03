@@ -5,7 +5,7 @@ import { prepHref } from "@/lib/prep-href"
 
 export const metadata: Metadata = {
   title: "About Myro | Myro",
-  description: "What Myro is, what it does, and how Myro Coins keep the career intelligence engine fair.",
+  description: "What Myro is, what it does, and how Myro Tokens keep the career intelligence engine fair.",
 }
 
 const whatMyroDoes = [
@@ -16,13 +16,13 @@ const whatMyroDoes = [
 ]
 
 const quickActions = [
-  { href: prepHref({ step: 2 }), label: "Practice a skill", detail: "Myro Coins accrue quietly while Practice runs in the background." },
+  { href: prepHref({ step: 2 }), label: "Practice a skill", detail: "Myro Tokens accrue quietly while Practice runs in the background." },
   { href: "/cv", label: "Build your CV", detail: "Keep your baseline evidence current." },
-  { href: "/market", label: "Use Live Job Data", detail: "Spend Myro Coins only when heavier analysis completes." },
+  { href: "/market", label: "Use Live Job Data", detail: "Spend Myro Tokens only when heavier analysis completes." },
 ]
 
 const principles = [
-  "Myro Coins should support useful career work, not empty clicks.",
+  "Myro Tokens should support useful career work, not empty clicks.",
   "One-time profile rewards are paid once so the system stays fair.",
   "Spending should happen after Myro produces value, not before.",
 ]
@@ -58,7 +58,7 @@ export default function TokensPage() {
           </h1>
           <p style={{ margin: "10px 0 0", maxWidth: 650, fontSize: "var(--tm-fs-body)", lineHeight: 1.65, color: "var(--tm-text-muted)" }}>
             Myro reads your CV, matches it against live hiring demand, and tells you exactly what to fix to get hired —
-            backed by a fair coin economy so the heavy analysis stays sustainable.
+            backed by a fair token economy so the heavy analysis stays sustainable.
           </p>
         </header>
 
@@ -112,7 +112,7 @@ export default function TokensPage() {
             color: "var(--tm-text)",
           }}
         >
-          How Myro Coins work
+          How Myro Tokens work
         </h2>
 
         <section
@@ -122,7 +122,7 @@ export default function TokensPage() {
             gap: 12,
             marginBottom: 24,
           }}
-          aria-label="Myro Coin principles"
+          aria-label="Myro Token principles"
         >
           {principles.map((principle, index) => (
             <div
@@ -165,7 +165,7 @@ export default function TokensPage() {
             borderRadius: "var(--tm-radius-lg)",
             padding: "18px 20px",
           }}
-          aria-label="Start earning Myro Coins"
+          aria-label="Start earning Myro Tokens"
         >
           <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginBottom: 12 }}>
             <h2 style={{ margin: 0, fontSize: "var(--tm-fs-heading)", fontWeight: 600, color: "var(--tm-text)" }}>Start from here</h2>

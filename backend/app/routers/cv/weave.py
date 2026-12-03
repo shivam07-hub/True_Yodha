@@ -498,7 +498,7 @@ async def _claimed_run(
         except xp_service.InsufficientXPError as exc:
             raise HTTPException(
                 status.HTTP_402_PAYMENT_REQUIRED,
-                f"{redact_sensitive_text(exc)} Earn coins by practising a skill, or unlock this later.",
+                f"{redact_sensitive_text(exc)} Earn tokens by practising a skill, or unlock this later.",
             ) from exc
     else:
         logger.info("metric cv_weave.free_no_role_reworked user=%s job=%s", user.id, body.job_id)

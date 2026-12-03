@@ -652,7 +652,7 @@ async def job_fit_preview(
 # they just scored: per-bullet Mentor rewrite + whole-CV restructure. Both reuse
 # the EXACT same pure services as the authed surface (cv_rewrite.suggest_rewrite,
 # cv_restructure.suggest_restructure) — compute-only, applies nothing, persists
-# nothing (PV1). The authed surface charges Myro Coins on restructure-keep; anon
+# nothing (PV1). The authed surface charges Myro Tokens on restructure-keep; anon
 # is free as a deliberate loss-leader (neutralised by the 3000-coin welcome grant
 # on signup, XP-DB1). Guarded by Turnstile (when provisioned) + per-action IP
 # caps. There is NO main-CV job here, so role/company/keywords are optional and

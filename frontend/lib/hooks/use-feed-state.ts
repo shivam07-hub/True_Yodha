@@ -50,7 +50,7 @@ export function useFeedState(enabled = true) {
 
   // When the publication version advances, the live market listings changed —
   // invalidate the free market feed so it re-fetches. Personalized matches are
-  // NOT auto-invalidated: re-ranking them costs Myro Coins through the existing
+  // NOT auto-invalidated: re-ranking them costs Myro Tokens through the existing
   // refresh gate, and we never auto-charge.
   const version = query.data?.feed_version ?? null
   useEffect(() => {

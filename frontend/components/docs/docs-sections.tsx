@@ -109,8 +109,8 @@ export function SkillLevelsSection() {
         ))}
       </div>
       <P>
-        Levels never expire. Coins come from clearing upskilling sets for a skill — +20 to +50
-        Myro Coins on your first clear of each level.
+        Levels never expire. Tokens come from clearing upskilling sets for a skill — +20 to +50
+        Myro Tokens on your first clear of each level.
       </P>
     </Section>
   )
@@ -157,17 +157,17 @@ export function MatchingSection() {
   )
 }
 
-// ── Section 5: Myro Coins ─────────────────────────────────────────────────────────
+// ── Section 5: Myro Tokens ─────────────────────────────────────────────────────────
 
-const EARN_ROWS = [["Welcome bonus", `+${formatCount(MYRO_COINS_POLICY.welcomeBaseline)} Myro Coins`], ["Clear an upskilling set", "+20–50 Myro Coins"], ["Daily diary entry", "+30 Myro Coins"]]
-const SPEND_ROWS = [["Myro Search", `${MYRO_COINS_POLICY.matchRefreshCost} Myro Coins`]]
+const EARN_ROWS = [["Welcome bonus", `+${formatCount(MYRO_COINS_POLICY.welcomeBaseline)} Myro Tokens`], ["Clear an upskilling set", "+20–50 Myro Tokens"], ["Daily diary entry", "+30 Myro Tokens"]]
+const SPEND_ROWS = [["Myro Search", `${MYRO_COINS_POLICY.matchRefreshCost} Myro Tokens`]]
 
 export function XPSection() {
   return (
-    <Section id="tokens" title="Myro Coins & rewards">
+    <Section id="tokens" title="Myro Tokens & rewards">
       <P>
-        Myro Coins are your activity currency. They are a permanent record of your
-        engagement — Myro Coins never expire or reset.
+        Myro Tokens are your activity currency. They are a permanent record of your
+        engagement — Myro Tokens never expire or reset.
       </P>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 12, margin: "16px 0" }}>
         {[{ heading: "You earn", rows: EARN_ROWS }, { heading: "You spend", rows: SPEND_ROWS }].map(col => (
@@ -183,8 +183,8 @@ export function XPSection() {
         ))}
       </div>
       <P>
-        Myro Coins are not pay-to-win. Every core feature — CV upload, skill scoring, viewing job
-        matches — is free. Coins gate only optional actions like triggering a fresh batch of job
+        Myro Tokens are not pay-to-win. Every core feature — CV upload, skill scoring, viewing job
+        matches — is free. Tokens gate only optional actions like triggering a fresh batch of job
         matches or building a personalised company watchlist.
       </P>
     </Section>

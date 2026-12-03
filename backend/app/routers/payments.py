@@ -200,7 +200,7 @@ async def create_order(
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Unknown product") from None
     if product.alias == "xp_pack":
         # Folded into the Apply Pack (ENG2, #56 S3); its old orders still settle.
-        raise HTTPException(status.HTTP_410_GONE, "Coins now come in the Apply Pack.")
+        raise HTTPException(status.HTTP_410_GONE, "Tokens now come in the Apply Pack.")
 
     currency = body.currency.strip().upper()
     if currency != CURRENCY:

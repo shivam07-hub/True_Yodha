@@ -798,7 +798,7 @@ function CVPage() {
                         textDecoration: "underline",
                       }}
                     >
-                      Earn 50 Myro Coins from a practice session →
+                      Earn 50 Myro Tokens from a practice session →
                     </button>
                   )}
                 </div>

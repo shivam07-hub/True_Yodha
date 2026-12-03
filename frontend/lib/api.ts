@@ -1424,7 +1424,7 @@ export interface RestructureProposalResponse {
   rationale?: string | null
   playbook?: string | null
   uncertainty?: string | null
-  cost: number               // Myro Coins charged only when the user keeps it
+  cost: number               // Myro Tokens charged only when the user keeps it
 }
 
 // Skills-section refresh — keep the CV SKILLS line current with the living skill

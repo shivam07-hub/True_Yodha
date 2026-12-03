@@ -1017,6 +1017,8 @@ async def rank_one(profile, cv_markdown, job, provider) -> ModelOutcome
 
 ## Coin balance
 
+**The product word is Tokens** (DECISIONS ENG7, 2026-12-03): people read "Myro Tokens"; the code and the database say coins (`coin_balance`, `coin_ledger`, `charge_coins`). Same thing.
+
 Two rules govern the wallet. Both are spec, not preference.
 
 **1 — When to charge.** *Coins are charged only if the LLM was charged.*

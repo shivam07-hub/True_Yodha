@@ -37,19 +37,19 @@ class Availability:
 
 
 _PRODUCTS: tuple[Product, ...] = (
-    # ENG2/ENG3: the closer. 500 coins and one Human Check (a CV read against a
-    # job, or a LinkedIn rewrite).
-    Product(alias="apply_pack", key="myro_apply_pack", price_paise=19900, coins=500, human_checks=1),
+    # ENG2/ENG3: the closer. 1,500 tokens (500 until 2026-12-03, Shivam) and one
+    # Human Check (a CV read against a job, or a LinkedIn rewrite).
+    Product(alias="apply_pack", key="myro_apply_pack", price_paise=19900, coins=1500, human_checks=1),
     Product(alias="xp_pack", key="myro_xp_launch_pack", price_paise=9900, coins=1000),
     Product(alias="myrology", key="myro_myrology_unlock", price_paise=29900, coins=0),
-    # ENG5: the ₹599 pack. Everything in the Apply Pack (500 coins, a CV
+    # ENG5: the ₹599 pack. Everything in the Apply Pack (1,500 tokens, a CV
     # check) plus a check held for the LinkedIn rewrite, the search call, and
     # Myro filing on company pages — three calls in all.
     Product(
         alias="filing_intake",
         key="myro_filing_intake",
         price_paise=filing_intake.FILING_INTAKE_PRICE_PAISE,
-        coins=500,
+        coins=1500,
         human_checks=2,
     ),
 )

@@ -606,7 +606,7 @@ async def restructure_apply(
     principal: Principal = Depends(get_principal),
     cv_repo: CVVersionsRepository = Depends(get_token_cv_repository),
 ) -> CVVersionResponse:
-    """Keep a restructure proposal: charge 20 Myro Coins, then write a new
+    """Keep a restructure proposal: charge the restructure price, then write a new
     ``polished`` child. Charge fires here (on keep) only — failed/rejected/
     discarded proposals never reach this endpoint, so they cost nothing (CVJT1).
 

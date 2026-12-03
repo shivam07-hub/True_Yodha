@@ -134,11 +134,11 @@ export function LinkedInCheckCard({ token }: { token: string }) {
           <>
             {coins !== null && balance >= coins ? (
               <Button variant="outline" onClick={() => submit("coins")} loading={busy === "coins"}>
-                {busy === "coins" ? "Sending…" : `Rewrite for ${formatCount(coins)} coins`}
+                {busy === "coins" ? "Sending…" : `Rewrite for ${formatCount(coins)} tokens`}
               </Button>
             ) : coins !== null ? (
               <span className="hc-card-meta">
-                {formatCount(coins)} coins · you have {formatCount(balance)}
+                {formatCount(coins)} tokens · you have {formatCount(balance)}
               </span>
             ) : null}
             <SaleOffer>

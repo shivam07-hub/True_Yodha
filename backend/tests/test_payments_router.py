@@ -460,7 +460,7 @@ def test_catalogue_offers_the_pack_and_never_a_retired_product(monkeypatch: pyte
     assert aliases["apply_pack"] == {
         "alias": "apply_pack",
         "price_paise": 19900,
-        "coins": 500,
+        "coins": 1500,
         "human_checks": 1,
         "available": True,
         "unavailable_reason": None,

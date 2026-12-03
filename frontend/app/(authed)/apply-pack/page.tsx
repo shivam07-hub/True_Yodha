@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * The Apply Pack (ENG2/ENG3/ENG5): 500 Myro Coins, one Human Check and a
+ * The Apply Pack (ENG2/ENG3/ENG5): Myro Tokens, one Human Check and a
  * 30-minute call with the reviewer, ₹199 once.
  * Also the landing for the LinkedIn Services door (`/job-switch-plan` forwards
  * here with its query intact, so the attribution survives).
@@ -13,7 +13,8 @@ import Link from "next/link"
 import { ApplyPackBuy } from "@/components/apply-pack/apply-pack-buy"
 import { heldCheck, useHumanChecks } from "@/components/apply-pack/use-human-checks"
 import { SalePage } from "@/components/sale-gate"
-import { tailoredCvsFor } from "@/lib/xp-policy"
+import { formatCount } from "@/lib/format"
+import { MYRO_COINS_POLICY, tailoredCvsFor } from "@/lib/xp-policy"
 import { captureAttribution } from "@/lib/attribution"
 import { getAccessToken } from "@/lib/session"
 import { rupees, useCatalogue } from "@/lib/use-catalogue"
@@ -35,7 +36,7 @@ export default function ApplyPackPage() {
   const pack = catalogueQ.data?.products.find((p) => p.alias === "apply_pack")
   const held = heldCheck(checksQ.data)
   const price = pack ? rupees(pack.price_paise) : null
-  const packCoins = pack ? pack.coins : 500
+  const packCoins = pack ? pack.coins : MYRO_COINS_POLICY.packTokens
 
   return (
     <SalePage pitch={held ? false : true}>
@@ -47,8 +48,8 @@ export default function ApplyPackPage() {
 
         <ul className="ap-contents">
           <li>
-            <span className="ap-k">Myro Coins</span>
-            <span>{packCoins} · enough for {tailoredCvsFor(packCoins)} tailored CVs</span>
+            <span className="ap-k">Myro Tokens</span>
+            <span>{formatCount(packCoins)} · enough for {tailoredCvsFor(packCoins)} tailored CVs</span>
           </li>
           <li>
             <span className="ap-k">Human Check</span>

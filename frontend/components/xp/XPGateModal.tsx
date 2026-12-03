@@ -57,7 +57,7 @@ export function XPGateModal() {
       aria-labelledby="xp-gate-title"
     >
       <div className="tm-xp-gate-modal" onClick={(e) => e.stopPropagation()}>
-        <h2 id="xp-gate-title" className="tm-xp-gate-title">Not enough Myro Coins.</h2>
+        <h2 id="xp-gate-title" className="tm-xp-gate-title">Not enough Myro Tokens.</h2>
         <p className="tm-xp-gate-body">
           You need {cost}. You have {balance}.
         </p>
@@ -66,7 +66,7 @@ export function XPGateModal() {
             <ApplyPackBuy surface="fuel" onPaid={closeGate} />
           </SaleOffer>
           <Link href="/tokens" className="tm-link" onClick={handleGuide}>
-            See how Myro Coins work
+            See how Myro Tokens work
           </Link>
           <button type="button" className="tm-xp-gate-secondary" onClick={handleDismiss}>
             Cancel

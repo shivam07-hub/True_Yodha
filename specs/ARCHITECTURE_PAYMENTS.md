@@ -21,7 +21,7 @@ gets you applying. People pay at two moments inside that machine, and both sell
 | | |
 |---|---|
 | **Product** | **Apply Pack** — ₹199, one-time (19900 paise). Bought again when needed. |
-| **Contents** | **500 coins** (5 AI-tailored CVs at the weave's 100 since #68 P1, 2026-12-03; was 10 at 50) **+ 1 Human Check**, returned **within 24 hours** by a named reviewer. A check is one of two kinds (ENG3): **`cv_job`**, your tailored CV read against one job, or **`linkedin`**, your LinkedIn profile rewritten for you to paste on a short call. |
+| **Contents** | **1,500 tokens** since 2026-12-03 (ENG7; was 500 coins), 15 AI-tailored CVs at the weave's 100 (#68 P1) **+ 1 Human Check**, returned **within 24 hours** by a named reviewer. A check is one of two kinds (ENG3): **`cv_job`**, your tailored CV read against one job, or **`linkedin`**, your LinkedIn profile rewritten for you to paste on a short call. |
 | **Door 1 · Fuel** | The "Not enough Myro Coins" modal (`XPGateModal`). Today its only action links to `/tokens`, which has no buy button. |
 | **Door 2 · Stakes** | "Human check before you apply" on a job's tailored CV (the playground header). The check arrives pre-assigned to that job. |
 | **Door 3 · LinkedIn** | On the CV page after the Myro Score. **5,000 coins, or the Apply Pack** with its check spent on LinkedIn. 5,000 sits above `WELCOME_XP` on purpose (0 real users held 5,000 on 2026-11-22). The user gives their `/in/{vanity}` URL and a WhatsApp number. |

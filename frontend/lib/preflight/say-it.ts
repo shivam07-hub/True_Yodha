@@ -74,5 +74,5 @@ export function cvReadCopy(cvReady: boolean, memoryCount: number): string | null
 export function searchCostCopy(runCost: number, balance: number): { text: string; short: boolean } {
   if (runCost === 0) return { text: "Free", short: false }
   if (balance < runCost) return { text: `Need ${runCost} · you have ${balance}`, short: true }
-  return { text: `${runCost} Myro Coins`, short: false }
+  return { text: `${runCost} Myro Tokens`, short: false }
 }

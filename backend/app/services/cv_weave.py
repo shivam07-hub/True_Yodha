@@ -9,7 +9,7 @@ banked stories, and their interview answers. The user accepts role-by-role
 (L2); apply writes the job-tailored version, the living master stays untouched
 (L3, CVJT1).
 
-Money (L6): 50 Myro Coins per weave run, charged on DELIVERY by the router —
+Money (L6): the cv_weave price (xp_policy.AI_PRICES) per weave run, charged on DELIVERY by the router —
 a provider/parse failure charges nothing; the cached proposal replays free.
 
 HONESTY (ADR-0016 + the no-DELETION/no-substance laws): guards are structural,

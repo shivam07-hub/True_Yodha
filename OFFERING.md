@@ -15,7 +15,7 @@ before value. A person reads every check, never only AI.
 
 | | **₹199 Apply Pack** | **₹599 pack** |
 |---|---|---|
-| Myro Coins | 500 | 500 |
+| Myro Tokens | 1,500 | 1,500 |
 | Human Check (CV against one job, or LinkedIn) | 1 | the CV check **and** the LinkedIn rewrite |
 | Calls with the reviewer | 1 · 30 minutes | 3 · the CV, the LinkedIn paste, the search |
 | Myro files on company career pages for the role | — | yes (the filing intake, APPLY3) |
@@ -34,7 +34,7 @@ A check bought without a job or a profile waits until it is spent. When every
 slot is taken the buyer sees "ready by" before paying; the clock starts when
 their slot opens. A late check is delivered late, not refunded.
 
-**The LinkedIn rewrite on its own: 5,000 coins** (ENG3). That sits above the
+**The LinkedIn rewrite on its own: 5,000 tokens** (ENG3). That sits above the
 1,000 welcome grant (since 2026-12-03) on purpose; most people buy a pack and spend its check.
 
 ### Where people are offered it (ENG6)
@@ -43,7 +43,7 @@ their slot opens. A late check is delivered late, not refunded.
 |---|---|---|
 | **Gap** | They have just seen their Myro Score and their gap | The CV page, right after the score, beside the LinkedIn card: both packs |
 | **Stakes** | One job matters enough for a human read | The Preparation room: "Human check before you apply", and both packs |
-| **Fuel** | The coins run out | "Not enough Myro Coins" offers the ₹199 pack |
+| **Fuel** | The tokens run out | "Out of Myro Tokens" offers the ₹199 pack |
 
 The fuel door has never opened for a real user (nobody below 500 coins as of
 2026-11-26); the gap door reaches everyone who uploads.

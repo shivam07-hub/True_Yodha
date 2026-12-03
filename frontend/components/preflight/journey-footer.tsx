@@ -83,7 +83,7 @@ export function JourneyFooter({
         <span className="pf-note-short">
           {searchCostCopy(runCost, balance).text} ·{" "}
           <Link href="/tokens" onClick={onOpenCoins} className="tm-control-focus">
-            See how Myro Coins work →
+            See how Myro Tokens work →
           </Link>
         </span>
       ) : null}
@@ -124,7 +124,7 @@ export function JourneyFooter({
               ? "pricing"
               : free
                 ? newJobs > 0 ? `Free · ${formatCount(newJobs)} new roles` : "Free"
-                : `${runCost} coins`
+                : `${runCost} tokens`
             : undefined
         }
         primaryDisabled={

@@ -190,7 +190,7 @@ def test_every_order_product_in_the_catalogue_has_a_grant() -> None:
         assert product.key in grants
 
 
-def test_the_apply_pack_grants_500_coins_and_opens_one_check_on_its_job(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_apply_pack_grants_1500_tokens_and_opens_one_check_on_its_job(monkeypatch: pytest.MonkeyPatch) -> None:
     from app.services import human_check
 
     pack = by_alias("apply_pack")
@@ -213,12 +213,12 @@ def test_the_apply_pack_grants_500_coins_and_opens_one_check_on_its_job(monkeypa
     balance = asyncio.run(settlement.default_grants()[pack.key](row))
 
     assert balance == 3500
-    assert rewarded == [{"user": "u1", "amount": 500, "action": "apply_pack", "ref_table": "billing_payments", "ref_id": "row-1"}]
+    assert rewarded == [{"user": "u1", "amount": 1500, "action": "apply_pack", "ref_table": "billing_payments", "ref_id": "row-1"}]
     assert opened == [{"user": "u1", "billing_payment_id": "row-1", "job_id": "job-9"}]
-    assert (pack.price_paise, pack.coins, pack.human_checks) == (19900, 500, 1)
+    assert (pack.price_paise, pack.coins, pack.human_checks) == (19900, 1500, 1)
 
 
-def test_the_599_pack_grants_500_coins_three_checks_and_the_filing_step_once(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_599_pack_grants_1500_tokens_three_checks_and_the_filing_step_once(monkeypatch: pytest.MonkeyPatch) -> None:
     """ENG5 / §10.3: everything in the ₹199 pack plus a held LinkedIn check, the
     search call and filing. A second arrival changes nothing."""
     from app.services import human_check
@@ -245,8 +245,8 @@ def test_the_599_pack_grants_500_coins_three_checks_and_the_filing_step_once(mon
     assert asyncio.run(grant(row)) == 3500
     asyncio.run(grant(row))
 
-    assert rewarded == [("u1", 500, "full_pack", "row-599")]
+    assert rewarded == [("u1", 1500, "full_pack", "row-599")]
     kinds = sorted((r.get("pack_slot") or 1, r["status"], r.get("kind")) for r in store.rows.values())
     assert kinds == [(1, "unassigned", None), (2, "unassigned", None), (3, "queued", "search")]
     assert paid == ["u1", "u1"]  # mark_paid is a plain overwrite of paid_at
-    assert (pack.price_paise, pack.coins, pack.human_checks) == (59900, 500, 2)
+    assert (pack.price_paise, pack.coins, pack.human_checks) == (59900, 1500, 2)

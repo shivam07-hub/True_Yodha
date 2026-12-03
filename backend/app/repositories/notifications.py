@@ -194,7 +194,7 @@ class NotificationsRepository:
 
     def record_cv_analysis_failed(self, source_id: str, *, refunded: bool) -> None:
         body = (
-            "Analysis stopped. Your Myro Coins were refunded."
+            "Analysis stopped. Your Myro Tokens were refunded."
             if refunded
             else "Analysis stopped. Open your CV to try again."
         )

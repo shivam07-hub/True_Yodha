@@ -16,14 +16,15 @@ import { useHumanChecks } from "@/components/apply-pack/use-human-checks"
 import { filingIntake } from "@/lib/api"
 import { checkout } from "@/lib/checkout"
 import { dataKeys } from "@/lib/domain-data"
-import { formatDateTime } from "@/lib/format"
+import { formatCount, formatDateTime } from "@/lib/format"
 import { SaleOffer } from "@/components/sale-gate"
 import { getAccessToken } from "@/lib/session"
 import { rupees, sellable, useCatalogue } from "@/lib/use-catalogue"
+import { MYRO_COINS_POLICY } from "@/lib/xp-policy"
 import "./filing.css"
 
 const CONTENTS = [
-  "500 Myro Coins",
+  `${formatCount(MYRO_COINS_POLICY.packTokens)} Myro Tokens`,
   "A person reads your CV against one job, then a 30-minute call",
   "Your LinkedIn rewritten for you to paste on a call",
   "A search call: the roles, the career pages, and how you use AI in your search",

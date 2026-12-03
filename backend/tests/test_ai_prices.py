@@ -122,6 +122,12 @@ def _frontend_number(key: str) -> int:
     return int(found.group(1))
 
 
+def _pack_tokens(alias: str) -> int:
+    from app.services.billing_catalogue import _BY_ALIAS
+
+    return _BY_ALIAS[alias].coins
+
+
 def _welcome_coins() -> int:
     """The number the newest migration gives `public.welcome_coins()`."""
     defining = sorted(
@@ -138,6 +144,8 @@ def _welcome_coins() -> int:
     ("analyseJobCost", lambda: price("analyse_job")),
     ("matchRefreshCost", lambda: price("match_run")),
     ("tailorCost", lambda: price("cv_weave")),
+    ("packTokens", lambda: _pack_tokens("apply_pack")),
+    ("packTokens", lambda: _pack_tokens("filing_intake")),
     ("welcomeBaseline", _welcome_coins),
 ])
 def test_frontend_shows_the_backend_price(key: str, expected) -> None:
