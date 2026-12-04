@@ -16,7 +16,6 @@ _FUNCTIONS = {
 
 @pytest.fixture(autouse=True)
 def _table(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(skill_gate, "TABLE_APPROVED_ON", "2026-12-04")
     monkeypatch.setattr(skill_gate, "_industry_l1", lambda: _INDUSTRIES)
     monkeypatch.setattr(skill_gate, "_function_l1", lambda: _FUNCTIONS)
 
@@ -62,9 +61,13 @@ def test_proper_nouns_keep_their_bare_form_and_ordinary_words_lose_it() -> None:
     assert not skill_gate.bare_form_allowed("International (SEO Software)")
 
 
-def test_an_unapproved_table_gates_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
-    # The drafted table rides in the vocabulary for review; it gates only once
-    # Shivam's approval is recorded.
-    assert skill_gate.allowed_l1("BFSI", "Finance") is not None
-    monkeypatch.setattr(skill_gate, "TABLE_APPROVED_ON", None)
-    assert skill_gate.allowed_l1("BFSI", "Finance") is None
+def test_the_approved_table_has_a_row_for_every_function_the_title_rules_name() -> None:
+    # A role the title rules can return but the table lacks would gate nothing.
+    assert set(skill_gate.FUNCTIONS) <= set(skill_gate._vocab()["functions"])  # type: ignore[arg-type]
+
+
+def test_the_approved_table_lets_a_bank_hire_an_engineer() -> None:
+    vocab = skill_gate._vocab()
+    bfsi = set(vocab["industries"]["BFSI"])  # type: ignore[index]
+    engineering = set(vocab["functions"]["Software Engineering"])  # type: ignore[index]
+    assert "Information Technology" in bfsi | engineering

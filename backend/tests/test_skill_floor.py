@@ -161,7 +161,7 @@ def test_drain_claims_from_the_one_work_queue() -> None:
 
     result = skill_floor.drain_skill_floor_queue(db)
 
-    assert result == {"jobs_seen": 1, "jobs_written": 1, "jobs_empty": 0}
+    assert result == {"jobs_seen": 1, "jobs_written": 1, "jobs_empty": 0, "jobs_no_industry": 1}
     assert set(db.rpc_calls) == {"claim_skill_floor_lease", "settle_skill_floor_claims"}
 
 
@@ -193,7 +193,7 @@ def test_a_batch_costs_the_same_round_trips_for_one_job_or_a_hundred() -> None:
 
     result = skill_floor.drain_skill_floor_queue(db)
 
-    assert result == {"jobs_seen": 100, "jobs_written": 100, "jobs_empty": 0}
+    assert result == {"jobs_seen": 100, "jobs_written": 100, "jobs_empty": 0, "jobs_no_industry": 100}
     assert db.table_calls.count("skills") == 1, "one resolve for the whole batch"
     assert len(db.writes) == 1, "one upsert for the whole batch"
     assert {row["job_id"] for row in db.writes[0]["payload"]} == {job["job_id"] for job in jobs}
@@ -336,7 +336,6 @@ def test_the_drain_gates_each_job_by_its_own_industry(monkeypatch) -> None:
         ]
     )
     db._tables["skills"] = [{"id": 1, "taxonomy_key": "Loans"}, {"id": 2, "taxonomy_key": "Oncology"}]
-    monkeypatch.setattr(skill_gate, "TABLE_APPROVED_ON", "2026-12-04")
     monkeypatch.setattr(skill_gate, "_industry_l1", lambda: {"BFSI": frozenset({"Finance", "Sales", "Business"})})
     monkeypatch.setattr(skill_gate, "_function_l1", lambda: {})
 
@@ -344,3 +343,24 @@ def test_the_drain_gates_each_job_by_its_own_industry(monkeypatch) -> None:
 
     written = {row["skill_id"] for write in db.writes for row in write["payload"]}
     assert written == {1}
+
+
+def test_a_job_with_no_industry_is_counted_where_it_will_be_seen(caplog) -> None:
+    # Shivam, 2026-12-04: such a job is gated by its role alone, and the gap
+    # stays visible. The scraper owns jobs.industry, so the drain reports it.
+    db = _ClaimDB(
+        [
+            [
+                {"job_id": "j1", "job_title": "Data Engineer", "job_description": "Strong Python.", "industry": "unknown"},
+                {"job_id": "j2", "job_title": "Data Engineer", "job_description": "Strong Python.", "industry": "BFSI"},
+                {"job_id": "j3", "job_title": "Data Engineer", "job_description": "Strong Python.", "industry": None},
+            ],
+            [],
+        ]
+    )
+
+    with caplog.at_level("WARNING", logger="app.services.skill_floor"):
+        result = skill_floor.drain_skill_floor_queue(db)
+
+    assert result["jobs_no_industry"] == 2
+    assert "metric skill_floor.no_industry jobs=2 of=3" in caplog.text

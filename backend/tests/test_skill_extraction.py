@@ -218,7 +218,6 @@ def test_a_proper_noun_bare_form_is_full_evidence() -> None:
 
 def _gate(monkeypatch) -> None:
     # The live table is Shivam's to approve and edit; these tests hold the rule.
-    monkeypatch.setattr(skill_gate, "TABLE_APPROVED_ON", "2026-12-04")
     monkeypatch.setattr(skill_gate, "_industry_l1", lambda: {"BFSI": frozenset({"Finance", "Sales", "Business"})})
     monkeypatch.setattr(
         skill_gate, "_function_l1", lambda: {"Data & Analytics": frozenset({"Information Technology", "Analysis"})}

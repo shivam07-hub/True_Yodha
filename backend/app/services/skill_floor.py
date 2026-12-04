@@ -90,6 +90,8 @@ def floor_rows(db: Client, skills: list[ExtractedSkill]) -> list[dict[str, Any]]
 
 STAGE_A = "stage_a"
 USER_CONFIRMED = "user_confirmed"
+# `jobs.industry` is NOT NULL with this as its default (20260624b).
+UNKNOWN_INDUSTRY = "unknown"
 
 
 def write_skill_floor(
@@ -238,13 +240,21 @@ def drain_skill_floor_queue(
     """Floor every queued job. Returns counts so a caller can assert movement.
 
     A job whose text yields nothing is counted separately — that is a real
-    answer about the posting, not a failure to hide.
+    answer about the posting, not a failure to hide. So is a job that arrives
+    with no industry: its role alone gates its skills (#60), and the scraper
+    owns the fix, so the count is logged where it will be seen.
     """
-    seen = written = empty = 0
+    seen = written = empty = no_industry = 0
+
+    def _counts() -> dict[str, int]:
+        if no_industry:
+            logger.warning("metric skill_floor.no_industry jobs=%d of=%d", no_industry, seen)
+        return {"jobs_seen": seen, "jobs_written": written, "jobs_empty": empty, "jobs_no_industry": no_industry}
+
     while True:
         batch = claim_jobs_for_floor(db, owner=owner)
         if not batch:
-            return {"jobs_seen": seen, "jobs_written": written, "jobs_empty": empty}
+            return _counts()
         # The job's industry and its title's role decide which skill domains
         # it may carry (#60); the lease returns the industry with the text.
         floors = {
@@ -260,6 +270,7 @@ def drain_skill_floor_queue(
         # simply expires and the batch is served again.
         settle_floor_claims(db, list(floors))
         seen += len(floors)
+        no_industry += sum(1 for job in batch if (job.get("industry") or UNKNOWN_INDUSTRY) == UNKNOWN_INDUSTRY)
         written += sum(1 for count in rows.values() if count)
         # Stage A found nothing in the rest. That is Stage A's answer, not the
         # corpus's: these are short summary blurbs naming no skill literally,
@@ -269,4 +280,4 @@ def drain_skill_floor_queue(
         logger.info("metric skill_floor.drain_progress seen=%d written=%d empty=%d", seen, written, empty)
         if limit is not None and seen >= limit:
             logger.info("metric skill_floor.drain_stopped_at_limit limit=%d", limit)
-            return {"jobs_seen": seen, "jobs_written": written, "jobs_empty": empty}
+            return _counts()

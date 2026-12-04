@@ -19,8 +19,8 @@ before it may become a tag, each from data rather than a hand-kept list:
    of what THIS job needs unless the job puts it in its title or requirements.
 
 The vocabulary file is generated from the live corpus by
-``backend/scripts/skill_gate_draft.py``; the industry and function rows are
-approved by Shivam before they gate anything.
+``backend/scripts/skill_gate_draft.py``. Shivam approved the industry and
+function rows as drafted on 2026-12-04; a change to them is his call again.
 """
 
 from __future__ import annotations
@@ -117,16 +117,6 @@ _FUNCTION_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
 
 FUNCTIONS: tuple[str, ...] = tuple(dict.fromkeys(name for name, _pattern in _FUNCTION_RULES))
 
-# The industry and function rows gate nothing until Shivam approves them
-# (2026-12-04). The day he does is recorded here; until then the tables ride in
-# the vocabulary file for review and `allowed_l1` answers "no gate".
-TABLE_APPROVED_ON: str | None = None
-
-# Shivam, 2026-12-04: "otherwise, it needs to appear in title and requirements".
-# "either" keeps a generic skill named in the title OR under the requirements;
-# "both" needs the two together.
-GENERIC_NEEDS: Literal["either", "both"] = "either"
-
 
 def function_for_title(title: str) -> str | None:
     """The role function a job title names, or None when the title names none
@@ -191,10 +181,9 @@ def allowed_l1(industry: str | None, function: str | None) -> frozenset[str] | N
 
     The union of what the industry hires for and what the function hires for.
     An industry the table does not know (including the literal "unknown") adds
-    nothing; when neither side is known there is no basis for a gate.
+    nothing, so a job with no industry is gated by its role alone (Shivam,
+    2026-12-04); when neither side is known there is no basis for a gate.
     """
-    if TABLE_APPROVED_ON is None:
-        return None
     from_industry = _industry_l1().get(industry or "")
     from_function = _function_l1().get(function or "")
     if from_industry is None and from_function is None:
@@ -214,11 +203,11 @@ def is_generic(taxonomy_key: str, l1_domain: str) -> bool:
 
 
 def generic_earned(*, in_title: bool, zone: Zone) -> bool:
-    """Whether a generic skill has the evidence to stand beside specific ones."""
-    in_requirements = zone == "must_have"
-    if GENERIC_NEEDS == "both":
-        return in_title and in_requirements
-    return in_title or in_requirements
+    """Whether a generic skill has the evidence to stand beside specific ones:
+    named in the title or under the requirements, either one (Shivam,
+    2026-12-04: "it needs to appear in title and requirements" — confirmed as
+    either, since both together would drop it from almost every job)."""
+    return in_title or zone == "must_have"
 
 
 def bare_form_allowed(taxonomy_key: str) -> bool:

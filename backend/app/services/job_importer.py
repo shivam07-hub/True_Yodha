@@ -43,7 +43,6 @@ def _absent_or(value: Any) -> str | None:
     return text if is_valid_location(text) else None
 
 
-UNKNOWN_INDUSTRY = "unknown"
 _INDUSTRY_SAMPLE = 200
 
 
@@ -58,18 +57,18 @@ def company_industry(db: Client, company_name: str | None) -> str:
     """
     name = (company_name or "").strip()
     if not name:
-        return UNKNOWN_INDUSTRY
+        return skill_floor.UNKNOWN_INDUSTRY
     escaped = name.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     rows = (
         db.table("jobs")
         .select("industry")
         .ilike("company_name", escaped)
-        .neq("industry", UNKNOWN_INDUSTRY)
+        .neq("industry", skill_floor.UNKNOWN_INDUSTRY)
         .limit(_INDUSTRY_SAMPLE)
         .execute()
     ).data or []
     counts = Counter(str(row["industry"]) for row in rows if row.get("industry"))
-    return counts.most_common(1)[0][0] if counts else UNKNOWN_INDUSTRY
+    return counts.most_common(1)[0][0] if counts else skill_floor.UNKNOWN_INDUSTRY
 
 
 def _dedupe_key(label: str) -> str:
@@ -202,7 +201,7 @@ def preview_rows(
     # Confirmed skills are kept as confirmed and the text is never read, so
     # only an empty confirmation pays for the company's industry.
     confirmed = bool(primary or secondary)
-    industry = UNKNOWN_INDUSTRY if confirmed else company_industry(db, company_name)
+    industry = skill_floor.UNKNOWN_INDUSTRY if confirmed else company_industry(db, company_name)
     skills, _source = _canonical_skill_rows(
         primary, secondary, role_name=role_name, job_description=job_description, industry=industry
     )

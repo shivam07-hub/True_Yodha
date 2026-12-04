@@ -3,10 +3,10 @@
 
     PYTHONPATH=backend python backend/scripts/skill_gate_draft.py --dump jobs.jsonl
     PYTHONPATH=backend python backend/scripts/skill_tag_audit.py --jobs jobs.jsonl \
-        --before origin/main --out audit.json [--gate] [--vocab draft_vocab.json]
+        --before origin/main --out audit.json [--vocab draft_vocab.json]
 
-`--gate` measures the drafted industry x role table as if Shivam had approved
-it; without it the audit measures what the code does today.
+`--vocab` measures a draft vocabulary (a proposed table edit) instead of the
+committed one, so an edit can be checked before it ships.
 
 "Before" is the extractor exactly as it stands at a git ref, loaded from that
 ref's source; "after" is the working tree. Both read the same jobs, so every
@@ -87,14 +87,11 @@ def _load_before(path: Path) -> ModuleType:
 _BEFORE: ModuleType | None = None
 
 
-def _init_worker(before_path: Path, vocab: Path | None, gate: bool) -> None:
+def _init_worker(before_path: Path, vocab: Path | None) -> None:
     global _BEFORE
     _BEFORE = _load_before(before_path)
     if vocab is not None:
         skill_gate.VOCAB_FILE = vocab
-    if gate:
-        # Measure the drafted table as if approved; the code's own switch stays.
-        skill_gate.TABLE_APPROVED_ON = "audit"
 
 
 def _audit_lines(lines: list[str]) -> dict[str, Any]:
@@ -133,12 +130,12 @@ def _audit_lines(lines: list[str]) -> dict[str, Any]:
 
 
 def audit(
-    jobs_path: Path, before_path: Path, *, vocab: Path | None = None, gate: bool = False, workers: int = 6
+    jobs_path: Path, before_path: Path, *, vocab: Path | None = None, workers: int = 6
 ) -> dict[str, Any]:
     lines = jobs_path.read_text(encoding="utf-8").splitlines()
     size = max(1, len(lines) // (workers * 8))
     chunks = [lines[i:i + size] for i in range(0, len(lines), size)]
-    with ProcessPoolExecutor(workers, initializer=_init_worker, initargs=(before_path, vocab, gate)) as pool:
+    with ProcessPoolExecutor(workers, initializer=_init_worker, initargs=(before_path, vocab)) as pool:
         parts = list(pool.map(_audit_lines, chunks))
     total = parts[0]
     for part in parts[1:]:
@@ -193,11 +190,9 @@ def main() -> int:
     parser.add_argument("--before", default="origin/main", help="git ref holding the 'before' extractor")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--vocab", type=Path, help="measure this vocabulary file instead of the committed one")
-    parser.add_argument("--gate", action="store_true", help="measure the table as if approved")
     parser.add_argument("--workers", type=int, default=6)
     args = parser.parse_args()
-    report = audit(args.jobs, _before_source(args.before), vocab=args.vocab, gate=args.gate, workers=args.workers)
-    report["gate"] = args.gate
+    report = audit(args.jobs, _before_source(args.before), vocab=args.vocab, workers=args.workers)
     args.out.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
     print(f"{report['jobs']} jobs · tags {report['tags_before']} → {report['tags_after']}")
     for name, row in report["anchors"].items():

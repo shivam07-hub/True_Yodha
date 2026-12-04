@@ -21,7 +21,7 @@ Broken steps first, nearest the north star (qualified applications sent) first.
 | 3 | Repeat | **#59** golden-list digest · the next hunt after a listing closes | [ARCHITECTURE_GOLDEN_DIGEST.md](specs/ARCHITECTURE_GOLDEN_DIGEST.md) | Built; `0aafb324` on `main`. **BLOCKED on Shivam**: preview → approve |
 | 4 | Front door | **#57** "Which job do you want?" after upload | [ARCHITECTURE_FRONT_DOOR.md](specs/ARCHITECTURE_FRONT_DOOR.md) · Claude | On `main` 2026-10-17 · link paste fixed `2cc7b264`; 5 clicks to Download `8c372968`; links read from the corpus `515fd697` · phone run owed |
 | 5 | Tailor + download | **#58** CV Tier A | [ARCHITECTURE_CV_TIER_A.md](specs/ARCHITECTURE_CV_TIER_A.md) · Claude | S1–S4 on `main` · S5 closed 2026-11-04 (`4b9be63d`, on `main`) · open: the two match numbers |
-| 1 | Find the job | **#60** a tag must be able to say why it exists | [ARCHITECTURE_SKILL_EVIDENCE.md](specs/ARCHITECTURE_SKILL_EVIDENCE.md) · Claude | S0, S1, S2 ("either"), S4 on `main` 12-04, forward only. S3 gate built, table drafted, off until approved. **BLOCKED on Shivam:** approve the L1 table, answer title AND/OR requirements, rule for a job with no industry ([page](https://claude.ai/artifact/BPTmoiXXR7UsZycvUB5gXi)). Audit, 66,351 live jobs: anchors lose 0.0% to the rules; Genetics, Tracking, Scheme, SEO Software 100% gone. Scraper owes industry for 39 companies (636 jobs) |
+| 1 | Find the job | **#60** a tag must be able to say why it exists | [ARCHITECTURE_SKILL_EVIDENCE.md](specs/ARCHITECTURE_SKILL_EVIDENCE.md) · Claude | S0–S4 on `main` 12-04, forward only. Shivam approved the L1 table as drafted, generic = title or requirements, no industry → role decides (logged each drain). Audit, 66,351 live jobs: anchors lose 0.0% to the rules; Genetics, Tracking, Scheme, SEO Software 100% gone. Open: S4b boilerplate (About-us, "Requisition ID"), S5 belt, S6; scraper owes industry for 39 companies (636 jobs). Closed when a real user sees a newly tagged job |
 | 1 | Find the job | **#69–#72** meaning order: read each person's pile closest-in-meaning first, followed companies first and read even on a full list, then close neighbours from other families; proven forward, half and half for two weeks | [MEANING_TEST](specs/ARCHITECTURE_MEANING_TEST.md) #69 · [JOB_VECTORS](specs/ARCHITECTURE_JOB_VECTORS.md) #70 · [PERSON_VECTOR](specs/ARCHITECTURE_PERSON_VECTOR.md) #71 · [MEANING_ORDER](specs/ARCHITECTURE_MEANING_ORDER.md) #72 · Claude | Decided in the 2026-12-03 grill. Today's pile is the 1,000 freshest in the families (2,587 live for one real four-family target; 1,587 never read; 14.6% of judged jobs pass). Job vectors already exist from the scraper (`private.job_embeddings`, LM Studio `nomic-embed-text-v1.5`, 75% of live jobs, none since 11-30); person vectors also on the laptop (cost, Shivam). **#72 M0 built 12-03:** the pile is read through one seam (`matching/pile.py`) by the drain and the list; up to 10 newest jobs per followed company, inside families/country/level, lead it and are read even on a full list (migrations `20261203120000`, `20261203121000`, applied; the plain call returns the same rows, checked by hash); cards say "You follow". Reach: 45 real people follow a company. #71 P2 changes the scraper repo |
 | 1 · 5 | Find · Tailor | **#73** one home: Jobs and Collections as one page, "you" rail left, market rail right, Picked for you · Saved · Tailored · Applied ribbon, open feed, Companies you follow filter, one card | [ARCHITECTURE_ONE_HOME.md](specs/ARCHITECTURE_ONE_HOME.md) · Claude | Decided 2026-12-03 from three mockups and a grill. `/market` is the page. Logos saved by the scraper (scraper-repo change). The light dawn field goes product-wide (ANTI_SLOP 31 amended in H4); the dark starfield stays. **H0 done 12-04:** 84 is the judge and right; "0 of 8" comes from wrong job tags, fixed forward in #60. **H1 on `main` 12-04:** three columns, ribbon, desktop `/collections` forwards to its tab, nav Jobs · CV · Preparation, NEXT pill and top-bar score gone. The phone keeps Collections until H5. H3's filter needs #72 M0 |
 | 6 | Pay | **#56** the ₹199 Apply Pack and the ₹599 pack, each with calls (ENG5); offered after the score (ENG6) | [ARCHITECTURE_PAYMENTS.md](specs/ARCHITECTURE_PAYMENTS.md) §10 · Claude | S1–S5 on `main` since 2026-11-25. 0 real payments ever (2026-11-26). S8 (a call on every check) and S9 (₹199 after the score, both CV surfaces) and S10 (the ₹599 pack: 500 coins, CV check, LinkedIn check, search call, filing; M5 applied) built 2026-11-27 on `main`; S11 the same day: the ₹999 Audit retired into ₹599 (0 orders ever). The two empty `ai_workflow_audit*` tables dropped 11-30 (Shivam's yes). **Shivam:** Railway `HUMAN_CHECK_REVIEWER_NAME` + `_EMAIL`; Razorpay events `payment.captured` + `payment.failed`; test keys on dev. Closed when one real buyer gets a check back |
@@ -53,18 +53,18 @@ lands, 2–3k rows, 04–05 UTC. 54,870 active on 2026-10-18. This repo only rea
 never measure ingestion with `jobs.ingested_at` (an extension save masks a stall).
 
 **#60 Skill evidence — [ARCHITECTURE_SKILL_EVIDENCE.md](specs/ARCHITECTURE_SKILL_EVIDENCE.md)
-(Shivam, 2026-10-07; rewritten 2026-12-04). Stage A on `main` 12-04.** Zinnov's card read
-"0 of 8 skills" beside a 4.2 judge score: Stage A found Private Equity and Due Diligence
-and kept a genetics skill, an SEO tool and "Automotive Manufacturing" by name length. Now
-commas end a phrase, one-line postings (79% of live jobs) keep a requirements section, 116
-ordinary words never stand for a qualified skill, generic skills need title or requirements
-evidence, and tags rank by evidence. Forward only: old rows stay (Shivam). Audit over every
-live job (`skill_tag_audit.py`, before = `7ff69f02`): tags per job 8.2 → 9.3 (8.8 with the
-table); anchors lose 0.0% to the rules; 2–16% of their jobs (AWS 41% of 109) move them past
-the 12-per-zone cap for stronger-evidence skills. Open: Shivam's table approval (`skill_gate.TABLE_APPROVED_ON`),
-generic AND/OR, the no-industry rule; broad words from company boilerplate ("Consulting",
-"Requisition ID") now keep cap slots the length rank used to deny them; S5 Notice belt; S6
-one name-forms rule for CV and job. Claude.
+(Shivam, 2026-10-07; rewritten 2026-12-04). Stage A on `main` 12-04, table approved.**
+Zinnov's card read "0 of 8 skills" beside a 4.2 judge score: Stage A found Private Equity
+and Due Diligence and kept a genetics skill, an SEO tool and "Automotive Manufacturing" by
+name length. Now commas end a phrase, one-line postings (79% of live jobs) keep a
+requirements section, 116 ordinary words never stand for a qualified skill, generic skills
+need title or requirements evidence, tags rank by evidence, and a job may carry only the
+skill domains its industry or role hires for (table approved by Shivam as drafted). Forward
+only: old rows stay. Audit over every live job (`skill_tag_audit.py`, before = `7ff69f02`):
+tags per job 8.2 → 8.8; anchors lose 0.0% to the rules; 2–15% of their jobs (AWS 39% of
+109) move them past the 12-per-zone cap for stronger-evidence skills. Open: S4b broad words
+from company boilerplate ("Consulting", "Requisition ID") now keep cap slots the length rank
+used to deny them; S5 Notice belt; S6 one name-forms rule for CV and job. Claude.
 
 **#65 Target pay — [ARCHITECTURE_TARGET_PAY.md](specs/ARCHITECTURE_TARGET_PAY.md)
 (Shivam, 2026-11-25). C0 built on `main`; C1–C3 not built.** Pay bands are on 1 of 1,936
