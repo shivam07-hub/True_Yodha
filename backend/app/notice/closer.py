@@ -22,7 +22,7 @@ from app.config import settings
 from app.database import get_supabase_admin
 from app.notice.board import NoticeBook
 from app.notice.clock import SystemClock
-from app.notice.harvest import harvest_belts, harvest_upload_stalls
+from app.notice.harvest import harvest_belts, harvest_disagreements, harvest_upload_stalls
 from app.notice.postgres import PostgresNoticeStore
 from app.notice.proofs import proofs_from_tests
 from app.notice.types import CloseProof, Digest
@@ -108,6 +108,19 @@ def harvest_into(book: NoticeBook, sha: str) -> list[CloseProof]:
     )
     for sighting in sightings:
         book.observe(sighting)
+    # Two sources of one fact about a job (Shivam, 2026-12-05: flag every
+    # disagreement). Measured once a day, opened and closed like a belt.
+    try:
+        from app.database import get_supabase_admin_batch
+        from app.services import label_disagreements
+
+        found = label_disagreements.measure(get_supabase_admin_batch())
+        disagreements, agreements = harvest_disagreements(found, sha=sha, on_main=True)
+        for sighting in disagreements:
+            book.observe(sighting)
+        proofs.extend(agreements)
+    except Exception:
+        _logger.exception("metric notice.harvest_disagreements_failed")
     return proofs
 
 

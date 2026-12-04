@@ -15,6 +15,7 @@ CauseClass = Literal[
     "work_lane",
     "dead_man",
     "slow_200",
+    "disagreement",
 ]
 
 #: A timeout of one query. Named for the caller, and opened. The read-capacity
@@ -41,6 +42,7 @@ class Sighting:
     slow_kind: str | None = None
     site_file: str | None = None
     site_function: str | None = None
+    fact: str | None = None
 
     @staticmethod
     def unhandled_500(
@@ -133,6 +135,11 @@ class Sighting:
     @staticmethod
     def dead_man(*, belt: str) -> Sighting:
         return Sighting(cause_class="dead_man", belt=belt)
+
+    @staticmethod
+    def disagreement(*, fact: str) -> Sighting:
+        """Two sources of one fact about live jobs differ (`label_disagreements`)."""
+        return Sighting(cause_class="disagreement", fact=fact)
 
     @staticmethod
     def slow_200(*, kind: str, method: str, path: str) -> Sighting:

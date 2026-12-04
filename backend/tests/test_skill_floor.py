@@ -364,3 +364,21 @@ def test_a_job_with_no_industry_is_counted_where_it_will_be_seen(caplog) -> None
 
     assert result["jobs_no_industry"] == 2
     assert "metric skill_floor.no_industry jobs=2 of=3" in caplog.text
+
+
+def test_the_drain_stamps_each_jobs_role_function_when_it_settles_it() -> None:
+    # #60: the one stored label the daily disagreement count reads.
+    db = _ClaimDB(
+        [
+            [
+                {"job_id": "j1", "job_title": "Data Engineer", "job_description": "Strong Python.", "industry": "BFSI"},
+                {"job_id": "j2", "job_title": "Senior Officer", "job_description": "Strong Python.", "industry": "BFSI"},
+            ],
+            [],
+        ]
+    )
+
+    skill_floor.drain_skill_floor_queue(db)
+
+    settle = [params for name, params in db.rpc_payloads if name == "settle_skill_floor_claims"]
+    assert settle == [{"p_job_ids": ["j1", "j2"], "p_role_functions": ["Data & Analytics", None]}]

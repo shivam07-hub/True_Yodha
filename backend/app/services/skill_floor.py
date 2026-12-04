@@ -25,6 +25,7 @@ from typing import Any, NamedTuple
 
 from supabase import Client
 
+from app.services import role_function
 from app.services.skill_extraction import ExtractedSkill, extract_skills, merge_zones
 
 logger = logging.getLogger(__name__)
@@ -226,9 +227,13 @@ def claim_jobs_for_floor(
     )
 
 
-def settle_floor_claims(db: Client, job_ids: list[str]) -> None:
-    """Record Stage A's verdict on leased jobs whose floor write has landed."""
-    db.rpc("settle_skill_floor_claims", {"p_job_ids": job_ids}).execute()
+def settle_floor_claims(db: Client, job_ids: list[str], role_functions: list[str | None]) -> None:
+    """Record Stage A's verdict on leased jobs whose floor write has landed,
+    and each job's role function (`role_function.for_title`) beside it — the
+    one stored label the daily disagreement count reads (#60)."""
+    db.rpc(
+        "settle_skill_floor_claims", {"p_job_ids": job_ids, "p_role_functions": role_functions}
+    ).execute()
 
 
 def drain_skill_floor_queue(
@@ -268,7 +273,11 @@ def drain_skill_floor_queue(
         rows = write_skill_floors(db, floors)
         # The verdict follows the write. Killed before this line, the lease
         # simply expires and the batch is served again.
-        settle_floor_claims(db, list(floors))
+        settle_floor_claims(
+            db,
+            [str(job["job_id"]) for job in batch],
+            [role_function.for_title(str(job.get("job_title") or "")) for job in batch],
+        )
         seen += len(floors)
         no_industry += sum(1 for job in batch if (job.get("industry") or UNKNOWN_INDUSTRY) == UNKNOWN_INDUSTRY)
         written += sum(1 for count in rows.values() if count)

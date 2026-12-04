@@ -8,11 +8,13 @@ from pathlib import Path
 
 from app.notice.site import app_relative
 from app.notice.types import NAMED_TIMEOUT_LIMITERS, CloseProof, Sighting
+from app.services.label_disagreements import FACTS
 from app.services.probe import SNAPSHOTS
 
 _TOKEN = re.compile(r"^[A-Za-z0-9_./-]+$")
 
 _BREAK_KINDS = frozenset({"object_no_job", "job_never_claimed"})
+_FACTS = frozenset(FACTS)
 _SLOW_KINDS = frozenset({"reads_over_budget", "capacity_queue", "slow_read", "db_stall"})
 _BELTS = frozenset({
     "skill_floor",
@@ -53,6 +55,9 @@ def cause_key_for(sighting: Sighting) -> str:
         if belt not in _BELTS:
             belt = "unknown"
         return f"dead_man:{belt}"
+    if sighting.cause_class == "disagreement":
+        fact = _token(sighting.fact)
+        return f"disagreement:{fact if fact in _FACTS else 'unknown'}"
     if sighting.cause_class == "slow_200":
         kind = _token(sighting.slow_kind)
         if kind not in _SLOW_KINDS:

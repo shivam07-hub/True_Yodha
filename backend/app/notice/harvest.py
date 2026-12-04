@@ -7,9 +7,34 @@ from collections.abc import Mapping
 
 from app.notice.fingerprint import cause_key_for
 from app.notice.types import CloseProof, Sighting
+from app.services.label_disagreements import Disagreement
 from app.services.probe import INGESTION, SNAPSHOTS, VERIFIER, BeltState, snapshot_belt
 
 _logger = logging.getLogger("app.notice")
+
+def harvest_disagreements(
+    found: Mapping[str, Disagreement], *, sha: str, on_main: bool
+) -> tuple[list[Sighting], list[CloseProof]]:
+    """A fact whose sources disagree on any live job opens its Notice; a fact
+    that agrees everywhere it was compared closes it. A fact with nothing to
+    compare (no job stamped yet) neither opens nor closes."""
+    sightings: list[Sighting] = []
+    proofs: list[CloseProof] = []
+    for fact, item in sorted(found.items()):
+        sighting = Sighting.disagreement(fact=fact)
+        if item.disagreeing:
+            sightings.append(sighting)
+        elif item.compared:
+            proofs.append(
+                CloseProof(
+                    cause_key=cause_key_for(sighting),
+                    test_nodeid=f"harvest:{fact}_agrees",
+                    sha=sha,
+                    on_main=on_main,
+                )
+            )
+    return sightings, proofs
+
 
 def harvest_belts(
     *,

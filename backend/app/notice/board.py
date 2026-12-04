@@ -56,6 +56,7 @@ _SETTLEABLE = frozenset(
         "upload_guarantee",
         "dead_man",
         "slow_200",
+        "disagreement",
     }
 )
 

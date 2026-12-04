@@ -24,8 +24,10 @@ NOTICE_CAUSE_KEY = "dead_man:skill_floor"
 
 _MIGRATIONS = Path(__file__).parents[2] / "database/migrations"
 _LEASE = _MIGRATIONS / "20261003120000_skill_floor_claim_lease.sql"
-# The claim's live definition: #60 added the job's industry to what it returns.
+# The live definitions: #60 added the job's industry to what the claim returns,
+# and the job's role function to what settle writes.
 _CLAIM = _MIGRATIONS / "20261204130000_skill_floor_lease_reads_industry.sql"
+_SETTLE = _MIGRATIONS / "20261205120000_role_function_on_jobs.sql"
 
 
 def _function_body(sql: str, name: str) -> str:
@@ -63,10 +65,10 @@ def test_a_worker_boot_restarts_a_drain_a_deploy_killed() -> None:
 
 
 def test_only_settle_writes_the_verdict() -> None:
-    settle = _function_body(_LEASE.read_text(), "settle_skill_floor_claims")
+    settle = _function_body(_SETTLE.read_text(), "settle_skill_floor_claims")
 
     assert "SET skill_floor_attempted_at = now()" in settle
-    assert "job_id = ANY(p_job_ids)" in settle
+    assert "unnest(p_job_ids)" in settle
 
 
 def test_the_lease_hands_stage_a_the_jobs_industry() -> None:
@@ -78,7 +80,7 @@ def test_the_lease_hands_stage_a_the_jobs_industry() -> None:
 def test_the_lease_rpcs_are_worker_only() -> None:
     for path, signature in (
         (_CLAIM, "claim_skill_floor_lease(INTEGER, TEXT)"),
-        (_LEASE, "settle_skill_floor_claims(TEXT[])"),
+        (_SETTLE, "settle_skill_floor_claims(TEXT[], TEXT[])"),
     ):
         sql = path.read_text()
         assert (
