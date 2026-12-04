@@ -1,131 +1,138 @@
-"""Which skills a job may carry — a controlled vocabulary per job (#60).
+"""The Skill Gate — which skills a posting names become the job's tags (#60).
 
-Stage A used to match every job against all 35,108 taxonomy skills with no idea
-what kind of job it was reading, so a consulting posting came back tagged with a
-genetics skill and an SEO tool. This module answers three questions about a hit
-before it may become a tag, each from data rather than a hand-kept list:
+Stage A finds every taxonomy skill a posting names (`skill_extraction`). This
+module decides, for each one, whether it is a tag and why not when it is not,
+and ranks the tags. One question, one interface: :func:`judge`. Every rule
+below is decided here and nowhere else, from data rather than hand-kept lists:
 
-1. **Is the bare word a proper noun?** "Python" stands for Python (Programming
-   Language); "Transformation" does not stand for Transformation (Genetics).
-   ``ordinary_words`` lists the single-word bare forms job posts write in
-   lowercase ≥25% of the time — ordinary English, whatever the capital letter
-   at the start of a sentence says.
-2. **Does this job hire from that domain?** A job may carry skills from the
-   Lightcast L1 domains its industry hires for, plus those its role function
-   hires for (Shivam, 2026-12-04). Industry alone is wrong — a bank hires
-   engineers — so the function, read from the title, brings Python to BFSI.
-3. **Is the skill generic?** A soft skill ("Leadership", "Curiosity") or one
-   every function names at a near-equal rate ("Communication") is not evidence
-   of what THIS job needs unless the job puts it in its title or requirements.
+1. **Boilerplate.** A skill named only in the employer's own text (About us,
+   an equal-opportunity line — `posting_sections`) is not evidence.
+2. **Ordinary words.** "Python" stands for Python (Programming Language);
+   "Transformation" does not stand for Transformation (Genetics). A single-word
+   bare form job posts write in lowercase ≥25% of the time is ordinary English.
+3. **Generic skills.** A soft skill ("Leadership") or one every function names
+   at a near-equal rate ("Communication") must be in the title or the
+   requirements — either (Shivam, 2026-12-04) — unless it is all the job names.
+4. **The job's domains.** A specific skill must come from a Lightcast L1 domain
+   the job's industry or its title's role function hires for. Shivam approved
+   the table as drafted on 2026-12-04; a change to a row is his call again. A
+   job with no industry is gated by its role alone; with neither, no gate.
+5. **Rank and cap.** Strongest evidence first — named in the title, the zone it
+   sits in, how often, specific before generic, then the skill more live jobs
+   ask for — and at most ``limit`` per zone. Name length is not evidence.
 
-The vocabulary file is generated from the live corpus by
-``backend/scripts/skill_gate_draft.py``. Shivam approved the industry and
-function rows as drafted on 2026-12-04; a change to them is his call again.
+The vocabulary (both tables, the generic list, the ordinary words, each skill's
+prevalence) is ``skill_gate_vocab.json``, generated from the live corpus by
+``backend/scripts/skill_gate_draft.py``.
 """
 
 from __future__ import annotations
 
 import json
-import re
+from collections.abc import Sequence
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from app.services import role_function
+
 VOCAB_FILE = Path(__file__).with_name("skill_gate_vocab.json")
 
 Zone = Literal["must_have", "preferred", "mentioned"]
+Verdict = Literal["kept", "boilerplate", "ambiguous_word", "generic", "outside_gate", "over_limit"]
+
+# Lightcast's own home for soft skills: Leadership, Curiosity, Accountability,
+# Planning, Problem Solving. Every skill in it is generic by construction.
+GENERIC_DOMAIN = "Physical and Inherent Abilities"
+
+ZONE_RANK: dict[str, int] = {"must_have": 3, "preferred": 2, "mentioned": 1}
 
 
-def _words(pattern: str) -> re.Pattern[str]:
-    return re.compile(rf"(?<![a-z0-9])(?:{pattern})(?![a-z0-9])", re.IGNORECASE)
+@dataclass(frozen=True)
+class Candidate:
+    """One taxonomy skill a posting names, as matching found it."""
+
+    taxonomy_key: str
+    l1_domain: str
+    matched_as: Literal["name", "bare"]
+    zone: Zone
+    in_title: bool
+    count: int
+    boilerplate: bool
 
 
-# Role function from the job title, in `jobs.role_domain`'s vocabulary so the two
-# can be compared. Not `role_domain` itself: the enrichment model writes it AFTER
-# Stage A runs, and it is missing on 25% of live jobs. First match wins, so the
-# narrow functions come first: "Data Engineer" is Data & Analytics before it is
-# Software Engineering, "Risk Analyst" is Risk before it is anything else.
-_FUNCTION_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("Legal & Compliance", _words(
-        r"legal|counsel|lawyer|attorney|paralegal|litigation|company secretary|contracts? manager")),
-    ("Risk & Compliance", _words(
-        r"risk|compliance|audit(?:or|ing)?|regulatory|governance|grc|aml|kyc|fraud|controls?"
-        r"|underwrit(?:er|ing)|sox|fcrm|fsrm|investigat(?:or|ions?)")),
-    ("HR & People", _words(
-        r"hr|hrbp|human resources?|talent|recruit(?:er|ing|ment)?|people (?:partner|operations|ops)"
-        r"|payroll|l&d|learning (?:and|&) development")),
-    ("Data & Analytics", _words(
-        r"data|analytics|business intelligence|bi|power bi|tableau|statistic(?:s|ian)|machine learning"
-        r"|ml|mlops|ai|artificial intelligence|llm|genai|gen ai|nlp|computer vision|decision science|insights?")),
-    ("Product Management", _words(
-        r"product (?:manager|owner|lead|management|head|director|analyst)|ux|ui|designer|design lead"
-        r"|user experience|user research(?:er)?")),
-    ("Manufacturing", _words(
-        r"mechanical|electrical|electronics?|civil|manufacturing|production|plant|maintenance"
-        r"|process engineer|hardware|vlsi|asic|soc design|rtl|verification|physical design|dft|analog"
-        r"|layout|silicon|chip|packaging|tooling|cad|cae|technician|welding|assembly"
-        r"|quality (?:engineer|control|assurance|inspector)|qa/qc|qc|hse|ehs|safety officer"
-        r"|instrumentation|piping|structural|automotive|vehicle|powertrain|r&d engineer"
-        r"|design engineer|test engineer|validation engineer")),
-    ("IT & Infrastructure", _words(
-        r"devops|devsecops|sre|site reliability|cloud|infrastructure|infra|network(?:ing)?"
-        r"|systems? administrator|sysadmin|administrator|admin|database administrator|dba|security"
-        r"|cyber ?security|soc|it support|service desk|help ?desk|desktop support|technical support"
-        r"|servicenow|sap basis|aws|azure|gcp|linux|windows|vmware|storage|platform engineer"
-        r"|it (?:manager|analyst|specialist|operations|lead)|iam|identity")),
-    ("Software Engineering", _words(
-        r"software|developer|programmer|sde|sdet|full[- ]?stack|front[- ]?end|back[- ]?end|java|python"
-        r"|\.net|dotnet|react|angular|node(?:\.js)?|ios|android|mobile|web|embedded|firmware|qa|tester"
-        r"|test automation|automation (?:engineer|tester)|salesforce|sap|abap|oracle|mainframe|cobol"
-        r"|golang|scala|c\+\+|architect(?:ure)?|test (?:lead|manager|analyst)"
-        r"|application (?:engineer|developer|support)|apps? (?:engineer|developer)|engineer(?:ing)?")),
-    ("Supply Chain", _words(
-        r"supply chain|procurement|purchas(?:e|ing)|sourcing|logistics|warehouse|inventory|buyer|vendor"
-        r"|materials? (?:manager|planner)|demand planner|supply planner|planner|fleet|shipping|freight"
-        r"|import|export|scm")),
-    ("Research & Science", _words(
-        r"research(?:er)?|scientist|chemist|biologist|lab|laboratory|clinical|r&d|pharmacovigilance"
-        r"|medical|formulation|scientific|phd")),
-    # A sales title names its product line too: "Relationship Manager - Housing
-    # Finance - Sales" is a sales job, so the selling words outrank "finance".
-    ("Sales & Marketing", _words(
-        r"sales|business development|bd|bdm|bde|account (?:executive|manager|director)|key account"
-        r"|relationship (?:manager|officer|executive)|rm|acquisition|pre[- ]?sales|telesales"
-        r"|tele ?caller|territory|branch (?:manager|head|banking)|teller|loan officer|mortgage")),
-    ("Finance", _words(
-        r"finance|financial|accountant|accounting|accounts?|tax(?:ation)?|treasury|controller|fp&a"
-        r"|credit|collections?|recovery|investment|equity|portfolio|actuar(?:y|ial)|valuation|billing"
-        r"|payables?|receivables?|record to report|r2r|p2p|o2c|banking operations|cash management"
-        r"|loan (?:processing|operations)|cfo|chartered accountant|order to cash|procure to pay"
-        r"|reconciliation")),
-    ("Strategy & Consulting", _words(
-        r"consultant|consulting|strategy|strategist|advisory|advisor|transformation|engagement manager"
-        r"|business analyst|management trainee")),
-    ("Sales & Marketing", _words(
-        r"marketing|brand|growth|seo|sem|content|communications?|pr|public relations|social media"
-        r"|partnerships?|channel|merchandis(?:er|ing)|advertising|media|events?|customer success"
-        r"|alliances?")),
-    ("Operations", _words(
-        r"operations?|ops|customer (?:service|support|care|experience)|contact cent(?:re|er)"
-        r"|call cent(?:re|er)|back office|process (?:associate|executive|specialist|lead|manager)"
-        r"|service delivery|office (?:manager|administrator)|executive assistant|coordinator")),
-    ("General Management", _words(
-        r"general manager|director|head|vp|vice president|chief|ceo|coo|managing director"
-        r"|country manager|business head|president|project manager|program(?:me)? manager|pmo"
-        r"|scrum master|agile coach|delivery manager")),
-)
+@dataclass(frozen=True)
+class Judged:
+    candidate: Candidate
+    verdict: Verdict
+    generic: bool
 
-FUNCTIONS: tuple[str, ...] = tuple(dict.fromkeys(name for name, _pattern in _FUNCTION_RULES))
+    @property
+    def kept(self) -> bool:
+        return self.verdict == "kept"
 
 
-def function_for_title(title: str) -> str | None:
-    """The role function a job title names, or None when the title names none
-    ("Senior Officer", "Team Member")."""
-    text = (title or "").replace("_", " ")
-    for name, pattern in _FUNCTION_RULES:
-        if pattern.search(text):
-            return name
-    return None
+def judge(
+    candidates: Sequence[Candidate], *, title: str, industry: str | None, limit: int
+) -> list[Judged]:
+    """Every candidate with its verdict, strongest evidence first."""
+    allowed = _allowed_l1(industry, role_function.for_title(title))
+    generic = {c.taxonomy_key: _is_generic(c) for c in candidates}
+    verdicts = {c.taxonomy_key: _verdict(c, generic[c.taxonomy_key], allowed) for c in candidates}
+    # A generic skill stands only when it is all the job asks for.
+    if not any(verdicts[c.taxonomy_key] == "kept" and not generic[c.taxonomy_key] for c in candidates):
+        verdicts = {key: "kept" if verdict == "generic" else verdict for key, verdict in verdicts.items()}
+
+    judged: list[Judged] = []
+    per_zone: dict[Zone, int] = {"must_have": 0, "preferred": 0, "mentioned": 0}
+    for candidate in sorted(candidates, key=lambda c: _rank(c, generic[c.taxonomy_key])):
+        verdict = verdicts[candidate.taxonomy_key]
+        if verdict == "kept":
+            if per_zone[candidate.zone] >= limit:
+                verdict = "over_limit"
+            else:
+                per_zone[candidate.zone] += 1
+        judged.append(Judged(candidate, verdict, generic[candidate.taxonomy_key]))
+    return judged
+
+
+def _verdict(candidate: Candidate, generic: bool, allowed: frozenset[str] | None) -> Verdict:
+    if candidate.boilerplate:
+        return "boilerplate"
+    if candidate.matched_as == "bare" and candidate.taxonomy_key in _ordinary_words():
+        return "ambiguous_word"
+    if generic:
+        # Every function names a generic skill, so no domain gate can judge it;
+        # only where THIS job names it can.
+        return "kept" if candidate.in_title or candidate.zone == "must_have" else "generic"
+    if allowed is not None and candidate.l1_domain not in allowed:
+        return "outside_gate"
+    return "kept"
+
+
+def _rank(candidate: Candidate, generic: bool) -> tuple[float, float, str]:
+    score = (
+        (4.0 if candidate.in_title else 0.0)
+        + ZONE_RANK[candidate.zone]
+        + 0.5 * min(candidate.count, 3)
+        + (0.0 if generic else 1.0)
+    )
+    return -score, -_prevalence().get(candidate.taxonomy_key, 0.0), candidate.taxonomy_key
+
+
+def _is_generic(candidate: Candidate) -> bool:
+    return candidate.l1_domain == GENERIC_DOMAIN or candidate.taxonomy_key in _generic()
+
+
+def _allowed_l1(industry: str | None, function: str | None) -> frozenset[str] | None:
+    """The union of what the industry and the function hire for. An industry
+    the table does not know (including "unknown") adds nothing."""
+    from_industry = _industry_l1().get(industry or "")
+    from_function = _function_l1().get(function or "")
+    if from_industry is None and from_function is None:
+        return None
+    return (from_industry or frozenset()) | (from_function or frozenset())
 
 
 @lru_cache(maxsize=1)
@@ -168,48 +175,3 @@ def _prevalence() -> dict[str, float]:
     shares = _vocab()["prevalence"]
     assert isinstance(shares, dict)
     return {name: float(share) for name, share in shares.items()}
-
-
-def prevalence(taxonomy_key: str) -> float:
-    """Share of live jobs that name this skill (0 below 0.05%). Among skills
-    with the same evidence, the one more jobs ask for is the one more CVs carry."""
-    return _prevalence().get(taxonomy_key, 0.0)
-
-
-def allowed_l1(industry: str | None, function: str | None) -> frozenset[str] | None:
-    """The L1 domains a job may carry specific skills from, or None for no gate.
-
-    The union of what the industry hires for and what the function hires for.
-    An industry the table does not know (including the literal "unknown") adds
-    nothing, so a job with no industry is gated by its role alone (Shivam,
-    2026-12-04); when neither side is known there is no basis for a gate.
-    """
-    from_industry = _industry_l1().get(industry or "")
-    from_function = _function_l1().get(function or "")
-    if from_industry is None and from_function is None:
-        return None
-    return (from_industry or frozenset()) | (from_function or frozenset())
-
-
-# Lightcast's own home for soft skills: Leadership, Curiosity, Accountability,
-# Planning, Problem Solving. Every skill in it is generic by construction.
-GENERIC_DOMAIN = "Physical and Inherent Abilities"
-
-
-def is_generic(taxonomy_key: str, l1_domain: str) -> bool:
-    """A soft skill (Lightcast's inherent-abilities domain) or one the corpus
-    shows every role function naming at a near-equal rate (Communication)."""
-    return l1_domain == GENERIC_DOMAIN or taxonomy_key in _generic()
-
-
-def generic_earned(*, in_title: bool, zone: Zone) -> bool:
-    """Whether a generic skill has the evidence to stand beside specific ones:
-    named in the title or under the requirements, either one (Shivam,
-    2026-12-04: "it needs to appear in title and requirements" — confirmed as
-    either, since both together would drop it from almost every job)."""
-    return in_title or zone == "must_have"
-
-
-def bare_form_allowed(taxonomy_key: str) -> bool:
-    """False when the skill's bare word is ordinary English in job posts."""
-    return taxonomy_key not in _ordinary_words()

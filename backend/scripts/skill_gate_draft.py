@@ -38,7 +38,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-from app.services import skill_gate
+from app.services import role_function, skill_gate
 from app.services.skill_extraction import _gather, _segments, _term_index
 from app.services.taxonomy_loader import get_all_skills
 
@@ -93,6 +93,10 @@ _PARENTS: dict[str, tuple[str, ...]] = {
     "Industrial & Technology": ("Engineering & Industrial", "Technology"),
     "Industrial": ("Engineering & Industrial",),
 }
+# A role function added after Shivam approved the table (2026-12-04) takes the
+# row its titles were counted in when he approved it, until he approves its own:
+# designer titles were Product Management's then.
+_FUNCTION_INHERITS: dict[str, str] = {"Design & Creative": "Product Management"}
 # What a row's own name says it hires for, where its few jobs cannot show it.
 _NAMED: dict[str, tuple[str, ...]] = {
     "Shipping & Logistics": ("Transportation, Supply Chain, and Logistics", "Finance", "Sales", "Customer and Client Support"),
@@ -164,10 +168,16 @@ def draft(jobs_path: Path, allow: float) -> dict[str, Any]:
             jobs.append(
                 {
                     "industry": row.get("industry") or "unknown",
-                    "function": skill_gate.function_for_title(str(row.get("job_title") or "")),
+                    "function": role_function.for_title(str(row.get("job_title") or "")),
                     "hits": [
-                        (h.skill.name, h.skill.l1_domain, h.matched_as, h.in_title or h.zone == "must_have" or h.count >= 2)
+                        (
+                            h.candidate.taxonomy_key,
+                            h.candidate.l1_domain,
+                            h.candidate.matched_as,
+                            h.candidate.in_title or h.candidate.zone == "must_have" or h.candidate.count >= 2,
+                        )
                         for h in hits
+                        if not h.candidate.boilerplate
                     ],
                 }
             )
@@ -190,7 +200,7 @@ def draft(jobs_path: Path, allow: float) -> dict[str, Any]:
         for name in _names(job):
             df[name] += 1
             named_in[name][job["function"] or "-"] += 1
-    big = [f for f in skill_gate.FUNCTIONS if per_function[f] >= _FUNCTION_MIN_JOBS]
+    big = [f for f in role_function.FUNCTIONS if per_function[f] >= _FUNCTION_MIN_JOBS]
     generic: list[str] = []
     for name, count in df.items():
         if count < _GENERIC_DF * len(jobs):
@@ -265,6 +275,8 @@ def propose(
     for row, l1 in _BOILERPLATE:
         by_industry.get(row, set()).discard(l1)
     by_function = _allowed(functions, allow, _FUNCTION_BOILERPLATE)
+    for row, parent in _FUNCTION_INHERITS.items():
+        by_function[row] = set(by_function.get(parent, set()))
     soft = skill_gate.GENERIC_DOMAIN
     return {
         "industries": {row: sorted(domains - {soft}) for row, domains in by_industry.items()},

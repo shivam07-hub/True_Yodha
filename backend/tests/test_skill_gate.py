@@ -1,73 +1,115 @@
-"""The controlled vocabulary per job (#60): role from title, domains, lists."""
+"""The Skill Gate: which named skills become tags, and why not. Candidates in,
+verdicts out — no text matching, no taxonomy file."""
 
 from __future__ import annotations
 
 import pytest
 
 from app.services import skill_gate
+from app.services.skill_gate import Candidate
 
-# The live table is Shivam's to approve and edit; these tests hold the rule.
+# The live table is Shivam's to approve and edit; these tests hold the rules.
 _INDUSTRIES = {"BFSI": frozenset({"Finance", "Sales", "Business"})}
-_FUNCTIONS = {
-    "Software Engineering": frozenset({"Information Technology", "Business"}),
-    "Finance": frozenset({"Finance", "Analysis"}),
-}
+_FUNCTIONS = {"Software Engineering": frozenset({"Information Technology", "Business"})}
 
 
 @pytest.fixture(autouse=True)
-def _table(monkeypatch: pytest.MonkeyPatch) -> None:
+def _vocab(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(skill_gate, "_industry_l1", lambda: _INDUSTRIES)
     monkeypatch.setattr(skill_gate, "_function_l1", lambda: _FUNCTIONS)
+    monkeypatch.setattr(skill_gate, "_generic", lambda: frozenset({"Communication"}))
+    monkeypatch.setattr(skill_gate, "_ordinary_words", lambda: frozenset({"Transformation (Genetics)"}))
+    monkeypatch.setattr(skill_gate, "_prevalence", lambda: {"Python (Programming Language)": 0.09})
 
 
-@pytest.mark.parametrize(
-    ("title", "function"),
-    [
-        ("Data Engineer", "Data & Analytics"),
-        ("Senior Software Engineer in Test", "Software Engineering"),
-        ("Relationship Manager - HF_Housing Finance-Sales_Ahmedabad", "Sales & Marketing"),
-        ("Credit Risk Analyst", "Risk & Compliance"),
-        ("Engagement Manager - Services & PE", "Strategy & Consulting"),
-        ("Talent Acquisition Partner", "HR & People"),
-        ("Senior Officer", None),
-    ],
-)
-def test_function_for_title(title: str, function: str | None) -> None:
-    assert skill_gate.function_for_title(title) == function
-
-
-def test_the_gate_is_the_union_of_industry_and_role() -> None:
-    assert skill_gate.allowed_l1("BFSI", "Software Engineering") == {
-        "Finance", "Sales", "Business", "Information Technology",
+def _c(key: str, l1: str = "Information Technology", **overrides: object) -> Candidate:
+    fields: dict[str, object] = {
+        "taxonomy_key": key, "l1_domain": l1, "matched_as": "name", "zone": "must_have",
+        "in_title": False, "count": 1, "boilerplate": False,
     }
+    fields.update(overrides)
+    return Candidate(**fields)  # type: ignore[arg-type]
 
 
-def test_an_unknown_industry_leaves_the_role_to_decide() -> None:
-    assert skill_gate.allowed_l1("unknown", "Finance") == skill_gate.allowed_l1(None, "Finance")
+def _verdicts(candidates: list[Candidate], *, title: str = "Engineer", industry: str | None = None, limit: int = 12) -> dict[str, str]:
+    return {j.candidate.taxonomy_key: j.verdict for j in skill_gate.judge(candidates, title=title, industry=industry, limit=limit)}
+
+
+def test_the_employers_own_text_is_not_evidence() -> None:
+    assert _verdicts([_c("Consulting", "Business", boilerplate=True), _c("Python (Programming Language)")])["Consulting"] == "boilerplate"
+
+
+def test_an_ordinary_word_never_stands_for_a_qualified_skill() -> None:
+    verdicts = _verdicts([_c("Transformation (Genetics)", "Science and Research", matched_as="bare")])
+    assert verdicts["Transformation (Genetics)"] == "ambiguous_word"
+
+
+def test_the_same_skill_named_in_full_is_not_an_ordinary_word() -> None:
+    verdicts = _verdicts(
+        [_c("Transformation (Genetics)", "Science and Research", matched_as="name")], title="Senior Officer"
+    )
+    assert verdicts["Transformation (Genetics)"] == "kept"
+
+
+def test_a_generic_skill_needs_the_title_or_the_requirements() -> None:
+    specific = _c("Python (Programming Language)")
+    assert _verdicts([specific, _c("Communication", "Media and Communications", zone="mentioned")])["Communication"] == "generic"
+    assert _verdicts([specific, _c("Communication", "Media and Communications", zone="must_have")])["Communication"] == "kept"
+    assert _verdicts([specific, _c("Communication", "Media and Communications", zone="mentioned", in_title=True)])["Communication"] == "kept"
+
+
+def test_a_soft_skill_is_generic_by_its_domain() -> None:
+    verdicts = _verdicts([_c("Python (Programming Language)"), _c("Curiosity", skill_gate.GENERIC_DOMAIN, zone="mentioned")])
+    assert verdicts["Curiosity"] == "generic"
+
+
+def test_a_generic_skill_stands_when_it_is_all_the_job_names() -> None:
+    assert _verdicts([_c("Communication", "Media and Communications", zone="mentioned")])["Communication"] == "kept"
+
+
+def test_a_bank_still_hires_engineers() -> None:
+    verdicts = _verdicts(
+        [_c("Python (Programming Language)"), _c("Oncology", "Health Care")],
+        title="Software Engineer", industry="BFSI",
+    )
+    assert verdicts == {"Python (Programming Language)": "kept", "Oncology": "outside_gate"}
+
+
+def test_a_job_with_no_industry_is_gated_by_its_role_alone() -> None:
+    verdicts = _verdicts([_c("Loans", "Finance")], title="Software Engineer", industry="unknown")
+    assert verdicts["Loans"] == "outside_gate"
 
 
 def test_no_industry_and_no_role_is_no_gate() -> None:
-    assert skill_gate.allowed_l1("unknown", None) is None
+    assert _verdicts([_c("Oncology", "Health Care")], title="Senior Officer", industry="unknown")["Oncology"] == "kept"
 
 
-def test_soft_skills_are_generic_by_domain() -> None:
-    assert skill_gate.is_generic("Curiosity", skill_gate.GENERIC_DOMAIN)
-    assert not skill_gate.is_generic("Python (Programming Language)", "Information Technology")
+def test_generic_skills_are_not_judged_by_domain() -> None:
+    verdicts = _verdicts([_c("Communication", "Media and Communications")], title="Software Engineer", industry="BFSI")
+    assert verdicts["Communication"] == "kept"
 
 
-def test_proper_nouns_keep_their_bare_form_and_ordinary_words_lose_it() -> None:
-    assert skill_gate.bare_form_allowed("Python (Programming Language)")
-    assert not skill_gate.bare_form_allowed("Transformation (Genetics)")
-    assert not skill_gate.bare_form_allowed("International (SEO Software)")
+def test_evidence_not_name_length_ranks_and_the_cap_is_per_zone() -> None:
+    judged = skill_gate.judge(
+        [_c("Microsoft Power Platform", zone="must_have"), _c("Python (Programming Language)", zone="must_have", in_title=True)],
+        title="Python Developer", industry=None, limit=1,
+    )
+    assert [(j.candidate.taxonomy_key, j.verdict) for j in judged] == [
+        ("Python (Programming Language)", "kept"),
+        ("Microsoft Power Platform", "over_limit"),
+    ]
 
 
-def test_the_approved_table_has_a_row_for_every_function_the_title_rules_name() -> None:
-    # A role the title rules can return but the table lacks would gate nothing.
-    assert set(skill_gate.FUNCTIONS) <= set(skill_gate._vocab()["functions"])  # type: ignore[arg-type]
+def test_ties_go_to_the_skill_more_jobs_ask_for() -> None:
+    judged = skill_gate.judge(
+        [_c("Brainfuck (Programming Language)"), _c("Python (Programming Language)")],
+        title="Engineer", industry=None, limit=12,
+    )
+    assert judged[0].candidate.taxonomy_key == "Python (Programming Language)"
 
 
-def test_the_approved_table_lets_a_bank_hire_an_engineer() -> None:
-    vocab = skill_gate._vocab()
-    bfsi = set(vocab["industries"]["BFSI"])  # type: ignore[index]
-    engineering = set(vocab["functions"]["Software Engineering"])  # type: ignore[index]
-    assert "Information Technology" in bfsi | engineering
+def test_the_approved_table_has_a_row_for_every_role_the_table_was_drawn_from() -> None:
+    # The rows Shivam approved on 2026-12-04; a role added since (Design &
+    # Creative, Policy & Social Impact) has no row until he approves one.
+    rows = set(skill_gate._vocab()["functions"])  # type: ignore[arg-type]
+    assert {"Software Engineering", "Data & Analytics", "Sales & Marketing", "Finance"} <= rows

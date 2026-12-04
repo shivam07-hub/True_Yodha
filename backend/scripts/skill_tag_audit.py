@@ -28,15 +28,14 @@ Exits 1 when either fails.
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import json
+import os
 import subprocess
 import sys
 import tempfile
 from collections import Counter
 from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor
-from types import ModuleType
 from typing import Any
 
 from app.services import skill_gate
@@ -60,42 +59,65 @@ KNOWN_BAD: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Automotive Manufacturing", ("Automotive", "Automotive Technology")),
 )
 ANCHOR_RULE_LOSS = 0.03
-_TRUTH_RULES = ("ambiguous_word", "outside_gate", "generic")
+_TRUTH_RULES = ("boilerplate", "ambiguous_word", "outside_gate", "generic")
 BAD_LOSS = 0.70
-_SOURCE = "backend/app/services/skill_extraction.py"
+# Run inside the ref's own `backend/app` tree, so "before" is every module of the
+# rule as it stood (extraction, sections, gate, vocabulary), never a mix of an
+# old file and today's neighbours.
+_BEFORE_RUNNER = """
+import inspect, json, sys
+from concurrent.futures import ProcessPoolExecutor
+from app.services.skill_extraction import extract_skills
+_INDUSTRY = "industry" in inspect.signature(extract_skills).parameters
+
+def tags(lines):
+    out = []
+    for line in lines:
+        row = json.loads(line)
+        kwargs = {"industry": row.get("industry")} if _INDUSTRY else {}
+        found = extract_skills(row.get("job_title") or "", row.get("job_description") or "", **kwargs)
+        out.append(sorted(s.taxonomy_key for s in found))
+    return out
+
+if __name__ == "__main__":
+    lines = open(sys.argv[1], encoding="utf-8").read().splitlines()
+    workers = int(sys.argv[3])
+    size = max(1, len(lines) // (workers * 8))
+    chunks = [lines[i:i + size] for i in range(0, len(lines), size)]
+    with ProcessPoolExecutor(workers) as pool, open(sys.argv[2], "w", encoding="utf-8") as out:
+        for part in pool.map(tags, chunks):
+            for found in part:
+                out.write(json.dumps(found) + "\\n")
+"""
 
 
-def _before_source(ref: str) -> Path:
-    source = subprocess.run(
-        ["git", "show", f"{ref}:{_SOURCE}"], check=True, capture_output=True, text=True
+def _before_tags(ref: str, jobs_path: Path, workers: int) -> list[set[str]]:
+    """Each job's tags under the rule as it stood at ``ref``."""
+    root = Path(tempfile.mkdtemp())
+    archive = subprocess.run(
+        ["git", "archive", ref, "backend/app", "backend/lightcast_skills_taxonomy.json"],
+        check=True, capture_output=True,
     ).stdout
-    path = Path(tempfile.mkdtemp()) / "skill_extraction_before.py"
-    path.write_text(source, encoding="utf-8")
-    return path
+    subprocess.run(["tar", "-x", "-C", str(root)], input=archive, check=True)
+    env_file = Path(__file__).resolve().parents[1] / ".env"
+    if env_file.exists():
+        (root / "backend" / ".env").write_bytes(env_file.read_bytes())
+    runner = root / "before_runner.py"
+    runner.write_text(_BEFORE_RUNNER, encoding="utf-8")
+    out = root / "before.jsonl"
+    subprocess.run(
+        [sys.executable, str(runner), str(jobs_path.resolve()), str(out), str(workers)],
+        check=True, cwd=root / "backend", env={**os.environ, "PYTHONPATH": str(root / "backend")},
+    )
+    return [set(json.loads(line)) for line in out.read_text(encoding="utf-8").splitlines()]
 
 
-def _load_before(path: Path) -> ModuleType:
-    spec = importlib.util.spec_from_file_location("skill_extraction_before", path)
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    # A dataclass resolves its annotations through its module's entry here.
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-_BEFORE: ModuleType | None = None
-
-
-def _init_worker(before_path: Path, vocab: Path | None) -> None:
-    global _BEFORE
-    _BEFORE = _load_before(before_path)
+def _init_worker(vocab: Path | None) -> None:
     if vocab is not None:
         skill_gate.VOCAB_FILE = vocab
 
 
-def _audit_lines(lines: list[str]) -> dict[str, Any]:
-    assert _BEFORE is not None
+def _audit_lines(rows: list[tuple[str, list[str]]]) -> dict[str, Any]:
     tally: dict[str, Any] = {
         "old_on": Counter(), "new_on": Counter(), "both_on": Counter(),
         "bad_scope": Counter(), "bad_both": Counter(), "verdicts": Counter(),
@@ -103,12 +125,12 @@ def _audit_lines(lines: list[str]) -> dict[str, Any]:
         "jobs": 0, "old_total": 0, "new_total": 0,
     }
     bad_industries = dict(KNOWN_BAD)
-    for line in lines:
+    for line, before in rows:
         row = json.loads(line)
         title = str(row.get("job_title") or "")
         description = str(row.get("job_description") or "")
         industry = row.get("industry")
-        old = {s.taxonomy_key for s in _BEFORE.extract_skills(title, description)}
+        old = set(before)
         receipts = explain_tags(title, description, industry=industry)
         new = {r.taxonomy_key for r in receipts if r.kept}
         verdict_of = {r.taxonomy_key: r.verdict for r in receipts}
@@ -130,12 +152,14 @@ def _audit_lines(lines: list[str]) -> dict[str, Any]:
 
 
 def audit(
-    jobs_path: Path, before_path: Path, *, vocab: Path | None = None, workers: int = 6
+    jobs_path: Path, before_ref: str, *, vocab: Path | None = None, workers: int = 6
 ) -> dict[str, Any]:
     lines = jobs_path.read_text(encoding="utf-8").splitlines()
-    size = max(1, len(lines) // (workers * 8))
-    chunks = [lines[i:i + size] for i in range(0, len(lines), size)]
-    with ProcessPoolExecutor(workers, initializer=_init_worker, initargs=(before_path, vocab)) as pool:
+    before = _before_tags(before_ref, jobs_path, workers)
+    paired = [(line, sorted(tags)) for line, tags in zip(lines, before, strict=True)]
+    size = max(1, len(paired) // (workers * 8))
+    chunks = [paired[i:i + size] for i in range(0, len(paired), size)]
+    with ProcessPoolExecutor(workers, initializer=_init_worker, initargs=(vocab,)) as pool:
         parts = list(pool.map(_audit_lines, chunks))
     total = parts[0]
     for part in parts[1:]:
@@ -192,7 +216,7 @@ def main() -> int:
     parser.add_argument("--vocab", type=Path, help="measure this vocabulary file instead of the committed one")
     parser.add_argument("--workers", type=int, default=6)
     args = parser.parse_args()
-    report = audit(args.jobs, _before_source(args.before), vocab=args.vocab, workers=args.workers)
+    report = audit(args.jobs, args.before, vocab=args.vocab, workers=args.workers)
     args.out.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
     print(f"{report['jobs']} jobs · tags {report['tags_before']} → {report['tags_after']}")
     for name, row in report["anchors"].items():

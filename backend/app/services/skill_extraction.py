@@ -69,8 +69,8 @@ _SPACE = re.compile(r"\s+")
 _LEFT_GUARD = r"(?<![A-Za-z0-9+#\-])(?<![A-Za-z0-9]\.)"
 _RIGHT_GUARD = r"(?![A-Za-z0-9+#\-])(?!\.[A-Za-z0-9])"
 
-Zone = Literal["must_have", "preferred", "mentioned"]
-Verdict = Literal["kept", "boilerplate", "outside_gate", "generic", "ambiguous_word", "over_limit"]
+Zone = skill_gate.Zone
+Verdict = skill_gate.Verdict
 
 # A section's kind, as Stage A reads it for a tag. The employer's own text is
 # no zone at all: a hit found only there is not evidence (`boilerplate`).
@@ -87,7 +87,7 @@ _ZONE_BY_KIND: dict[SectionKind, Zone] = {
 # means one thing across every writer.
 _LEVEL_BY_ZONE: dict[str, int] = {"must_have": 4, "preferred": 2, "mentioned": 2}
 _CONFIDENCE_BY_ZONE: dict[str, float] = {"must_have": 0.82, "preferred": 0.72, "mentioned": 0.68}
-_ZONE_RANK: dict[str, int] = {"must_have": 3, "preferred": 2, "mentioned": 1}
+_ZONE_RANK = skill_gate.ZONE_RANK
 
 DEFAULT_LIMIT = 12
 
@@ -211,8 +211,8 @@ def _bare_form_present(prepared: str, bare: str) -> list[tuple[int, int]]:
 
     Case is necessary, not sufficient: a heading, a title or the first word of a
     sentence capitalises "Transformation" and "International" too. Whether a
-    bare form may stand at all is `skill_gate.bare_form_allowed` — a property of
-    how the corpus writes the word, not of this one posting.
+    bare form may stand at all is the Skill Gate's call (`skill_gate.judge`) — a
+    property of how the corpus writes the word, not of this one posting.
     """
     return _find_all(prepared, bare)
 
@@ -275,15 +275,10 @@ def _segments(role_name: str, job_description: str) -> list[_Segment]:
     return segments
 
 
-@dataclass
+@dataclass(frozen=True)
 class _Hit:
-    skill: LightcastSkill
-    matched_as: Literal["name", "bare"]
+    candidate: skill_gate.Candidate
     matched_text: str
-    zone: Zone
-    in_title: bool
-    count: int
-    boilerplate: bool
 
 
 def _context(text: str, span: tuple[int, int]) -> str:
@@ -305,7 +300,11 @@ def _gather(segments: list[_Segment]) -> list[_Hit]:
     candidates: list[tuple[LightcastSkill, str, str | None]] = []
     for token in _lookup_tokens(lowered_doc):
         candidates.extend(index.get(token, ()))
-    candidates.sort(key=lambda item: len(item[0].name), reverse=True)
+    # A total order: longest name first, then the name. Ordered by length alone,
+    # two equal-length names that overlap ("Version Control" / "Control
+    # Systems") were taken in set-iteration order, which Python seeds per
+    # process — the same posting gave different tags on different workers.
+    candidates.sort(key=lambda item: (-len(item[0].name), item[0].name))
 
     claimed: list[list[tuple[int, int]]] = [[] for _ in segments]
     seen: set[str] = set()
@@ -340,35 +339,19 @@ def _gather(segments: list[_Segment]) -> list[_Hit]:
         first_i, first_span = shown[0]
         hits.append(
             _Hit(
-                skill=skill,
-                matched_as=matched_as,
+                candidate=skill_gate.Candidate(
+                    taxonomy_key=skill.name,
+                    l1_domain=skill.l1_domain,
+                    matched_as=matched_as,
+                    zone=zone,
+                    in_title=any(segments[i].is_title for i, _span in evidence),
+                    count=len(evidence),
+                    boilerplate=not evidence,
+                ),
                 matched_text=_context(segments[first_i].prepared, first_span),
-                zone=zone,
-                in_title=any(segments[i].is_title for i, _span in evidence),
-                count=len(evidence),
-                boilerplate=not evidence,
             )
         )
     return hits
-
-
-def _evidence(hit: _Hit, generic: bool) -> tuple[float, float, str]:
-    """Rank key: strongest evidence first.
-
-    Named in the title beats named under a requirements heading beats named in
-    passing; repetition and a specific skill add to it. A bare form that
-    survived `skill_gate.bare_form_allowed` is a proper noun ("Python") and
-    counts as fully as a name. Ties go to the skill more live jobs ask for —
-    the one more CVs carry. Name length is not evidence: ranking by it kept
-    "Verbal Communication Skills" and dropped "Private Equity" (Zinnov).
-    """
-    score = (
-        (4.0 if hit.in_title else 0.0)
-        + _ZONE_RANK[hit.zone]
-        + 0.5 * min(hit.count, 3)
-        + (0.0 if generic else 1.0)
-    )
-    return -score, -skill_gate.prevalence(hit.skill.name), hit.skill.name
 
 
 def explain_tags(
@@ -401,56 +384,24 @@ def explain_tags(
     segments = _segments(role_name, job_description)
     if not segments:
         return []
-    hits = _gather(segments)
-    allowed = skill_gate.allowed_l1(industry, skill_gate.function_for_title(role_name))
-    generic = {hit.skill.name: skill_gate.is_generic(hit.skill.name, hit.skill.l1_domain) for hit in hits}
-
-    verdicts: dict[str, Verdict] = {}
-    for hit in hits:
-        name = hit.skill.name
-        if hit.boilerplate:
-            verdicts[name] = "boilerplate"
-        elif hit.matched_as == "bare" and not skill_gate.bare_form_allowed(name):
-            verdicts[name] = "ambiguous_word"
-        elif generic[name]:
-            # Every function names a generic skill, so no domain gate can judge
-            # it; only where THIS job names it can.
-            earned = skill_gate.generic_earned(in_title=hit.in_title, zone=hit.zone)
-            verdicts[name] = "kept" if earned else "generic"
-        elif allowed is not None and hit.skill.l1_domain not in allowed:
-            verdicts[name] = "outside_gate"
-        else:
-            verdicts[name] = "kept"
-    # A generic skill stands only when it is all the job asks for.
-    if not any(verdicts[h.skill.name] == "kept" and not generic[h.skill.name] for h in hits):
-        for hit in hits:
-            if verdicts[hit.skill.name] == "generic":
-                verdicts[hit.skill.name] = "kept"
-
-    ranked = sorted(hits, key=lambda hit: _evidence(hit, generic[hit.skill.name]))
-    per_zone: dict[str, int] = {"must_have": 0, "preferred": 0, "mentioned": 0}
-    receipts: list[TagReceipt] = []
-    for hit in ranked:
-        verdict = verdicts[hit.skill.name]
-        if verdict == "kept":
-            if per_zone[hit.zone] >= limit:
-                verdict = "over_limit"
-            else:
-                per_zone[hit.zone] += 1
-        receipts.append(
-            TagReceipt(
-                taxonomy_key=hit.skill.name,
-                l1_domain=hit.skill.l1_domain,
-                matched_as=hit.matched_as,
-                matched_text=hit.matched_text,
-                zone=hit.zone,
-                in_title=hit.in_title,
-                count=hit.count,
-                generic=generic[hit.skill.name],
-                verdict=verdict,
-            )
+    hits = {hit.candidate.taxonomy_key: hit for hit in _gather(segments)}
+    judged = skill_gate.judge(
+        [hit.candidate for hit in hits.values()], title=role_name, industry=industry, limit=limit
+    )
+    return [
+        TagReceipt(
+            taxonomy_key=j.candidate.taxonomy_key,
+            l1_domain=j.candidate.l1_domain,
+            matched_as=j.candidate.matched_as,
+            matched_text=hits[j.candidate.taxonomy_key].matched_text,
+            zone=j.candidate.zone,
+            in_title=j.candidate.in_title,
+            count=j.candidate.count,
+            generic=j.generic,
+            verdict=j.verdict,
         )
-    return receipts
+        for j in judged
+    ]
 
 
 def extract_skills(
