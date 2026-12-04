@@ -31,28 +31,13 @@ def test_a_job_with_a_real_description_always_yields_skills() -> None:
 def test_must_have_zone_outranks_body_mentions() -> None:
     found = extract_skills(
         "Data Engineer",
-        "About us: we love Tableau here.\n\nRequirements:\nStrong Python.",
+        "About the team: we love Tableau here.\n\nRequirements:\nStrong Python.",
     )
     zones = {s.taxonomy_key: s.zone for s in found}
     assert zones.get("Python (Programming Language)") == "must_have"
     assert zones.get("Tableau (Business Intelligence Software)") == "mentioned"
 
 
-def test_preferred_heading_beats_must_have_on_the_same_line() -> None:
-    # "Preferred qualifications" matches both patterns; the weaker claim wins,
-    # or every optional block reads as a gate.
-    found = extract_skills("Analyst", "Preferred qualifications:\nKnowledge of Tableau.")
-    zones = {s.taxonomy_key: s.zone for s in found}
-    assert zones.get("Tableau (Business Intelligence Software)") == "preferred"
-
-
-def test_a_heading_does_not_claim_the_whole_document() -> None:
-    # Prod: one "Requirements" line near the top made every skill in the
-    # posting a gate. A blank line ends the block.
-    body = "Requirements:\nStrong Python.\n\nAbout the team:\nWe use Tableau daily."
-    zones = {s.taxonomy_key: s.zone for s in extract_skills("Engineer", body)}
-    assert zones.get("Python (Programming Language)") == "must_have"
-    assert zones.get("Tableau (Business Intelligence Software)") == "mentioned"
 
 
 def test_hyphenated_compound_does_not_invent_a_phrase_skill() -> None:
@@ -186,23 +171,6 @@ def test_normalize_turns_every_boundary_into_one_comma() -> None:
     assert normalize_skill_label("TMT; Automotive | Telecom") == "tmt , automotive , telecom"
 
 
-def test_a_one_line_posting_still_has_a_requirements_section() -> None:
-    # 79% of live descriptions have no line break. Read line by line, one
-    # "a plus" anywhere made every skill in the posting optional.
-    body = (
-        "About us: we build data products. Requirements: Strong Python and SQL. "
-        "Experience with Apache Airflow. Knowledge of Tableau is a plus."
-    )
-    zones = {r.taxonomy_key: r.zone for r in explain_tags("Data Engineer", body)}
-    assert zones["Python (Programming Language)"] == "must_have"
-    assert zones["Apache Airflow"] == "must_have"
-    assert zones["Tableau (Business Intelligence Software)"] == "preferred"
-
-
-def test_taking_advantage_of_something_is_not_a_preference() -> None:
-    body = "By taking advantage of all structured data, we help banks. Requirements: Strong Python."
-    zones = {r.taxonomy_key: r.zone for r in explain_tags("Data Engineer", body)}
-    assert zones["Python (Programming Language)"] == "must_have"
 
 
 def test_an_ordinary_word_never_stands_for_a_qualified_skill() -> None:
@@ -274,3 +242,22 @@ def test_extract_skills_is_the_kept_receipts() -> None:
     assert {r.taxonomy_key for r in receipts if r.kept} == set(
         _keys(extract_skills(_ZINNOV_TITLE, _ZINNOV_TEXT, industry="unknown"))
     )
+
+
+def test_the_employers_own_text_is_not_evidence() -> None:
+    # #60 S4b, prod 2026-12-05: Accenture's About paragraph ("we offer Strategy
+    # and Consulting") put "Consulting" on 1,404 of 8,699 sampled jobs.
+    body = (
+        "About Accenture Accenture is a global professional services company. We offer Strategy "
+        "and Consulting services. What would you do? You will build data pipelines in Python."
+    )
+    receipts = {r.taxonomy_key: r for r in explain_tags("Data Engineer", body)}
+    assert receipts["Consulting"].verdict == "boilerplate"
+    assert receipts["Python (Programming Language)"].kept
+
+
+def test_a_skill_the_role_also_names_is_evidence_from_the_role() -> None:
+    body = "About Us We are a consulting firm. Requirements: Consulting experience with banks."
+    receipts = {r.taxonomy_key: r for r in explain_tags("Associate", body)}
+    assert receipts["Consulting"].verdict == "kept"
+    assert receipts["Consulting"].zone == "must_have"

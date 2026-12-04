@@ -37,6 +37,7 @@ from functools import lru_cache
 from typing import Any, Literal
 
 from app.services import skill_gate
+from app.services.posting_sections import SectionKind, read_posting
 from app.services.taxonomy_loader import LightcastSkill, get_all_skills
 
 # The rule version a floor was written under. Recorded in receipts so a future
@@ -68,51 +69,17 @@ _SPACE = re.compile(r"\s+")
 _LEFT_GUARD = r"(?<![A-Za-z0-9+#\-])(?<![A-Za-z0-9]\.)"
 _RIGHT_GUARD = r"(?![A-Za-z0-9+#\-])(?!\.[A-Za-z0-9])"
 
-# 79% of live job descriptions are ONE line (8,699-job sample, 2026-12-04): the
-# scraper flattens the page. Reading zones line by line therefore read the whole
-# posting as one zone — one "qualifications" anywhere made every skill a gate,
-# one "advantage" made every skill preferred. So a description is read as
-# SEGMENTS: its lines, each cut at sentence ends. A heading opens a section at
-# the start of a segment, which is where a flattened page leaves it.
-_SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"“‘(])")
-
-# Where in a job description a skill is named is the cheapest honest signal of
-# how much it matters. A skill under "Requirements" is a gate; the same word in
-# a paragraph about the team is not.
-_MUST_HEAD = re.compile(
-    r"\b(required|requirements?|must[- ]haves?|mandatory|minimum qualifications?"
-    r"|basic qualifications?|qualifications?|you (?:will )?(?:must )?have"
-    r"|what you(?:'|’)?ll need|what you need|what we(?:'|’)?re looking for"
-    r"|who you are|what you bring|essential|eligibility|non[- ]negotiables?"
-    r"|key skills|skills? required|required skills|skills (?:and|&) (?:experience|abilities))\b",
-    re.IGNORECASE,
-)
-# A sentence that states its own requirement, wherever it sits.
-_MUST_INLINE = re.compile(r"\b(required|must[- ]have|mandatory|is a must)\b", re.IGNORECASE)
-# "advantage" alone is not a hint: "by taking advantage of all structured data"
-# is a sentence about the company, and it made a whole posting optional.
-_PREFERRED_HINT = re.compile(
-    r"\b(preferred|nice[- ]to[- ]have|good[- ]to[- ]have|bonus|a plus|desirable"
-    r"|an? (?:added |definite )?advantage|advantageous|would be great|ideally)\b",
-    re.IGNORECASE,
-)
-# A heading that names neither: it ends the section above it.
-_NEUTRAL_HEAD = re.compile(
-    r"\b(responsibilities|what you(?:'|’)?ll do|what you will do|about (?:us|the|our)"
-    r"|who we are|why join|benefits|perks|what we offer|job description|overview"
-    r"|the role|your role|day[- ]to[- ]day|duties|compensation|equal opportunity)\b",
-    re.IGNORECASE,
-)
-# A heading is the first few words of a segment, or a segment that ends in ":".
-_HEAD_WORDS = 5
-
-# A heading's claim has to end somewhere. Unbounded, one "Preferred" line near
-# the top made every skill in the posting `preferred`, and one "Requirements"
-# line made every skill a gate — both observed on real prod JDs.
-_ZONE_BLOCK_MAX_LINES = 25
-
 Zone = Literal["must_have", "preferred", "mentioned"]
-Verdict = Literal["kept", "outside_gate", "generic", "ambiguous_word", "over_limit"]
+Verdict = Literal["kept", "boilerplate", "outside_gate", "generic", "ambiguous_word", "over_limit"]
+
+# A section's kind, as Stage A reads it for a tag. The employer's own text is
+# no zone at all: a hit found only there is not evidence (`boilerplate`).
+_ZONE_BY_KIND: dict[SectionKind, Zone] = {
+    "requirements": "must_have",
+    "preferred": "preferred",
+    "role": "mentioned",
+    "company": "mentioned",
+}
 
 # Required level by zone. Deliberately coarse: Stage A can see WHERE a skill is
 # named, never how deep the role needs it. Stage B replaces these with a real
@@ -166,6 +133,7 @@ class _Segment:
     lowered: str
     zone: Zone
     is_title: bool
+    is_company: bool
 
 
 def prepare_text(text: str) -> str:
@@ -291,65 +259,19 @@ def _lookup_tokens(lowered: str) -> set[str]:
     return tokens
 
 
-def _heading(raw: str) -> Literal["must", "preferred", "neutral"] | None:
-    """What section a segment opens, if it is a heading.
-
-    A heading is where a flattened page leaves it: in the first words of a
-    segment ("Qualifications & Experience Bachelor's degree ..."), or a segment
-    ending in a colon. "Preferred qualifications" matches both the preferred and
-    the must patterns; the weaker claim wins, or every optional block would
-    read as a gate.
-    """
-    head = " ".join(raw.split()[:_HEAD_WORDS])
-    probe = raw if raw.rstrip().endswith(":") else head
-    if _PREFERRED_HINT.search(probe):
-        return "preferred"
-    if _MUST_HEAD.search(probe):
-        return "must"
-    if _NEUTRAL_HEAD.search(head):
-        return "neutral"
-    return None
-
-
 def _segments(role_name: str, job_description: str) -> list[_Segment]:
-    """The title, then the description cut into zoned segments.
-
-    A heading claims the segments beneath it, because postings list the skills
-    they gate on UNDER "Requirements" rather than in the heading itself. The
-    claim ends at a blank line (the document's own block separator), at the
-    next heading, or after `_ZONE_BLOCK_MAX_LINES` segments. A sentence that
-    says "preferred" or "a plus" is optional wherever it sits; one that says
-    "required" is a gate wherever it sits.
-    """
+    """The title, then the posting's sections (`posting_sections`), each
+    prepared for matching and given the zone its kind means for a tag."""
     segments: list[_Segment] = []
     title = prepare_text(role_name)
     if title:
-        segments.append(_Segment(title, title.lower(), "mentioned", True))
-    current: Literal["must", "preferred", "neutral"] | None = None
-    claimed = 0
-    for line in job_description.splitlines():
-        if not line.strip():
-            current = None
-            continue
-        for raw in _SENTENCE_END.split(line.strip()):
-            prepared = prepare_text(raw)
-            if not prepared:
-                continue
-            opened = _heading(raw)
-            if opened is not None:
-                current, claimed = opened, 0
-            elif current is not None and claimed >= _ZONE_BLOCK_MAX_LINES:
-                current = None
-            if current is not None:
-                claimed += 1
-            zone: Zone
-            if _PREFERRED_HINT.search(raw) or current == "preferred":
-                zone = "preferred"
-            elif current == "must" or _MUST_INLINE.search(raw):
-                zone = "must_have"
-            else:
-                zone = "mentioned"
-            segments.append(_Segment(prepared, prepared.lower(), zone, False))
+        segments.append(_Segment(title, title.lower(), "mentioned", True, False))
+    for section in read_posting(job_description):
+        prepared = prepare_text(section.text)
+        if prepared:
+            segments.append(
+                _Segment(prepared, prepared.lower(), _ZONE_BY_KIND[section.kind], False, section.kind == "company")
+            )
     return segments
 
 
@@ -361,6 +283,7 @@ class _Hit:
     zone: Zone
     in_title: bool
     count: int
+    boilerplate: bool
 
 
 def _context(text: str, span: tuple[int, int]) -> str:
@@ -408,17 +331,22 @@ def _gather(segments: list[_Segment]) -> list[_Hit]:
         seen.add(skill.name)
         for i, span in free:
             claimed[i].append(span)
-        zones = {segments[i].zone for i, _span in free if not segments[i].is_title}
+        # The employer's own text still owns its words (longest name wins
+        # there too), but it is not evidence of what the job needs.
+        evidence = [(i, span) for i, span in free if not segments[i].is_company]
+        shown = evidence or free
+        zones = {segments[i].zone for i, _span in evidence if not segments[i].is_title}
         zone: Zone = max(zones, key=lambda z: _ZONE_RANK[z]) if zones else "mentioned"
-        first_i, first_span = free[0]
+        first_i, first_span = shown[0]
         hits.append(
             _Hit(
                 skill=skill,
                 matched_as=matched_as,
                 matched_text=_context(segments[first_i].prepared, first_span),
                 zone=zone,
-                in_title=any(segments[i].is_title for i, _span in free),
-                count=len(free),
+                in_title=any(segments[i].is_title for i, _span in evidence),
+                count=len(evidence),
+                boilerplate=not evidence,
             )
         )
     return hits
@@ -458,6 +386,8 @@ def explain_tags(
 
     The verdicts, in order (#60, Shivam 2026-12-04):
 
+    - ``boilerplate`` — named only in the employer's own text: an About-us
+      paragraph, an equal-opportunity line (`posting_sections`).
     - ``ambiguous_word`` — matched only by the bare form of a qualified name
       ("Transformation" for "Transformation (Genetics)") and the corpus writes
       that word as ordinary English.
@@ -478,7 +408,9 @@ def explain_tags(
     verdicts: dict[str, Verdict] = {}
     for hit in hits:
         name = hit.skill.name
-        if hit.matched_as == "bare" and not skill_gate.bare_form_allowed(name):
+        if hit.boilerplate:
+            verdicts[name] = "boilerplate"
+        elif hit.matched_as == "bare" and not skill_gate.bare_form_allowed(name):
             verdicts[name] = "ambiguous_word"
         elif generic[name]:
             # Every function names a generic skill, so no domain gate can judge
