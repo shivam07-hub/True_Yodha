@@ -3,7 +3,10 @@
 
     PYTHONPATH=backend python backend/scripts/skill_gate_draft.py --dump jobs.jsonl
     PYTHONPATH=backend python backend/scripts/skill_tag_audit.py --jobs jobs.jsonl \
-        --before origin/main --out audit.json
+        --before origin/main --out audit.json [--gate] [--vocab draft_vocab.json]
+
+`--gate` measures the drafted industry x role table as if Shivam had approved
+it; without it the audit measures what the code does today.
 
 "Before" is the extractor exactly as it stands at a git ref, loaded from that
 ref's source; "after" is the working tree. Both read the same jobs, so every
@@ -32,9 +35,11 @@ import sys
 import tempfile
 from collections import Counter
 from pathlib import Path
+from concurrent.futures import ProcessPoolExecutor
 from types import ModuleType
 from typing import Any
 
+from app.services import skill_gate
 from app.services.skill_extraction import explain_tags
 
 ANCHORS = (
@@ -60,12 +65,16 @@ BAD_LOSS = 0.70
 _SOURCE = "backend/app/services/skill_extraction.py"
 
 
-def _load_before(ref: str) -> ModuleType:
+def _before_source(ref: str) -> Path:
     source = subprocess.run(
         ["git", "show", f"{ref}:{_SOURCE}"], check=True, capture_output=True, text=True
     ).stdout
     path = Path(tempfile.mkdtemp()) / "skill_extraction_before.py"
     path.write_text(source, encoding="utf-8")
+    return path
+
+
+def _load_before(path: Path) -> ModuleType:
     spec = importlib.util.spec_from_file_location("skill_extraction_before", path)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
@@ -75,40 +84,74 @@ def _load_before(ref: str) -> ModuleType:
     return module
 
 
-def audit(jobs_path: Path, before: ModuleType) -> dict[str, Any]:
-    old_on: Counter[str] = Counter()
-    new_on: Counter[str] = Counter()
-    both_on: Counter[str] = Counter()
-    bad_scope: Counter[str] = Counter()
-    bad_both: Counter[str] = Counter()
-    verdicts: Counter[str] = Counter()
-    anchor_lost: dict[str, Counter[str]] = {name: Counter() for name in ANCHORS}
-    jobs = old_total = new_total = 0
+_BEFORE: ModuleType | None = None
+
+
+def _init_worker(before_path: Path, vocab: Path | None, gate: bool) -> None:
+    global _BEFORE
+    _BEFORE = _load_before(before_path)
+    if vocab is not None:
+        skill_gate.VOCAB_FILE = vocab
+    if gate:
+        # Measure the drafted table as if approved; the code's own switch stays.
+        skill_gate.TABLE_APPROVED_ON = "audit"
+
+
+def _audit_lines(lines: list[str]) -> dict[str, Any]:
+    assert _BEFORE is not None
+    tally: dict[str, Any] = {
+        "old_on": Counter(), "new_on": Counter(), "both_on": Counter(),
+        "bad_scope": Counter(), "bad_both": Counter(), "verdicts": Counter(),
+        "anchor_lost": {name: Counter() for name in ANCHORS},
+        "jobs": 0, "old_total": 0, "new_total": 0,
+    }
     bad_industries = dict(KNOWN_BAD)
-    with open(jobs_path, encoding="utf-8") as handle:
-        for line in handle:
-            row = json.loads(line)
-            title = str(row.get("job_title") or "")
-            description = str(row.get("job_description") or "")
-            industry = row.get("industry")
-            old = {s.taxonomy_key for s in before.extract_skills(title, description)}
-            receipts = explain_tags(title, description, industry=industry)
-            new = {r.taxonomy_key for r in receipts if r.kept}
-            verdict_of = {r.taxonomy_key: r.verdict for r in receipts}
-            verdicts.update(r.verdict for r in receipts)
-            jobs += 1
-            old_total += len(old)
-            new_total += len(new)
-            old_on.update(old)
-            new_on.update(new)
-            both_on.update(old & new)
-            for name in (old - new) & anchor_lost.keys():
-                anchor_lost[name][verdict_of.get(name, "not_found")] += 1
-            for name in old & bad_industries.keys():
-                if industry not in bad_industries[name]:
-                    bad_scope[name] += 1
-                    if name in new:
-                        bad_both[name] += 1
+    for line in lines:
+        row = json.loads(line)
+        title = str(row.get("job_title") or "")
+        description = str(row.get("job_description") or "")
+        industry = row.get("industry")
+        old = {s.taxonomy_key for s in _BEFORE.extract_skills(title, description)}
+        receipts = explain_tags(title, description, industry=industry)
+        new = {r.taxonomy_key for r in receipts if r.kept}
+        verdict_of = {r.taxonomy_key: r.verdict for r in receipts}
+        tally["verdicts"].update(r.verdict for r in receipts)
+        tally["jobs"] += 1
+        tally["old_total"] += len(old)
+        tally["new_total"] += len(new)
+        tally["old_on"].update(old)
+        tally["new_on"].update(new)
+        tally["both_on"].update(old & new)
+        for name in (old - new) & tally["anchor_lost"].keys():
+            tally["anchor_lost"][name][verdict_of.get(name, "not_found")] += 1
+        for name in old & bad_industries.keys():
+            if industry not in bad_industries[name]:
+                tally["bad_scope"][name] += 1
+                if name in new:
+                    tally["bad_both"][name] += 1
+    return tally
+
+
+def audit(
+    jobs_path: Path, before_path: Path, *, vocab: Path | None = None, gate: bool = False, workers: int = 6
+) -> dict[str, Any]:
+    lines = jobs_path.read_text(encoding="utf-8").splitlines()
+    size = max(1, len(lines) // (workers * 8))
+    chunks = [lines[i:i + size] for i in range(0, len(lines), size)]
+    with ProcessPoolExecutor(workers, initializer=_init_worker, initargs=(before_path, vocab, gate)) as pool:
+        parts = list(pool.map(_audit_lines, chunks))
+    total = parts[0]
+    for part in parts[1:]:
+        for key, value in part.items():
+            if key == "anchor_lost":
+                for name, lost in value.items():
+                    total[key][name].update(lost)
+            else:
+                total[key] += value
+    old_on, new_on, both_on = total["old_on"], total["new_on"], total["both_on"]
+    bad_scope, bad_both, verdicts = total["bad_scope"], total["bad_both"], total["verdicts"]
+    anchor_lost = total["anchor_lost"]
+    jobs, old_total, new_total = total["jobs"], total["old_total"], total["new_total"]
 
     anchors = {
         name: {
@@ -149,8 +192,12 @@ def main() -> int:
     parser.add_argument("--jobs", type=Path, required=True, help="JSONL from skill_gate_draft.py --dump")
     parser.add_argument("--before", default="origin/main", help="git ref holding the 'before' extractor")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--vocab", type=Path, help="measure this vocabulary file instead of the committed one")
+    parser.add_argument("--gate", action="store_true", help="measure the table as if approved")
+    parser.add_argument("--workers", type=int, default=6)
     args = parser.parse_args()
-    report = audit(args.jobs, _load_before(args.before))
+    report = audit(args.jobs, _before_source(args.before), vocab=args.vocab, gate=args.gate, workers=args.workers)
+    report["gate"] = args.gate
     args.out.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
     print(f"{report['jobs']} jobs · tags {report['tags_before']} → {report['tags_after']}")
     for name, row in report["anchors"].items():
