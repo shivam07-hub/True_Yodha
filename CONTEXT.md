@@ -1515,6 +1515,50 @@ be `strong`, `worth_it` or promoted unless the brain judges it (F3).
 
 ---
 
+## Posting Sections
+
+Which parts of a job posting are about the job: **requirements**, **preferred**,
+**role**, or **company** (the employer's own text: About us, benefits, an
+equal-opportunity line, a self-description). `posting_sections.read_posting` is
+the one reader; it knows nothing of skills. Stage A maps the kinds to tag zones
+(requirements → must-have, preferred → preferred, role → mentioned), and a skill
+named only in company text is not evidence (`boilerplate`). ID phrases
+("Requisition Id 1755790") are not text. 79% of live descriptions are one line,
+so headings are found where a flattened page leaves them.
+
+## Role Function
+
+What kind of work a job title names, in `role_domain`'s fifteen names plus
+Design & Creative and Policy & Social Impact. `role_function.for_title` is the
+one reader: the Skill Gate reads it, a Job Career Band is derived from it, and
+Stage A stores it on the job (`jobs.role_function`, forward pass) so it can be
+compared with the other sources. `role_domain` is a second, model-written
+answer to the same question; where they differ is a **Disagreement**.
+
+## Skill Gate
+
+Which skills a posting names become the job's tags, and why the others do not
+(#60, `skill_gate.judge`). Verdicts, in order: `boilerplate` (named only in
+company text), `ambiguous_word` (a bare word job posts write in lowercase ≥25%
+of the time — "Transformation", never "Python"), `generic` (a soft skill or one
+every function names equally, kept only from the title or the requirements, or
+when it is all the job names), `outside_gate` (a domain neither the job's
+industry nor its Role Function hires for — Shivam's table, approved 2026-12-04),
+`over_limit` (past 12 per zone, ranked by evidence, never by name length). The
+vocabulary is generated from the live corpus; receipts are recomputed, never
+stored. Old tags stay until their listing closes (forward only).
+
+## Disagreement
+
+Two sources of one fact about a job that differ: the scraper's `career_band`
+against the band of the Role Function, the enrichment model's `role_domain`
+against the Role Function, a role-function band the SQL feed cannot see
+(`career_band_unstored`), a job with no industry. Counted over live jobs every
+day (`label_disagreements`, `job_label_crosstab()`); each fact is a Notice
+`disagreement:<fact>` while it disagrees anywhere and closes itself when it
+agrees everywhere compared. Neither source is quietly preferred (Shivam,
+2026-12-05: "any disagreement should be immediately flagged").
+
 ## Career Band Eligibility
 
 The role-family boundary that prevents a candidate from being recommended jobs
@@ -1542,10 +1586,13 @@ from an unrelated career path before a job reaches the feed or Career Ops.
   the next save. A taxonomy family name is not a title for that derivation:
   `career_bands_for_profile` does not run job-title regexes on `target_roles`,
   or on a title slot that holds the same family name.
-- **Job Career Band** — the deterministic family assigned to a job from its
-  source role domain and explicit title signals. A title such as Product
-  Designer may take the Design & Creative band even if its detailed role domain
-  is Product Management.
+- **Job Career Band** — the scraper's stored `jobs.career_band`; when absent, the
+  band of the job's **Role Function** (`job_eligibility.band_for_function`, one
+  map read by title and `role_domain` alike). A title such as Product Designer
+  takes the Design & Creative band even if its detailed role domain is Product
+  Management. The SQL feed reads only the stored band, the Python paths the
+  title too: that is a counted **Disagreement** (`career_band_unstored`), not a
+  design.
 - **Career Band Boundary** — the server-side hard gate that admits a posting
   only when its Job Career Band is one of the candidate's eligible bands.
   Unknown bands do not become silent cross-band matches.
@@ -1723,12 +1770,13 @@ The saturation mailbox is retired (ADR-0021). A Notice is the memory; a daily cl
 5. Work Lane exhaustion — retries spent, user still has no result.
 6. Dead-man — skill-floor, listing verifier, job ingestion, and the Notice closer. Ingestion opens only when `stalled` (168h). `degraded` (behind the 72h aim) neither opens nor closes. A repeat probe refreshes `last_seen_at` and does not increment the count.
 7. Slow 200 — `slow_200:reads_over_budget` (code; the digest mails again when the count changes), `slow_200:slow_read:<file>:<function>` (code; one round trip ≥2,000ms — 500ms until 2026-10-10, which filed the ~300ms per-call floor as 79 causes — named for its caller), or `slow_200:capacity_queue` (`blocked`; no slow trip of its own; mails when the count doubles, and on Monday).
+8. Disagreement — `disagreement:<fact>`: two sources of one job fact differ on live jobs (`career_band`, `role_domain`, `career_band_unstored`, `industry`; see **Disagreement**). Harvested by the daily closer like a belt: opens while any job disagrees, closes when every compared job agrees.
 
 Class 2 closes in Cursor: root-cause fix, five gates, branch from `main`, that Notice’s files only. The closer never writes the patch. A `NOTICE_CAUSE_KEY` test already on `origin/main` is how the next digest marks it `closed`. A harvest proof may close an `open` belt from one healthy sample. It clears `failed-close` only once the belt has gone a week (`RECOVERY_HELD`) without a dead sighting — a recovery that held; a dead-man's `last_seen_at` is when it was last seen dead. Otherwise a recovery that did not hold stays visible until a proof on `main`, and never the proof that already failed: the test named in `proof_test` cannot close its cause twice, because production re-presents every test it ships on every run. A failed close needs a new `test_notice_close_*.py`. Class 3 opens `blocked`, except a timeout named for one caller, which opens like a slow read. Slow-200 queue victims open `blocked`. 4–6 record live; the closer harvests belt stalls and recovery.
 
 **Identity**
 
-`cause_key` = class + fingerprint. Unhandled 500 → exception type + file + function. 503 → which limiter, or which timeout plus the caller that asked, not the route. A named timeout waits in the same one-minute window as a slow read, and three callers make it `capacity_503:db_stall`. Upload Guarantee → `object_no_job` vs `job_never_claimed`. Work Lane → job type + terminal error class. Dead-man → one key per belt. Slow 200 → over-budget, or the slowest round trip's app frame (file + function), or capacity queue. A slow read waits one minute in the web writer (`notice/stall.py`): if three or more different call sites crossed 2s within a minute of it, it is `slow_200:db_stall` (blocked) — the database stalled for everyone, and naming whichever query was running turned one stall (2026-10-16 05:08) into five Notices. One site slow many times is still that site. The trip is timed inside the read-capacity claim, so waiting for a slot never names a query. The route is evidence, never the identity. Reopen of the same `cause_key` after a closing commit is a **failed close**.
+`cause_key` = class + fingerprint. Unhandled 500 → exception type + file + function. 503 → which limiter, or which timeout plus the caller that asked, not the route. A named timeout waits in the same one-minute window as a slow read, and three callers make it `capacity_503:db_stall`. Upload Guarantee → `object_no_job` vs `job_never_claimed`. Work Lane → job type + terminal error class. Dead-man → one key per belt. Disagreement → one key per fact. Slow 200 → over-budget, or the slowest round trip's app frame (file + function), or capacity queue. A slow read waits one minute in the web writer (`notice/stall.py`): if three or more different call sites crossed 2s within a minute of it, it is `slow_200:db_stall` (blocked) — the database stalled for everyone, and naming whichever query was running turned one stall (2026-10-16 05:08) into five Notices. One site slow many times is still that site. The trip is timed inside the read-capacity claim, so waiting for a slot never names a query. The route is evidence, never the identity. Reopen of the same `cause_key` after a closing commit is a **failed close**.
 
 **Status**
 

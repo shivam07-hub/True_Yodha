@@ -121,8 +121,10 @@ rides on every receipt.
 over every live job, write a report **to a file** (never the database) — tags
 added and removed per skill, verdict counts. Invariants:
 
-- **Anchors lose ≤3% to the rules that judge a tag true** (ordinary word,
-  outside the job's domains, generic): Python, Java, SQL, Excel, JavaScript, AWS.
+- **Anchors lose ≤3% to the rules that judge a tag true** (boilerplate,
+  ordinary word, outside the job's domains, generic): Python, Java, SQL, Excel,
+  JavaScript, AWS. "Before" is the ref's whole `backend/app` tree, run in its
+  own process, never one old file beside today's modules.
 - **Known-bad lose ≥70%**: Transformation (Genetics), Tracking (Commercial
   Airline Flight), Scheme (Programming Language), International (SEO Software),
   Automotive Manufacturing on non-automotive jobs.
@@ -220,6 +222,33 @@ page leaves it: at the start of a segment. "Preferred" / "a plus" / "an added
 advantage" make a sentence optional wherever it sits; "advantage" alone no
 longer does ("taking advantage of" made a whole posting optional).
 
+### K · Uniform architecture: one reader per question (Shivam, 2026-12-05)
+
+> "Our ontologies, our data set is very very sorted and fixed … reduce the
+> amount of mixes or disagreements that we have in our system. Any disagreement
+> should be immediately flagged." — Shivam
+
+An `/improve-codebase-architecture` pass on this work found three places where
+one question had two answers or one rule lived in two files. All three are now
+one module with one interface:
+
+| Question | Before | Now |
+|---|---|---|
+| Which parts of a posting are about the job? | Section regexes buried in the taxonomy matcher; no notion of the employer's own text | `posting_sections.read_posting` — requirements / preferred / role / company, tested as text in, kinds out (S4b) |
+| Is this named skill a tag, and why not? | Verdict order in `explain_tags`, four one-line checks in `skill_gate` | `skill_gate.judge(candidates, title, industry, limit)` — every verdict, ranked and capped |
+| What kind of role is this title? | Stage A's 15 function regexes *and* `job_eligibility`'s 4 band regexes | `role_function.for_title`; a Job Career Band is the band of the function. Agreement with the scraper's stored band: 58% → 90.5% |
+
+And the places Myro holds one job fact twice are counted daily and flagged as
+Notices (`disagreement:<fact>`, CONTEXT.md **Disagreement**), never averaged:
+the scraper's band vs the role-function band, the enrichment model's
+`role_domain` vs the role function, a band the SQL feed cannot see, a missing
+industry. Stage A stores `jobs.role_function` (forward pass) so the count is one
+indexed query.
+
+Found on the way and fixed: equal-length overlapping names were tried in
+set-iteration order, which Python seeds per process — one posting could get
+different tags on different workers. Candidates now have a total order.
+
 ## 5 · Work, in order
 
 | # | Slice | Done when | Now |
@@ -229,7 +258,8 @@ longer does ("taking advantage of" made a whole posting optional).
 | S2 | H · the generic rule | Shivam's AND/OR answer in code | On `main` 12-04: title or requirements, either (Shivam) |
 | S3 | G · the industry ∪ function gate | Table approved by Shivam; known-bad ≥70% gone | On `main` 12-04, table approved as drafted |
 | S4 | G · imports and internships read the company's industry | No new "unknown" from this repo for a known company | On `main` 12-04 |
-| S4b | Boilerplate is not evidence: company About-us text and "Requisition ID" lines | Broad words ("Consulting" on an Accenture developer job) stop taking cap slots | Open — found by the S0 audit |
+| S4b | Boilerplate is not evidence: company About-us text and "Requisition ID" lines | Broad words ("Consulting" on an Accenture developer job) stop taking cap slots | On `main` 12-05: 47,176 hits now `boilerplate` (Revenue Growth 5,135 jobs, Consulting 5,022, Requisition 2,943); Python lost on 8 of 5,655 |
+| K | One reader per question; disagreements flagged | Posting Sections, Skill Gate `judge`, Role Function; `disagreement:*` Notices | On `main` 12-05. Open: the SQL feed still reads only the stored band (`career_band_unstored` counts it); a Design & Creative row of its own (it borrows Product Management's) and a Policy & Social Impact row, for Shivam |
 | S5 | F · skill-spread Notice belt | A synthetic spike fires it; normal days stay silent | Open |
 | S6 | B · one name-forms rule for CV and job | Both gates call it | Open |
 
@@ -239,14 +269,16 @@ New jobs' cards stop reading "0 of N" beside a strong judge score for the
 reason Zinnov did; Transformation (Genetics) stops appearing on new business
 jobs; anchors lose ≤3% to the rules; the receipts say why every kept tag exists.
 
-**Audit, 2026-12-04, all 66,351 live jobs, table on** (before = `7ff69f02`):
-tags per job 8.2 → 8.8. Anchors lose 0.0% to the rules; still in their zone's
-top 12: Python 97.9%, SQL 96.7%, Excel 95.8%, Java 93.0%, JavaScript 84.8%,
-AWS 61.5% (of 109). Removed: Transformation (Genetics) 100% of 2,786 jobs,
-International (SEO Software) 100% of 1,417, Tracking 100% of 398, Scheme 100%
-of 78, Automotive Manufacturing 91% of 22 outside automotive. Not kept, by
-verdict: generic 102,440 · past the cap 121,844 · outside the job's domains
-44,327 · ordinary word 14,813.
+**Audit, 2026-12-05, all 66,351 live jobs, everything on** (before = `7ff69f02`,
+the rule as it stood before #60, run from that ref's own tree): PASS. Tags per
+job 8.2 → 8.6. Anchors lose at most 0.17% to the rules (JavaScript; Python
+0.14%, SQL 0.03%, Excel 0); still in their zone's top 12: Python 98.0%, Excel
+97.7%, SQL 96.8%, Java 92.0%, JavaScript 84.6%, AWS 62.4% (of 109). Removed:
+Transformation (Genetics) 100% of 2,786 jobs, International (SEO Software) 100%
+of 1,417, Tracking 100% of 398, Scheme 100% of 78, Automotive Manufacturing 91%
+of 22 outside automotive. Not kept, by verdict: past the cap 107,802 · generic
+85,796 · boilerplate 47,176 · outside the job's domains 40,036 · ordinary word
+14,082.
 
 ## 7 · Decided with Shivam, 2026-12-04
 
