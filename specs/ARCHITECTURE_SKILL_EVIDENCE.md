@@ -1,163 +1,244 @@
 # Skill evidence — a tag must be able to say why it exists
 
-**Architecture spec #60. Implementation by Cursor. Written 2026-10-07 from a
-`/grill-me` with Shivam, assessed with `/improve-codebase-architecture` and
-`/brooks-design`.**
+**Architecture spec #60. Written 2026-10-07 from a `/grill-me` with Shivam;
+rewritten 2026-12-04 around Shivam's controlled-vocabulary decision. Built by
+Claude, on `main`.**
 
-> **VERIFY IN CODE before building.** Line numbers are from `5a4c9e9f`. Each
-> slice is its own commit on `Develop`, six gates green. Migrations are applied
-> by the agent before the code that reads them, then `NOTIFY pgrst`.
+> **VERIFY IN CODE before building.** Each slice is its own commit on `main`,
+> six gates green. Every `job_skills` write is production (one database).
 
 ---
 
-## 1 · The defect, measured (prod, 2026-10-03 → 07)
+## 1 · The defect, measured
 
-- **"Transformation (Genetics)" sits on 2,637 jobs** — 2,217 live, 881 from
-  ingests after 2026-09-30, across 101 role families — against 624 live for
-  "Business Transformation". It is still growing.
+### 1a · Prod, 2026-10-03 → 07
+
+- **"Transformation (Genetics)" sat on 2,637 jobs** — 2,217 live, across 101 role
+  families — against 624 live for "Business Transformation".
 - **It is ours.** 2,636 of the rows are `evidence_source = 'stage_a'`, written by
   `services/skill_floor.py` through `skill_extraction.extract_skills`.
-- **It is a class, not a word.** 3,254 active skills carry a parenthetical
-  qualifier; every one has a bare form that can fire the same way. This week's
-  rows tag `Tracking (Commercial Airline Flight)` on "Defect **Tracking**",
-  "Performance **Tracking**" and "• **Tracking** correct delivery of orders".
+- **It is a class, not a word.** 3,254 taxonomy skills carry a parenthetical
+  qualifier; each has a bare form that can fire the same way.
 - **Stage A is the platform's skill truth:** 644,615 of 746,646 `job_skills` rows
-  (85%). Stage B (judgment) has written 509. Nothing downstream re-checks it.
-- **It has already been laundered.** `skill_closeness` (ADR-0022) now lists
-  Digital Transformation (248 jobs), Scrum, Stakeholder Engagement and PRINCE2 as
-  the genetics skill's closest neighbours. Thirteen SQL functions read
-  `job_skills` — matching (`candidates_for_user`, `candidate_jobs_for_user`),
-  closeness, demand and sector snapshots, `roles_met_by_skill_level`, even
-  `role_family_for_job`.
+  (85%). Thirteen SQL functions read `job_skills`, and `skill_closeness`
+  (ADR-0022) already learned the genetics skill as a neighbour of Scrum.
+
+### 1b · The card that reads "0 of 8 skills", 2026-12-04
+
+Zinnov, "Engagement Manager - Services & PE" (job `4314128009`): the AI judge
+says 4.2/5 Apply; the card says the person has 0 of 8 skills. Stage A **found**
+38 skills in the posting and kept 12 — the wrong 12:
+
+> International (SEO Software) · Verbal Communication Skills · Organizational
+> Development · **Transformation (Genetics)** · **Automotive Manufacturing** ·
+> Training And Development · Expectation Management · Communication Process ·
+> Management Consulting · Business Development · Independent Thinking ·
+> Business Decisions
+
+Dropped: **Private Equity, Due Diligence, Merger Integration**, Pricing
+Strategies, Risk Management, Data Analysis, Secondary Research. Five mechanisms:
+
+| # | Mechanism | Where | Evidence |
+|---|---|---|---|
+| M1 | **Ranked by name length.** Each zone sorted by `-len(taxonomy_key)`, top 12 kept. "Verbal Communication Skills" (27 chars) beat "Private Equity" (14). | `extract_skills`, the final sort | Zinnov above |
+| M2 | **Bare-form collisions.** "Transformation" → Transformation (Genetics); "International" → International (SEO Software). Case is not enough: headings and sentence starts capitalise ordinary words. | `_bare_form_present` | "Transformation" is written lowercase 75% of the time in job posts, "International" 58%, "Tracking" 91% — Python 2%, Java 1%, SQL 1% (8,699-job sample) |
+| M3 | **Comma erasure.** `_NON_WORD` turned `,` into a space, so "TMT, Automotive, Manufacturing, Telecom" read as the full name "Automotive Manufacturing". | `prepare_text` | Zinnov above |
+| M4 | **Generic skills outrank specific ones.** "Communication" is in 37% of jobs at a near-equal rate in every function; it passes any gate, so only a rule about evidence can hold it back. | ranking | 8,699-job sample |
+| M5 | **One-line postings have no zones.** 79% of live descriptions have no line break (the scraper flattens the page). Zones were read line by line, so one "qualifications" made every skill a must-have and one "advantage" made every skill preferred. Zinnov: all 38 skills "preferred". | `_zone_blocks` | 6,830 of 8,699 sampled live jobs |
+
+The right skills were found and then thrown away. A matching rule that reads
+the whole 35,108-skill taxonomy with no idea what kind of job it is reading
+will keep finding the wrong ones.
 
 ## 2 · Root cause — four whys
 
-1. **Why a genetics tag on a sales job?** `_bare_form_present`
-   (`skill_extraction.py:153`) strips the qualifier and trusts capitalisation to
-   separate the senses. Postings capitalise headings, bullets and titles.
-2. **Why is guessing possible at all?** Stage A matches words against the whole
-   taxonomy with no idea what kind of job it is reading.
+1. **Why a genetics tag on a consulting job?** A bare word matched, and nothing
+   asked whether a consulting job hires genetics.
+2. **Why did the right tags lose?** The rank was name length, not evidence; and
+   on four jobs in five, the zone reader could not see a requirements section.
 3. **Why did it grow unseen for months?** Nothing measures tag quality; a human
-   happened to read one person's prep plan.
+   happened to read one person's prep plan, then one person's card.
 4. **Why did it spread?** A one-word guess is stored exactly like a full-name
    match, so every reader trusts both equally — and the closeness graph learned it.
-
-And one second-order fact that shapes the fix: **`write_skill_floors` never
-deletes** (`skill_floor.py:76-125`, deliberately, after enrichment wiped good
-skills in August). A better rule re-run over the corpus would add nothing wrong —
-and remove nothing wrong either.
 
 ## 3 · The gate (Brooks)
 
 | | |
 |---|---|
-| **Scarce resource** | A person's trust in a skill Myro shows them — measured as wrong tags reaching what people see. Slices are ranked in that unit. |
-| **Owner of what a tag means** | The Skill Floor — `skill_floor.py`, already the one writer of `job_skills`. Readers never re-judge a tag. |
-| **Nearest exemplar** | The CV side, 2026-09-25 (7h): `cv_skill_evidence` → `rows_for_user_skills_write` made the evidence rule the precondition of the write. This is that move for jobs. Kept as is: longest-name suppression, the case rule, the lease drain (`c183d3f4`), `match_quality.py`. |
+| **Scarce resource** | A person's trust in a skill Myro shows them — wrong tags reaching what people see. |
+| **Owner of what a tag means** | The Skill Floor — `skill_floor.py`, the one writer of `job_skills`. Readers never re-judge a tag. |
+| **Nearest exemplar** | The CV side, 2026-09-25: `cv_skill_evidence` made the evidence rule the precondition of the write. This is that move for jobs. Kept as is: longest-name suppression, the case rule, the lease drain, `match_quality.py`. |
 | **Not for** | An LLM tagger (that is Stage B) · new taxonomy · role-family buckets (ADR-0022) · showing receipts to users (later, Shivam's call) |
 
-## 4 · The decisions (Shivam, 2026-10-04 → 07)
+## 4 · The decisions
 
-### A · A bare-form tag needs same-domain support
+### A · A bare word must be a proper noun in practice (replaces "same-domain support")
 
-Keep a tag matched only by its bare form when the same job carries **at least one
-other skill from the same `l1_domain`**. Full-name matches are untouched. Proved
-on prod before it was proposed:
+The 2026-10 rule kept a bare-form tag when the job carried another skill of the
+same `l1_domain`. Zinnov breaks it: Secondary Research (Science and Research)
+"supports" Transformation (Genetics), and Consumer Behaviour (Marketing)
+"supports" International (SEO Software). It also cost Python 2.1% of its tags.
 
-| Skill (bare form) | Live jobs | % with same-domain support |
-|---|---|---|
-| Java (Programming Language) | 2,453 | 99.8 — kept |
-| Python (Programming Language) | 4,808 | 97.9 — kept |
-| Tracking (Commercial Airline Flight) | 372 | 25.8 — ~¾ removed |
-| Scheme (Programming Language) | 137 | 16.1 — ~⅚ removed |
-| Transformation (Genetics) | 2,217 | 3.0 — 97% removed |
-
-**Accepted trade (Shivam):** ~2% of jobs where Python is the only IT skill named
-lose that tag. A missing tag costs a little relevance; a wrong one costs trust.
-`l1_domain` is taxonomy metadata used as a plausibility check at extraction — no
-bucket is stored on a job and no fit is computed from it, so ADR-0022 holds.
+The corpus already knows which bare words are ordinary English: how often each
+is written in lowercase. **A single-word bare form is not used when job posts
+write it lowercase ≥25% of the time** (min. 5 occurrences). Proper nouns sit at
+0–10% (Python, Java, SQL, Docker, Tableau, Snowflake); ordinary words at 50–93%
+(Transformation, International, Tracking, Track, Scale, Source, Troubleshooting).
+Multi-word bare forms ("Infrastructure as Code", "Record to Report") are
+specific phrases and keep matching as before. The list is generated from the
+live corpus by `backend/scripts/skill_gate_draft.py` and committed; anchors lose
+nothing to it.
 
 ### B · One rule for "which forms of a skill name count" — CV and job alike
 
-`_skill_terms` (`skill_extraction.py`) and `cv_skill_evidence._skill_names`
-(`cv_skill_evidence.py:110`) are two definitions of the same thing. Extract
-**`services/skill_name_forms.py`**: the name forms of a skill, the bare-form rule,
-and rule A as `bare_form_supported(skill, other_skills)`. Stage A and the CV
-evidence gate both call it. One definition, two adapters.
+`_skill_terms` (`skill_extraction.py`) and `cv_skill_evidence._skill_names` are
+two definitions of the same thing. Unchanged from 2026-10; still open (§5 S6).
 
-### C · Stage A replaces its own rows — scoped self-replacement
+### C · Forward only — old tags are not cleaned (Shivam, 2026-12-04)
 
-Approved by Shivam (destructive), with three limits:
-1. It removes only rows **Stage A wrote** (`evidence_source = 'stage_a'`).
-   `enrichment`, `judgment` and `user_confirmed` rows are never touched.
-2. If the new extraction for a job is **empty**, nothing is removed for that job —
-   a thin result never erases a richer one.
-3. `jobs.skill_floor_version smallint` records which rule produced a job's floor.
-   The existing lease drain re-floors jobs below the current version, in batches,
-   in the background. No hand-written SQL, nothing deleted by hand.
+> "For the old tags, let's not worry much about it. We are only going to look
+> forward." — Shivam
 
-Closeness, demand and sector snapshots heal on their next scheduled refresh.
-Expect `role_family_for_job` to move for a few jobs as wrong tags leave — that is
-the fix showing, not a regression.
+Every job tagged from the day this ships is tagged by the new rule. Rows already
+written stay until their listing closes. **No re-floor, no self-replacement, no
+`skill_floor_version` column** — the 2026-10 slice S2 is withdrawn. This is the
+forward pass (CLAUDE.md): a sweep may finish work a user started, never start
+work they did not, and re-tagging 66k jobs nobody asked about is a backfill.
 
-### D · The receipt — recomputed, never stored (Shivam: not in Supabase)
+### D · The receipt — recomputed, never stored
 
-Stage A is deterministic: the same text and rule version always give the same
-tags. So a receipt is **computed on demand**, not persisted:
-
-```python
-@dataclass(frozen=True)
-class TagReceipt:
-    taxonomy_key: str
-    matched_as: Literal["name", "bare"]
-    matched_text: str            # the words that fired, ≤60 chars of context
-    zone: Zone                   # must_have · preferred · mentioned
-    supported_by: str | None     # rule A's same-domain skill, for a bare match
-    floor_version: int
-
-def explain_tags(role_name: str, job_description: str) -> list[TagReceipt]
-```
-
-`extract_skills` becomes a thin projection of `explain_tags`, so the explanation
-and the tags can never disagree. The only database change in this spec is
-`skill_floor_version` — scheduling, not evidence. Receipts are internal; showing
-"why this skill" to people is a later decision.
+`explain_tags(role_name, job_description, *, industry)` returns a `TagReceipt`
+for every skill the text names: how it matched (`name` / `bare`), the words that
+fired, its zone, whether it is in the title, how often it occurs, whether it is
+generic, and the **verdict** — `kept`, `ambiguous_word`, `outside_gate`,
+`generic` or `over_limit`. `extract_skills` is the kept receipts and nothing
+else, so the explanation and the tags can never disagree. `FLOOR_VERSION = 2`
+rides on every receipt.
 
 ### E · Measure without labelling — automatic before / after
 
-`backend/scripts/skill_tag_audit.py`, read-only: run the current and the new rule
+`backend/scripts/skill_tag_audit.py`, read-only: run the old and the new rule
 over every live job, write a report **to a file** (never the database) — tags
-added and removed per skill, top phrases from `explain_tags`. Two invariants
-decide pass or fail, also pinned as a test over fixtures:
+added and removed per skill, verdict counts. Invariants:
 
-- **Anchors keep ≥97%** of their tags: Python, Java, SQL, Excel, JavaScript, AWS.
-- **Known-bad lose ≥70%**: Transformation (Genetics), Tracking (Commercial Airline
-  Flight), Scheme (Programming Language), Derivatives.
+- **Anchors lose ≤3% to the rules that judge a tag true** (ordinary word,
+  outside the job's domains, generic): Python, Java, SQL, Excel, JavaScript, AWS.
+- **Known-bad lose ≥70%**: Transformation (Genetics), Tracking (Commercial
+  Airline Flight), Scheme (Programming Language), International (SEO Software),
+  Automotive Manufacturing on non-automotive jobs.
 
-Plus `match_quality.py` before and after — the jobs people see must not get worse.
+The 2026-10 wording was "anchors keep ≥97%". It assumed the old ranking: names
+were ranked by length, and every anchor has a long parenthesised name, so the
+cap never touched them. Under I an anchor can be outranked inside the 12-per-
+zone cap by skills with stronger evidence (a Java posting naming Java ×11 and
+Angular ×8 keeps both over JavaScript ×1). That is ranking, not truth; the audit
+reports it as its own number, beside the share kept.
+
+`match_quality.py` reads stored tags, so under C it moves only as new jobs land.
 
 ### F · Catch the next one early
 
-- **Fixtures in CI:** `tests/fixtures/skill_tag_cases.jsonl` — short JD snippets
-  with expected and forbidden tags, written from this incident and the cases in
-  the module's own docstrings (a business JD must not yield Transformation
-  (Genetics); a genetics lab JD must; Python in a backend JD must).
-- **A Notice belt** (ADR-0021): daily, flag any skill whose count of distinct
-  role families jumps beyond its 7-day baseline. Computed from `job_skills` —
-  no new table. This one took months and a human; the next one takes a day.
+Fixtures in CI (`tests/test_skill_extraction.py`), one per incident: the Zinnov
+sentence keeps Private Equity and Due Diligence and loses Genetics, SEO Software
+and Automotive Manufacturing; a genetics lab still gets its genetics skill;
+Python survives at a bank. The skill-spread Notice belt (ADR-0021) stays open.
+
+### G · A controlled vocabulary per job (Shivam, 2026-12-04)
+
+A job may carry a skill only from the **Lightcast L1 domains** (`skills.l1_domain`,
+31 values) allowed for **the job's industry ∪ the job's role function**:
+
+- **Industry** is `jobs.industry` (48 values; BFSI 37.5%, IT Services 31%,
+  Consulting 10.6%). `companies.industry` is empty (0 of 354) and is not used.
+- **Function** is read from the job title by `skill_gate.function_for_title`,
+  in the same 15-value vocabulary as `jobs.role_domain`. `role_domain` itself is
+  not usable: the enrichment model writes it *after* Stage A runs, and it is
+  missing on 25% of live jobs. Industry alone is wrong — a bank hires engineers,
+  so Python must survive at BFSI; the function brings it.
+- **At L1, not L2,** so the table is readable on one page. Each row lists the
+  L1 domains that industry (or function) hires for, neighbours included.
+- **Drafted from data, approved by Shivam before it gates anything.** The draft
+  (`backend/scripts/skill_gate_draft.py`) counts, per industry and per function,
+  the share of jobs naming a specific skill of each L1 with strong evidence
+  (title, requirements, or named twice). A domain at ≥5% is allowed. Every row
+  also allows office tools (Excel is "Administration"), Business and IT. A cell
+  that crosses 5% only through boilerplate is struck: "individuals with
+  **disabilities**" in EEO lines put Health Care on 27% of Semiconductors jobs.
+  An industry with under 150 jobs borrows its parents' rows ("Logistics
+  Technology" ← Shipping & Logistics ∪ Technology).
+- **Generic skills are not gated by domain** — H governs them.
+- **The vocabulary is one committed file**, `app/services/skill_gate_vocab.json`
+  — the two tables, the generic list, the ordinary words and each skill's
+  prevalence — regenerated by the draft script, never edited by hand. The
+  tables ride in it for review from the first commit; they gate only once
+  `skill_gate.TABLE_APPROVED_ON` records the day Shivam approved them.
+- **The drain reads the industry with the text**: `claim_skill_floor_lease`
+  returns `jobs.industry` (migration `20261204130000`), and the extension
+  preview, the import and Stage B read it the same way.
+
+**A job with no industry is a bug, not a case** (Shivam: "Zinnov's industry
+should be known"). 641 live jobs say "unknown": 5 extension imports, where
+`job_importer.py` and `internships.py` hard-coded the word, and 636 scraped jobs
+from 39 companies with no known industry anywhere (Brillio 163, AHEAD 55,
+LinkedIn 45, HighRadius 41, Beghou 38, Sarvam AI 35, NETGEAR 31, Zinnov 27, …) —
+handed to the scraper, which owns `jobs.industry`. Imports and internships take
+the company's industry from its other jobs. The rule for a job that still
+arrives without one is Shivam's call (§7).
+
+### H · A generic skill must earn its place (Shivam, 2026-12-04)
+
+> "Generic skills should not be passed until that is the only thing that needs
+> to be passed. Otherwise, it needs to appear in title and requirements." — Shivam
+
+**Generic** is two things, both from data: every skill in Lightcast's own
+soft-skill domain, "Physical and Inherent Abilities" (Leadership, Curiosity,
+Accountability, Planning, Problem Solving — 270 skills), and any skill named by
+≥1% of live jobs at a near-equal rate in every role function (highest function
+share ÷ lowest ≤ 12: Communication, Collaboration, Management, Operations,
+Presentations, Teamwork). `skills.skill_kind` cannot be the flag (it calls
+"Communication Process" hard), and our taxonomy file carries no Lightcast
+Common/Specialized type. A generic skill is kept only when it is in the title
+and/or the requirements (§7), or when the job names no specific skill at all.
+
+### I · Rank by evidence, not by name length
+
+Within a zone: named in the title, then the zone it sits in, then how often it
+is named (up to three), then specific before generic. A bare form that passed A
+is a proper noun and counts as fully as a full name. Ties go to the skill more
+live jobs ask for — the one more CVs carry. Name length decides only which of
+two overlapping names owns the words. The cap stays 12 per zone.
+
+### J · Boundaries and segments
+
+`,` `;` `|` and bullets are hard phrase boundaries on the text and the taxonomy
+names alike (the three names containing a comma still match their own text);
+`/` is not (CI/CD, TCP/IP). The description is read as segments — its lines,
+each cut at sentence ends — and a heading opens a section where a flattened
+page leaves it: at the start of a segment. "Preferred" / "a plus" / "an added
+advantage" make a sentence optional wherever it sits; "advantage" alone no
+longer does ("taking advantage of" made a whole posting optional).
 
 ## 5 · Work, in order
 
-| # | Slice | Done when |
-|---|---|---|
-| S0 | E · `skill_tag_audit.py` + the invariant test, against today's rule | Report written; baseline numbers recorded in BACKLOG |
-| S1 | B + A + D · `skill_name_forms`, rule A, `explain_tags`, `extract_skills` as its projection; version 2 | Fixtures green; the audit shows both invariants passing; `match_quality.py` not worse |
-| S2 | C · `skill_floor_version` migration; scoped self-replacement in the write path; the drain picks up older versions | On dev, one drain batch: genetics tags fall, anchors hold, no non-`stage_a` row touched |
-| S3 | F · the skill-spread Notice belt | A synthetic spike fires it; normal days stay silent |
+| # | Slice | Done when | Now |
+|---|---|---|---|
+| S0 | E · `skill_tag_audit.py` over every live job | Report written; numbers in BACKLOG | Built 12-04 |
+| S1 | J + I + A + D · boundaries, segments, evidence rank, ordinary-word list, `explain_tags` | Zinnov fixture: Genetics, SEO Software, Automotive Manufacturing gone; anchors lose ≤3% to rules | Built 12-04 |
+| S2 | H · the generic rule | Shivam's AND/OR answer in code | Built as "either"; answer owed |
+| S3 | G · the industry ∪ function gate | Table approved by Shivam; known-bad ≥70% gone | Built, table drafted, gate off until approved |
+| S4 | G · imports and internships read the company's industry | No new "unknown" from this repo for a known company | Built 12-04 |
+| S5 | F · skill-spread Notice belt | A synthetic spike fires it; normal days stay silent | Open |
+| S6 | B · one name-forms rule for CV and job | Both gates call it | Open |
 
 ## 6 · How we will know it worked
 
-`Transformation (Genetics)` on business jobs falls from 2,217 live toward ~70;
-the genetics skill's closeness neighbours turn scientific after the next refresh;
-anchors hold ≥97%; and the next ambiguous word is caught by the belt, not by a
-person reading a prep plan.
+New jobs' cards stop reading "0 of N" beside a strong judge score for the
+reason Zinnov did; Transformation (Genetics) stops appearing on new business
+jobs; anchors hold ≥97%; the receipts say why every kept tag exists.
+
+## 7 · Open with Shivam
+
+1. **The L1 table** (G) — approve or edit.
+2. **"Title and requirements"** (H) — both, or either one?
+3. **A job that arrives without an industry** (G) — proposed: the function
+   alone decides, and the job is counted daily so the gap is visible.
