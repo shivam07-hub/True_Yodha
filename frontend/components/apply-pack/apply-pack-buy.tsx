@@ -54,7 +54,7 @@ export function ApplyPackBuy({
       jobId,
       surface,
       name: "Myro · Apply Pack",
-      description: `${pack?.coins ?? 500} Myro Tokens + one Human Check + a 30-min call`,
+      description: `${pack?.coins ?? 500} Myro Coins + one Human Check + a 30-min call`,
     })
     setBusy(false)
     if (outcome.kind === "paid" || outcome.kind === "setting_up") {

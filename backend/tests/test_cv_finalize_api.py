@@ -83,7 +83,7 @@ def _patch_xp(monkeypatch, *, balance: int = 3000) -> dict[str, Any]:
     async def _charge(user_id, amount, action, *, floor=0, ref_table=None, ref_id=None):
         if state["balance"] - amount < floor:
             from fastapi import HTTPException
-            raise HTTPException(status_code=400, detail="Out of Myro Tokens")
+            raise HTTPException(status_code=400, detail="Out of Myro Coins")
         state["balance"] -= amount
         state["charged"] += amount
         state["last_ref"] = (ref_table, ref_id)

@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * The Apply Pack (ENG2/ENG3/ENG5): Myro Tokens, one Human Check and a
+ * The Apply Pack (ENG2/ENG3/ENG5): Myro Coins, one Human Check and a
  * 30-minute call with the reviewer, ₹199 once.
  * Also the landing for the LinkedIn Services door (`/job-switch-plan` forwards
  * here with its query intact, so the attribution survives).
@@ -36,7 +36,7 @@ export default function ApplyPackPage() {
   const pack = catalogueQ.data?.products.find((p) => p.alias === "apply_pack")
   const held = heldCheck(checksQ.data)
   const price = pack ? rupees(pack.price_paise) : null
-  const packCoins = pack ? pack.coins : MYRO_COINS_POLICY.packTokens
+  const packCoins = pack ? pack.coins : MYRO_COINS_POLICY.packCoins
 
   return (
     <SalePage pitch={held ? false : true}>
@@ -48,7 +48,7 @@ export default function ApplyPackPage() {
 
         <ul className="ap-contents">
           <li>
-            <span className="ap-k">Myro Tokens</span>
+            <span className="ap-k">Myro Coins</span>
             <span>{formatCount(packCoins)} · enough for {tailoredCvsFor(packCoins)} tailored CVs</span>
           </li>
           <li>

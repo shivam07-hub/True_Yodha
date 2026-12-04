@@ -55,6 +55,6 @@ test("the CV read is a claim, not a builder footnote", () => {
 
 test("the search price is on screen 1, in the same words as review", () => {
   assert.deepEqual(searchCostCopy(0, 40), { text: "Free", short: false })
-  assert.deepEqual(searchCostCopy(150, 200), { text: "150 Myro Tokens", short: false })
+  assert.deepEqual(searchCostCopy(150, 200), { text: "150 Myro Coins", short: false })
   assert.deepEqual(searchCostCopy(150, 40), { text: "Need 150 · you have 40", short: true })
 })

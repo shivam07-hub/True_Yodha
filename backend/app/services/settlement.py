@@ -192,7 +192,7 @@ async def _grant_coin_pack(row: dict[str, Any]) -> int:
 
 
 async def _grant_apply_pack(row: dict[str, Any]) -> int:
-    """The pack's tokens and one Human Check, both idempotent on the payment row. The
+    """The pack's coins and one Human Check, both idempotent on the payment row. The
     check arrives queued on the job it was bought for, else unassigned."""
     user_id, row_id = str(row["user_id"]), str(row["id"])
     product = billing_catalogue.by_key(str(row["product"]))
@@ -214,7 +214,7 @@ async def _grant_myrology(row: dict[str, Any]) -> None:
 
 
 async def _grant_full_pack(row: dict[str, Any]) -> int:
-    """The ₹599 pack (ENG5, §10.3): the pack's tokens, the CV check (queued on the job it
+    """The ₹599 pack (ENG5, §10.3): the pack's coins, the CV check (queued on the job it
     was bought for, else held), a check held for the LinkedIn rewrite, the search
     call, and the filing step marked paid. Every step is idempotent on the
     payment row, so a retry after a failure finishes the rest."""

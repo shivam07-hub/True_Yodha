@@ -303,7 +303,7 @@ def test_cv_analysis_failure_becomes_unread_actionable_notification() -> None:
     _, failed = cap.updated[-1]
     assert failed["state"] == "failed"
     assert failed["title"] == "CV analysis needs attention"
-    assert failed["body"] == "Analysis stopped. Your Myro Tokens were refunded."
+    assert failed["body"] == "Analysis stopped. Your Myro Coins were refunded."
     assert failed["read_at"] is None
 
 

@@ -9,7 +9,7 @@ import { MYRO_COINS_POLICY, tailoredCvsFor } from "@/lib/xp-policy"
 import "./intel-apply-pack.css"
 
 const POINTS = [
-  `${formatCount(MYRO_COINS_POLICY.packTokens)} Myro Tokens: enough for ${tailoredCvsFor(MYRO_COINS_POLICY.packTokens)} CVs tailored to the jobs you want`,
+  `${formatCount(MYRO_COINS_POLICY.packCoins)} Myro Coins: enough for ${tailoredCvsFor(MYRO_COINS_POLICY.packCoins)} CVs tailored to the jobs you want`,
   "One Human Check: a named reviewer reads your CV against one job, or rewrites your LinkedIn",
   "A 30-minute call with your reviewer. Back within 24 hours, bought once, when a job matters",
 ]

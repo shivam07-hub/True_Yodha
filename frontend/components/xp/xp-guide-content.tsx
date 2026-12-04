@@ -117,7 +117,7 @@ export function XpGuideLists({ compact = false }: { compact?: boolean }) {
             marginBottom: 6,
           }}
         >
-          Earn Myro Tokens
+          Earn Myro Coins
         </div>
         {liveEarnActions.map((item, index) => (
           <XpActionRow
@@ -139,7 +139,7 @@ export function XpGuideLists({ compact = false }: { compact?: boolean }) {
             marginBottom: 6,
           }}
         >
-          Spend Myro Tokens
+          Spend Myro Coins
         </div>
         {XP_SPEND_ACTIONS.map((item, index) => (
           <XpActionRow key={item.title} item={item} icon={spendIcons[index] ?? Target} compact={compact} />
@@ -162,8 +162,8 @@ export function XpFairnessNote({ compact = false }: { compact?: boolean }) {
         lineHeight: 1.5,
       }}
     >
-      Fairness rule: Myro should only spend Myro Tokens when the action completes. Skill advice is charged after advice exists,
-      and match refresh spends {MYRO_COINS_POLICY.matchRefreshCost} Myro Tokens only when it writes new matches.
+      Fairness rule: Myro should only spend Myro Coins when the action completes. Skill advice is charged after advice exists,
+      and match refresh spends {MYRO_COINS_POLICY.matchRefreshCost} Myro Coins only when it writes new matches.
     </div>
   )
 }

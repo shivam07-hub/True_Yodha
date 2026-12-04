@@ -229,7 +229,7 @@ export function SettingsModal({ open, onClose, profile, profileLoading = false, 
     },
     onSuccess: (data) => {
       if (typeof data.new_coin_balance === "number") applyXpChange({ newBalance: data.new_coin_balance, action: "profile_update" })
-      if ((data.coins_earned ?? 0) > 0) setRewardNotice(`+${data.coins_earned} Myro Tokens earned`)
+      if ((data.coins_earned ?? 0) > 0) setRewardNotice(`+${data.coins_earned} Myro Coins earned`)
       queryClient.invalidateQueries({ queryKey: dataKeys.profile() })
       setSaveStatus("saved"); setSaveError(null)
       if (savedTimer.current) clearTimeout(savedTimer.current)
@@ -550,7 +550,7 @@ export function SettingsModal({ open, onClose, profile, profileLoading = false, 
                 <div className="tm-settings-linkedin-row" style={{ ...ROW_STYLE, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                   <div>
                     <div style={ROW_LABEL}>LinkedIn</div>
-                    <div style={ROW_DESC}>Add once to earn +{MYRO_COINS_POLICY.linkedInProfile} Myro Tokens</div>
+                    <div style={ROW_DESC}>Add once to earn +{MYRO_COINS_POLICY.linkedInProfile} Myro Coins</div>
                   </div>
                   {profileLoading ? <Skeleton style={{ width: "55%", height: 36 }} /> : (
                     <div className="tm-settings-linkedin-field" style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0, maxWidth: "55%" }}>

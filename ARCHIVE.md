@@ -6,9 +6,13 @@
 
 ---
 
+## 2026-12-04 — Parked: rename Myro Coins to Myro Tokens
+
+Shipped 2026-12-03 (`f3f6176c`, every word people read said Myro Tokens, as Suno names its credits) and reverted the next day: Shivam wants people used to Coins first and the rename done once they buy packs. Code and the database say coins either way, so the rename is copy only: the 23 frontend files and the backend messages that commit touched.
+
 ## 2026-12-03 — The coin functions answered the public key
 
-`reward_coins`, `charge_coins`, `refund_coins` and the dead `increment_xp_and_grant_welcome` are SECURITY DEFINER, take any user id and amount, and still carried Postgres' default EXECUTE for PUBLIC: anyone with the anon key in the frontend bundle could mint or drain any account's balance over `/rest/v1/rpc`. Only the backend's service-role client calls them. Migration `20261203140000` made them service-role only; probed: anon gets 42501, the backend still charges. No sign it was used: no real account holds over 4,970, and every positive ledger action is a known one. Found while tracing the dead welcome RPC.
+`reward_coins`, `charge_coins`, `refund_coins` and the dead `increment_xp_and_grant_welcome` are SECURITY DEFINER, take any user id and amount, and still carried Postgres' default EXECUTE for PUBLIC: anyone with the anon key in the frontend bundle could mint or drain any account's balance over `/rest/v1/rpc`. Only the backend's service-role client calls them. Migration `20261203140000` made them service-role only; probed: anon gets 42501, the backend still charges. No sign it was used: no real account holds over 4,970, and every positive ledger action is a known one. Found while tracing the dead welcome RPC, which was dropped 2026-12-04 (migration `20261204100000`).
 
 ## 2026-12-03 — Six AI doors nothing called, deleted
 

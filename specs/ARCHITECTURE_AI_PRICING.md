@@ -52,7 +52,7 @@ to refuel.
 5. **Visitors have no coins.** Public AI doors (`/public/*`) get one free try per
    visitor per door, then sign-up. Verify what limit exists today first (P5).
 6. **At zero balance**, a priced press opens the fuel door: the ₹199 Apply Pack
-   (1,500 tokens since 2026-12-03, ENG7; was 500). At these prices that is 15–30
+   (1,500 coins since 2026-12-03, ENG7; was 500). At these prices that is 15–30
    actions, about ₹7–13 each.
 
 ## 3 · Price list: today and proposed

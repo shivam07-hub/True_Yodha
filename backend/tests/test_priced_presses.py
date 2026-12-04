@@ -71,7 +71,7 @@ def test_mentor_unpriced_turn_never_asks_the_wallet(monkeypatch, signed_in, wall
     assert res.status_code == 200 and wallet.preflights == [] and wallet.charges == []
 
 
-def test_a_press_without_tokens_is_refused_before_the_ai_runs(monkeypatch, signed_in, wallet) -> None:
+def test_a_press_without_coins_is_refused_before_the_ai_runs(monkeypatch, signed_in, wallet) -> None:
     ran: list[bool] = []
 
     async def suggest(*_a, **_k):

@@ -24,7 +24,7 @@ import { MYRO_COINS_POLICY } from "@/lib/xp-policy"
 import "./filing.css"
 
 const CONTENTS = [
-  `${formatCount(MYRO_COINS_POLICY.packTokens)} Myro Tokens`,
+  `${formatCount(MYRO_COINS_POLICY.fullPackCoins)} Myro Coins`,
   "A person reads your CV against one job, then a 30-minute call",
   "Your LinkedIn rewritten for you to paste on a call",
   "A search call: the roles, the career pages, and how you use AI in your search",

@@ -211,7 +211,7 @@ async def _claimed_pack(
     except xp_service.InsufficientXPError as exc:
         raise HTTPException(
             status_code=status.HTTP_402_PAYMENT_REQUIRED,
-            detail=f"{redact_sensitive_text(exc)} Earn tokens by practising a skill, or unlock this later.",
+            detail=f"{redact_sensitive_text(exc)} Earn coins by practising a skill, or unlock this later.",
         ) from exc
 
     repo.upsert_deepening(user_id, job_id, _PACK_PROMPT_KEY, json.dumps(pack))

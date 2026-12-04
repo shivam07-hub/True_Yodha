@@ -184,7 +184,7 @@ def wallet(monkeypatch: pytest.MonkeyPatch) -> RecordedWallet:
     async def assert_can_press(user_id: str, action: str) -> int:
         recorded.preflights.append((user_id, action))
         if recorded.balance < price(action):
-            raise HTTPException(status_code=400, detail="Insufficient Myro Tokens")
+            raise HTTPException(status_code=400, detail="Insufficient Myro Coins")
         return recorded.balance
 
     async def charge_press(user_id: str, action: str, *, ref_table: str = "press", ref_id: str | None = None) -> int:
