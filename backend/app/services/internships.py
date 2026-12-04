@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.repositories.live_list import internship_rows
+from app.services.job_importer import company_industry
 from app.services.listing_liveness import live_only
 from app.services.listing_time import CARD_COLUMNS, HOSTED_COLUMNS, verdict as listing_time
 
@@ -56,7 +57,9 @@ def hosted_job_id() -> str:
     return f"myro_{uuid.uuid4().hex[:16]}"
 
 
-def hosted_job_row(user_id: str, body: dict[str, Any], *, now: datetime) -> dict[str, Any]:
+def hosted_job_row(
+    user_id: str, body: dict[str, Any], *, now: datetime, industry: str
+) -> dict[str, Any]:
     kind = str(body.get("employment_kind") or "internship")
     if kind not in {"internship", "full_time"}:
         raise ValueError("employment_kind must be internship or full_time")
@@ -103,7 +106,7 @@ def hosted_job_row(user_id: str, body: dict[str, Any], *, now: datetime) -> dict
         "job_id": hosted_job_id(),
         "job_title": title,
         "company_name": company,
-        "industry": "unknown",
+        "industry": industry,
         "location": (str(body.get("location") or "").strip() or None),
         "location_mode": mode,
         "job_description": description,
@@ -222,7 +225,8 @@ def get_internship(db: Any, job_id: str) -> dict[str, Any] | None:
 
 
 def insert_hosted(db: Any, user_id: str, body: dict[str, Any]) -> dict[str, Any]:
-    row = hosted_job_row(user_id, body, now=datetime.now(timezone.utc))
+    industry = company_industry(db, str(body.get("company_name") or ""))
+    row = hosted_job_row(user_id, body, now=datetime.now(timezone.utc), industry=industry)
     inserted = db.table("jobs").insert(row).execute().data or []
     saved = inserted[0] if inserted else row
     return intern_card(saved, now=datetime.now(timezone.utc))

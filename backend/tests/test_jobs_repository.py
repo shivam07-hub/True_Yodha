@@ -569,6 +569,14 @@ class _RecordingQuery:
         self._rows = [row for row in self._rows if row.get(key) == value]
         return self
 
+    def ilike(self, key: str, value: str) -> "_RecordingQuery":
+        self._rows = [row for row in self._rows if str(row.get(key, "")).lower() == value.lower()]
+        return self
+
+    def neq(self, key: str, value: Any) -> "_RecordingQuery":
+        self._rows = [row for row in self._rows if row.get(key) != value]
+        return self
+
     def is_(self, key: str, value: str) -> "_RecordingQuery":
         want = {"true": True, "false": False, "null": None}[value]
         self._rows = [row for row in self._rows if row.get(key) is want]

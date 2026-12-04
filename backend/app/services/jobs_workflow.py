@@ -590,6 +590,7 @@ def preview_fit(repo: JobsRepository, user_id: str, preview: dict[str, Any]) -> 
         keys("secondary_skills"),
         role_name=preview.get("role_name") or "",
         job_description=preview.get("job_description") or "",
+        company_name=preview.get("company_name"),
     )
     if not rows:
         return {"match_score": None, "matched_skills": [], "top_gaps": []}

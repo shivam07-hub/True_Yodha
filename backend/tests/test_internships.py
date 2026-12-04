@@ -31,6 +31,7 @@ def test_unpaid_hosted_internships_are_refused() -> None:
                 "job_description": "Work with the product team on live listings.",
             },
             now=NOW,
+            industry="Consulting",
         )
 
 
@@ -50,6 +51,7 @@ def test_hosted_row_is_a_paid_myro_internship() -> None:
             "skills": ["SQL", "Figma"],
         },
         now=NOW,
+        industry="Consulting",
     )
     assert row["listing_venue"] == "myro"
     assert row["employment_kind"] == "internship"
@@ -76,6 +78,7 @@ def test_a_hosted_job_is_full_time_and_carries_no_stipend() -> None:
             "job_description": "Own a territory and a number, reported monthly.",
         },
         now=NOW,
+        industry="Consulting",
     )
     assert row["listing_venue"] == "myro"
     assert row["employment_kind"] == "full_time"
@@ -99,14 +102,14 @@ _JOB = {
 def test_a_hosted_job_states_its_years_from() -> None:
     """0 is a real answer (a fresher); no answer is refused."""
     with pytest.raises(ValueError):
-        hosted_job_row("user-1", dict(_JOB), now=NOW)
-    fresher = hosted_job_row("user-1", {**_JOB, "min_years_experience": 0}, now=NOW)
+        hosted_job_row("user-1", dict(_JOB), now=NOW, industry="Consulting")
+    fresher = hosted_job_row("user-1", {**_JOB, "min_years_experience": 0}, now=NOW, industry="Consulting")
     assert fresher["min_years_experience"] == 0
     assert fresher["max_years_experience"] is None
 
 
 def test_a_years_to_below_from_is_raised_to_from() -> None:
-    row = hosted_job_row("user-1", {**_JOB, "min_years_experience": 4, "max_years_experience": 2}, now=NOW)
+    row = hosted_job_row("user-1", {**_JOB, "min_years_experience": 4, "max_years_experience": 2}, now=NOW, industry="Consulting")
     assert (row["min_years_experience"], row["max_years_experience"]) == (4, 4)
 
 
@@ -122,6 +125,7 @@ def test_an_internship_carries_no_years() -> None:
             "job_description": "Work with the product team on live listings.",
         },
         now=NOW,
+        industry="Consulting",
     )
     assert row["min_years_experience"] is None
     assert row["max_years_experience"] is None
@@ -175,6 +179,7 @@ def test_a_new_post_is_held_until_myro_clears_it() -> None:
             "job_description": "Work with the product team on live listings.",
         },
         now=NOW,
+        industry="Consulting",
     )
     assert row["is_active"] is False
     assert row["hosted_review"] == "pending"

@@ -103,6 +103,6 @@ def test_gaps_come_deepest_first_and_cap_at_two():
 
 def test_no_resolvable_skill_is_unknown_fit_not_zero(monkeypatch):
     # An empty confirmation falls back to reading the text, as the save does.
-    monkeypatch.setattr("app.services.job_importer.extract_skills", lambda role, jd: [])
+    monkeypatch.setattr("app.services.job_importer.extract_skills", lambda role, jd, **_kw: [])
     fit = _preview_fit(_Repo({"Python (Programming Language)": 3}), "u1", _preview([]))
     assert fit == {"match_score": None, "matched_skills": [], "top_gaps": []}

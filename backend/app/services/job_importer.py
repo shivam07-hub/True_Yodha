@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+from collections import Counter
 from datetime import date
 from typing import Any
 
@@ -20,6 +21,7 @@ from app.services.taxonomy_loader import get_all_skills
 
 __all__ = [
     "build_extension_job_id",
+    "company_industry",
     "build_imported_job",
     "normalize_skill_label",
     "preview_imported_job",
@@ -39,6 +41,35 @@ def _absent_or(value: Any) -> str | None:
     """A real location, or NULL. Never a word standing in for one."""
     text = (str(value or "")).strip()
     return text if is_valid_location(text) else None
+
+
+UNKNOWN_INDUSTRY = "unknown"
+_INDUSTRY_SAMPLE = 200
+
+
+def company_industry(db: Client, company_name: str | None) -> str:
+    """The industry the corpus already records for this company, or "unknown".
+
+    An import or a hosted post used to write the literal "unknown" for every
+    job, so the skill gate had no industry to read (#60). The scraper stamps a
+    real industry on the company's other listings; the most common one is the
+    answer. A company Myro has never seen stays "unknown" — the column's own
+    sentinel — rather than a guess.
+    """
+    name = (company_name or "").strip()
+    if not name:
+        return UNKNOWN_INDUSTRY
+    escaped = name.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    rows = (
+        db.table("jobs")
+        .select("industry")
+        .ilike("company_name", escaped)
+        .neq("industry", UNKNOWN_INDUSTRY)
+        .limit(_INDUSTRY_SAMPLE)
+        .execute()
+    ).data or []
+    counts = Counter(str(row["industry"]) for row in rows if row.get("industry"))
+    return counts.most_common(1)[0][0] if counts else UNKNOWN_INDUSTRY
 
 
 def _dedupe_key(label: str) -> str:
@@ -108,7 +139,7 @@ def _today_marker() -> int:
 
 
 def _canonical_skill_rows(
-    primary: list[str], secondary: list[str], *, role_name: str, job_description: str
+    primary: list[str], secondary: list[str], *, role_name: str, job_description: str, industry: str
 ) -> tuple[list[ExtractedSkill], str]:
     """The skills to persist for one imported job, and where they came from.
 
@@ -136,11 +167,12 @@ def _canonical_skill_rows(
     ]
     if confirmed:
         return merge_zones(confirmed), skill_floor.USER_CONFIRMED
-    return extract_skills(role_name, job_description), skill_floor.STAGE_A
+    return extract_skills(role_name, job_description, industry=industry), skill_floor.STAGE_A
 
 
 def preview_imported_job(db: Client, body: Any) -> dict[str, Any]:
-    suggestions = suggest_skills(body.role_name, body.job_description)
+    industry = company_industry(db, body.company_name)
+    suggestions = suggest_skills(body.role_name, body.job_description, industry=industry)
     warnings = []
     if not suggestions["primary_skills"] and not suggestions["secondary_skills"]:
         warnings.append("No taxonomy skills were confidently detected. Add skills manually before saving.")
@@ -156,13 +188,23 @@ def preview_imported_job(db: Client, body: Any) -> dict[str, Any]:
 
 
 def preview_rows(
-    db: Client, primary: list[str], secondary: list[str], *, role_name: str, job_description: str
+    db: Client,
+    primary: list[str],
+    secondary: list[str],
+    *,
+    role_name: str,
+    job_description: str,
+    company_name: str | None,
 ) -> list[dict[str, Any]]:
     """The ``job_skills`` rows saving this preview would write, in the matcher's
     read shape — the same confirmed-or-extracted skills and levels as the save
     (`_canonical_skill_rows`), resolved the same way (`skill_floor.floor_rows`)."""
+    # Confirmed skills are kept as confirmed and the text is never read, so
+    # only an empty confirmation pays for the company's industry.
+    confirmed = bool(primary or secondary)
+    industry = UNKNOWN_INDUSTRY if confirmed else company_industry(db, company_name)
     skills, _source = _canonical_skill_rows(
-        primary, secondary, role_name=role_name, job_description=job_description
+        primary, secondary, role_name=role_name, job_description=job_description, industry=industry
     )
     return skill_floor.floor_rows(db, skills)
 
@@ -203,7 +245,7 @@ def _emerging_payloads(
     return payloads
 
 
-def build_imported_job(user_id: str, body: Any) -> dict[str, Any]:
+def build_imported_job(user_id: str, body: Any, *, industry: str) -> dict[str, Any]:
     """Shape the rows for an extension-imported job. Pure — no DB access.
 
     The repository owns which client writes each table: ``jobs``, ``job_skills``
@@ -225,7 +267,7 @@ def build_imported_job(user_id: str, body: Any) -> dict[str, Any]:
         # or a null into the NOT-NULL columns — coerce to safe sentinels. The
         # backstop should have produced a real value by now; this is the net.
         "company_name": _safe_company(body.company_name),
-        "industry": "unknown",
+        "industry": industry,
         # Absent, not "unknown". The column was NOT NULL, so this minted a
         # sentinel that then printed as the job's location on 6 of 20 extension
         # imports; 20260905090000 widened it so absence can be recorded as
@@ -251,7 +293,11 @@ def build_imported_job(user_id: str, body: Any) -> dict[str, Any]:
     }
 
     skill_rows, skill_source = _canonical_skill_rows(
-        primary, secondary, role_name=body.role_name, job_description=body.job_description
+        primary,
+        secondary,
+        role_name=body.role_name,
+        job_description=body.job_description,
+        industry=industry,
     )
 
     emerging_inputs = list(body.emerging_skills) + primary_emerging + secondary_emerging

@@ -750,7 +750,8 @@ class JobsRepository:
         user-owned, so it (and the read-back) go through the user-token client
         (``_db``) where the "own applications" policy applies.
         """
-        plan = job_importer.build_imported_job(user_id, body)
+        industry = job_importer.company_industry(self._admin_db, body.company_name)
+        plan = job_importer.build_imported_job(user_id, body, industry=industry)
 
         job_row = plan["job_row"]
         prior_first_seen = self._existing_first_seen(plan["job_id"])
