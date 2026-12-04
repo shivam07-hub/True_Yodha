@@ -6,10 +6,10 @@ silently widen a candidate's role family or job level.
 """
 from __future__ import annotations
 
-import re
 from typing import Any, Literal
 
 from app.schemas.jobs import SeniorityCompat
+from app.services import role_function
 
 CareerBand = Literal[
     "engineering_data",
@@ -40,7 +40,10 @@ _SENIORITY_ALIASES = {
     "vp": "executive",
     "internship": "intern",
 }
-_ROLE_DOMAIN_BANDS = {
+# The Career Band of each role function. `jobs.role_domain` uses the same names,
+# so one map reads both; Design & Creative and Policy & Social Impact are the two
+# functions role_domain has no name for.
+_BAND_BY_FUNCTION: dict[str, CareerBand] = {
     "software engineering": "engineering_data",
     "data & analytics": "engineering_data",
     "it & infrastructure": "engineering_data",
@@ -56,43 +59,24 @@ _ROLE_DOMAIN_BANDS = {
     "research & science": "research_people_public_impact",
     "hr & people": "research_people_public_impact",
     "legal & compliance": "research_people_public_impact",
+    "policy & social impact": "research_people_public_impact",
+    "design & creative": "design_creative",
 }
-
-_DESIGN_TITLE = re.compile(
-    r"\b(?:ux|ui|product|graphic|visual|brand|motion|content|creative)\s+"
-    r"(?:designer|design|writer|artist|illustrator)\b|\b(?:ux|ui)\b",
-    re.IGNORECASE,
-)
-_TECHNICAL_TITLE = re.compile(
-    r"\b(?:software|data|machine learning|ai|devops|sre|cloud|cyber|security|"
-    r"qa|quality assurance|platform|backend|front[ -]?end|full[ -]?stack|"
-    r"engineer|developer|programmer|architect|infrastructure|manufacturing|"
-    r"embedded|systems?)\b",
-    re.IGNORECASE,
-)
-_BUSINESS_TITLE = re.compile(
-    r"\b(?:product manager|marketing|sales|finance|consultant|consulting|strategy|"
-    r"operations|business analyst|supply chain|procurement|revenue|account executive|"
-    r"partnerships?|growth)\b",
-    re.IGNORECASE,
-)
-_PUBLIC_IMPACT_TITLE = re.compile(
-    r"\b(?:research|policy|public affairs|government relations|social impact|"
-    r"human resources|\bhr\b|people|talent|legal|counsel|compliance|community|"
-    r"education|programme? officer)\b",
-    re.IGNORECASE,
-)
-
 
 def career_band_for_job(job: dict[str, Any]) -> CareerBand | str:
     """Resolve a job's source band, preserving explicit title facts over domain."""
     stored = _career_band(job.get("career_band"))
     if stored:
         return stored
-    title_band = _career_band_from_title(_title(job))
+    title_band = band_for_function(role_function.for_title(_title(job)))
     if title_band:
         return title_band
-    return _ROLE_DOMAIN_BANDS.get(_text(job.get("role_domain")), "")
+    return band_for_function(job.get("role_domain"))
+
+
+def band_for_function(function: object) -> CareerBand | str:
+    """The Career Band a role function belongs to, or "" for none."""
+    return _BAND_BY_FUNCTION.get(_text(function), "")
 
 
 def career_band_for_profile(profile: dict[str, Any]) -> CareerBand | str:
@@ -345,18 +329,6 @@ def seniority_is_eligible(target: str, actual: str, *, include_stretch: bool = F
         return canonical_source_seniority(target) in SOURCE_SENIORITY
     _below, above = adjacent_source_bands(target)
     return fit == "compatible" or (include_stretch and canonical_source_seniority(actual) == above)
-
-
-def _career_band_from_title(title: str) -> CareerBand | str:
-    if _DESIGN_TITLE.search(title):
-        return "design_creative"
-    if _TECHNICAL_TITLE.search(title):
-        return "engineering_data"
-    if _BUSINESS_TITLE.search(title):
-        return "business_product_operations"
-    if _PUBLIC_IMPACT_TITLE.search(title):
-        return "research_people_public_impact"
-    return ""
 
 
 def _seniority(value: Any) -> str:

@@ -5,7 +5,9 @@ without allowing an LLM, client filter, or unavailable source field to widen it.
 """
 from __future__ import annotations
 
+from app.services import role_function
 from app.services.job_eligibility import (
+    band_for_function,
     career_band_for_job,
     career_band_for_profile,
     career_bands_for_profile,
@@ -152,3 +154,18 @@ def test_legacy_any_is_the_open_span_not_the_entry_band() -> None:
     assert job_is_eligible(profile, executive)
     assert job_is_eligible(profile, entry)
     assert not job_is_eligible(profile, outside)
+
+
+# One title reader (#60): a Career Band is the band of the title's role function.
+
+def test_every_function_has_a_career_band() -> None:
+    # A Career Band is the band of the function; a function without one would
+    # put its jobs in no one's feed.
+    for function in role_function.FUNCTIONS:
+        assert band_for_function(function), function
+
+
+def test_a_job_with_no_stored_band_takes_its_titles_band() -> None:
+    assert career_band_for_job({"job_title": "Graphic Designer"}) == "design_creative"
+    assert career_band_for_job({"job_title": "Branch Relationship Officer"}) == "business_product_operations"
+    assert career_band_for_job({"job_title": "Public Policy Analyst"}) == "research_people_public_impact"
