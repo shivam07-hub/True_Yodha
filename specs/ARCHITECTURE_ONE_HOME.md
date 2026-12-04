@@ -4,7 +4,7 @@
 session with Shivam (three mockups, 2026-12-02) and a code walk.**
 
 > **VERIFY IN CODE before building.** Paths are from `d4910dcc`. One chunk = one
-> commit on `Develop`, six gates green, `git add` only your own files. Load
+> commit on `main`, six gates green, `git add` only your own files. Load
 > `/frontend-design` and read [ANTI_SLOP.md](ANTI_SLOP.md) first. 375px must work.
 
 ---
@@ -89,6 +89,19 @@ for a private-equity Engagement Manager role. Either the skill count misses the
 CV's skills or the gap list is wrong; root cause first (CLAUDE.md), then the
 display rule. Cross-check with #60, which owns whether a skill tag should exist.
 
+**H0 answer (2026-12-04).** The 84 is right: it is the judge's 4.2 of 5, read
+from the whole post and the whole CV. "0 of 8" is wrong because the job's tags
+are wrong. On Zinnov's "Engagement Manager - Services & PE" the tagger found 38
+skills, Private Equity and Due Diligence among them, and kept the 12 with the
+longest names (`skill_extraction.py`, per-zone sort on name length), so
+"Transformation (Genetics)" and "International (SEO Software)" (bare-word
+collisions) and "Automotive Manufacturing" (commas erased, so "Automotive,
+Manufacturing" reads as one name) won. The fix is #60's, not this page's, with
+Shivam's design: an allowed set of Lightcast areas per job from its industry and
+its function, generic skills only when the title and requirements name them,
+and forward only (old tags leave as their listings close). This page still owes
+the display rule in H4: one verdict per card.
+
 **Rejected, so nobody rebuilds it:** the list-plus-detail split (LinkedIn's job
 search layout). Shivam, 2026-12-02: "did not like this at all"; the continuous
 feed with both rails replaces it. **Claude Design:** not used; every piece already
@@ -98,7 +111,7 @@ exists in code, so this is built here.
 
 | # | What | Done when |
 |---|---|---|
-| **H1** | The page: three columns, both rails moved in, ribbon tabs reading the existing stage data. Old routes redirect. | `/market` and `/collections` both land here; `check:reach` green |
+| **H1** | The page: three columns, both rails moved in, ribbon tabs reading the existing stage data. Old routes redirect. | `/market` and `/collections` both land here; `check:reach` green. **On `main` 2026-12-04:** `?tab=saved\|tailored\|applied`, desktop `/collections` forwards to the tab that holds the job (`home-tabs.ts`); the phone keeps its Collections surface and tab until H5 |
 | **H2** | One card for all four tabs, button by stage. | Each tab's main button is right; Desk reachable under Reach |
 | **H3** | Filters row, including Companies you follow (needs #72 M0 for content). | Filter narrows to followed companies; rail chip applies it |
 | **H4** | Card content fixes and the mono/caps sweep with its drift counter. | Counter at 0, gate fails when one is reintroduced |

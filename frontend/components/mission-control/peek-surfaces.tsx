@@ -12,20 +12,11 @@ import { CompanySignalChip } from "@/components/companies/company-signal"
 import { useFollowCompany } from "@/lib/hooks/use-follow-company"
 
 /**
- * The four glanceable surfaces that fill the desktop workspace's right zone and
- * the mobile peek strip. ONE content model, two geometries (D5/D6): the caller
- * supplies the container (vertical rail vs horizontal strip); the cards are
- * identical. Each card self-fetches its own cheap read so the panel degrades
- * surface-by-surface and never blocks the feed.
+ * Two glanceable cards for One Home's market rail (#73): where the jobs come
+ * from, and the companies you follow. Each self-fetches its own cheap read so
+ * the rail degrades card by card and never blocks the feed. `enabled` lets the
+ * page open them after the feed and skill demand have settled.
  */
-export function PeekSurfaces({ token }: { token: string }) {
-  return (
-    <>
-      <ProvenanceCard token={token} />
-      <FollowedCard token={token} />
-    </>
-  )
-}
 
 /* ── Card frame ─────────────────────────────────────────────────── */
 function PeekCard({
@@ -69,11 +60,11 @@ function PeekCard({
  * magic feed, it is a crawler plus people, and we only claim a listing is alive
  * if we opened it recently. Numbers carry the pool. The extension picture
  * carries how a person adds to it. */
-function ProvenanceCard({ token }: { token: string }) {
+export function ProvenanceCard({ token, enabled = true }: { token: string; enabled?: boolean }) {
   const { data } = useQuery({
     queryKey: dataKeys.jobContributions(),
     queryFn: () => jobsApi.contributions(token),
-    enabled: !!token,
+    enabled: !!token && enabled,
     staleTime: 10 * 60 * 1000,
   })
 
@@ -134,12 +125,12 @@ function ProvenanceCard({ token }: { token: string }) {
 /* ── 2 · Followed companies (absorbed the old "Live intel" card — both linked
  * to the same heatmap from the same demand read, so they were one surface
  * wearing two frames; the top-demand line now lives here). ─────────────── */
-function FollowedCard({ token }: { token: string }) {
-  const following = useFollowCompany(token)
+export function FollowedCard({ token, enabled = true }: { token: string; enabled?: boolean }) {
+  const following = useFollowCompany(token, { enabled })
   const { data: demand } = useQuery({
     queryKey: dataKeys.userSkillDemand(),
     queryFn: () => jobsApi.mySkillDemand(token),
-    enabled: !!token,
+    enabled: !!token && enabled,
     staleTime: 10 * 60 * 1000,
   })
   const companies = following.companies

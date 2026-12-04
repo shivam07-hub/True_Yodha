@@ -1,0 +1,48 @@
+/* One Home (#73): the ribbon over the feed. One font, sentence case, no mono:
+   the active tab is shown by its underline, not by a filled pill. */
+.oh-ribbon {
+  display: flex;
+  gap: var(--tm-space-lg);
+  margin-bottom: var(--tm-space-md);
+  border-bottom: 1px solid var(--tm-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.oh-ribbon::-webkit-scrollbar { display: none; }
+
+.oh-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tm-space-xs);
+  margin-bottom: -1px;
+  padding: var(--tm-space-sm) 0;
+  border-bottom: 2px solid transparent;
+  color: var(--tm-text-muted);
+  font-size: var(--tm-fs-body);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--tm-dur-fast) var(--tm-ease), border-color var(--tm-dur-fast) var(--tm-ease);
+}
+.oh-tab:hover { color: var(--tm-text); }
+.oh-tab[aria-current="page"] {
+  color: var(--tm-text);
+  border-bottom-color: var(--tm-interactive);
+}
+.oh-tab-count {
+  color: var(--tm-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The stage list's own controls sit right, above its cards. */
+.oh-stage-head {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--tm-space-xs);
+  margin-bottom: var(--tm-space-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oh-tab { transition: none; }
+}

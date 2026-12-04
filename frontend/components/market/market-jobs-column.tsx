@@ -169,7 +169,7 @@ export function MarketJobsColumn({
       ) : null}
 
       {!readingEmpty && !q && !skillFacet && !filters.roleFamily && filters.lane === "jobs" ? (
-        <AgentPicksBand token={token} hasCv={hasCv} context="feed" onSave={onSave} onSkip={onSkip} openTailor={j => openTailor(j, "agent_pick")} />
+        <AgentPicksBand token={token} hasCv={hasCv} onSave={onSave} onSkip={onSkip} openTailor={j => openTailor(j, "agent_pick")} />
       ) : null}
 
       <div style={{ marginTop: 8 }}>

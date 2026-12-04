@@ -17,8 +17,7 @@ import "./notification-bell.css"
    an age-based nag that escalated every saved role to `urgent` simply for
    ageing — 251 of 331 rows sat at the top rung — and across 326 sends it
    produced 0 tailors, 0 applies and 0 removals. "What do I do now" already has
-   one ranked answer in the Next chip (`deriveNextAction`), rendered where the
-   user is looking. Retired rows are still in the table until they are deleted,
+   one ranked answer in Your next moves, on the left rail beside the feed. Retired rows are still in the table until they are deleted,
    so they stay filtered out below. */
 
 const UNREAD_POLL_MS = 60_000

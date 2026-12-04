@@ -15,13 +15,7 @@ const record = (stages: Partial<Record<CollectionStage, number>>): CollectionRes
 
 test("the nav reads the resolver's counts, not its own derivation", () => {
   const counts = deriveJourneyCounts(record({ saved: 3, tailored: 2, applied: 1 }))
-  assert.deepEqual(counts, { collected: 3, tailored: 2, liveRooms: null })
-})
-
-test("found is not collected — nothing has been claimed yet", () => {
-  // Counting Myro's offer as the user's pipeline made the badge promise work
-  // they had never agreed to do.
-  assert.equal(deriveJourneyCounts(record({ found: 12 })).collected, 0)
+  assert.deepEqual(counts, { tailored: 2, liveRooms: null })
 })
 
 test("closed rows never reach the badge", () => {
@@ -29,12 +23,12 @@ test("closed rows never reach the badge", () => {
   // the surface moved those to their own chip — so it counted rows it then hid.
   assert.deepEqual(
     deriveJourneyCounts(record({ saved: 2, closed: 9 })),
-    { collected: 2, tailored: 0, liveRooms: null },
+    { tailored: 0, liveRooms: null },
   )
 })
 
 test("an empty collection counts nothing", () => {
-  assert.deepEqual(deriveJourneyCounts(record({})), { collected: 0, tailored: 0, liveRooms: null })
+  assert.deepEqual(deriveJourneyCounts(record({})), { tailored: 0, liveRooms: null })
 })
 
 test("the Preparation count is the ladder's live rooms, the rail's own headline (ONE_PREP P5)", () => {

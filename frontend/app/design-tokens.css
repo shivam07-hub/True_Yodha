@@ -224,10 +224,11 @@
   --tm-sidebar-w:     240px;
   --tm-content-max:   1280px;
   --tm-public-content-max: 1180px;
-  /* Feed = r/popular: 732 column + 316 right rail. Workspace rail stays 360
-     (Prep + CV). Templates own page inset, not a 1280 blob. */
+  /* One Home (#73) = the LinkedIn shape: you (225) · feed (732) · the market
+     (300). Workspace rail stays 360 (Prep + CV). Templates own page inset. */
   --tm-feed-col:      732px;
-  --tm-feed-rail:     316px;
+  --tm-home-you:      225px;
+  --tm-home-market:   300px;
   --tm-workspace-rail: 360px;
   --tm-card-pad:      16px;
   --tm-card-pad-sm:   8px;
@@ -913,25 +914,44 @@ body::after {
   box-shadow: 0 0 0 1px var(--tm-accent-ring), var(--tm-shadow-2);
 }
 
-/* Feed template — r/popular: 732 column + 316 right rail. Collections and
-   Market are the proof. */
+/* One Home (#73): three columns, the LinkedIn shape. Left rail = you, centre =
+   the feed, right rail = the market. Both rails stay narrow so the feed keeps
+   its width. Below 1180 the "you" rail joins the market rail on the right;
+   below 980 everything stacks, you first. The skeleton uses the same class. */
 .tm-feed-page {
   padding: var(--tm-page-py) var(--tm-page-px) var(--tm-space-xl);
   margin: 0 auto;
 }
-.tm-feed-page .mc-workspace {
-  grid-template-columns: minmax(0, var(--tm-feed-col)) var(--tm-feed-rail);
+.oh-home {
+  display: grid;
+  grid-template-columns: var(--tm-home-you) minmax(0, var(--tm-feed-col)) var(--tm-home-market);
+  grid-template-areas: "you main market";
   gap: var(--tm-space-lg);
-  max-width: calc(var(--tm-feed-col) + var(--tm-feed-rail) + var(--tm-space-lg));
+  align-items: start;
+  max-width: calc(var(--tm-home-you) + var(--tm-feed-col) + var(--tm-home-market) + 2 * var(--tm-space-lg));
   margin: 0 auto;
   width: 100%;
+}
+.oh-you { grid-area: you; }
+.oh-main { grid-area: main; min-width: 0; }
+.oh-market { grid-area: market; }
+@media (max-width: 1180px) {
+  .oh-home {
+    grid-template-columns: minmax(0, 1fr) var(--tm-home-market);
+    grid-template-areas: "main you" "main market";
+    grid-template-rows: auto 1fr;
+    max-width: calc(var(--tm-feed-col) + var(--tm-home-market) + var(--tm-space-lg));
+  }
+  .oh-you, .oh-market { position: static; max-height: none; overflow-y: visible; }
 }
 @media (max-width: 980px) {
   .tm-feed-page {
     padding: var(--tm-mobile-page-py) var(--tm-mobile-page-px) calc(var(--tm-space-xl) + var(--tm-mobile-bottomnav-h));
   }
-  .tm-feed-page .mc-workspace {
+  .oh-home {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "you" "main" "market";
+    grid-template-rows: none;
     max-width: none;
   }
 }

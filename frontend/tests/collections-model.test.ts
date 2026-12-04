@@ -121,7 +121,7 @@ test("neither skin re-derives the partition it is handed", () => {
   // resolver's answers (CONTEXT.md → Collection Record). Both skins used to
   // compute all three, separately, off three caches that could disagree.
   for (const path of [
-    "../components/collections/collections-desktop.tsx",
+    "../components/market/collection-stage-list.tsx",
     "../mobile/redesign/collections-surface.tsx",
   ]) {
     const src = read(path)
@@ -178,7 +178,7 @@ test("isEmpty is a verdict about the data, never the absence of it", () => {
 
 test("both skins branch on isLoading before any empty state can speak", () => {
   for (const path of [
-    "../components/collections/collections-desktop.tsx",
+    "../components/market/collection-stage-list.tsx",
     "../mobile/redesign/collections-surface.tsx",
   ]) {
     const src = read(path)
@@ -193,8 +193,9 @@ test("both skins branch on isLoading before any empty state can speak", () => {
 test("a stage-less surface renders no rows and no empty verdict", () => {
   // `stage` is null while landing is unknown; `byStage(null)` must not be called
   // and `emptyCopy(null)` must not be rendered.
+  // One Home's stage list always has a stage (its tab); only the phone skin
+  // waits on the landing.
   for (const path of [
-    "../components/collections/collections-desktop.tsx",
     "../mobile/redesign/collections-surface.tsx",
   ]) {
     const src = read(path)
@@ -220,20 +221,5 @@ test("a zero match score is no fit, not a zero fit — on every surface", () => 
   const sheet = read("../mobile/redesign/job-detail-sheet.tsx")
   assert.match(sheet, /const fitKnown = row\.fit > 0/, "the phone detail sheet")
   assert.match(sheet, /fitKnown \? row\.fit : "—"/, "the sheet must show no number when there is no fit")
-})
-
-test("the picks band renders no chrome when every card is declined", () => {
-  // Collections declines every pick until the record lands. The band used to
-  // print its title, its promise and its closing divider over nothing.
-  const band = read("../components/jobs/agent-picks-band.tsx")
-  assert.match(band, /if \(!cards\.length && !showPassedOn\) return null/)
-  // ...and the one thing that can now survive an empty card list is scoped to
-  // the surface that owns its cards, which Collections does not.
-  assert.match(band, /const showPassedOn = !renderCard && passedOn\.length > 0/)
-  const buildAt = band.indexOf("const cards = picks")
-  const guardAt = band.indexOf("if (!cards.length && !showPassedOn) return null")
-  const headerAt = band.indexOf("tm-agentpicks-head")
-  assert.ok(buildAt > -1 && guardAt > buildAt, "cards must be built before the guard")
-  assert.ok(guardAt < headerAt, "the guard must run before the header renders")
 })
 

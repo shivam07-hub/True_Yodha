@@ -1,6 +1,6 @@
 "use client"
 
-import { Fragment, Suspense, useEffect, useState } from "react"
+import { Fragment, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 
@@ -10,8 +10,6 @@ import { MyroLogo } from "@/components/myro-logo"
 import { TopbarNav, NavContentCluster } from "@/components/nav/topbar-nav"
 import { CONTENT_NAV } from "@/lib/nav-items"
 import { NotificationBell } from "@/components/nav/notification-bell"
-import { ScoreChip } from "@/components/nav/score-chip"
-import { NextChip } from "@/components/nav/next-chip"
 import { SettingsModal, type Tab as SettingsTab } from "@/components/settings-modal"
 import { MyrologyOptInPrompt } from "@/components/myrology-optin-prompt"
 import { ThemeControl } from "@/components/ui/theme-control"
@@ -117,18 +115,8 @@ export function AuthedTopStrip({ model, mountFeedbackHub = false }: AuthedTopStr
 
         {/* Right cluster */}
         <div className="tm-topbar-right">
-          {/* The one durable answer to "what now". It reads the same saved-job
-              and application state as Collections and the reminder bell, so a
-              finished Main CV never masquerades as unfinished. Suspense because
-              it reads the query string (the open job) and this same strip renders
-              on statically-generated public routes. */}
-          <Suspense fallback={null}>
-            <NextChip cvPresence={nav.cvPresence} />
-          </Suspense>
-
-          {/* Myro Score — status carried through every stage (unified-structure lock #9) */}
-          <ScoreChip />
-
+          {/* The NEXT pill and the score left the bar (#73 One Home): the left
+              rail of /market carries both, beside the feed they act on. */}
           {/* Fresh-match notifications (Backlog #36) */}
           <NotificationBell />
 

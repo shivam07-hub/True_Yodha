@@ -87,7 +87,7 @@ export function FinishTailoringLane({
       </div>
       {overflow > 0 && (
         <Link href="/collections" className="tm-lib-continue-more">
-          {overflow} more in Collections
+          {overflow} more to finish
         </Link>
       )}
     </section>

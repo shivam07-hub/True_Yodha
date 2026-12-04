@@ -15,7 +15,7 @@ test("queued becomes mark sent; due follow-up is still a user tap", () => {
 })
 
 test("desk is wired from collections and the job reach surfaces", () => {
-  assert.match(read("components/collections/collections-desktop.tsx"), /ReachDueStrip/)
+  assert.match(read("components/market/collection-stage-list.tsx"), /ReachDueStrip/)
   assert.match(read("mobile/redesign/collections-surface.tsx"), /ReachDueStrip/)
   assert.match(read("components/dashboard/reach-section.tsx"), /ReachLog/)
   assert.match(read("components/reach/reach-log.tsx"), /href=\{`\/reach\?jobId=/)

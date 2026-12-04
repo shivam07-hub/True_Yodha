@@ -5,9 +5,10 @@ import test from "node:test"
 const read = (rel: string) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8")
 const code = (rel: string) => read(rel).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")
 
-test("Market is a feed: 732 column, 316 rail on the right", () => {
+test("One Home is three columns: you · the feed · the market (#73)", () => {
   const page = code("app/(authed)/market/page.tsx")
   const frame = code("components/market/market-feed-frame.tsx")
+  const tab = code("components/market/jobs-tab.tsx")
   const intel = code("components/market/market-intel.css")
   const tokens = read("app/design-tokens.css")
   const skel = code("components/loading/desktop-page-skeletons.tsx")
@@ -15,39 +16,42 @@ test("Market is a feed: 732 column, 316 rail on the right", () => {
 
   assert.match(page, /tm-intel-page tm-feed-page/)
   assert.doesNotMatch(page, /maxWidth:\s*1480/)
-  assert.doesNotMatch(page, /padding:\s*"32px 36px 64px"/)
 
-  // Feed first, greeting + intel second — the 316 column is a RIGHT rail.
-  const main = frame.indexOf('className="mc-ws-main"')
-  const rail = frame.indexOf("tm-market-rail")
-  assert.ok(main > -1 && rail > main, "the market rail must follow the feed")
-  assert.match(page, /railHead=/)
-  assert.match(page, /<MissionHeroRail\b/)
-  assert.ok(page.indexOf("<MissionHeroRail") > page.indexOf("railHead="))
-  assert.match(code("components/market/jobs-tab.tsx"), /<MarketRail\b/)
+  // Left rail = you, centre = the feed, right rail = the market, in DOM order.
+  const you = frame.indexOf('className="oh-you')
+  const main = frame.indexOf('className="oh-main')
+  const market = frame.indexOf('className="oh-market')
+  assert.ok(you > -1 && main > you && market > main, "you, then the feed, then the market")
+  assert.match(page, /you=\{/)
+  assert.ok(page.indexOf("<MissionHeroRail") > page.indexOf("you={"), "the greeting and score sit in the left rail")
+  assert.match(page, /<HomeRibbon\b/)
+  assert.match(tab, /<ProvenanceCard\b/)
+  assert.match(tab, /<MarketRail\b/)
+  assert.match(tab, /<FollowedCard\b/)
 
   // Nested 640+320 inside the feed column would recreate the 1480 shell.
   assert.doesNotMatch(intel, /minmax\(0,\s*640px\)\s+320px/)
   assert.doesNotMatch(intel, /tm-market-layout/)
-  assert.doesNotMatch(code("components/market/jobs-tab.tsx"), /tm-market-layout/)
+  assert.doesNotMatch(tab, /tm-market-layout/)
   assert.doesNotMatch(code("components/market/market.css"), /max-width:\s*680px/)
 
+  // Rails stay narrow so the feed keeps its width.
   assert.match(tokens, /--tm-feed-col:\s*732px/)
-  assert.match(tokens, /--tm-feed-rail:\s*316px/)
-  assert.match(tokens, /minmax\(0,\s*var\(--tm-feed-col\)\)\s+var\(--tm-feed-rail\)/)
+  assert.match(tokens, /--tm-home-you:\s*225px/)
+  assert.match(tokens, /--tm-home-market:\s*300px/)
+  assert.match(tokens, /var\(--tm-home-you\)\s+minmax\(0,\s*var\(--tm-feed-col\)\)\s+var\(--tm-home-market\)/)
 
-  // Default workspace rail stays 248 — Prep and anything unconverted still
-  // read it. Market scopes 732+316 via .tm-feed-page, like Collections.
+  // Default workspace rail stays 248: Prep and anything unconverted read it.
   assert.match(mc, /grid-template-columns:\s*248px minmax\(0,\s*1fr\)/)
 
+  // The boot skeleton is the same grid, or the swap to content moves the page.
   const skelFn = skel.indexOf("export function MarketDesktopSkeleton")
   const skelEnd = skel.indexOf("export function IntelDesktopSkeleton")
   const marketSkel = skel.slice(skelFn, skelEnd)
-  assert.match(marketSkel, /var\(--tm-feed-col\)/)
-  assert.match(marketSkel, /var\(--tm-feed-rail\)/)
+  assert.match(marketSkel, /className="oh-home"/)
   assert.doesNotMatch(marketSkel, /1480/)
-  assert.doesNotMatch(marketSkel, /248px/)
-  const skelFeed = marketSkel.indexOf("<FeedRow")
-  const skelRail = marketSkel.indexOf("RailWidget")
-  assert.ok(skelFeed > -1 && skelRail > skelFeed, "skeleton feed precedes the right rail")
+  const sYou = marketSkel.indexOf('className="oh-you"')
+  const sMain = marketSkel.indexOf('className="oh-main"')
+  const sMarket = marketSkel.indexOf('className="oh-market"')
+  assert.ok(sYou > -1 && sMain > sYou && sMarket > sMain, "skeleton columns in page order")
 })

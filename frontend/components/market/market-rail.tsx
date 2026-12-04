@@ -70,7 +70,7 @@ export function MarketRail(props: MarketRailProps) {
   // vocabulary for one fact. The rail carries intel the feed can't: skill
   // demand, who's hiring, listings to verify.
   return (
-    <aside className="mi-rail" aria-label="Market intel">
+    <div className="mi-rail">
       {/* HERO: the core market lesson. Owns its own loading/empty state — it
           reads the skill-demand snapshot, not the /jobs/analytics scan the
           trending widget below still uses. */}
@@ -134,7 +134,7 @@ export function MarketRail(props: MarketRailProps) {
           <p className="mi-foot">Tap a role → vote inside it. Or report any job you can&rsquo;t find after checking its career page.</p>
         </div>
       ) : null}
-    </aside>
+    </div>
   )
 }
 

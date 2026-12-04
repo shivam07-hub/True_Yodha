@@ -51,39 +51,6 @@ function StatTiles({ n = 4 }: { n?: number }) {
   )
 }
 
-export function DashboardDesktopSkeleton() {
-  return (
-    <div style={{ ...PAGE, padding: "var(--tm-page-py) var(--tm-page-px) var(--tm-space-xl)" }}>
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "minmax(0, var(--tm-feed-col)) var(--tm-feed-rail)",
-          gap: "var(--tm-space-lg)",
-          maxWidth: "calc(var(--tm-feed-col) + var(--tm-feed-rail) + var(--tm-space-lg))",
-          margin: "0 auto",
-          width: "100%",
-          alignItems: "start",
-        }}
-      >
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            {[64, 78, 52, 84, 60].map((w) => (
-              <Skeleton key={w} style={{ width: w, height: 32, borderRadius: 10 }} />
-            ))}
-          </div>
-          {[0, 1, 2].map((i) => (
-            <FeedRow key={i} />
-          ))}
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <RailWidget rows={4} />
-          <RailWidget rows={3} logo />
-        </div>
-      </div>
-    </div>
-  )
-}
-
 function FeedRow() {
   return (
     <Card>
@@ -129,40 +96,35 @@ function RailWidget({ rows, logo }: { rows: number; logo?: boolean }) {
   )
 }
 
+/** One Home (#73): the same `.oh-home` grid the page renders, so the swap to
+ *  content does not relayout. You · ribbon and feed · the market. */
 export function MarketDesktopSkeleton() {
   return (
-    <div style={{ ...PAGE, padding: "var(--tm-page-py) var(--tm-page-px) var(--tm-space-xl)" }}>
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "minmax(0, var(--tm-feed-col)) var(--tm-feed-rail)",
-          gap: "var(--tm-space-lg)",
-          maxWidth: "calc(var(--tm-feed-col) + var(--tm-feed-rail) + var(--tm-space-lg))",
-          margin: "0 auto",
-          width: "100%",
-          alignItems: "start",
-        }}
-      >
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <div style={{ display: "flex", gap: 8 }}>
-            <Bar w={40} h={40} r={10} />
-            <Bar w={88} h={32} r={10} />
-            <Bar w={72} h={32} r={10} />
-            <Bar w={80} h={32} r={8} />
+    <div className="tm-feed-page" style={{ overflowY: "auto", height: "100%" }}>
+      <div className="oh-home">
+        <div className="oh-you" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <Bar w={150} h={16} r={4} />
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <Skeleton style={{ width: 56, height: 56, borderRadius: 10, flexShrink: 0 }} />
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <Bar w={64} h={10} r={4} />
+              <Bar w={80} h={14} r={4} />
+            </div>
+          </div>
+          <RailWidget rows={4} />
+        </div>
+        <div className="oh-main" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ display: "flex", gap: 24, paddingBottom: 12 }}>
+            {[104, 48, 64, 56].map((w) => (
+              <Bar key={w} w={w} h={14} r={4} />
+            ))}
           </div>
           {[0, 1, 2].map((i) => (
             <FeedRow key={i} />
           ))}
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <Bar w={170} h={16} r={4} />
-          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <Skeleton style={{ width: 68, height: 68, borderRadius: 10, flexShrink: 0 }} />
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <Bar w={72} h={10} r={4} />
-              <Bar w={88} h={14} r={4} />
-            </div>
-          </div>
+        <div className="oh-market" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <RailWidget rows={3} />
           <RailWidget rows={6} />
           <RailWidget rows={4} logo />
         </div>

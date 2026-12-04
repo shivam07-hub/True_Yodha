@@ -2,7 +2,6 @@ import { PrepRoomSkeleton, PrepSkeleton } from "@/components/preparations/prep-s
 import { CVRouteSkeleton } from "@/components/loading/route-loading/skeleton-mirrors/cv-route-skeleton"
 import { SkeletonSkin } from "@/components/loading/skeleton-skin"
 import {
-  DashboardDesktopSkeleton,
   GenericDesktopSkeleton,
   IntelDesktopSkeleton,
   MarketDesktopSkeleton,
@@ -35,7 +34,9 @@ function RouteSkeleton({ desktop, mobile }: { desktop: React.ReactNode; mobile: 
 }
 
 export function DashboardSkeleton() {
-  return <RouteSkeleton desktop={<DashboardDesktopSkeleton />} mobile={<CollectionsMobileSkeleton />} />
+  // Desktop /collections forwards to One Home (/market, #73), so its boot shape
+  // is the destination's. The phone keeps the Collections skin until H5.
+  return <RouteSkeleton desktop={<MarketDesktopSkeleton />} mobile={<CollectionsMobileSkeleton />} />
 }
 
 export function MarketSkeleton() {
@@ -68,8 +69,9 @@ export function ReachSkeleton() {
  *            replaces itself with /market and renders MarketSkeleton for that
  *            reason. The boundary was painting the shape of a page that no
  *            longer exists, then the stub repainted the destination's shape.
- *            /collections keeps DashboardSkeleton — it is the page that
- *            inherited that layout, and its page.tsx renders it.
+ *            /collections keeps DashboardSkeleton: on desktop it forwards
+ *            to One Home and paints that page's shape; on the phone it is
+ *            still the Collections surface.
  *
  *   /skills  returned a stat-tile skeleton over the score map's ring. (The
  *            route retired into the Preparation rooms, ONE_PREP P7.)

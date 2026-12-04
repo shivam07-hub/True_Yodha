@@ -41,14 +41,6 @@ function AttentionBadge() {
   )
 }
 
-function ApertureIcon({ active }: { active: boolean }) {
-  return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden style={{ opacity: active ? 1 : 0.7, flexShrink: 0 }}>
-      <path d="M12 2.5C12 2.5 13.1 9.1 15.5 11.5C17.9 13.9 21.5 12 21.5 12C21.5 12 17.9 10.1 15.5 12.5C13.1 14.9 12 21.5 12 21.5C12 21.5 10.9 14.9 8.5 12.5C6.1 10.1 2.5 12 2.5 12C2.5 12 6.1 13.9 8.5 11.5C10.9 9.1 12 2.5 12 2.5Z" />
-    </svg>
-  )
-}
-
 export function TopbarNav({ nav }: { nav: NavUnlocksVm }) {
   const pathname = usePathname()
   const counts = useJourneyCounts()
@@ -79,7 +71,6 @@ export function TopbarNav({ nav }: { nav: NavUnlocksVm }) {
   // Journey counts (unified-structure S1): the nav IS the pipeline read.
   const countFor = (r: RenderItem): number | undefined => {
     if (!counts) return undefined
-    if (r.renderKey === "home") return counts.collected
     if (r.renderKey === "cv") return counts.tailored
     if (r.renderKey === "preparations") return counts.liveRooms ?? undefined
     return undefined
@@ -105,7 +96,6 @@ export function TopbarNav({ nav }: { nav: NavUnlocksVm }) {
               // links and never which one you are on.
               aria-current={active ? "page" : undefined}
             >
-              {item.id === "home" && <ApertureIcon active={active} />}
               {item.id === "market" && <span className="tm-nav-live-dot" aria-hidden />}
               {item.special ? `✦ ${item.label}` : item.label}
               <TabCount n={countFor(item)} />

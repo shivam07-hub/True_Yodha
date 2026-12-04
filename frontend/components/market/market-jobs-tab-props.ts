@@ -25,6 +25,12 @@ export interface MarketJobsTabProps {
   onFeedSettled?: () => void
   onDemandSettled?: () => void
   onAnalyticsSettled?: () => void
+  /** Above the Picked for you feed only (Myro Search strip, tailor coach). */
   header?: ReactNode
-  railHead?: ReactNode
+  /** The left rail: you. */
+  you: ReactNode
+  /** Picked for you · Saved · Tailored · Applied, over every tab. */
+  ribbon: ReactNode
+  /** Saved, Tailored or Applied in place of the feed; absent on Picked for you. */
+  body?: ReactNode
 }

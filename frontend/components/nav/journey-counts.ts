@@ -17,9 +17,7 @@ import { useAuth } from "@/lib/hooks/use-auth"
  */
 
 export interface JourneyCounts {
-  /** Saved roles still in play — collected, not yet tailored or applied. */
-  collected: number
-  /** Of those, how many already have a tailored CV. THE goal-line number. */
+  /** Saved roles that already have a tailored CV. THE goal-line number. */
   tailored: number
   /** Prep rooms that can still move — the ladder's own count, the rail's
    *  "N live" (ONE_PREP P5). Null until the ladder has been read. */
@@ -32,10 +30,7 @@ export function deriveJourneyCounts(
 ): JourneyCounts {
   const { stages } = collection
   return {
-    // `found` is not collected — nothing has been claimed yet. It is Myro's
-    // offer, and counting it here made the badge promise work the user had
-    // never agreed to do.
-    collected: stages.saved ?? 0,
+    // Saved's count moved onto One Home's ribbon (#73) with the Collections tab.
     tailored: stages.tailored ?? 0,
     // Saved jobs are rooms, and only the server can see a closed listing, so
     // the count is the ladder's — one definition with the rail's headline.

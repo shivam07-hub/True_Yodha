@@ -8,6 +8,11 @@ import { dataKeys } from "@/lib/domain-data"
 import type { CareerBand, JobLocationFilters } from "@/lib/api"
 import { MarketJobsTab } from "@/components/market/jobs-tab"
 import { MissionHeroRail } from "@/components/mission-control/mission-hero-rail"
+import { FirstSuccessChecklist } from "@/components/onboarding/first-success-checklist"
+import { HomeRibbon } from "@/components/market/home-ribbon"
+import { CollectionStageList } from "@/components/market/collection-stage-list"
+import { useCollection } from "@/lib/collections/use-collection"
+import { homeHref, homeTabForStage, parseHomeTab, type HomeTab } from "@/lib/collections/home-tabs"
 import { MatchesRefreshBanner } from "@/components/jobs/matches-refresh-banner"
 import { MarketTailorCoach } from "@/components/market/market-tailor-coach"
 import { SetupNudge } from "@/components/common/setup-nudge"
@@ -21,7 +26,6 @@ import { RequiresCareerTarget } from "@/components/career-path/requires-career-t
 import { MarketSkeleton } from "@/components/loading/page-skeletons"
 
 type BrowsePatch = {
-  tab?: "jobs" | "heatmap"
   q?: string
   skill?: string | null
   filters?: FeedFilters
@@ -52,6 +56,10 @@ function IntelPageInner() {
   const locationMode = ""
   const activeTab: "jobs" | "heatmap" = searchParams.get("tab") === "heatmap" ? "heatmap" : "jobs"
   const jobSkillFacet = searchParams.get("skill") || null
+  // One Home (#73): the ribbon tab and a deep-linked job inside it.
+  const homeTab = parseHomeTab(searchParams.get("tab"))
+  const deepJobId = searchParams.get("jobId")
+  const collection = useCollection(token)
 
   // The intel heatmap moved to its own home at /intel (Signal Thread L2). Any
   // old ?tab=heatmap link redirects there, carrying a skill facet through.
@@ -110,7 +118,6 @@ function IntelPageInner() {
       if (value) next.set(key, value)
       else next.delete(key)
     }
-    if (patch.tab !== undefined) set("tab", patch.tab === "jobs" ? null : patch.tab)
     if (patch.q !== undefined) set("q", patch.q.trim() || null)
     if (patch.skill !== undefined) set("skill", patch.skill?.trim() || null)
     if (patch.filters) {
@@ -122,6 +129,27 @@ function IntelPageInner() {
     const query = next.toString()
     router.replace(`/market${query ? `?${query}` : ""}`, { scroll: false })
   }, [router, searchParams])
+
+  // A tab keeps the browse filters; only the job it opened stays behind.
+  const tabHref = useCallback((tab: HomeTab) => {
+    const next = new URLSearchParams(searchParams.toString())
+    next.delete("jobId")
+    if (tab === "picked") next.delete("tab")
+    else next.set("tab", tab)
+    const query = next.toString()
+    return `/market${query ? `?${query}` : ""}`
+  }, [searchParams])
+
+  // A deep link names a job, and the record decides its stage. When they
+  // disagree (the job moved on since the link was made), follow the job, or a
+  // bell prompt opens a list that does not hold it.
+  useEffect(() => {
+    if (!deepJobId || homeTab === "picked") return
+    const entry = collection.byId.get(deepJobId)
+    if (!entry) return
+    const owner = homeTabForStage(entry.stage)
+    if (owner !== homeTab) router.replace(homeHref(owner, deepJobId), { scroll: false })
+  }, [deepJobId, homeTab, collection.byId, router])
 
   const locFilters = useMemo(
     () => ({
@@ -229,11 +257,17 @@ function IntelPageInner() {
             <MarketTailorCoach enabled={profileData?.direction?.is_set ?? false} />
           </>
         }
-        railHead={
-          <MissionHeroRail
-            token={heroEnabled ? token : null}
-            onSettled={onHeroSettled}
-          />
+        ribbon={<HomeRibbon active={homeTab} counts={collection.counts} hrefFor={tabHref} />}
+        body={
+          homeTab === "picked" ? undefined : (
+            <CollectionStageList key={homeTab} token={token ?? ""} stage={homeTab} initialJobId={deepJobId} />
+          )
+        }
+        you={
+          <>
+            <MissionHeroRail token={heroEnabled ? token : null} onSettled={onHeroSettled} />
+            {heroEnabled && token ? <FirstSuccessChecklist token={token} /> : null}
+          </>
         }
       />
     </div>

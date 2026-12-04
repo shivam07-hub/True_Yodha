@@ -111,7 +111,7 @@ export function CapturePill({
         e.stopPropagation()
         onSave?.()
       }}
-      aria-label={label ? `Save ${label} to Collections` : "Save to Collections"}
+      aria-label={label ? `Save ${label}` : "Save job"}
     >
       <Star aria-hidden /> Save
     </button>

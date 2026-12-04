@@ -79,7 +79,8 @@ export const AUTHED_NAV: NavItem[] = [
     label: "Collections",
     desc: "Your saved roles — tailor next, finish, apply",
     stage: "base",
-    surfaces: ["desktop", "mobile"],
+    // Desktop: a tab of One Home now (/market, #73). The phone keeps it until H5.
+    surfaces: ["mobile"],
     mobileIcon: "mission",
   },
   // Practice has no tab: it runs in a Preparation room's step 2 (ONE_PREP P7).

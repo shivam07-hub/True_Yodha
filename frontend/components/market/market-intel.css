@@ -1,4 +1,4 @@
-/* Market intel rail widgets. The 732+316 frame lives on .tm-feed-page
+/* Market intel rail widgets. The three-column frame lives on .oh-home
    (design-tokens.css); this file must not recreate a nested 640+320. */
 
 /* Feed template owns the 316 rail's sticky scrollport. A second sticky
@@ -14,9 +14,6 @@
   overflow: visible;
   padding-right: 0;
   margin-right: 0;
-}
-@media (max-width: 980px) {
-  .tm-feed-page .tm-market-rail { order: -1; }
 }
 .mi-story {
   position: relative; overflow: hidden;

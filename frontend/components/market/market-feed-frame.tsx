@@ -2,33 +2,37 @@
 
 import type { ReactNode } from "react"
 import "@/app/(authed)/home/mission-control.css"
+import "./one-home.css"
 
-/** Feed template for /market: 732 column, 316 rail on the right. Drawers
- *  stay outside the grid so they cannot become a third track. */
+/** One Home (#73): you · the feed · the market. The grid lives on `.oh-home`
+ *  (design-tokens.css). Drawers stay outside the grid so they cannot become a
+ *  fourth track. */
 export function MarketFeedFrame({
-  header,
-  railHead,
+  you,
+  top,
   children,
   rail,
   extras,
 }: {
-  header?: ReactNode
-  railHead?: ReactNode
+  you: ReactNode
+  top?: ReactNode
   children: ReactNode
   rail: ReactNode
   extras?: ReactNode
 }) {
   return (
     <>
-      <div className="mc-workspace">
-        <div className="mc-ws-main">
-          {header}
+      <div className="oh-home">
+        <aside className="oh-you mc-ws-rail" aria-label="You">
+          {you}
+        </aside>
+        <div className="oh-main mc-ws-main">
+          {top}
           {children}
         </div>
-        <div className="mc-ws-rail tm-market-rail">
-          {railHead}
+        <aside className="oh-market mc-ws-rail tm-market-rail" aria-label="The market">
           {rail}
-        </div>
+        </aside>
       </div>
       {extras}
     </>

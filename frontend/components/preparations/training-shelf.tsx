@@ -119,8 +119,8 @@ export function NoRoomsDoor() {
       <p>
         <strong>No rooms yet.</strong> Save a job and its room opens here.
       </p>
-      <Button nativeButton={false} size="sm" render={<Link href="/collections" />}>
-        Open Collections
+      <Button nativeButton={false} size="sm" render={<Link href="/market" />}>
+        Browse jobs
       </Button>
     </div>
   )

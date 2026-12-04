@@ -116,8 +116,8 @@ export function CollectionRow({
                 <button
                   type="button"
                   className="db-icon-btn tm-dismiss-action"
-                  aria-label="Remove from Collections"
-                  title="Remove from Collections"
+                  aria-label="Remove from your jobs"
+                  title="Remove from your jobs"
                   onClick={removeThen}
                 >
                   <X size={16} aria-hidden />

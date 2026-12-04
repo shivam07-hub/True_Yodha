@@ -8,11 +8,8 @@ test("agent pick cards use the same Skip / Save / Share triage as the feed", () 
   const band = read("../components/jobs/agent-picks-band.tsx")
   const mobile = read("../mobile/redesign/agent-picks-mobile.tsx")
 
-  // On /market the band's own card IS the market JobCard. A surface that owns a
-  // different card supplies it through `renderCard`; the band must never grow a
-  // third shape of its own.
+  // The band's card IS the market JobCard; it must never grow a shape of its own.
   assert.match(band, /<JobCard\b/, "the feed's Agent Picks must render the shared JobCard")
-  assert.match(band, /renderCard/, "a surface must be able to supply its own card")
   assert.match(band, /onSkip=/, "desktop Agent Picks must expose Skip")
   assert.doesNotMatch(
     band,
@@ -38,16 +35,6 @@ test("phone job-card swipe captures the pointer so Skip still works after the mm
   assert.match(swipe, /touchmove/, "iOS only blocks vertical scroll when touchmove is non-passive")
   assert.match(swipe, /passive:\s*false/)
 })
-
-test("inside the Ops folder a pick is a collection row, not a Save card", () => {
-  // After the Jobs face lock, picks on Collections would ring but still say
-  // "Save" — Save and Tailor CV as peers for one decision, on one screen.
-  const desktop = read("../components/collections/collections-desktop.tsx")
-  assert.match(desktop, /renderCard=/, "Collections must supply its own pick card")
-  assert.match(desktop, /openWhy/, "a pick opens on the reason Myro chose it")
-  assert.doesNotMatch(desktop, /<JobCard/, "the market Save card must not reach the Ops folder")
-})
-
 
 test("one job, one object: the reason rides inside the card and no pill re-judges it", () => {
   const band = read("../components/jobs/agent-picks-band.tsx")
@@ -104,9 +91,11 @@ test("both surfaces ask why a job was hidden, through one component", () => {
   assert.match(shared, /Myro stops picking that kind of work/)
 })
 
-test("a skip made in the Ops folder is not recorded as a market skip", () => {
+test("a skip made on the picks band is recorded where it happened: the market feed", () => {
+  // The Ops folder that once hosted this band is a tab of One Home (#73); the
+  // band now lives only in the Picked for you feed.
   const band = read("../components/jobs/agent-picks-band.tsx")
-  assert.match(band, /surface=\{context === "collections" \? "other" : "market"\}/)
+  assert.match(band, /surface="market"/)
 })
 
 
@@ -134,7 +123,7 @@ test("the band names what it stopped picking, and the way back is reachable", ()
   // with — and if the band hid itself when the rule emptied it, the undo would
   // be unreachable at exactly the moment it is wanted.
   assert.match(band, /passed_on/)
-  assert.match(band, /if \(!cards\.length && !showPassedOn\) return null/)
+  assert.match(band, /if \(!picks\.length && !showPassedOn\) return null/)
   assert.match(band, /clearPassedOn/)
   assert.match(band, /Show these again/)
 

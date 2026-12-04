@@ -11,7 +11,6 @@
 import { useMemo } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { users } from "@/lib/api"
-import { cvPresenceFromProfile, type CvPresence } from "@/lib/cv-presence"
 import { dataKeys } from "@/lib/domain-data"
 import { useSession } from "@/lib/hooks/use-auth"
 import { useIsAndroidApp } from "@/lib/platform/use-android-app"
@@ -27,8 +26,6 @@ import {
 
 export interface NavUnlocksVm {
   ctx: NavUnlockCtx
-  /** Authoritative CV state; `unknown` must never be rendered as `absent`. */
-  cvPresence: CvPresence
   /** Loading flag for the profile-backed gate (drives data-shaped skeletons). */
   loading: boolean
   visibleDesktop: NavItem[]
@@ -48,7 +45,6 @@ export function useNavUnlocks(): NavUnlocksVm {
   })
 
   const ctx = useMemo(() => deriveNavUnlockCtx(undefined, profile), [profile])
-  const cvPresence = cvPresenceFromProfile(profile)
 
   // Myrology renders in the left content cluster (beside Newsletter), not in the
   // primary workspace tabs — it is a side offering, not core workflow. It keeps
@@ -59,7 +55,6 @@ export function useNavUnlocks(): NavUnlocksVm {
 
   return {
     ctx,
-    cvPresence,
     loading: profileLoading,
     visibleDesktop: visibleNavItems("desktop", ctx).filter((i) => i.id !== "myrology"),
     content: myrologyVisible && myrologyItem ? [...CONTENT_NAV, myrologyItem] : CONTENT_NAV,

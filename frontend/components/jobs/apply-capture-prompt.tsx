@@ -67,7 +67,7 @@ export function ApplyCapturePrompt({ capture }: { capture: ApplyCapture }) {
     )
   }
   const message = capture.state === "saved"
-    ? "Kept in Collections"
+    ? "Kept in Saved"
     : capture.state === "submitted"
       ? "Marked applied"
       : capture.state === "reported"
