@@ -57,7 +57,9 @@ async def _judge_one(db, job: dict, *, local: bool = False) -> tuple[str, float,
     """
     title = str(job.get("job_title") or "")
     description = str(job.get("job_description") or "")
-    candidates = extract_skills(title, description)[: skill_judgment.MAX_CANDIDATES]
+    candidates = extract_skills(title, description, industry=job.get("industry"))[
+        : skill_judgment.MAX_CANDIDATES
+    ]
     if not candidates:
         return "no_candidates", 0.0, 0
 

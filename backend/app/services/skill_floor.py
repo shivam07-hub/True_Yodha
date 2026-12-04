@@ -245,9 +245,13 @@ def drain_skill_floor_queue(
         batch = claim_jobs_for_floor(db, owner=owner)
         if not batch:
             return {"jobs_seen": seen, "jobs_written": written, "jobs_empty": empty}
+        # The job's industry and its title's role decide which skill domains
+        # it may carry (#60); the lease returns the industry with the text.
         floors = {
             str(job["job_id"]): extract_skills(
-                str(job.get("job_title") or ""), str(job.get("job_description") or "")
+                str(job.get("job_title") or ""),
+                str(job.get("job_description") or ""),
+                industry=job.get("industry"),
             )
             for job in batch
         }

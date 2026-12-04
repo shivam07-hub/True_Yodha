@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from app.services import skill_floor
+from app.services import skill_floor, skill_gate
 from app.services.skill_extraction import ExtractedSkill
 
 
@@ -317,3 +317,30 @@ def test_cli_accepts_explicit_count_mode(monkeypatch) -> None:
     )
 
     assert skill_floor_cli.main(["--count"]) == 0
+
+
+def test_the_drain_gates_each_job_by_its_own_industry(monkeypatch) -> None:
+    # #60: the lease returns the industry, and Stage A reads it — a bank
+    # posting's medical aside is not a skill the bank hires for.
+    db = _ClaimDB(
+        [
+            [
+                {
+                    "job_id": "j1",
+                    "job_title": "Relationship Manager",
+                    "job_description": "Serve hospital clients. Knowledge of Oncology helps. Sell Loans.",
+                    "industry": "BFSI",
+                }
+            ],
+            [],
+        ]
+    )
+    db._tables["skills"] = [{"id": 1, "taxonomy_key": "Loans"}, {"id": 2, "taxonomy_key": "Oncology"}]
+    monkeypatch.setattr(skill_gate, "TABLE_APPROVED_ON", "2026-12-04")
+    monkeypatch.setattr(skill_gate, "_industry_l1", lambda: {"BFSI": frozenset({"Finance", "Sales", "Business"})})
+    monkeypatch.setattr(skill_gate, "_function_l1", lambda: {})
+
+    skill_floor.drain_skill_floor_queue(db)
+
+    written = {row["skill_id"] for write in db.writes for row in write["payload"]}
+    assert written == {1}

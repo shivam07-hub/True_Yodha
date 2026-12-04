@@ -22,10 +22,10 @@ from app.workers import jobs_compute_worker
 NOTICE_CAUSE_KEY = "work_lane:skill_floor_drain:AbandonedJobError"
 NOTICE_CAUSE_KEY = "dead_man:skill_floor"
 
-_LEASE = (
-    Path(__file__).parents[2]
-    / "database/migrations/20261003120000_skill_floor_claim_lease.sql"
-)
+_MIGRATIONS = Path(__file__).parents[2] / "database/migrations"
+_LEASE = _MIGRATIONS / "20261003120000_skill_floor_claim_lease.sql"
+# The claim's live definition: #60 added the job's industry to what it returns.
+_CLAIM = _MIGRATIONS / "20261204130000_skill_floor_lease_reads_industry.sql"
 
 
 def _function_body(sql: str, name: str) -> str:
@@ -33,7 +33,7 @@ def _function_body(sql: str, name: str) -> str:
 
 
 def test_the_claim_takes_a_lease_and_never_writes_the_verdict() -> None:
-    claim = _function_body(_LEASE.read_text(), "claim_skill_floor_lease")
+    claim = _function_body(_CLAIM.read_text(), "claim_skill_floor_lease")
 
     assert "FOR UPDATE SKIP LOCKED" in claim
     assert "skill_floor_attempted_at IS NULL" in claim, "a settled job is never served again"
@@ -44,7 +44,7 @@ def test_the_claim_takes_a_lease_and_never_writes_the_verdict() -> None:
 
 
 def test_an_unsettled_lease_is_served_again_and_its_owner_takes_it_back_at_once() -> None:
-    claim = _function_body(_LEASE.read_text(), "claim_skill_floor_lease")
+    claim = _function_body(_CLAIM.read_text(), "claim_skill_floor_lease")
 
     assert "skill_floor_claimed_at < now() - interval '15 minutes'" in claim
     # RQ retries a timed-out drain within seconds under the same owner.
@@ -69,10 +69,18 @@ def test_only_settle_writes_the_verdict() -> None:
     assert "job_id = ANY(p_job_ids)" in settle
 
 
-def test_the_lease_rpcs_are_worker_only() -> None:
-    sql = _LEASE.read_text()
+def test_the_lease_hands_stage_a_the_jobs_industry() -> None:
+    claim = _function_body(_CLAIM.read_text(), "claim_skill_floor_lease")
 
-    for signature in ("claim_skill_floor_lease(INTEGER, TEXT)", "settle_skill_floor_claims(TEXT[])"):
+    assert "RETURNING j.job_id, j.job_title, j.job_description, j.industry" in claim
+
+
+def test_the_lease_rpcs_are_worker_only() -> None:
+    for path, signature in (
+        (_CLAIM, "claim_skill_floor_lease(INTEGER, TEXT)"),
+        (_LEASE, "settle_skill_floor_claims(TEXT[])"),
+    ):
+        sql = path.read_text()
         assert (
             f"REVOKE ALL ON FUNCTION public.{signature} FROM PUBLIC, anon, authenticated;" in sql
         ), f"{signature} is reachable without service_role"
