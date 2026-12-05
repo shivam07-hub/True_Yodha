@@ -3219,6 +3219,50 @@ recomputed each job about twelve times, and boot drains ran on both replicas.
 Measured alone today, claim is 0.4–1.0 s and settle 0.24–0.32 s for 100 jobs.
 
 **Open.** A 100-job chunk costs about 3–4 s on a quiet Micro, so ingest
-load can still push it past 8 s. What sets the cost is the number of
-indexes a first write to a job's row must maintain. `job_skills` shows the
-same pattern: 8 indexes, 187 MB, on a 65 MB heap.
+load can still push it past 8 s. I took the number of indexes to be what
+sets the cost. Section 44 tested that: it is not.
+
+## 44. Thirteen fewer indexes, and the write did not move (2026-12-05)
+
+**Dropped** (20261205151000): 10 on `jobs`, 7 of them GIN, and 3 on
+`job_skills`. Each was a duplicate or had no reader, checked against live
+function bodies, `backend/app` and `pg_stat_statements`. `jobs` went from 58
+indexes and 378 MB to 48 and 298 MB, GIN 9 → 2. `job_skills` went from 8 and
+187 MB to 5 and 150 MB. The public search's remote branch had spelled
+`coalesce(j.job_title, '')`, the only reader of the coalesce trigram index.
+It now spells the bare column (20261205150000; `job_title` is NOT NULL), and
+`idx_jobs_job_title_trgm_all` serves every title search. Same rows; remote
+"software engineer" 303 → 72 ms. The importer's
+`company_name ILIKE` with its LIMIT still uses the trigram index: 174 ms cold,
+4 ms warm.
+
+**Same harness, before → after** (100 jobs, rolled back):
+
+| | Before | After |
+|---|---|---|
+| claim | 427–1,001 ms | 352–1,081 ms |
+| Stage A write (1,000 rows + trigger) | 1,942–3,843 ms | 2,058–3,436 ms |
+| settle | 166–224 ms | 107–167 ms |
+| simulated floor update, buffers | 13,074 hit / 305 read | 10,515 hit / 490 read |
+
+Settle is about 30% faster and the floor update touches 20% fewer buffers.
+The write is unchanged within noise. The floor update still read 490 pages
+from disk for 100 rows and took 1.3 s. Those cold reads are the cost. Each
+non-HOT update needs the btree leaf for its key in every index keyed by
+`job_id` or another per-row value, plus a heap page with room for the new
+row version. On a 224 MB buffer pool most of those are cold at ~3 ms. GIN
+inserts go to a pending list whose tail page is already in memory, so the
+seven GIN indexes were cheap to maintain all along. I had counted them as the
+expensive ones.
+
+**What is left.** One non-HOT write per job is unavoidable while
+`role_family` and `has_skill_floor` live on `jobs` and are indexed. A
+100-job statement therefore costs ~1.3 s of cold reads plus the rest, and
+under load that can still pass 8 s. Two ways to bound it: size the Stage A
+statement by jobs rather than by rows, or keep the floor's derived columns
+off the `jobs` row so the write can be HOT.
+
+**From now on** a migration that adds an index to `jobs` or `job_skills`
+names its reader in a `-- Reader:` line (`test_jobs_index_budget.py`). Not
+every live `jobs` index is in this repo's migrations. If a dropped one comes
+back, look at the scraper first.
