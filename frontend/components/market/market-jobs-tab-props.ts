@@ -14,6 +14,9 @@ export interface MarketJobsTabProps {
   initialQuery?: string
   onFiltersChange?: (filters: FeedFilters) => void
   onQueryChange?: (query: string) => void
+  /** Search, skill and filters as ONE URL write, for a single tap that sets
+   *  more than one (a followed company in the rail sets the filter and the box). */
+  onBrowse?: (patch: { q?: string; skill?: string | null; filters?: FeedFilters }) => void
   initialSkillFacet?: string | null
   onSkillFacetChange?: (skill: string | null) => void
   exploredCareerBands?: CareerBand[]

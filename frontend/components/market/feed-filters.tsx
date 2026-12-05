@@ -6,35 +6,49 @@ import { type FeedFilters, WORK_MODES, activeFilterCount, visibleLanes } from ".
 // desktop drawer and the mobile bottom sheet.
 export { FiltersSheet } from "./filters-sheet"
 
-// ── the control row: rank toggle · Filters button · Saved ─────────────────────
+// ── the filters row: Filters · Companies you follow ───────────────────────────
 
-// The rank toggle is gone with the sort it toggled: a list of forty jobs chosen
-// for one person has one order. "Best fit ⇄ Newest" was reordering a 500-row
-// sample of a single shared date, and the composite behind "Best fit" is deleted.
+/** Filters ▾: the sheet's own count. Saved left this row for One Home's ribbon
+ *  (#73), which carries its count beside the tab. */
 export function FeedControls({
-  filters, savedCount, onOpenSaved, onOpenFilters,
+  filters, onOpenFilters,
 }: {
   filters: FeedFilters
-  savedCount: number
-  onOpenSaved: () => void
   onOpenFilters: () => void
 }) {
   const n = activeFilterCount(filters)
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-      <button type="button" onClick={onOpenFilters} className="tm-feed-ctl" aria-haspopup="dialog">
-        Filters{n > 0 ? <span className="tm-feed-ctl-badge">{n}</span> : null} <span aria-hidden>▾</span>
-      </button>
-      {savedCount > 0 ? (
-        <button type="button" onClick={onOpenSaved} className="tm-feed-ctl tm-feed-saved" style={{ marginLeft: "auto" }}>
-          ★ Saved {savedCount} <span aria-hidden>→</span>
-        </button>
-      ) : null}
-    </div>
+    <button type="button" onClick={onOpenFilters} className="tm-feed-ctl" aria-haspopup="dialog">
+      Filters{n > 0 ? <span className="tm-feed-ctl-badge">{n}</span> : null} <span aria-hidden>▾</span>
+    </button>
   )
 }
 
-// ── removable filter chips (live in the summary line) ─────────────────────────
+/**
+ * Companies you follow (#73 H3): a view over the list, which holds their jobs
+ * because #72 M0 reads followed companies first. Absent until the person follows
+ * one: a toggle that can only empty the feed is not a filter.
+ */
+export function FollowedToggle({
+  filters, onChange, followingCount,
+}: {
+  filters: FeedFilters
+  onChange: (f: FeedFilters) => void
+  followingCount: number
+}) {
+  if (followingCount === 0 && !filters.followedOnly) return null
+  return (
+    <button
+      type="button"
+      aria-pressed={filters.followedOnly}
+      className={filters.followedOnly ? "tm-feed-lane is-on" : "tm-feed-lane"}
+      onClick={() => onChange({ ...filters, followedOnly: !filters.followedOnly })}
+    >
+      Companies you follow
+    </button>
+  )
+}
+
 
 export function LaneChips({
   filters,

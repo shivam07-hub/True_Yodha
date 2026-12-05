@@ -43,6 +43,7 @@ export function useJobFeed({
   q,
   skill,
   scope,
+  followed,
 }: {
   token: string
   filters: FeedFilters
@@ -54,6 +55,8 @@ export function useJobFeed({
   /** Where the list is looking. Keys the cache only — retrieval scopes to the
    *  same saved locations itself, so no city goes on the wire. */
   scope: FeedScope
+  /** Followed company names (`followKey`), for the Companies you follow view. */
+  followed: ReadonlySet<string>
 }) {
   const qc = useQueryClient()
   const yieldLane = useLaneYields()
@@ -101,8 +104,8 @@ export function useJobFeed({
   // The one client-side pass, applied here so BOTH skins inherit it (a skin that
   // filtered locally is how desktop and mobile drifted apart).
   const visibleJobs = useMemo(
-    () => applyViewFilters(sourceJobs, filters, { q, skill }),
-    [sourceJobs, filters, q, skill],
+    () => applyViewFilters(sourceJobs, filters, { q, skill, followed }),
+    [sourceJobs, filters, q, skill, followed],
   )
   const total = internLane ? internJobs.length : allJobs.length
   const shortlistSize = feed.data?.shortlist_size ?? 0

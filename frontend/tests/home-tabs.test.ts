@@ -30,3 +30,17 @@ test("old /collections links land on a real tab of /market", () => {
   // The feed has no job list to open a job in, so a job id is not carried there.
   assert.equal(homeHref("picked", "4314128009"), "/market")
 })
+
+test("Companies you follow narrows the list by name, agreeing with the server flag (#73 H3)", async () => {
+  const { applyViewFilters, DEFAULT_FILTERS, followKey } = await import("../components/market/feed-types")
+  const job = (company: string, flagged = false) => ({
+    job_title: "Role", company_name: company, skills: [], role_family: null,
+    legitimacy_tier: null, is_stale: false, location_mode: null, followed_company: flagged,
+  })
+  const list = [job(" Zinnov "), job("Google"), job("Brillio", true)]
+  const followed = new Set(["Zinnov"].map(followKey))
+  const on = { ...DEFAULT_FILTERS, lane: "internships" as const, followedOnly: true }
+  assert.deepEqual(applyViewFilters(list, on, { followed }).map((j) => j.company_name), [" Zinnov ", "Brillio"])
+  // Off, nothing is narrowed.
+  assert.equal(applyViewFilters(list, { ...on, followedOnly: false }, { followed }).length, 3)
+})

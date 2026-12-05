@@ -33,6 +33,10 @@ import { useMobileUI } from "./mobile-ui"
 import { JobsMobileFeedRows } from "@/components/loading/mobile-page-skeletons"
 import { PasteJobEntry } from "@/components/job-import/paste-job-entry"
 
+/** The phone has no Companies you follow control until One Home's H5 (#73);
+ *  a shared `?following=1` link still narrows to the server-flagged picks. */
+const NO_FOLLOW_VIEW: ReadonlySet<string> = new Set()
+
 /* ══════════════════════════════════════════════════════════════════════════
    JobsSurface — the handoff Jobs tab: swipe-triage feed over the REAL market
    feed (useJobFeed). Sort (Best fit/Newest) ↔ fit/fresh · server search ·
@@ -89,7 +93,7 @@ export function JobsSurface({
 
   const scope = useFeedScope(targetLocations)
   const { internLane, sourceJobs, visibleJobs, total, rankedCount, judgment, loading, settled, triage, undo } =
-    useJobFeed({ token, filters, q: searchQ, skill: null, scope })
+    useJobFeed({ token, filters, q: searchQ, skill: null, scope, followed: NO_FOLLOW_VIEW })
   // The WORDS for each search. One search — 83% of users — draws nothing.
   const { tracks } = useTracks(token)
   const hosted = useHostedForYou(token)

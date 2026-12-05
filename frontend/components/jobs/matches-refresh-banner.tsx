@@ -9,27 +9,23 @@ import { useParticleMoment } from "@/components/particle"
 import { jobs, users, type MatchHealth } from "@/lib/api"
 import { dataKeys } from "@/lib/domain-data"
 import { useJobMatches } from "@/lib/hooks/use-job-matches"
-import { useFeedScope } from "@/lib/hooks/use-feed-scope"
-import { jobFeedQueryKey } from "@/components/market/job-feed-query-key"
 import { openRefreshGate } from "@/store/refreshGateStore"
 import { useLaneYields } from "@/store/matchRunStore"
-import { NewInventoryStrip } from "./new-inventory-strip"
 
 
 /**
  * Myro Search host on Jobs (/market). Owns the whole new-inventory → search flow:
- *   - keeps the shared matches cache (dataKeys.jobs()) warm — the Next chip reads
- *     new_jobs_count + fit from it passively; this is that cache's only populator
- *     on /market;
- *   - renders the new-inventory strip (the visible half of the pull model: Myro
- *     ingests, the user is told, the user runs the search);
+ *   - keeps the shared matches cache (dataKeys.jobs()) warm: the new-roles line
+ *     under the search box and the feed cards' "why you fit" read it passively;
+ *     this is that cache's only populator on /market;
  *   - hosts the consent gate, including the ?search=1 deep-link handoff from the
  *     notification bell;
  *   - shows in-progress status and fires the every-successful-refresh celebration.
  */
 export function MatchesRefreshBanner({ token }: { token: string | null }) {
   // Shared Myro Search wiring (VM + gate). This banner layers the /market-only
-  // extras on top: the new-inventory strip, progress line, celebration.
+  // extras on top: progress line, celebration. The new-roles count is a line
+  // under the search box now (`NewRolesLine`, #73 H3).
   const { refreshVm, gate } = useMyroSearch(token)
   const fireMoment = useParticleMoment()
   const yieldLane = useLaneYields()
@@ -38,21 +34,6 @@ export function MatchesRefreshBanner({ token }: { token: string | null }) {
   // this cache. Called for its cache side-effect (the bar is the renderer now) —
   // and here also for match_health (the Career-Ops vetting trust banner below).
   const { data: matchesData } = useJobMatches(token, !yieldLane)
-  const { data: profile } = useQuery({
-    queryKey: dataKeys.profile(),
-    queryFn: () => users.me(token!),
-    enabled: !!token,
-    staleTime: 60_000,
-  })
-  const scope = useFeedScope(profile?.target_locations)
-  const { data: feed } = useQuery({
-    queryKey: token ? jobFeedQueryKey({ token, scope }) : ["jobFeed", "signed-out"],
-    queryFn: () => jobs.feed(token!),
-    enabled: false,
-  })
-  // The strip outranks an empty column when it wears the accent. Quiet until
-  // the published list actually has cards.
-  const quietInventory = !feed || feed.jobs.length === 0
 
   // Celebration fires on the done-transition, only when matches were actually
   // written (a "0 new" finish never fakes a payoff). Ref guards the edge.
@@ -90,7 +71,6 @@ export function MatchesRefreshBanner({ token }: { token: string | null }) {
           <span>{refreshVm.progressLabel}</span>
         </div>
       ) : null}
-      {!yieldLane ? <NewInventoryStrip token={token} quiet={quietInventory} /> : null}
       <MatchVettingBanner token={token} health={matchesData?.match_health} />
       {gate}
     </>

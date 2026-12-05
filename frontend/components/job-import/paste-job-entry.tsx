@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 
-import { JobImportDialog } from "@/components/job-import/job-import-dialog"
+import { ADD_JOB_LABEL, JobImportDialog } from "@/components/job-import/job-import-dialog"
 import { Button } from "@/components/ui/button"
 import { emitLoopStep } from "@/lib/api"
 
@@ -17,7 +17,7 @@ export function PasteJobEntry({ token }: { token: string | null }) {
   if (!token) return null
   return (
     <>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>Paste a job</Button>
+      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>+ {ADD_JOB_LABEL}</Button>
       {open && (
         <JobImportDialog
           token={token}

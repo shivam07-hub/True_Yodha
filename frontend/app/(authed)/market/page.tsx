@@ -100,15 +100,16 @@ function IntelPageInner() {
     () => profileData?.direction?.families ?? [],
     [profileData?.direction?.families]
   )
-  // Four URL params went with the server filters they carried: `sort`,
-  // `min_skills`, `following` and `stretch`. A link someone saved still opens
-  // /market — the params are simply ignored, which is the honest outcome for a
-  // filter that no longer exists rather than a redirect pretending it does.
+  // Three URL params went with the server filters they carried: `sort`,
+  // `min_skills` and `stretch`. A link someone saved still opens /market and the
+  // params are simply ignored. `following` is back as a view filter (#73 H3):
+  // Companies you follow, over the list #72 M0 fills with their jobs.
   const browseFilters = useMemo<FeedFilters>(() => ({
     roleFamily: selectedCluster,
     locationMode: parseLocationMode(searchParams.get("mode")),
     hideLowConfidence: searchParams.get("quality") === "1",
     lane: parseFeedLane(searchParams.get("lane")),
+    followedOnly: searchParams.get("following") === "1",
   }), [searchParams, selectedCluster])
   const browseQuery = searchParams.get("q") || ""
 
@@ -125,6 +126,13 @@ function IntelPageInner() {
       set("mode", patch.filters.locationMode)
       set("quality", patch.filters.hideLowConfidence ? "1" : null)
       set("lane", patch.filters.lane === "jobs" ? null : patch.filters.lane)
+      set("following", patch.filters.followedOnly ? "1" : null)
+    }
+    // Search and filters narrow the Picked for you feed. Set from the market
+    // rail while Saved, Tailored or Applied is open, they bring that feed back.
+    if (patch.q || patch.skill || patch.filters) {
+      next.delete("tab")
+      next.delete("jobId")
     }
     const query = next.toString()
     router.replace(`/market${query ? `?${query}` : ""}`, { scroll: false })
@@ -240,6 +248,7 @@ function IntelPageInner() {
         initialQuery={browseQuery}
         onFiltersChange={(filters) => updateBrowse({ filters })}
         onQueryChange={(q) => updateBrowse({ q })}
+        onBrowse={updateBrowse}
         initialSkillFacet={jobSkillFacet}
         onSkillFacetChange={(skill) => updateBrowse({ skill })}
         exploredCareerBands={profileData?.explored_career_bands ?? []}

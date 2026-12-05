@@ -19,7 +19,7 @@ import { MarketJobsColumn } from "./market-jobs-column"
 import { MarketJobsOverlays } from "./market-jobs-overlays"
 import { type FeedStory } from "./story-card"
 import { interleaveStories } from "./feed-rows"
-import { DEFAULT_FILTERS, applyViewFilters, localFilters, type FeedFilters } from "./feed-types"
+import { DEFAULT_FILTERS, applyViewFilters, followKey, localFilters, type FeedFilters } from "./feed-types"
 import { type MarketJobsTabProps } from "./market-jobs-tab-props"
 import { useCollection } from "@/lib/collections/use-collection"
 import "./market.css"
@@ -31,7 +31,7 @@ export type { MarketJobsTabProps } from "./market-jobs-tab-props"
 export function MarketJobsTab(props: MarketJobsTabProps) {
   const {
     token, hasCv, targetRoles, chipCountMap, selectedCluster, onSelectCluster,
-    initialFilters, initialQuery = "", onFiltersChange, onQueryChange,
+    initialFilters, initialQuery = "", onFiltersChange, onQueryChange, onBrowse,
     targetLocations, followCompany, initialSkillFacet, onSkillFacetChange,
     exploredCareerBands, onExploredCareerBandsChange,
     analyticsEnabled = true, demandEnabled = true,
@@ -94,6 +94,12 @@ export function MarketJobsTab(props: MarketJobsTabProps) {
     return () => window.removeEventListener("keydown", onKey)
   }, [])
 
+  // Companies you follow (#73 H3), keyed the way the view filter compares them.
+  const followed = useMemo(
+    () => new Set(followCompany.followedNames.map(followKey)),
+    [followCompany.followedNames],
+  )
+
   const filters: FeedFilters = useMemo(
     () => ({ ...local, roleFamily: selectedCluster }),
     [local, selectedCluster],
@@ -106,7 +112,7 @@ export function MarketJobsTab(props: MarketJobsTabProps) {
   }, [selectedCluster, onSelectCluster, onFiltersChange])
 
   const { allJobs, internLane, visibleJobs, total, shortlistSize, rankedCount, judgment, loading, settled, triage, undo, pending, savedCount } =
-    useJobFeed({ token, filters, q, skill: skillFacet, scope })
+    useJobFeed({ token, filters, q, skill: skillFacet, scope, followed })
   useEffect(() => {
     if (settled) onFeedSettled?.()
   }, [settled, onFeedSettled])
@@ -134,8 +140,8 @@ export function MarketJobsTab(props: MarketJobsTabProps) {
   const visibleRanked = useMemo(
     () => (internLane || rankedCount <= 0
       ? 0
-      : applyViewFilters(allJobs.slice(0, rankedCount), filters, { q, skill: skillFacet }).length),
-    [internLane, rankedCount, allJobs, filters, q, skillFacet],
+      : applyViewFilters(allJobs.slice(0, rankedCount), filters, { q, skill: skillFacet, followed }).length),
+    [internLane, rankedCount, allJobs, filters, q, skillFacet, followed],
   )
   const picksDivider = useMemo(() => {
     if (visibleRanked <= 0) return []
@@ -227,6 +233,15 @@ export function MarketJobsTab(props: MarketJobsTabProps) {
     onQueryChange?.("")
     onChangeFilters({ ...DEFAULT_FILTERS })
   }, [onSkillFacetChange, onQueryChange, onChangeFilters])
+  // A followed company tapped in the rail: Companies you follow, narrowed to it.
+  const onFollowedCompany = useCallback((name: string) => {
+    const next = { ...filters, followedOnly: true }
+    setLocal(localFilters(next))
+    setSkillFacet(null)
+    setSearchInput(name)
+    setQ(name)
+    onBrowse?.({ q: name, skill: null, filters: next })
+  }, [filters, onBrowse])
   const onStoryPrimary = useCallback((s: FeedStory) => {
     if (s.kind === "skill") router.push(prepHref({ skill: s.skill }))
     else onSeeRoles(s.company)
@@ -262,7 +277,7 @@ export function MarketJobsTab(props: MarketJobsTabProps) {
         <>
           <ProvenanceCard token={token} enabled={analyticsEnabled} />
           <MarketRail {...railProps} />
-          <FollowedCard token={token} enabled={analyticsEnabled} />
+          <FollowedCard token={token} enabled={analyticsEnabled} onCompany={onFollowedCompany} />
         </>
       }
       extras={

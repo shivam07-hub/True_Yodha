@@ -23,7 +23,7 @@ export function HiddenJobsDialog({ token }: { token: string }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger className="tm-feed-iconbtn" aria-label="Open hidden jobs" title="Hidden jobs"><EyeOff className="size-4" /></DialogTrigger>
+      <DialogTrigger className="tm-feed-ctl"><EyeOff className="size-4" aria-hidden />Hidden</DialogTrigger>
       <DialogContent className="max-h-[85dvh] w-full max-w-[calc(100%-2rem)] overflow-y-auto bg-[var(--tm-surface)] text-[var(--tm-text)] sm:max-w-xl">
         <DialogHeader><DialogTitle>Hidden jobs</DialogTitle><DialogDescription>Jobs marked Not interested stay out of recommendations until restored.</DialogDescription></DialogHeader>
         {hidden.isLoading ? <p className="py-6 text-sm text-[var(--tm-text-muted)]">Loading...</p> : hidden.data?.length ? (

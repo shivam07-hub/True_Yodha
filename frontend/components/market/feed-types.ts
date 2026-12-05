@@ -42,6 +42,9 @@ export interface FeedFilters {
   locationMode: LocationMode | null  // null = any work mode
   hideLowConfidence: boolean         // drop caution/suspicious/stale cards
   lane: FeedLane
+  /** Companies you follow (#73 H3): a view over the list, which holds their
+   *  jobs because #72 M0 reads followed companies first. */
+  followedOnly: boolean
 }
 
 export const DEFAULT_FILTERS: FeedFilters = {
@@ -49,6 +52,7 @@ export const DEFAULT_FILTERS: FeedFilters = {
   locationMode: null,
   hideLowConfidence: false,
   lane: "jobs",
+  followedOnly: false,
 }
 
 export const FEED_LANES: ReadonlyArray<readonly [FeedLane, string]> = [
@@ -110,6 +114,15 @@ export function resetFilters(f: FeedFilters): FeedFilters {
 export interface ViewQuery {
   q?: string
   skill?: string | null
+  /** The companies the person follows, trimmed and lower-cased. The ranked
+   *  picks carry `followed_company` from the server; the browse rows below them
+   *  do not, so the names are the rule and the flag only agrees with them. */
+  followed?: ReadonlySet<string>
+}
+
+/** One spelling of a company name for the followed-company match. */
+export function followKey(name: string | null | undefined): string {
+  return (name ?? "").trim().toLowerCase()
 }
 
 /**
@@ -133,7 +146,7 @@ export function applyViewFilters<
     JobFeedItem,
     "legitimacy_tier" | "is_stale" | "location_mode" | "role_family"
     | "job_title" | "company_name" | "skills"
-  > & Partial<Pick<JobFeedItem, "seniority_level" | "employment_kind" | "listing_venue" | "stipend_low_inr" | "stipend_high_inr">>,
+  > & Partial<Pick<JobFeedItem, "seniority_level" | "employment_kind" | "listing_venue" | "stipend_low_inr" | "stipend_high_inr" | "followed_company">>,
 >(items: T[], f: FeedFilters, view: ViewQuery = {}): T[] {
   let out = items
   if (f.lane === "hosted") {
@@ -154,6 +167,10 @@ export function applyViewFilters<
   }
   if (f.locationMode) out = out.filter(j => j.location_mode === f.locationMode)
   if (f.roleFamily) out = out.filter(j => j.role_family === f.roleFamily)
+  if (f.followedOnly) {
+    const followed = view.followed ?? new Set<string>()
+    out = out.filter(j => j.followed_company === true || followed.has(followKey(j.company_name)))
+  }
   if (view.skill) {
     const want = view.skill.toLowerCase()
     out = out.filter(j => (j.skills ?? []).some(s => s.toLowerCase() === want))

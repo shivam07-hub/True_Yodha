@@ -68,11 +68,11 @@ test("ONE door — the complaint is a landing inside Myro Search, not a rival to
   ] as const) {
     const src = read(file)
     assert.doesNotMatch(src, /MarketSheet/, `${name} must not mount a second surface`)
-    assert.equal(
-      (src.match(/openRefreshGate\("review"\)|run=|runMyroSearch/g) ?? []).length > 0,
-      true,
-      `${name} still offers the run`,
-    )
+    // One Home (#73 H3): the desktop run lives in the line under the search box.
+    const offers = name === "desktop feed"
+      ? /<NewRolesLine\b/.test(src) && /openRefreshGate\(\)/.test(read("components/jobs/new-inventory-strip.tsx"))
+      : (src.match(/openRefreshGate\("review"\)|run=|runMyroSearch/g) ?? []).length > 0
+    assert.equal(offers, true, `${name} still offers the run`)
   }
 
   // And the order is still ONE record behind one query key.

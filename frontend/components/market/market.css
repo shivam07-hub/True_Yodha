@@ -20,7 +20,7 @@
 .tm-job-card.tm-conf-closed { opacity: 0.66; }
 .tm-job-card .tm-pulse { border-top: 1px solid var(--tm-border-soft); }
 
-/* ── compact control bar: search-icon · rank · Filters (market-feed redesign) ─ */
+/* ── the search row: one box · Add a job (#73 H3) ─────────────────────────── */
 .tm-feed-bar {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   position: sticky; top: 0; z-index: 4;
@@ -40,20 +40,32 @@
 .tm-feed-lane.is-on {
   border-color: var(--tm-text); color: var(--tm-text); background: var(--tm-surface);
 }
-.tm-feed-iconbtn {
-  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-  width: 40px; height: 40px; border-radius: var(--tm-button-radius); cursor: pointer;
-  font-size: var(--tm-fs-body); line-height: 1;
-  border: 1px solid var(--tm-border-soft); background: var(--tm-surface);
-  color: var(--tm-text-muted); font-family: inherit; transition: all 120ms ease;
-}
-.tm-feed-iconbtn:hover { border-color: var(--tm-int-border); color: var(--tm-interactive); }
-.tm-feed-search {
-  flex: 1 1 220px; min-width: 0; min-height: 44px; padding: 0 16px;
+/* One search box (#73 H3): always open, icon inside, clear when it has words. */
+.tm-feed-searchbox {
+  display: flex; align-items: center; gap: var(--tm-space-xs);
+  flex: 1 1 220px; min-width: 0; min-height: 44px; padding: 0 var(--tm-space-sm);
   border-radius: var(--tm-button-radius); border: 1px solid var(--tm-border-soft);
-  background: var(--tm-surface); color: var(--tm-text); font-size: var(--tm-fs-heading); outline: none;
+  background: var(--tm-surface); color: var(--tm-text-muted); cursor: text;
 }
-.tm-feed-search:focus { border-color: var(--tm-int-border); }
+.tm-feed-searchbox:focus-within { border-color: var(--tm-int-border); }
+.tm-feed-search {
+  flex: 1 1 auto; min-width: 0; height: 42px; padding: 0;
+  border: 0; background: transparent; color: var(--tm-text);
+  font-size: var(--tm-fs-body); outline: none;
+}
+.tm-feed-search-clear {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--tm-button-radius);
+  background: transparent; color: var(--tm-text-muted); cursor: pointer;
+}
+.tm-feed-search-clear:hover { color: var(--tm-text); }
+
+/* The filters row (#73 H3): lanes · Filters · Companies you follow · Hidden. */
+.tm-feed-filters {
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--tm-space-xs);
+  margin-top: var(--tm-space-sm);
+}
+.tm-feed-filters .tm-feed-ctl { min-height: 32px; font-size: var(--tm-fs-caption); }
 
 /* ── control row: Filters · Sort · Saved · location ──────────────────────── */
 .tm-feed-ctl {
@@ -72,8 +84,6 @@
   background: var(--tm-text-muted); color: var(--tm-bg);
   font-size: var(--tm-fs-caption); font-weight: 600; font-family: var(--tm-font-mono);
 }
-/* "★ Saved N" is a shortcut to the shortlist, not a primary action → neutral. */
-.tm-feed-saved { border-color: var(--tm-border); color: var(--tm-text); }
 
 /* ── rank toggle (segmented: Best fit ⇄ Newest) ──────────────────────────── */
 .tm-feed-segmented { display: inline-flex; gap: 2px; padding: 3px; background: var(--tm-surface); border: 1px solid var(--tm-border-soft); border-radius: var(--tm-button-radius); }
@@ -138,16 +148,6 @@
 }
 .tm-feed-activechip:hover { border-color: var(--tm-int-border); color: var(--tm-interactive); }
 
-/* Myro Search — the one primary discovery action in the feed bar (paid re-vet).
-   Filled accent so it reads above the neutral filter/intent chips. */
-.tm-feed-searchchip {
-  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--tm-button-radius); cursor: pointer;
-  font-size: var(--tm-fs-caption); font-weight: 600; color: var(--tm-interactive-fg);
-  background: var(--tm-interactive); border: 1px solid var(--tm-interactive);
-  font-family: inherit; transition: all 120ms ease;
-}
-.tm-feed-searchchip:hover { filter: brightness(1.06); }
-.tm-feed-searchchip:disabled { opacity: 0.6; cursor: default; filter: none; }
 
 /* Inactive target-role chip — one tap loads that role's feed (active one uses
    .tm-feed-activechip = accent, both surfaces). */

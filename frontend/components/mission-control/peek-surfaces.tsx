@@ -125,7 +125,17 @@ export function ProvenanceCard({ token, enabled = true }: { token: string; enabl
 /* ── 2 · Followed companies (absorbed the old "Live intel" card — both linked
  * to the same heatmap from the same demand read, so they were one surface
  * wearing two frames; the top-demand line now lives here). ─────────────── */
-export function FollowedCard({ token, enabled = true }: { token: string; enabled?: boolean }) {
+export function FollowedCard({
+  token,
+  enabled = true,
+  onCompany,
+}: {
+  token: string
+  enabled?: boolean
+  /** One Home (#73 H3): a tap narrows the feed to that company's jobs under
+   *  Companies you follow. */
+  onCompany: (name: string) => void
+}) {
   const following = useFollowCompany(token, { enabled })
   const { data: demand } = useQuery({
     queryKey: dataKeys.userSkillDemand(),
@@ -146,7 +156,7 @@ export function FollowedCard({ token, enabled = true }: { token: string; enabled
               key={c.company_name}
               name={c.company_name}
               followed
-              href={`/companies/${encodeURIComponent(c.company_name)}`}
+              onClick={() => onCompany(c.company_name)}
             />
           ))}
         </div>

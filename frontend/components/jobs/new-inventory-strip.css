@@ -69,3 +69,16 @@
     width: 100%;
   }
 }
+
+/* One Home's line under the search box (#73 H3): quiet text, one link. */
+.tm-newroles-line {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--tm-space-xs);
+  margin: 6px 0 0;
+  font-size: var(--tm-fs-caption); color: var(--tm-text-muted);
+}
+.tm-newroles-n { color: var(--tm-text); font-variant-numeric: tabular-nums; }
+.tm-newroles-run {
+  padding: 0; border: 0; background: none; font: inherit; cursor: pointer;
+  color: var(--tm-interactive);
+}
+.tm-newroles-run:hover { text-decoration: underline; }

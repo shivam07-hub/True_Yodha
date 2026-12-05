@@ -1,6 +1,7 @@
 "use client"
 
-import type { Dispatch, SetStateAction } from "react"
+import { useEffect, useRef, type Dispatch, type SetStateAction } from "react"
+import { homeHref } from "@/lib/collections/home-tabs"
 import { useRouter } from "next/navigation"
 import { Search, X } from "lucide-react"
 import type { CollectionStage, GlobalJobHit, JobFeedItem, JobPulse, MarketJudgment } from "@/lib/api"
@@ -18,7 +19,8 @@ import { JobCard } from "./job-card"
 import { readerLine } from "@/lib/jobs/reader-line"
 import "@/components/jobs/agent-pick-lede.css"
 import { MobileFeed } from "./mobile-feed"
-import { FeedControls, FilterChips, LaneChips } from "./feed-filters"
+import { FeedControls, FilterChips, FollowedToggle, LaneChips } from "./feed-filters"
+import { NewRolesLine } from "@/components/jobs/new-inventory-strip"
 import { HostedBand, useHostedForYou } from "@/components/internships/hosted-band"
 import { useGlobalJobSearch } from "@/lib/hooks/use-global-job-search"
 import Link from "next/link"
@@ -101,7 +103,7 @@ export function MarketJobsColumn({
   isDesktop: boolean
   rows: FeedRow[]
   pulses: Map<string, JobPulse>
-  followCompany: Pick<UseFollowCompany, "action">
+  followCompany: Pick<UseFollowCompany, "action" | "followedNames">
   onOpenJob: (job: JobFeedItem) => void
   onStoryPrimary: (s: FeedStory) => void
   onStorySecondary: (s: FeedStory) => void
@@ -113,64 +115,64 @@ export function MarketJobsColumn({
   const matchById = useMatchById(token)
   const internLane = filters.lane !== "jobs"
   const readingEmpty = !internLane && !loading && Boolean(judgment?.reading) && visibleJobs.length === 0
-  const corpus = useGlobalJobSearch(searchOpen ? searchInput : "", { minLength: 2, limit: 8 })
-  const showCorpus = searchOpen && q.trim().length >= 2 && visibleJobs.length === 0 && corpus.hits.length > 0
+  // The corpus is asked only when the person's own list has nothing for the
+  // words: the box is always open now, and most searches are answered by the list.
+  const corpus = useGlobalJobSearch(visibleJobs.length === 0 ? searchInput : "", { minLength: 2, limit: 8 })
+  const showCorpus = q.trim().length >= 2 && visibleJobs.length === 0 && corpus.hits.length > 0
+  // ⌘K asks for the box; it is always on screen, so the ask is a focus.
+  const searchRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (!searchOpen) return
+    searchRef.current?.focus()
+    setSearchOpen(false)
+  }, [searchOpen, setSearchOpen])
   const hosted = useHostedForYou(token)
 
   return (
     <>
-      <LaneChips filters={filters} onChange={onChangeFilters} showHosted={hosted.total > 0} />
+      {/* One search box and one Add a job (#73 H3). The box searches the list
+          the person has, and the corpus when the list holds nothing for it; the
+          new-roles line under it is the one way to run Myro Search. */}
       <div className="tm-feed-bar">
-        {searchOpen ? (
-          <>
-            <input
-              autoFocus
-              value={searchInput}
-              onChange={e => setSearchInput(e.target.value)}
-              placeholder="Search roles, companies, skills..."
-              aria-label="Search jobs"
-              className="tm-feed-search"
-            />
+        <label className="tm-feed-searchbox">
+          <Search size={16} aria-hidden />
+          <input
+            ref={searchRef}
+            value={searchInput}
+            onChange={e => setSearchInput(e.target.value)}
+            placeholder="Search roles, companies, skills"
+            aria-label="Search jobs"
+            className="tm-feed-search"
+          />
+          {searchInput ? (
             <button
               type="button"
-              className="tm-feed-iconbtn"
-              aria-label="Close search"
-              onClick={() => { setSearchInput(""); setQ(""); onQueryChange?.(""); setSearchOpen(false) }}
+              className="tm-feed-search-clear tm-control-focus"
+              aria-label="Clear search"
+              onClick={() => { setSearchInput(""); setQ(""); onQueryChange?.("") }}
             >
-              <X size={15} />
+              <X size={15} aria-hidden />
             </button>
-          </>
-        ) : (
-          <>
-            <button
-              type="button"
-              className="tm-feed-iconbtn"
-              aria-label="Search jobs"
-              onClick={() => setSearchOpen(true)}
-            >
-              <Search size={16} />
-            </button>
-            <FeedControls
-              filters={filters}
-              savedCount={savedCount}
-              onOpenSaved={() => router.push("/collections")}
-              onOpenFilters={onOpenFilters}
-            />
-            <HiddenJobsDialog token={token} />
-          </>
-        )}
-      </div>
-
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 14, flexWrap: "wrap" }}>
+          ) : null}
+        </label>
         <PasteJobEntry token={token} />
-        <SetupNudge token={token} style={{ marginTop: 0, flex: 1 }} />
+      </div>
+      <NewRolesLine token={token} />
+
+      <div className="tm-feed-filters">
+        <LaneChips filters={filters} onChange={onChangeFilters} showHosted={hosted.total > 0} />
+        <FeedControls filters={filters} onOpenFilters={onOpenFilters} />
+        <FollowedToggle filters={filters} onChange={onChangeFilters} followingCount={followCompany.followedNames.length} />
+        <HiddenJobsDialog token={token} />
       </div>
 
-      {!readingEmpty && !q && !skillFacet && !filters.roleFamily && filters.lane === "jobs" ? (
+      <SetupNudge token={token} style={{ marginTop: 12 }} />
+
+      {!readingEmpty && !q && !skillFacet && !filters.roleFamily && !filters.followedOnly && filters.lane === "jobs" ? (
         <HostedBand token={token} />
       ) : null}
 
-      {!readingEmpty && !q && !skillFacet && !filters.roleFamily && filters.lane === "jobs" ? (
+      {!readingEmpty && !q && !skillFacet && !filters.roleFamily && !filters.followedOnly && filters.lane === "jobs" ? (
         <AgentPicksBand token={token} hasCv={hasCv} onSave={onSave} onSkip={onSkip} openTailor={j => openTailor(j, "agent_pick")} />
       ) : null}
 
@@ -189,7 +191,7 @@ export function MarketJobsColumn({
         ) : visibleJobs.length === 0 && internLane ? (
           <InternLaneEmpty lane={filters.lane} />
         ) : visibleJobs.length === 0 && !judgment?.notice ? (
-          <EmptyHandoff savedCount={savedCount} onBuild={() => router.push("/collections")} onClear={clearBrowse} onTellMyro={() => openRefreshGate("say")} />
+          <EmptyHandoff savedCount={savedCount} onBuild={() => router.push(homeHref("saved"))} onClear={clearBrowse} onTellMyro={() => openRefreshGate("say")} />
         ) : (
           <>
             {internLane ? null : <MarketJudgmentNote judgment={judgment} />}
@@ -229,16 +231,6 @@ export function MarketJobsColumn({
                 </button>
               ) : null}
               <FilterChips filters={filters} onChange={onChangeFilters} />
-              <button
-                type="button"
-                className="tm-feed-searchchip"
-                onClick={() => openRefreshGate("review")}
-                title="Run Myro Search"
-                style={{ marginLeft: "auto" }}
-              >
-                <Search size={13} aria-hidden />
-                Myro Search
-              </button>
             </div>
             {weakShortlist && !internLane && !judgment?.notice ? (
               <div className="tm-feed-weak-note">
