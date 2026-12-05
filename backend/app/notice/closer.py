@@ -56,9 +56,7 @@ def harvest_into(book: NoticeBook, sha: str) -> list[CloseProof]:
         from app.database import get_supabase_admin_batch
         from app.services import skill_floor
 
-        awaiting = skill_floor.count_missing_floor(
-            get_supabase_admin_batch()
-        ).awaiting_stage_a
+        awaiting = skill_floor.count_awaiting_stage_a(get_supabase_admin_batch())
     except Exception:
         _logger.exception("metric notice.harvest_skill_floor_failed")
     try:

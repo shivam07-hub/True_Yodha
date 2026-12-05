@@ -15,15 +15,11 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:  # pragma: no cover — import kept out of the hot boot path
-    from app.services.skill_floor import FloorGap
 
 logger = logging.getLogger(__name__)
 
-# The count itself is ~2ms (a partial index on a trigger-maintained boolean), so
-# the interval is about alert fatigue, not cost. Do not shorten it to "get faster
+# The count itself is ~7ms (the stall set alone, index-only), so the interval is
+# about alert fatigue, not cost. Do not shorten it to "get faster
 # alerts" — a rising floor gap is a pipeline fault, and a pipeline fault does not
 # become more actionable by being reported twelve times an hour.
 HEARTBEAT_SECONDS = 6 * 60 * 60
@@ -125,37 +121,34 @@ def _incident_transition(active: bool, *, now: float | None = None) -> str:
         return "unavailable"
 
 
-def check_once() -> "FloorGap":
-    """Emit the gap; open a dead-man Notice when Stage A is not moving."""
+def check_once() -> int:
+    """Count the stall; open a dead-man Notice when Stage A is not moving."""
     from app.database import get_supabase_admin_batch
     from app.services import skill_floor
 
-    gap = skill_floor.count_missing_floor(get_supabase_admin_batch())
-    logger.info(
-        "metric skill_floor.gap total=%d recommendable=%d awaiting_stage_a=%d",
-        gap.total, gap.recommendable, gap.awaiting_stage_a,
-    )
+    awaiting = skill_floor.count_awaiting_stage_a(get_supabase_admin_batch())
+    logger.info("metric skill_floor.awaiting awaiting_stage_a=%d", awaiting)
     if not _owns_alerts():
         logger.info(
             "metric skill_floor.alert_skipped reason=non_prod awaiting_stage_a=%d",
-            gap.awaiting_stage_a,
+            awaiting,
         )
-        return gap
+        return awaiting
 
-    active = gap.awaiting_stage_a >= ALERT_ABOVE_AWAITING
+    active = awaiting >= ALERT_ABOVE_AWAITING
     action = _incident_transition(active)
     if active and action in {"opened", "reminder"}:
         logger.warning(
             "metric skill_floor.alert_fired action=%s awaiting_stage_a=%d",
             action,
-            gap.awaiting_stage_a,
+            awaiting,
         )
         from app.notice import Sighting, observe
 
         observe(Sighting.dead_man(belt="skill_floor"))
     elif not active and action == "recovered":
-        logger.info("metric skill_floor.alert_recovered total=%d", gap.total)
-    return gap
+        logger.info("metric skill_floor.alert_recovered awaiting_stage_a=%d", awaiting)
+    return awaiting
 
 
 async def run_forever() -> None:  # pragma: no cover — the loop itself is the schedule

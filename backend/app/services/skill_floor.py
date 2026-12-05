@@ -172,19 +172,30 @@ class FloorGap(NamedTuple):
     awaiting_stage_a: int
 
 
+def count_awaiting_stage_a(db: Client) -> int:
+    """Jobs with no floor that Stage A has never tried: the stall, alone.
+
+    The one number the dead-man reads (the web heartbeat and the daily closer).
+    Its cost is the stall's size, not the backlog's: one partial index whose
+    predicate is the claim's work set, read index-only — 6.5ms with Stage A
+    caught up (2026-12-05).
+    """
+    return int(db.rpc("count_jobs_awaiting_stage_a", {}).execute().data or 0)
+
+
 def count_missing_floor(db: Client) -> FloorGap:
     """The floor gap, split into a stall signal and a known backlog.
 
-    Reads the trigger-maintained `jobs.has_skill_floor` through a partial index.
-    It used to be a live anti-join over 62k jobs x 376k skill rows, which
-    exceeded Supabase's SERVER-side statement_timeout and returned 57014 no
-    matter what the client timeout was. A monitor that throws every six hours is
-    not a monitor.
-
-    Not free: it visits every floorless row's heap page for the filters, 1.5s
-    warm at 4,827 rows (2026-10-03). The heartbeat and the closer can afford
-    that every six hours; a drain cannot afford it as its last step, where a
-    57014 marked a finished drain as crashed (2026-10-01).
+    For the drain CLI's report, never for an alarm: ``total`` and
+    ``recommendable`` count every job Stage A tried and found no skill in, and
+    that set only grows until listings close (4,827 on 2026-10-03, 14,920 on
+    2026-12-05). Each number reads its own partial index, index-only, so the
+    cost is the backlog's index plus whatever the visibility map has not
+    caught up on: 1.3s warm on 2026-12-05. Read in one heap scan, it was 7.1s
+    cold and hit the server's 8s statement_timeout (57014) on the closer's call
+    that morning — the alarm went blind counting rows it never alarms on. A
+    drain cannot afford it as its last step either: a 57014 there marked a
+    finished drain as crashed (2026-10-01).
     """
     rows = db.rpc("count_jobs_missing_skill_floor", {}).execute().data or []
     row = rows[0] if isinstance(rows, list) and rows else (rows if isinstance(rows, dict) else {})

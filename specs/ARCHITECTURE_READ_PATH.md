@@ -3129,3 +3129,44 @@ so the single-column index plus a `job_id` filter is enough.
 Both functions are `SECURITY DEFINER` and were executable by `anon` and
 `authenticated`. They are now service-role only. Migration
 `20261130090000_unload_reads_a_window.sql`; `test_unload_window_migration.py`.
+
+## 42. The skill-floor alarm counts the stall, not the backlog (2026-12-05)
+
+The daily closer's skill-floor count hit the 8s `statement_timeout` (57014);
+`harvest_into` logged `notice.harvest_skill_floor_failed`, so
+`dead_man:skill_floor` could neither open nor close. The web heartbeat calls the
+same RPC every six hours and was blind the same way.
+
+`count_jobs_missing_skill_floor()` counted three numbers in one bitmap heap scan
+of every floorless row, to read the filter columns: **14,920 rows on 10,562 of
+26,803 heap pages, 7,082 ms cold (1,601 disk reads), 2,241 ms warm.** On
+2026-10-03 it was 4,827 rows and 1.5 s. Jobs Stage A tried and found no skill in
+stay in that set until their listing closes, so the cost grew with the backlog.
+The alarm reads one of the three numbers: jobs never tried, **0** that day. Its
+cost was the backlog's, for a count of the stall.
+
+**Shipped.** `count_jobs_awaiting_stage_a()` counts only the stall set, through
+`idx_jobs_skill_floor_pending`, index-only. `job_description` is `NOT NULL` on
+`jobs`, so PG 17 drops that qual and the WHERE is exactly the index predicate.
+Prod via PostgREST as `service_role`: 3 calls, mean 6.2 ms, max 10.3 ms, 32
+buffers in all. The closer and the heartbeat call it; a dry run of
+`harvest_into(NoticeBook.testing(), "dry-run")` against prod logged no harvest
+failure and produced `harvest:skill_floor_recovered`. The backlog RPC keeps its
+shape for the drain CLI: three scalar subqueries, each index-only on its own
+partial index (`idx_jobs_floorless_live`, new), 5,112 buffers and 1.2–1.3 s
+warm. It still pays for heap pages the visibility map has not caught up on
+(2,620 of 14,920 rows that day), so it stays off every alarm.
+Migrations `20261205130000_floorless_live_index.sql`,
+`20261205131000_skill_floor_alarm_reads_the_stall.sql`;
+`test_skill_floor_alarm.py`.
+
+**Still open.** The stall count costs the stall's size. Freshly inserted rows
+sit on pages that are not all-visible until autovacuum, so a stall of several
+thousand jobs read cold may cost seconds again. That is the case where the
+alarm must answer.
+
+**Not explained.** On this instance 2,712 shared-buffer *hits* took 1.1–4.2 s
+(`timing off`), and planning on ~1,000 hits took 127–224 ms. A million-row
+`generate_series` took 260 ms, so this is not general CPU starvation.
+Unmeasured, so no cause is claimed. It makes every page a read touches more
+expensive than the buffer count suggests.
