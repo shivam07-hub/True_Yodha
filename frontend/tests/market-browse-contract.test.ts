@@ -123,7 +123,7 @@ test("a list never presents unread rows as ranked", () => {
 })
 
 test("Not interested is persistent and recoverable", () => {
-  const card = readFileSync(new URL("../components/market/job-card.tsx", import.meta.url), "utf8")
+  const card = readFileSync(new URL("../components/jobs/stage-actions.tsx", import.meta.url), "utf8")
   const hidden = readFileSync(new URL("../components/market/hidden-jobs-dialog.tsx", import.meta.url), "utf8")
   assert.match(card, /Not interested/)
   assert.match(hidden, /Hidden jobs/)

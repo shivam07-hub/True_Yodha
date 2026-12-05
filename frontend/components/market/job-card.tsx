@@ -1,16 +1,14 @@
 "use client"
 
-import type { JobFeedItem, JobPulse } from "@/lib/api"
+import type { CollectionStage, JobFeedItem, JobMatch, JobPulse } from "@/lib/api"
 import { PulseRow } from "@/components/dashboard/card-atoms"
 import { FeedCard, feedCardConfidenceClass, feedCardRereadClass } from "@/components/jobs/feed-card"
+import { CardDetailRail } from "@/components/jobs/card-detail-rail"
+import { StageActions } from "@/components/jobs/stage-actions"
 import { LegitimacyBadge } from "@/components/jobs/match-brain"
-import { CapturePill } from "@/components/jobs/capture-pill"
-import { hostedApplyPath } from "@/lib/jobs/apply-transport"
-import { ageLabel, feedDataFromFeedItem } from "@/lib/jobs/card-view"
+import { ageLabel, feedDataFromFeedItem, railJobFromFeedItem } from "@/lib/jobs/card-view"
+import { cardStage } from "@/lib/jobs/stage-move"
 import { MODE_LABEL } from "@/lib/jobs/card-logistics"
-import Link from "next/link"
-import { ShareJobButton } from "@/components/market/share-job-button"
-import { ApplyAction } from "@/components/jobs/apply-action"
 
 // ── shared helpers (used by card, drawer, mobile feed) ───────────────────────
 
@@ -48,97 +46,6 @@ export function LocationLine({ job }: { job: JobFeedItem }) {
   )
 }
 
-// ── triage buttons (Skip / Save / Tailor CV — the curation front door) ───────
-
-export function TriageButtons({ job, onSave, onSkip, onTailor, token, stage }: {
-  job: JobFeedItem
-  onSave: () => void
-  onSkip: () => void
-  /** Save this job and open the CV editor for it. The card's primary action:
-   *  Save is the quiet outline beside it (capture-pill.css). */
-  onTailor?: () => void
-  token?: string
-  stage?: string
-}) {
-  const label = job.job_title ? `${job.job_title}${job.company_name ? ` at ${job.company_name}` : ""}` : undefined
-  const hosted = job.listing_venue === "myro"
-  const tailored = stage === "tailored"
-  return (
-    <div style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
-      <button
-        type="button"
-        aria-label="Mark this job as not interested"
-        title="Not interested"
-        onClick={e => { e.stopPropagation(); onSkip() }}
-        className="tm-triage-btn tm-triage-skip tm-dismiss-action"
-      >
-        <span aria-hidden>✕</span> Skip
-      </button>
-      {/* The ONE capture control (unified). Market saving drains the card, so the
-          pill only ever shows its rest state here; the confirmation + next-step
-          live in the upgraded triage band. */}
-      <CapturePill status="rest" onSave={onSave} label={label} />
-      {hosted ? (
-        <>
-          {tailored ? null : (
-            <Link
-              href={`/cv?jobId=${encodeURIComponent(job.job_id)}`}
-              aria-label={label ? `CV for ${label}` : "CV for this role"}
-              onClick={e => e.stopPropagation()}
-              className="tm-triage-btn tm-triage-tailor"
-            >
-              CV for this role
-            </Link>
-          )}
-          <Link
-            href={hostedApplyPath(job.job_id)}
-            aria-label={label ? `Apply here for ${label}` : "Apply here"}
-            onClick={e => e.stopPropagation()}
-            className={tailored ? "tm-triage-btn tm-triage-tailor" : "tm-triage-btn tm-triage-skip"}
-          >
-            Apply here
-          </Link>
-        </>
-      ) : tailored && token ? (
-        <>
-          <ApplyAction
-            token={token}
-            job={{
-              job_id: job.job_id,
-              source_url: job.source_url,
-              company: job.company_name,
-              listing_venue: job.listing_venue,
-            }}
-            surface="market"
-            intentSurface="market"
-            className="tm-triage-btn tm-triage-tailor"
-          />
-          {onTailor ? (
-            <button
-              type="button"
-              aria-label={label ? `Tailor CV for ${label}` : "Tailor CV for this job"}
-              onClick={e => { e.stopPropagation(); onTailor() }}
-              className="tm-triage-btn tm-triage-skip"
-            >
-              Tailor CV
-            </button>
-          ) : null}
-        </>
-      ) : onTailor ? (
-        <button
-          type="button"
-          aria-label={label ? `Tailor CV for ${label}` : "Tailor CV for this job"}
-          onClick={e => { e.stopPropagation(); onTailor() }}
-          className="tm-triage-btn tm-triage-tailor"
-        >
-          Tailor CV
-        </button>
-      ) : null}
-      <ShareJobButton job={job} />
-    </div>
-  )
-}
-
 /** Cached Matching-Brain badges on the card header. The judge is the fit ring
  *  (Match Verdict). Grade is a second "how good" and lives in Why, not here.
  *  This slot is only the posting-trust warning (caution / suspicious). */
@@ -149,20 +56,27 @@ export function CardBrainBadges({ job }: { job: JobFeedItem }) {
 
 // ── the card (web list) ──────────────────────────────────────────────────────
 
+/**
+ * The feed's card on One Home (#73 H2): the same face, the same Why you fit ·
+ * Skills · Reach · JD rail and the same action row as a saved job's card. The
+ * main button follows the job's own stage, so a tailored job in the feed offers
+ * Apply, exactly as it does in the Tailored tab.
+ */
 export function JobCard({
-  job, pulse, hasCv, onOpen, onSave, onSkip, onTailor, lede, token, stage,
+  job, match, pulse, hasCv, onOpen, onSave, onSkip, onTailor, lede, token, stage,
 }: {
   job: JobFeedItem
+  /** The person's matches row for this job, when it has one: the rail's "why". */
+  match?: JobMatch
   pulse?: JobPulse
   hasCv: boolean
   onOpen: () => void
   onSave: () => void
   onSkip: () => void
-  onTailor?: () => void
-  /** Agent Picks pass Myro's reason for the pick; the feed passes nothing. */
+  onTailor: () => void
   lede?: React.ReactNode
-  token?: string
-  stage?: string
+  token: string
+  stage?: CollectionStage
 }) {
   return (
     <FeedCard
@@ -172,7 +86,26 @@ export function JobCard({
       onOpen={onOpen}
       badges={<CardBrainBadges job={job} />}
       pulse={<PulseRow pulse={pulse} bare />}
-      actions={<TriageButtons job={job} onSave={onSave} onSkip={onSkip} onTailor={onTailor} token={token} stage={stage} />}
+      rail={<CardDetailRail token={token} jobId={job.job_id} job={railJobFromFeedItem(job, match)} />}
+      actions={
+        <StageActions
+          token={token}
+          stage={cardStage(stage)}
+          job={{
+            job_id: job.job_id,
+            title: job.job_title,
+            company: job.company_name,
+            source_url: job.source_url,
+            listing_venue: job.listing_venue,
+          }}
+          surface="market"
+          intentSurface="market"
+          onTailor={onTailor}
+          onSkip={onSkip}
+          onSave={onSave}
+          shareJob={job}
+        />
+      }
       lede={lede}
     />
   )

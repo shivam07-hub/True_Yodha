@@ -301,9 +301,9 @@ a.fc-co:hover { color: var(--tm-interactive); }
 .fc-rail-reach a:last-child { border-bottom: none; }
 .fc-rail-reach a:hover { color: var(--tm-interactive); }
 .fc-rail-reach .fc-rail-reach-kind { color: var(--tm-text-faint); font-size: var(--tm-fs-caption); white-space: nowrap; }
+.fc-rail-desks { display: flex; flex-wrap: wrap; gap: var(--tm-space-md); margin-top: 8px; }
 .fc-rail-desk {
   display: inline-block;
-  margin-top: 8px;
   font-size: var(--tm-fs-caption);
   color: var(--tm-interactive);
   text-decoration: none;

@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query"
 import { Crosshair, CheckCheck, Users, FileText } from "lucide-react"
 import { jobs as jobsApi, type JobMatch } from "@/lib/api"
 import { prepHref } from "@/lib/prep-href"
+import { ReachDeskLinks } from "@/components/reach/reach-due-strip"
 
 /**
  * CardDetailRail — the per-section disclosure on a collection card. Four chips
@@ -22,6 +23,14 @@ import { prepHref } from "@/lib/prep-href"
  */
 
 type Tab = "why" | "match" | "reach" | "jd"
+
+/** What the rail reads. A collected job carries the whole JobMatch; a feed job
+ *  carries its skills and description, and the brain's read when the matches
+ *  list holds it (`railJobFromFeedItem`). */
+export type RailJob = Pick<JobMatch, "company"> &
+  Partial<Pick<JobMatch,
+    "matched_skills" | "missing_skills" | "summary" | "strengths" | "application_angle" |
+    "grade" | "job_summary" | "job_description" | "job_description_truncated">>
 
 const TABS: { key: Tab; label: string; icon: React.ReactNode }[] = [
   { key: "why", label: "Why you fit", icon: <Crosshair size={15} aria-hidden /> },
@@ -40,7 +49,7 @@ export function CardDetailRail({
 }: {
   token: string
   jobId: string
-  job: JobMatch
+  job: RailJob
   defaultTab?: Tab
 }) {
   const [tab, setTab] = React.useState<Tab | null>(defaultTab ?? null)
@@ -80,7 +89,7 @@ export function CardDetailRail({
   )
 }
 
-function WhyPanel({ job }: { job: JobMatch }) {
+function WhyPanel({ job }: { job: RailJob }) {
   const strengths = job.strengths ?? []
   if (!job.summary && strengths.length === 0 && !job.application_angle && !job.grade) {
     return <p style={{ color: "var(--tm-text-muted)" }}>Run a Myro Search to see why this role fits you.</p>
@@ -133,7 +142,7 @@ function MatchPanel({ jobId, matched, missing }: { jobId: string; matched: strin
   )
 }
 
-function ReachPanel({ token, jobId, job }: { token: string; jobId: string; job: JobMatch }) {
+function ReachPanel({ token, jobId, job }: { token: string; jobId: string; job: RailJob }) {
   const q = useQuery({
     queryKey: ["reachSearch", jobId],
     queryFn: () => jobsApi.reachSearch(token, jobId),
@@ -154,14 +163,12 @@ function ReachPanel({ token, jobId, job }: { token: string; jobId: string; job: 
           </a>
         ))}
       </div>
-      <Link href={`/reach?jobId=${encodeURIComponent(jobId)}`} className="fc-rail-desk">
-        Log who you reached
-      </Link>
+      <ReachDeskLinks token={token} jobId={jobId} />
     </>
   )
 }
 
-function JdPanel({ token, jobId, job }: { token: string; jobId: string; job: JobMatch }) {
+function JdPanel({ token, jobId, job }: { token: string; jobId: string; job: RailJob }) {
   // List payloads carry a 600-char JD snippet, not the full text (it averaged
   // 3,734 chars and was ~60% of the /jobs/matches payload). This panel is the
   // ONLY consumer that wants the whole thing, and it only mounts when the user

@@ -15,11 +15,12 @@ test("queued becomes mark sent; due follow-up is still a user tap", () => {
 })
 
 test("desk is wired from collections and the job reach surfaces", () => {
-  assert.match(read("components/market/collection-stage-list.tsx"), /ReachDueStrip/)
+  // One Home (#73 H2): the Desk lives under each card's Reach.
+  assert.match(read("components/jobs/card-detail-rail.tsx"), /<ReachDeskLinks\b/)
+  assert.match(read("components/reach/reach-due-strip.tsx"), /\/reach\?jobId=/)
   assert.match(read("mobile/redesign/collections-surface.tsx"), /ReachDueStrip/)
   assert.match(read("components/dashboard/reach-section.tsx"), /ReachLog/)
   assert.match(read("components/reach/reach-log.tsx"), /href=\{`\/reach\?jobId=/)
-  assert.match(read("components/jobs/card-detail-rail.tsx"), /\/reach\?jobId=/)
   assert.match(read("app/(authed)/reach/page.tsx"), /ReachDesk/)
 })
 

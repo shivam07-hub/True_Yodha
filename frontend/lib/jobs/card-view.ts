@@ -189,6 +189,33 @@ export function feedDataFromMatch(
   }
 }
 
+/**
+ * What a feed job's detail rail reads (#73 H2: one card everywhere). The skills
+ * are the feed row's, split into have and missing exactly as the card face splits
+ * them, so the rail and the face never count differently. The brain's "why you
+ * fit" comes from the person's matches row when there is one. The description is
+ * the feed row's, which the feed sends whole.
+ */
+export function railJobFromFeedItem(
+  job: JobFeedItem,
+  match?: Partial<Pick<JobMatch, "grade" | "summary" | "strengths" | "application_angle" | "job_summary">>,
+): Pick<JobMatch, "company"> & Partial<JobMatch> {
+  const have = new Set((job.matched_skills ?? []).map((s) => s.toLowerCase()))
+  return {
+    company: job.company_name,
+    matched_skills: job.skills.filter((s) => have.has(s.toLowerCase())),
+    missing_skills: job.skills.filter((s) => !have.has(s.toLowerCase())),
+    grade: match?.grade ?? job.grade ?? null,
+    summary: match?.summary ?? null,
+    strengths: match?.strengths ?? [],
+    application_angle: match?.application_angle ?? null,
+    job_summary: match?.job_summary ?? null,
+    job_description: job.job_description,
+    job_description_truncated: false,
+  }
+}
+
+
 /** Market `JobFeedItem` → FeedCardData. */
 export function feedDataFromFeedItem(
   job: JobFeedItem,

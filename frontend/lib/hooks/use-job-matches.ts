@@ -1,6 +1,7 @@
+import { useMemo } from "react"
 import { useQuery } from "@tanstack/react-query"
 
-import { jobs, type JobMatchesResponse } from "@/lib/api"
+import { jobs, type JobMatch, type JobMatchesResponse } from "@/lib/api"
 import { dataKeys } from "@/lib/domain-data"
 import { JOB_MATCHES_CACHE_PARTS } from "@/lib/job-matches-cache"
 import { userCacheKey, withLocalCache } from "@/lib/local-cache"
@@ -26,4 +27,21 @@ export function useJobMatches(token: string | null | undefined, enabled: boolean
     enabled: !!token && enabled,
     staleTime: MATCHES_TTL,
   })
+}
+
+/**
+ * The matches list as a lookup by job id, read PASSIVELY: on /market the
+ * Myro Search strip owns and fills `dataKeys.jobs()`. A feed card's "Why you
+ * fit" reads its row here when there is one (#73 H2); a job the brain never
+ * ranked simply has none.
+ */
+export function useMatchById(token: string | null | undefined): ReadonlyMap<string, JobMatch> {
+  const { data } = useQuery<JobMatchesResponse>({
+    queryKey: dataKeys.jobs(),
+    queryFn: () =>
+      withLocalCache(userCacheKey(token!, JOB_MATCHES_CACHE_PARTS), MATCHES_TTL, () => jobs.matches(token!)),
+    enabled: false,
+    staleTime: MATCHES_TTL,
+  })
+  return useMemo(() => new Map((data?.jobs ?? []).map((m) => [m.job_id, m])), [data])
 }

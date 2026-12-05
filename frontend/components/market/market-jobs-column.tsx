@@ -3,7 +3,8 @@
 import type { Dispatch, SetStateAction } from "react"
 import { useRouter } from "next/navigation"
 import { Search, X } from "lucide-react"
-import type { GlobalJobHit, JobFeedItem, JobPulse, MarketJudgment } from "@/lib/api"
+import type { CollectionStage, GlobalJobHit, JobFeedItem, JobPulse, MarketJudgment } from "@/lib/api"
+import { useMatchById } from "@/lib/hooks/use-job-matches"
 import { MarketJudgmentNote, AspirationRead } from "./market-judgment"
 import { ReadMoreJobs } from "./read-more-jobs"
 import type { UseFollowCompany } from "@/lib/hooks/use-follow-company"
@@ -106,9 +107,10 @@ export function MarketJobsColumn({
   onStorySecondary: (s: FeedStory) => void
   /** POST /jobs/feed/read-more, then re-read the list while it reads. */
   onReadMore: () => Promise<void>
-  stageOf?: (jobId: string) => string | undefined
+  stageOf?: (jobId: string) => CollectionStage | undefined
 }) {
   const router = useRouter()
+  const matchById = useMatchById(token)
   const internLane = filters.lane !== "jobs"
   const readingEmpty = !internLane && !loading && Boolean(judgment?.reading) && visibleJobs.length === 0
   const corpus = useGlobalJobSearch(searchOpen ? searchInput : "", { minLength: 2, limit: 8 })
@@ -273,7 +275,7 @@ export function MarketJobsColumn({
                       companyAction={row.story.kind === "company" ? followCompany.action(row.story.company) : undefined}
                     />
                   ) : (
-                    <JobCard job={row.job} pulse={pulses.get(row.job.job_id)} hasCv={hasCv} lede={readerLine(row.job)} token={token} stage={stageOf?.(row.job.job_id)} onOpen={() => onOpenJob(row.job)} onSave={() => onSave(row.job)} onSkip={() => onSkip(row.job)} onTailor={() => { onSave(row.job); openTailor(row.job, "market") }} />
+                    <JobCard job={row.job} match={matchById.get(row.job.job_id)} pulse={pulses.get(row.job.job_id)} hasCv={hasCv} lede={readerLine(row.job)} token={token} stage={stageOf?.(row.job.job_id)} onOpen={() => onOpenJob(row.job)} onSave={() => onSave(row.job)} onSkip={() => onSkip(row.job)} onTailor={() => { onSave(row.job); openTailor(row.job, "market") }} />
                   )
                 }
               />

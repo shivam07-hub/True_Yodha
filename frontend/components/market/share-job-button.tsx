@@ -3,6 +3,7 @@
 import * as React from "react"
 import type { JobFeedItem } from "@/lib/api"
 import { shareJobRole } from "@/lib/job-share"
+import "@/components/jobs/card-actions.css"
 
 type ShareJob = Pick<JobFeedItem, "job_title" | "company_name" | "source_url">
 

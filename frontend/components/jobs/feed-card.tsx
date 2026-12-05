@@ -308,7 +308,9 @@ export function FeedCard({
       {pulse}
       {!compact && rail ? rail : null}
       {/* In compact density the capture lives in the head, not a bottom row. */}
-      {!compact && actions ? <div className="fc-actions">{actions}</div> : null}
+      {/* The action row never opens the card: a press on Apply, Note or Share is
+          that control's, not a second "open this job" under it. */}
+      {!compact && actions ? <div className="fc-actions" onClick={(e) => e.stopPropagation()}>{actions}</div> : null}
     </article>
   )
 }

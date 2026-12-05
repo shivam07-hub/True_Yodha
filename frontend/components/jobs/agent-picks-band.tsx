@@ -2,6 +2,8 @@
 
 import * as React from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMatchById } from "@/lib/hooks/use-job-matches"
+import { useCollection } from "@/lib/collections/use-collection"
 import { jobs as jobsApi, type AgentPickItem, type JobFeedItem } from "@/lib/api"
 import { JobCard } from "@/components/market/job-card"
 import { JobDetailDrawer } from "@/components/market/job-detail-drawer"
@@ -30,8 +32,8 @@ export interface AgentPicksBandProps {
   onSave?: (job: JobFeedItem) => void
   onSkip?: (job: JobFeedItem) => void
   /** Open the CV editor for a pick. The band saves it first, through its own
-   *  triage. Omitted where the surface has no Tailor action on its cards. */
-  openTailor?: (job: JobFeedItem) => void
+   *  triage. */
+  openTailor: (job: JobFeedItem) => void
 }
 
 export function AgentPicksBand({
@@ -40,6 +42,8 @@ export function AgentPicksBand({
   const [openJob, setOpenJob] = React.useState<AgentPickItem | null>(null)
   const qc = useQueryClient()
   const triage = useAgentPickTriage({ token, onSave, onSkip })
+  const matchById = useMatchById(token)
+  const collection = useCollection(token)
   const clearPassedOn = React.useCallback(
     () => jobsApi.clearPassedOn(token).then(() => qc.invalidateQueries({ queryKey: agentPicksQueryKey(token) })),
     [qc, token],
@@ -97,7 +101,10 @@ export function AgentPicksBand({
             onOpen={() => setOpenJob(pick)}
             onSave={() => triage.save(pick)}
             onSkip={() => triage.skip(pick)}
-            onTailor={openTailor ? () => { triage.save(pick); openTailor(pick) } : undefined}
+            onTailor={() => { triage.save(pick); openTailor(pick) }}
+            token={token}
+            match={matchById.get(pick.job_id)}
+            stage={collection.byId.get(pick.job_id)?.stage}
             lede={<AgentPickLede pick={pick} />}
           />
         ))}

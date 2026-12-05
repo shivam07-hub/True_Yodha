@@ -17,13 +17,12 @@ import { emptyCopy, orderEntries } from "@/lib/collections/model"
 import type { SortKey } from "@/lib/dashboard/feed-model"
 import type { CollectionEntry } from "@/lib/api"
 import { CollectionRow } from "@/components/collections/collection-rows"
-import { ReachDueStrip } from "@/components/reach/reach-due-strip"
 
 /**
  * Saved · Tailored · Applied on One Home (#73): the person's own stages from
  * the Collection Record (CONTEXT.md). One read, one stage per job; the server
  * owns the partition and this renders one slice of it. Myro's own picks are not
- * here: they open the Picked for you feed.
+ * here: they open the Picked for you feed. The Desk is under each card's Reach.
  */
 export function CollectionStageList({
   token,
@@ -71,8 +70,6 @@ export function CollectionStageList({
           + {ADD_JOB_LABEL}
         </button>
       </div>
-
-      <ReachDueStrip token={token} />
 
       {collection.isLoading ? (
         // Nothing may speak about the person's board before the record lands.

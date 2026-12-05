@@ -20,29 +20,6 @@
 .tm-job-card.tm-conf-closed { opacity: 0.66; }
 .tm-job-card .tm-pulse { border-top: 1px solid var(--tm-border-soft); }
 
-/* ── triage buttons (Save / Skip) ────────────────────────────────────────── */
-.tm-triage-btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  min-height: 38px; padding: 0 16px; border-radius: var(--tm-button-radius); cursor: pointer;
-  font-size: var(--tm-fs-body); font-weight: 600; white-space: nowrap;
-  border: 1px solid var(--tm-border-soft); background: transparent;
-  transition: all 120ms ease;
-}
-.tm-triage-skip { color: var(--tm-interactive-rest); }
-.tm-triage-skip:hover { border-color: var(--tm-border); color: var(--tm-text); }
-/* .tm-triage-save superseded by <CapturePill> (the unified capture control). */
-.tm-triage-share { color: var(--tm-text-muted); }
-.tm-triage-share:hover { border-color: var(--tm-border); color: var(--tm-text); }
-/* Tailor CV — the card's primary action, so the one filled accent in the row.
-   capture-pill.css keeps Save a quiet outline for exactly this reason. */
-.tm-triage-tailor {
-  border-color: var(--tm-interactive); background: var(--tm-interactive);
-  color: var(--tm-interactive-fg);
-}
-.tm-triage-tailor:hover, .tm-triage-tailor:focus-visible {
-  border-color: var(--tm-interactive-hover); background: var(--tm-interactive-hover);
-}
-
 /* ── compact control bar: search-icon · rank · Filters (market-feed redesign) ─ */
 .tm-feed-bar {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;

@@ -13,6 +13,7 @@ import { StoryCard, type FeedStory } from "./story-card"
 import { ShareJobButton } from "./share-job-button"
 import type { FeedRow } from "./feed-rows"
 import type { FollowCompanyAction } from "@/lib/hooks/use-follow-company"
+import "@/components/jobs/card-actions.css"
 
 const SWIPE_COMMIT = 96   // px past which a release triggers triage
 const PEEK_KEY = "myro_feed_swipe_hinted_v1"

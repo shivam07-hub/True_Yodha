@@ -1,0 +1,33 @@
+/* The card's action row (#73 H2): one set of buttons for every card on One
+   Home and the phone feed. The main move is the one filled accent in the row;
+   capture-pill.css keeps Save a quiet outline for exactly this reason. */
+.tm-triage-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 38px; padding: 0 16px; border-radius: var(--tm-button-radius); cursor: pointer;
+  font-size: var(--tm-fs-body); font-weight: 600; white-space: nowrap;
+  border: 1px solid var(--tm-border-soft); background: transparent;
+  text-decoration: none;
+  transition: all var(--tm-dur-fast) var(--tm-ease);
+}
+.tm-triage-skip { color: var(--tm-interactive-rest); }
+.tm-triage-skip:hover { border-color: var(--tm-border); color: var(--tm-text); }
+.tm-triage-share { color: var(--tm-text-muted); }
+.tm-triage-share:hover { border-color: var(--tm-border); color: var(--tm-text); }
+.tm-triage-tailor {
+  border-color: var(--tm-interactive); background: var(--tm-interactive);
+  color: var(--tm-interactive-fg);
+}
+.tm-triage-tailor:hover, .tm-triage-tailor:focus-visible {
+  border-color: var(--tm-interactive-hover); background: var(--tm-interactive-hover);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tm-triage-btn { transition: none; }
+}
+
+/* "Did you submit it?" — asked on the card, above its action row, until answered. */
+.tm-pending-apply {
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--tm-space-xs);
+  padding: var(--tm-space-xs) 0;
+  font-size: var(--tm-fs-body); color: var(--tm-text);
+}
+.tm-pending-apply > span { flex: 1 1 auto; }

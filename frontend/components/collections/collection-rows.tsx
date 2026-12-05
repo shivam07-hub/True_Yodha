@@ -1,19 +1,18 @@
 "use client"
 
 import * as React from "react"
-import Link from "next/link"
-import { X } from "lucide-react"
+import { useRouter } from "next/navigation"
 import { FeedCard, feedCardConfidenceClass } from "@/components/jobs/feed-card"
 import { CardDetailRail } from "@/components/jobs/card-detail-rail"
 import { feedDataFromMatch } from "@/lib/jobs/card-view"
 import { PulseRow } from "@/components/dashboard/card-atoms"
 import { LegitimacyBadge } from "@/components/jobs/match-brain"
-import { companyHref } from "@/components/companies/company-link"
-import { ApplyAction } from "@/components/jobs/apply-action"
+import { StageActions } from "@/components/jobs/stage-actions"
+import { cardStage, tailorHref } from "@/lib/jobs/stage-move"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { jobs as jobsApi } from "@/lib/api"
 import { dataKeys } from "@/lib/domain-data"
-import { ORIGIN_LABEL, heroFor } from "@/lib/collections/model"
+import { ORIGIN_LABEL } from "@/lib/collections/model"
 import { EMPLOYER_STATUS_WORD } from "@/lib/jobs/employer-status"
 import type { CollectionEntry, JobPulse } from "@/lib/api"
 
@@ -62,7 +61,7 @@ export function CollectionRow({
   const editable = entry.job_id.startsWith("ext_")
   const [fixOpen, setFixOpen] = React.useState(false)
   const [leaving, setLeaving] = React.useState(false)
-  const hero = heroFor(entry)
+  const router = useRouter()
   const job = entry.job
   const canRemove = entry.stage !== "applied"
 
@@ -107,90 +106,63 @@ export function CollectionRow({
             <LegitimacyBadge tier={job.legitimacy_tier} reason={job.legitimacy_reason} />
           </>
         }
-        pulse={<PulseRow pulse={pulse} />}
-        rail={<CardDetailRail token={token} jobId={entry.job_id} job={job} defaultTab={openWhy ? "why" : undefined} />}
-        actions={
-          <div className="db-job-intent-group">
-            <div className="db-card-actions" onClick={(event) => event.stopPropagation()}>
-              {canRemove ? (
-                <button
-                  type="button"
-                  className="db-icon-btn tm-dismiss-action"
-                  aria-label="Remove from your jobs"
-                  title="Remove from your jobs"
-                  onClick={removeThen}
-                >
-                  <X size={16} aria-hidden />
-                </button>
-              ) : null}
-              {entry.stage === "saved" || entry.stage === "tailored" ? (
-                <button type="button" className="db-btn db-btn-secondary tm-control-focus" onClick={() => setNoteOpen((v) => !v)}>
-                  Note
-                </button>
-              ) : null}
-              {editable ? (
-                <button
-                  type="button"
-                  className="db-btn db-btn-secondary tm-control-focus"
-                  aria-expanded={fixOpen}
-                  onClick={() => setFixOpen((v) => !v)}
-                >
-                  Fix name
-                </button>
-              ) : null}
-
-              {/* THE hero — exactly one, chosen by stage. */}
-              {hero.href ? (
-                <Link
-                  href={hero.href}
-                  className={`db-btn tm-control-focus ${hero.kind === "gap" ? "db-btn-secondary" : "db-btn-primary"}`}
-                  style={{ textDecoration: "none" }}
-                >
-                  {hero.label}
-                </Link>
-              ) : (
-                <a
-                  href={job.company ? companyHref(job.company) : "/market"}
-                  target={job.company ? "_blank" : undefined}
-                  rel={job.company ? "noopener noreferrer" : undefined}
-                  className="db-btn db-btn-secondary tm-control-focus"
-                  style={{ textDecoration: "none" }}
-                >
-                  {hero.label} ↗
-                </a>
-              )}
-
-              {/* Apply Transport. Not a peer of the hero — it is the handoff
-                  control, and it is absent once the listing is down. */}
-              <ApplyAction
-                token={token}
-                job={{
-                  job_id: entry.job_id,
-                  source_url: job.source_url,
-                  company: job.company,
-                  listing_venue: job.listing_venue,
-                  listing_confidence: entry.liveness === "down" ? "closed" : entry.liveness === "live" ? "active" : "uncertain",
-                }}
-                surface="dashboard"
-                intentSurface="collections"
-                className="db-btn db-btn-secondary tm-control-focus"
-                hidden={entry.liveness === "down"}
-              />
-            </div>
+        pulse={
+          <>
+            <PulseRow pulse={pulse} />
             {/* The ask the 1.2s inline band never got to make: they left for the
                 ATS and came back to a card that had moved on. */}
             {entry.pending_apply && actions.onAnswerPending ? (
-              <div className="db-pending-apply" role="status">
+              <div className="tm-pending-apply" role="status" onClick={(event) => event.stopPropagation()}>
                 <span>You opened this application. Did you submit it?</span>
-                <button type="button" className="db-btn db-btn-primary tm-control-focus" onClick={() => actions.onAnswerPending?.(true)}>
+                <button type="button" className="tm-triage-btn tm-triage-tailor" onClick={() => actions.onAnswerPending?.(true)}>
                   Yes, applied
                 </button>
-                <button type="button" className="db-btn db-btn-secondary tm-control-focus" onClick={() => actions.onAnswerPending?.(false)}>
+                <button type="button" className="tm-triage-btn tm-triage-skip" onClick={() => actions.onAnswerPending?.(false)}>
                   Not yet
                 </button>
               </div>
             ) : null}
-          </div>
+          </>
+        }
+        rail={<CardDetailRail token={token} jobId={entry.job_id} job={job} defaultTab={openWhy ? "why" : undefined} />}
+        actions={
+          // The one action row (#73 H2): the main button follows the stage, the
+          // same as the feed card's.
+          <StageActions
+            token={token}
+            stage={cardStage(entry.stage)}
+            job={{
+              job_id: entry.job_id,
+              title: job.title,
+              company: job.company,
+              source_url: job.source_url,
+              listing_venue: job.listing_venue,
+              listing_confidence: entry.liveness === "down" ? "closed" : entry.liveness === "live" ? "active" : "uncertain",
+            }}
+            surface="dashboard"
+            intentSurface="collections"
+            onTailor={() => router.push(tailorHref(entry.job_id))}
+            onRemove={canRemove ? removeThen : undefined}
+            extra={
+              <>
+                {entry.stage === "saved" || entry.stage === "tailored" ? (
+                  <button type="button" className="tm-triage-btn tm-triage-skip" onClick={() => setNoteOpen((v) => !v)}>
+                    Note
+                  </button>
+                ) : null}
+                {editable ? (
+                  <button
+                    type="button"
+                    className="tm-triage-btn tm-triage-skip"
+                    aria-expanded={fixOpen}
+                    onClick={() => setFixOpen((v) => !v)}
+                  >
+                    Fix name
+                  </button>
+                ) : null}
+              </>
+            }
+          />
         }
       />
       {fixOpen ? (
