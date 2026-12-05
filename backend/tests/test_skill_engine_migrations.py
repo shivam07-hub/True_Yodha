@@ -20,8 +20,9 @@ FORWARD_FLOW = MIGRATIONS / "20260807b_enrichment_stops_owning_skills.sql"
 # refresh_job_role_family, its triggers and role_family_for_job live here;
 # 20260807b and 20260806h hold their history.
 ROLE_FAMILY_ONCE = MIGRATIONS / "20261130140000_role_family_once_per_job.sql"
-# The live body of refresh_job_role_family; its triggers stay in ROLE_FAMILY_ONCE.
-ROLE_FAMILY_LIVE = MIGRATIONS / "20261130160000_role_family_skips_deleted_jobs.sql"
+# The live body of refresh_job_role_family; its triggers stay in ROLE_FAMILY_ONCE,
+# and 20261130160000 holds the per-job loop it replaced.
+ROLE_FAMILY_LIVE = MIGRATIONS / "20261205140000_role_family_one_update_per_statement.sql"
 WORKER_ONLY = MIGRATIONS / "20260825130000_worker_rpcs_are_not_public.sql"
 
 
@@ -277,7 +278,7 @@ def test_main_skills_is_derived_from_job_skills() -> None:
     sql = ROLE_FAMILY_LIVE.read_text()
     trigger = " ".join(sql.split("CREATE OR REPLACE FUNCTION public.refresh_job_role_family")[1].split())
 
-    assert "main_skills = resolved_main_skills" in trigger
+    assert "main_skills = resolved.main_skills" in trigger
     assert "job_skill.is_primary DESC" in trigger, "the zone leads the chip row"
     # A bare LIMIT over an unordered subquery takes 12 ARBITRARY rows and only
     # then ranks them, dropping must-haves at random.
@@ -360,3 +361,20 @@ def test_a_deleted_job_is_not_recomputed() -> None:
     retire batch cross the 8 s statement_timeout."""
     body = " ".join(ROLE_FAMILY_LIVE.read_text().split("LANGUAGE plpgsql", 1)[1].split())
     assert "FROM changed_rows c WHERE EXISTS (SELECT 1 FROM public.jobs j WHERE j.job_id = c.job_id)" in body
+
+
+def test_a_floor_write_updates_jobs_in_one_statement() -> None:
+    """One UPDATE per job made each job pay a `jobs` write on its own statement.
+    One statement for the whole transition table cut a 100-job update by about
+    a quarter (2026-12-05, rolled back: 1,340-2,371 ms looped, 982-1,772 ms set).
+    """
+    sql = ROLE_FAMILY_LIVE.read_text()
+    body = sql.split("CREATE OR REPLACE FUNCTION public.refresh_job_role_family")[1].split("$function$;")[0]
+    code = "\n".join(line for line in body.splitlines() if not line.lstrip().startswith("--"))
+
+    assert "LOOP" not in code
+    assert code.count("UPDATE public.jobs") == 1
+    # The same three values the per-job loop wrote, and only when one changed.
+    for column in ("role_family", "has_skill_floor", "main_skills"):
+        assert f"{column} = resolved.{column}" in code
+        assert f"job.{column} IS DISTINCT FROM resolved.{column}" in code

@@ -3170,3 +3170,55 @@ alarm must answer.
 `generate_series` took 260 ms, so this is not general CPU starvation.
 Unmeasured, so no cause is claimed. It makes every page a read touches more
 expensive than the buffer count suggests.
+
+## 43. A Stage A chunk pays for 58 indexes per job (2026-12-05)
+
+The open Notice `capacity_503:db.statement_timeout:app/services/skill_floor.py:write_skill_floors`
+(52 sightings) last fired at 04:11 on 2026-11-30. That was before the
+statement-level trigger (20261130140000) went live at 07:47. No drain has run
+since, because the scraper last ingested at 03:32 that day. So the first job was
+to measure the write as it stands now.
+
+**Measured in prod, rolled back.** The sequence is a 100-job claim, a 1,000-row
+`job_skills` upsert (10 skills a job), then settle. Three fresh batches:
+claim 452–955 ms, **write 2,839–3,954 ms**, settle 240–282 ms. Without the
+claim before it, the write took 3.9–6.0 s. Inside the write, timed step by step
+in the trigger: role_family_for_job 0.62 ms a job, main skills 0.23, the floor
+check 0.05. The rest is one UPDATE of each job's row.
+
+**Why that UPDATE costs what it does.** EXPLAIN on the same 100 rows, after
+the claim had warmed them:
+
+| Write to `jobs` | Buffers | Pages dirtied | Time |
+|---|---|---|---|
+| claim (`skill_floor_claimed_*`, not indexed) | 2,084 | 160 | 379 ms |
+| floor (`role_family`, `has_skill_floor`, `main_skills`) | 13,379 | 567 | 2,167 ms |
+| settle right after (`skill_floor_attempted_at`, `role_function`) | 13,610 | 120 | 315 ms |
+
+The floor and settle writes change indexed columns, so neither can be HOT.
+Each adds an entry to all 58 indexes on `jobs` (378 MB of index against a
+209 MB heap, 33 of the indexes partial, 9 of them GIN). The floor write is the
+first to touch those leaf pages. It reads them cold and dirties them, and each
+page dirtied for the first time since the checkpoint goes to WAL as a full
+page. Settle lands on the same pages already dirty. Across all writes, 2% of
+`jobs` updates are HOT (173,915 of 8,591,394).
+
+**Wrong twice, on the way.** (1) I read the trigger's per-job loop as the
+cost: one UPDATE statement per job, each paying a fixed setup for 58 indexes.
+A probe with one set-based statement took 293 ms where the loop had taken
+4,849 ms. The live trigger, rewritten the same way, took 3,047–4,186 ms. In an
+A/B inside one transaction the loop took 1,340–2,371 ms and one statement
+982–1,772 ms. The probe's batch had landed on warm pages. The set-based body
+shipped anyway (20261205140000): it is about a quarter faster and has no loop.
+(2) 20261130140000 timed a *re-write* of 40 existing floors. Those UPDATEs
+changed no value, wrote nothing, and hid this cost.
+
+**Collateral, not separate faults.** The claim's 57014s (9, last 2026-11-29
+20:30) and settle's one (2026-11-21) fired while the per-row trigger
+recomputed each job about twelve times, and boot drains ran on both replicas.
+Measured alone today, claim is 0.4–1.0 s and settle 0.24–0.32 s for 100 jobs.
+
+**Open.** A 100-job chunk costs about 3–4 s on a quiet Micro, so ingest
+load can still push it past 8 s. What sets the cost is the number of
+indexes a first write to a job's row must maintain. `job_skills` shows the
+same pattern: 8 indexes, 187 MB, on a 65 MB heap.
