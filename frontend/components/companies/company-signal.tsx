@@ -10,7 +10,7 @@
  *  1. The logo tile is ALWAYS accent-wash + mono initials (never a per-company
  *     random hue) — the accent token is theme-directional (azure dark / deeper azure
  *     light, L6) so the tile brands with the surface it sits on.
- *  2. All numbers are mono (var(--tm-font-mono)).
+ *  2. All numbers use tabular figures (one font, aligned digits).
  *
  * S1 renders real data only (open-role counts). The pulse score / weekly delta /
  * sparkline are S2 backend work — this file deliberately carries no pulse props

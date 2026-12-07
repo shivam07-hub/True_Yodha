@@ -89,7 +89,7 @@
 }
 
 .sb-fig b {
-  font-family: var(--tm-font-mono);
+  font-variant-numeric: tabular-nums;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   color: var(--tm-text);

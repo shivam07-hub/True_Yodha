@@ -19,8 +19,7 @@ export function LegitimacyBadge({ tier, reason }: { tier?: string | null; reason
       style={{
         display: "inline-flex", alignItems: "center", gap: 4, padding: "3px 10px", borderRadius: 10,
         border: `1px solid ${tone}`, background: "transparent", color: tone,
-        fontFamily: "var(--tm-font-mono)", fontSize: "var(--tm-fs-caption)", fontWeight: 600,
-        textTransform: "uppercase", letterSpacing: "0.06em",
+        fontVariantNumeric: "tabular-nums", fontSize: "var(--tm-fs-caption)", fontWeight: 600,
       }}
     >
       ⚠ {suspicious ? "Possible ghost job" : "Check details"}
@@ -31,7 +30,7 @@ export function LegitimacyBadge({ tier, reason }: { tier?: string | null; reason
 export function ArchetypeChip({ archetype }: { archetype?: string | null }) {
   if (!archetype) return null
   return (
-    <span style={{ fontFamily: "var(--tm-font-mono)", fontSize: "var(--tm-fs-caption)", color: "var(--tm-text-muted)", padding: "3px 8px", borderRadius: 6, background: "var(--tm-int-bg-wash)" }}>
+    <span style={{ fontVariantNumeric: "tabular-nums", fontSize: "var(--tm-fs-caption)", color: "var(--tm-text-muted)", padding: "3px 8px", borderRadius: 6, background: "var(--tm-int-bg-wash)" }}>
       {archetype}
     </span>
   )

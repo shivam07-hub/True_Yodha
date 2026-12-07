@@ -50,7 +50,7 @@
    instrument on the right cluster: accent arc + mono number. */
 
 .tm-topbar-count {
-  font-family: var(--tm-font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: var(--tm-fs-caption);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -86,7 +86,7 @@
   border-color: var(--tm-border-soft);
 }
 .tm-score-chip-num {
-  font-family: var(--tm-font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: var(--tm-fs-caption);
   font-weight: 600;
   font-variant-numeric: tabular-nums;

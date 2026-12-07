@@ -33,6 +33,7 @@ const SRC_DIRS = ["app", "components", "mobile", "lib"]
  * Each metric: a named drift pattern.
  * - exts:    file extensions to scan
  * - exclude: path substrings to skip (canonical homes are exempt)
+ * - include: optional — path prefixes to scan ONLY (a surface-scoped metric)
  * - pattern: global regex; total match count across files is the metric
  * - file:    optional — scan exactly this one file instead of SRC_DIRS
  * - transform: optional — rewrite file text before matching (e.g. strip CSS
@@ -40,7 +41,82 @@ const SRC_DIRS = ["app", "components", "mobile", "lib"]
  * - mode:    "max" (ratchet down) | "min" (must stay present)
  * - hint:    what to do when it trips
  */
+/** One Home (#73): every file that paints /market — the page, its two rails,
+ *  the card, the top bar. Its type is one font and sentence case. */
+const ONE_HOME = [
+  "app/(authed)/market/",
+  "app/(authed)/home/mission-control.css",
+  "components/market/",
+  "components/jobs/",
+  "components/collections/",
+  "components/mission-control/",
+  "components/nav/",
+  "components/reach/",
+  "components/extension/",
+  "components/companies/company-signal.tsx",
+  "components/dashboard/card-atoms.tsx",
+  "components/dashboard/dashboard.css",
+  "components/onboarding/first-success-checklist.tsx",
+  "components/shell/authed-top-strip.tsx",
+  "components/skills/score-ring.tsx",
+  "components/skills/score-breakdown.tsx",
+  "components/skills/score-breakdown.css",
+  "components/target-role/target-roles-chips.tsx",
+]
+
+/** Comments explain rules; only code can break them. */
+const stripComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")
+
+/** Monospace by name, by token or by utility class. */
+const MONOSPACE = /font-mono|monospace/g
+/** Capitals made by the stylesheet, and letters spaced apart to carry them. */
+const SPACED_CAPS = /text-transform:\s*uppercase|textTransform:\s*"uppercase"|letter-spacing:\s*(?:0?\.\d|[1-9])[\d.]*(?:em|px|rem)|letterSpacing:\s*"(?:0?\.\d|[1-9])|\buppercase\b|\btracking-(?:wide|wider|widest)\b/g
+
 const METRICS = [
+  {
+    name: "oneHomeMonospace",
+    exts: [".tsx", ".ts", ".css"],
+    include: ONE_HOME,
+    transform: stripComments,
+    // One font on One Home (#73 H4b). Measured against LinkedIn and iimjobs on
+    // 2026-12-02: one font, no monospace. /market used it in 413 places, against
+    // our own "mono only on numerals"; numerals now align with tabular-nums.
+    pattern: MONOSPACE,
+    mode: "max",
+    hint: "One Home uses one font. For digits that must line up, use font-variant-numeric: tabular-nums, not monospace.",
+  },
+  {
+    name: "oneHomeSpacedCaps",
+    exts: [".tsx", ".ts", ".css"],
+    include: ONE_HOME,
+    transform: stripComments,
+    // Sentence case on One Home (#73 H4b). Five spaced all-caps labels sat above
+    // the fold of /market on 2026-12-02; the reference products have none.
+    pattern: SPACED_CAPS,
+    mode: "max",
+    hint: "Write the label in sentence case and drop the uppercase transform and the letter-spacing that carried it.",
+  },
+  {
+    name: "monospaceFont",
+    exts: [".tsx", ".ts", ".css"],
+    exclude: ["app/myrology/"],
+    transform: stripComments,
+    // The rest of the product, ratcheting down toward One Home's zero. Myrology
+    // is its own product line and keeps its type. The CV builder's printed CV is
+    // a document, not chrome, and counts here until it is decided on its own.
+    pattern: MONOSPACE,
+    mode: "max",
+    hint: "No new monospace. Use font-variant-numeric: tabular-nums for aligned digits.",
+  },
+  {
+    name: "spacedCaps",
+    exts: [".tsx", ".ts", ".css"],
+    exclude: ["app/myrology/"],
+    transform: stripComments,
+    pattern: SPACED_CAPS,
+    mode: "max",
+    hint: "No new spaced capitals. Sentence case reads faster and is what the reference products use.",
+  },
   {
     name: "publicNavDelegatesAuthedStrip",
     file: "components/public/top-nav.tsx",
@@ -401,6 +477,7 @@ function countMetric(metric) {
   for (const f of files) {
     const rel = f.slice(ROOT.length + 1)
     if ((metric.exclude ?? []).some((ex) => rel.includes(ex))) continue
+    if (metric.include && !metric.include.some((p) => rel.startsWith(p))) continue
     let content
     try {
       content = readFileSync(f, "utf8")

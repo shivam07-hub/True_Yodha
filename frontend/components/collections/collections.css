@@ -151,7 +151,7 @@
 }
 .db-fiximport label { display: grid; gap: 4px; }
 .db-fiximport label span {
-  font-size: var(--tm-fs-caption); letter-spacing: 0.04em; text-transform: uppercase;
+  font-size: var(--tm-fs-caption);
   color: var(--tm-text-muted);
 }
 .db-fiximport input {

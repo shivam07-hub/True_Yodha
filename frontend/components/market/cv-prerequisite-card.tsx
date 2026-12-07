@@ -37,7 +37,7 @@ export function CVPrerequisiteCard({
       <div style={{ fontSize: "var(--tm-fs-heading)", fontWeight: 600, color: "var(--tm-text)" }}>{title}</div>
       <div style={{ fontSize: "var(--tm-fs-body)", lineHeight: 1.6, color: "var(--tm-text-faint)", maxWidth: 720 }}>{body}</div>
       {readiness === "failed" && errorCode ? (
-        <div style={{ fontFamily: "var(--tm-font-mono)", fontSize: "var(--tm-fs-caption)", letterSpacing: "0.08em", color: "var(--tm-warning)" }}>
+        <div style={{ fontVariantNumeric: "tabular-nums", fontSize: "var(--tm-fs-caption)", color: "var(--tm-warning)" }}>
           LAST ERROR / {errorCode.toUpperCase()}
         </div>
       ) : null}

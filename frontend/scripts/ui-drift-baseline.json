@@ -19,5 +19,9 @@
   "busyLabelThreeDots": 0,
   "definedTokensOnly": 7,
   "labelReplacedByEllipsis": 0,
-  "internalHrefAnchor": 0
+  "internalHrefAnchor": 0,
+  "oneHomeMonospace": 0,
+  "oneHomeSpacedCaps": 0,
+  "monospaceFont": 348,
+  "spacedCaps": 454
 }

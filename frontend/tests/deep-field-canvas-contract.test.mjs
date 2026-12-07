@@ -26,24 +26,15 @@ const genericCanvasOwners = [
   "mobile/shell.tsx",
 ]
 
-test("the canonical page canvas exposes a field on both surfaces", () => {
+test("dark keeps its starfield; light is flat --tm-bg (#73 Q3)", () => {
   const tokens = read("app/design-tokens.css")
 
   assert.match(tokens, /body::before\s*\{[\s\S]*background-image:/)
-  assert.match(tokens, /:root\[data-surface="light"\] body::before/)
-  assert.match(tokens, /:root\[data-surface="light"\] body::after/)
   assert.doesNotMatch(tokens, /mix-blend-mode\s*:/)
-  assert.match(tokens, /--tm-sun-x/)
-  assert.match(tokens, /var\(--tm-sun-x\)/)
-  assert.match(tokens, /--tm-depth-core/)
-  assert.doesNotMatch(
-    tokens,
-    /:root\[data-surface="light"\] body::before\s*\{\s*display:\s*none;/,
-  )
-  assert.match(
-    tokens,
-    /:root\[data-surface="light"\]:has\(\.myrology-root\) body::before/,
-  )
+  // The dawn field is gone product-wide, with the sun that moved it.
+  assert.match(tokens, /:root\[data-surface="light"\] body::before\s*\{\s*display:\s*none;/)
+  assert.doesNotMatch(tokens, /--tm-sun-x|--tm-depth-core|--tm-cast-x/)
+  assert.doesNotMatch(read("components/providers.tsx"), /LightFieldDriver/)
   assert.match(tokens, /\.tm-page-canvas\s*\{\s*background:\s*transparent;/)
 })
 

@@ -39,7 +39,7 @@
 }
 
 .tm-newinv-count {
-  font-family: var(--tm-font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: var(--tm-fs-body);
   font-weight: 600;
   color: var(--tm-accent-text);

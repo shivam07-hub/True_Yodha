@@ -69,9 +69,7 @@ const miniLabelStyle: React.CSSProperties = {
   fontSize: "var(--tm-fs-caption)",
   fontWeight: 600,
   color: "var(--tm-interactive)",
-  fontFamily: "var(--tm-font-mono)",
-  textTransform: "uppercase",
-  letterSpacing: "0.08em",
+  fontVariantNumeric: "tabular-nums",
   marginBottom: 6,
 }
 

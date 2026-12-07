@@ -958,8 +958,8 @@
        still readable. That is the bug in Shivam's 2026-07-26 screenshots.
 
        The chrome now follows [data-surface], and the canonical html/body
-       canvas owns the page field behind content — dawn on light, starfield
-       on dark.
+       canvas owns the page behind content: flat --tm-bg on light, the
+       starfield on dark.
 
        (The old comment also noted --mm-bg is out of scope here so "the literal
        fallback is what applies" — a var silently resolving to its fallback is

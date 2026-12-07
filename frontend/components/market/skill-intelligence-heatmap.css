@@ -59,7 +59,7 @@
 }
 
 .si-company-rail { padding: 18px; overflow: hidden; }
-.si-section-label { font-family: var(--tm-font-mono); font-size: var(--tm-fs-caption); letter-spacing: 0.08em; text-transform: uppercase; color: var(--tm-text-faint); }
+.si-section-label { font-variant-numeric: tabular-nums; font-size: var(--tm-fs-caption); color: var(--tm-text-faint); }
 /* Authed /intel surface wrapper (Signal Thread 1a). */
 .intel-workspace { max-width: 1560px; margin: 0 auto; padding: 24px 40px 48px; }
 @media (max-width: 720px) { .intel-workspace { padding: 16px 16px 40px; } }
@@ -82,7 +82,7 @@
 .si-toolbar { display: flex; justify-content: space-between; gap: 16px; padding: 18px 20px; border-bottom: 1px solid var(--tm-border-soft); }
 .si-toolbar-sub { margin-top: 5px; color: var(--tm-text-muted); font-size: var(--tm-fs-body); }
 .si-toolbar-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
-.si-legend { display: flex; align-items: center; gap: 6px; color: var(--tm-text-faint); font-family: var(--tm-font-mono); font-size: var(--tm-fs-caption); text-transform: uppercase; }
+.si-legend { display: flex; align-items: center; gap: 6px; color: var(--tm-text-faint); font-variant-numeric: tabular-nums; font-size: var(--tm-fs-caption); }
 .si-legend i { width: 18px; height: 10px; border-radius: 3px; background: color-mix(in srgb, var(--si-accent) var(--si-heat), var(--tm-surface)); }
 
 .si-picker-wrap { position: relative; }
@@ -121,7 +121,7 @@
 .si-picker button:disabled { opacity: 0.45; cursor: not-allowed; }
 .si-picker span { display: grid; place-items: center; width: 17px; height: 17px; border: 1px solid var(--tm-border-soft); border-radius: 4px; font-size: var(--tm-fs-caption); }
 .si-picker span.is-on { border-color: var(--si-orange); background: var(--si-orange); color: var(--tm-interactive-fg); }
-.si-picker b { color: var(--tm-text-faint); font-family: var(--tm-font-mono); font-size: var(--tm-fs-caption); }
+.si-picker b { color: var(--tm-text-faint); font-variant-numeric: tabular-nums; font-size: var(--tm-fs-caption); }
 
 .si-matrix-scroll { overflow: auto; scrollbar-width: none; }
 .si-matrix { width: 100%; min-width: 1060px; border-spacing: 0; border-collapse: separate; font-family: var(--tm-font-sans); }
@@ -140,7 +140,7 @@
 .si-company-cell a { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; color: var(--tm-text); text-decoration: none; }
 .si-company-cell span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; background: color-mix(in srgb, var(--si-orange) 12%, var(--tm-surface)); color: var(--si-orange); font-size: var(--tm-fs-caption); font-weight: 600; }
 .si-company-cell b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--tm-fs-body); }
-.si-company-cell em { color: var(--tm-text-faint); font-family: var(--tm-font-mono); font-size: var(--tm-fs-caption); font-style: normal; }
+.si-company-cell em { color: var(--tm-text-faint); font-variant-numeric: tabular-nums; font-size: var(--tm-fs-caption); font-style: normal; }
 .si-demand-cell {
   display: grid;
   place-items: center;

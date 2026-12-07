@@ -61,10 +61,8 @@ test("brand tokens implement the canonical Myro light + dark + ink palettes", ()
   assert.match(lightBlock, /--tm-surface:\s*#fbfeff/)
   assert.match(lightBlock, /--tm-text:\s*#202629/)
   assert.match(lightBlock, /--tm-interactive:\s*#0072be/)
-  assert.match(lightBlock, /--tm-depth-core:/)
-  assert.match(lightBlock, /--tm-depth-sun:/)
-  assert.match(lightBlock, /--tm-depth-rim:/)
-  assert.match(lightBlock, /--tm-sun-x:/)
+  // No dawn on light (#73 Q3): no sun, no coloured cast, flat --tm-bg.
+  assert.doesNotMatch(lightBlock, /--tm-depth-core:|--tm-depth-sun:|--tm-sun-x:/)
 
   // Retired surfaces must not creep back as a third block.
   assert.doesNotMatch(tokens, /tm-ink/)
@@ -226,5 +224,6 @@ test("shared shells do not mount decorative particle canvases", () => {
   assert.doesNotMatch(authShell, /ParticleBg/)
   assert.doesNotMatch(intelPage, /ParticleBg/)
   assert.doesNotMatch(providers, /ParticleBg/)
-  assert.match(providers, /LightFieldDriver/)
+  // The light field's pointer driver went with the dawn field (#73 Q3).
+  assert.doesNotMatch(providers, /LightFieldDriver/)
 })

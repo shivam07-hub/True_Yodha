@@ -38,8 +38,7 @@
   margin: 0;
   font-size: var(--tm-fs-caption);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+
   color: var(--tm-text-faint);
 }
 .rd-row {
@@ -55,7 +54,7 @@
 .rd-name { color: var(--tm-interactive); font-size: var(--tm-fs-body); font-weight: 600; text-decoration: none; }
 .rd-name:hover { text-decoration: underline; }
 .rd-meta { font-size: var(--tm-fs-caption); color: var(--tm-text-muted); }
-.rd-st { font-size: var(--tm-fs-caption); font-family: var(--tm-font-mono); color: var(--tm-text-faint); }
+.rd-st { font-size: var(--tm-fs-caption); font-variant-numeric: tabular-nums; color: var(--tm-text-faint); }
 .rd-st.is-due { color: var(--tm-warning); }
 .rd-note { margin: 0; font-size: var(--tm-fs-body); color: var(--tm-text); white-space: pre-wrap; line-height: 1.45; }
 .rd-actions { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -76,4 +75,4 @@
   cursor: pointer;
 }
 .rd-due-link:hover { border-color: var(--tm-interactive); }
-.rd-due-n { font-family: var(--tm-font-mono); font-size: var(--tm-fs-caption); color: var(--tm-warning); }
+.rd-due-n { font-variant-numeric: tabular-nums; font-size: var(--tm-fs-caption); color: var(--tm-warning); }

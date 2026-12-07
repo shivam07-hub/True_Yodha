@@ -47,7 +47,7 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--tm-button-radius);
-  font-family: var(--tm-font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: var(--tm-fs-caption);
   font-weight: 600;
   line-height: 1;
@@ -172,7 +172,7 @@
 .tm-bell-rowtime {
   font-size: var(--tm-fs-caption);
   color: var(--tm-text-faint);
-  font-family: var(--tm-font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .tm-bell-rowstate {
@@ -182,7 +182,7 @@
   border-radius: var(--tm-button-radius);
   border: 1px solid var(--tm-border-soft);
   color: var(--tm-text-muted);
-  font-family: var(--tm-font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: var(--tm-fs-caption);
 }
 

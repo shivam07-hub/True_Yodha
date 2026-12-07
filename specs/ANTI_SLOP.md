@@ -34,28 +34,29 @@ slop signal is *density*, not presence.
 | 10 | Inter / Geist / Space Grotesk | **Paid down 2026-09-12.** Product UI is the platform stack at every width (`--tm-font-sans`). Grotesk and Inter unloaded. Geist remains on the CV sheet/PDF only — a document, not chrome. Mitigation for the leftover: 6-rung scale (12/14/18/24/32), no 700+, no italics, mono only on numerals. |
 | 19 | Soft corner radius | Ours is **4/6/8/10px** — hard, terminal, not the 16–24px pillow. Already the counter-move. |
 | 28 | Hover animations | The Four-Signal Affordance Rule *requires* a hover state. Slop is hover on non-interactive things. Keep, and keep it 200ms + no transform. |
-| 31 | Light field (dawn) | Dark already owns a starfield. Light had none, so the two surfaces were a product and a photocopy. The bloom is pointer-repelled — it sits where you are not looking — which is information, not a corner orb. Spent the neon-closed slot **2026-08-30** (FIELD1). |
 
 **The rule that follows from this table:** we were carrying five. Item 29 came
-off on 2026-08-23 and opened one slot. That slot was spent on 2026-08-30 on
-the light field. The budget is full again. A new tell still has to come off
-somewhere else, or earn a written reason.
+off on 2026-08-23 and opened one slot, spent on 2026-08-30 on the light field
+(item 31). Item 31 came off on **2026-12-07** (#73 Q3), so we carry four and
+**one slot is free since 2026-12-07**. Spend it on purpose, once, and write
+down what it bought.
 
 ---
 
 ### Was drift — closed 2026-08-21
 
-All eight below were closed on **2026-08-21** or **2026-08-23**. They stay on the page as the
+The first eight below were closed on **2026-08-21** or **2026-08-23**; item 31 was removed on **2026-12-07**. They stay on the page as the
 record of what the tell looked like here, because the next one will look like
 this too.
 
 | # | Tell | What it was | How it closed |
 |---|---|---|---|
+| 31 | Light field (dawn) | A pointer-repelled warm bloom on the light surface, with shadows cast from a moving "sun" (FIELD1, 2026-08-30). Shivam, 2026-12-03: LinkedIn, Naukri and Indeed don't do it, and it looked "very sad or very stupid". | Removed **2026-12-07** (#73 H4b): light is flat `--tm-bg`, `LightFieldDriver` and `antipodal-sun` deleted, light shadows fixed and quiet. **The dark starfield stays**, and Myrology's own sky. The slot it held is free. |
 | 29 | Neon | Interactive accent was `#00f5d4` at chroma 0.160 | Closed 2026-08-23 (ACC1). Azure `#4fc7f6` at chroma 0.125. The MARK stays teal. The slot this opened was spent 2026-08-30 on the light field (item 31). |
 | 24 | Sparkle icons | `Sparkles` on 7 surfaces — the universal "an AI did this" glyph, contradicting our own copy rule ("No 'AI' — say what it does") | Each swapped for the icon of the **actual action**: `Dumbbell` (Practice ×2), `Coins` (Myro Coins), `Crosshair` (fit ×2), `TrendingUp` (score rises). The seventh meant "Myro is speaking" — that one got [`MyroMark`](../frontend/components/myro-mark.tsx). |
 | 6 | 3 feature cards in a row | `landing-commons.tsx` — three identical cards, each closing on an `ArrowRight` | Restructured. Two are **doors** (colleges, newsletter); the third is a **checkable claim** (MIT licensed), so it became a fact line on a rule. A verifiable thing doesn't need a box. The strip left the landing 2026-11-26 (spec #66 L6); both doors stay in the footer. |
 | 20 | Purple | `--tm-info: #7C3AED` on light — banned brand-wide and shipped anyway; plus `#A78BFA` as a hardcoded CSS fallback, and `--gc-purple` in `/admin/growth` | Light info → `#2F4FBF`, the **same 227° hue** as the other two surfaces, 6.5:1 on paper. Dead fallbacks deleted. Admin KPI `tone` typed to a union so a colour with no rule can't ship again. |
-| 22 | Radial orbs | Corner glows on `b2b-door-page.css` + `workspace-shell.css` — and they hardcoded **both** accent hexes at once, so the page broke the one-accent rule in either mode | Deleted; flat `--tm-bg`. **Myrology's drift stays** — on a star-chart page the sky *is* the subject, so that wash is content, not borrowed atmosphere. **The light field (item 31) is the same carve-out, not a regression:** pointer-repelled, tokenised, one hue family. The guard still fails `radial-gradient(circle at top\|bottom)`. |
+| 22 | Radial orbs | Corner glows on `b2b-door-page.css` + `workspace-shell.css` — and they hardcoded **both** accent hexes at once, so the page broke the one-accent rule in either mode | Deleted; flat `--tm-bg`. **Myrology's drift stays** — on a star-chart page the sky *is* the subject, so that wash is content, not borrowed atmosphere. The light field (item 31) was the same carve-out until it was removed on 2026-12-07. The guard still fails `radial-gradient(circle at top\|bottom)`. |
 | 9 | Em dashes | Claimed 487 | **Overstated — the count was wrong.** 487 included comments and `"—"` null-cell placeholders. Real figure: **375 across 150 files**, ~2.5 each, and the landing has **6**. That is ordinary punctuation, not spam. Two genuine AI tricolons in `mission-content` were rewritten; the rest stand. Term–definition dashes in `docs-sections` are correct typography. |
 | — | Numbered markers that aren't a sequence | `hero.tsx` — "Path 01 · First job" / "Path 02 · Switching" | Numbers dropped; the eyebrow now names the reader. Two exclusive audiences are doors, not steps. (`mission-content` 01–05 *is* a real sequence — kept.) |
 | — | Dead decoration | `.testimonials`, `.experts` and `.numbers` grids in `myrology.css`, no consumer — residue of a removed fake-testimonial block | 32 lines deleted. `.expert-cred` survived: it is live. |

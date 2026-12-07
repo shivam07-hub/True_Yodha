@@ -101,7 +101,7 @@ function ForgeGapChip({ skill, jobId }: { skill: SkillGapItem; jobId: string }) 
 }
 
 const MUTED: React.CSSProperties = { margin: 0, fontSize: "var(--tm-fs-caption)", color: "var(--tm-text-muted)" }
-const LABEL: React.CSSProperties = { fontFamily: "var(--tm-font-mono)", fontSize: "var(--tm-fs-caption)", letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--tm-text-faint)", marginBottom: 8 }
+const LABEL: React.CSSProperties = { fontVariantNumeric: "tabular-nums", fontSize: "var(--tm-fs-caption)", color: "var(--tm-text-faint)", marginBottom: 8 }
 const CHIP_ROW: React.CSSProperties = { display: "flex", flexWrap: "wrap", gap: 6 }
 const CHIP: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: 4, padding: "3px 10px", borderRadius: 10, fontSize: "var(--tm-fs-caption)", border: "1px solid var(--tm-border-soft)" }
 const LINK_BTN: React.CSSProperties = { background: "none", border: "none", padding: 0, color: "var(--tm-interactive)", fontSize: "var(--tm-fs-caption)", fontWeight: 600, cursor: "pointer" }

@@ -145,7 +145,7 @@ export function JobDetailDrawer({
       </div>
       {job.skills.length > 0 ? (
         <div style={{ marginBottom: 18 }}>
-          <div style={{ fontFamily: "var(--tm-font-mono)", fontSize: "var(--tm-fs-caption)", letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--tm-text-muted)", marginBottom: 8 }}>Key skills</div>
+          <div style={{ fontVariantNumeric: "tabular-nums", fontSize: "var(--tm-fs-caption)", color: "var(--tm-text-muted)", marginBottom: 8 }}>Key skills</div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{job.skills.map(s => <SkillChip key={s} label={s} />)}</div>
         </div>
       ) : null}
@@ -169,7 +169,7 @@ export function JobDetailDrawer({
         ) : null}
       </div>
       <div>
-        <div style={{ fontFamily: "var(--tm-font-mono)", fontSize: "var(--tm-fs-caption)", letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--tm-text-muted)", marginBottom: 8 }}>Job description</div>
+        <div style={{ fontVariantNumeric: "tabular-nums", fontSize: "var(--tm-fs-caption)", color: "var(--tm-text-muted)", marginBottom: 8 }}>Job description</div>
         <pre style={{ margin: 0, whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "var(--tm-fs-body)", lineHeight: 1.6, color: "var(--tm-text)" }}>{job.job_description || "No description available."}</pre>
       </div>
     </DetailDrawer>

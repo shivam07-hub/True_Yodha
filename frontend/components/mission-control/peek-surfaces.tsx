@@ -85,7 +85,7 @@ export function ProvenanceCard({ token, enabled = true }: { token: string; enabl
     <PeekCard icon={<Radar size={15} />} title="Where these jobs come from">
       <div className="mc-prov-hero">
         <span className="mc-prov-num">{formatCount(verifiedLive)}</span>
-        <span className="mc-prov-cap">verified live · {data.verified_window_days}d</span>
+        <span className="mc-prov-cap">Verified live · {data.verified_window_days}d</span>
       </div>
 
       {/* Checked vs unchecked. The empty remainder is the honest part — a

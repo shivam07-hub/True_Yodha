@@ -67,7 +67,7 @@ const STANDING: React.CSSProperties = {
   alignItems: "center",
   gap: 5,
   fontSize: "var(--tm-fs-caption)",
-  fontFamily: "var(--tm-font-mono)",
+  fontVariantNumeric: "tabular-nums",
   textDecoration: "none",
 }
 

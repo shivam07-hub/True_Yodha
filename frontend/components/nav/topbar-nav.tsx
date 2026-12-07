@@ -35,7 +35,7 @@ function AttentionBadge() {
   const n = attentionCount(data ?? [], new Date())
   if (n === 0) return null
   return (
-    <Badge variant="neutral" style={{ marginLeft: 4, fontFamily: "var(--tm-font-mono)" }}>
+    <Badge variant="neutral" style={{ marginLeft: 4, fontVariantNumeric: "tabular-nums" }}>
       {n > 9 ? "9+" : n}
     </Badge>
   )

@@ -44,12 +44,12 @@ export function ScoreRing({ score, onExpand, expanded, controls }: ScoreRingProp
           style={{ transition: "stroke-dashoffset 900ms cubic-bezier(0.4,0,0.2,1)" }}
         />
         <text x={34} y={39} textAnchor="middle" fontSize={17} fontWeight={700}
-          fill="var(--tm-text)" fontFamily="var(--tm-font-mono)">
+          fill="var(--tm-text)">
           {score}
         </text>
       </svg>
       <div>
-        <div className="tm-label-caps" style={{ marginBottom: 3 }}>Myro Score</div>
+        <div className="tm-meta" style={{ marginBottom: 3 }}>Myro Score</div>
         <div style={{ fontSize: "var(--tm-fs-body)", fontWeight: 600, color: "var(--tm-text)" }}>{tier.label}</div>
         {tier.next !== null && (
           <div style={{ fontSize: "var(--tm-fs-caption)", color: "var(--tm-text-faint)", marginTop: 3 }}>

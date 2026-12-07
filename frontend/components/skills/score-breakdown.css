@@ -47,7 +47,7 @@
   color: var(--tm-text);
 }
 .sb-row-score {
-  font-family: var(--tm-font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: var(--tm-fs-body);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -91,10 +91,9 @@
 .sb-lever-text { text-decoration: underline; text-underline-offset: 2px; }
 
 .sb-gain {
-  font-family: var(--tm-font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: var(--tm-fs-caption);
   font-weight: 600;
-  letter-spacing: 0.04em;
   color: var(--data-1);
   background: color-mix(in srgb, var(--data-1) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--data-1) 30%, transparent);
@@ -110,11 +109,9 @@
   border-top: 1px solid var(--tm-border-soft);
 }
 .sb-empty-label {
-  font-family: var(--tm-font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: var(--tm-fs-caption);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--tm-text-muted);
 }
 .sb-empty-note {

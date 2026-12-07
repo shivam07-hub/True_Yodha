@@ -200,7 +200,6 @@
   --tm-tracking-tight:     0;
   --tm-tracking-normal:    0;        /* body copy */
   --tm-tracking-meta:      0;
-  --tm-tracking-caps:      0.06em;
 
   /* ── Radii ───────────────────────────────────────────────── */
   --tm-radius-sm:     4px;
@@ -270,10 +269,9 @@
 
   /* ── Deep-field (both surfaces) ──────────────────────────────
      The plane behind the whole app. Dark is cosmos (stars, aurora,
-     ember, vignette). Light is dawn — a warm bloom antipodal to
-     the pointer, cool water on the work side. Depth comes from
-     layering, never looping motion. Consumed by body::before.
-     Light's sun position is written by LightFieldDriver. */
+     ember, vignette), consumed by body::before. Light is flat
+     --tm-bg: the dawn field was removed product-wide 2026-12-07
+     (#73 Q3, Shivam: LinkedIn, Naukri and Indeed don't do it). */
   --tm-depth-star-near: rgba(236, 230, 221, 0.50);
   --tm-depth-star-far:  rgba(236, 230, 221, 0.25);
   --tm-depth-star-teal: rgba(0, 245, 212, 0.38);
@@ -470,10 +468,8 @@
 
 /* ── Surface: LIGHT · Spirit — daylight (MYRO-THM-001, FIELD1) ──
    Pure-paper cards on cool off-white. Same skeleton as Ghost; tokens
-   flip. The field is dawn, not a dim copy of the starfield: one warm
-   bloom opposite the pointer, cool water under the work, and a cast
-   that falls from the sun (FIELD1). Glow was the dark verb; this
-   surface still casts — the cast is now coloured and directional. */
+   flip. The page is flat --tm-bg: no field (#73 Q3, 2026-12-07), and
+   shadows are fixed and quiet, no longer cast by a moving sun. */
 :root[data-surface="light"] {
   /* Myro LIGHT — cool paper (AZURE, 2026-08-23). Supersedes "Firecrawl paper"
      (warm #faf6f0 + orange #FF4C00, Jun 2026). Light is no longer its own
@@ -540,30 +536,8 @@
   --tm-warning-wash:  oklch(0.97 0.04 75);
   --tm-danger-wash:   oklch(0.97 0.03 25);
 
-  /* Dawn field — parked rest matches antipodal-sun parkedCss()
-     (pointer in the left rail). LightFieldDriver overwrites these
-     on desktop; reduced-motion and coarse pointers keep the park.
-     Paper cannot add light. Depth is a hot core, coloured air, cool
-     water, a directional cast, and a gold catching-edge. The field
-     stays behind the type — no mix-blend, or the ink vanishes. */
-  --tm-depth-core:    rgba(255, 252, 244, 0.88);
-  --tm-depth-sun:     rgba(255, 186, 110, 0.38);
-  --tm-depth-haze:    rgba(255, 176, 120, 0.18);
-  --tm-depth-water:   rgba(32, 68, 92, 0.16);
-  --tm-depth-cast:    rgba(10, 28, 42, 0.14);
-  --tm-depth-cast-strong: rgba(10, 28, 42, 0.26);
-  --tm-depth-rim:     rgba(255, 168, 72, 0.40);
-  --tm-depth-shade:   rgba(10, 28, 42, 0.07);
-  --tm-sun-x:         93.75%;
-  --tm-sun-y:         6.25%;
-  --tm-cast-x:        -18.3px;
-  --tm-cast-y:        12.2px;
-
-  --tm-shadow-1:      var(--tm-cast-x) var(--tm-cast-y) 10px var(--tm-depth-cast-strong);
-  --tm-shadow-2:      var(--tm-cast-x) var(--tm-cast-y) 8px var(--tm-depth-cast-strong),
-                      calc(var(--tm-cast-x) * 2.5) calc(var(--tm-cast-y) * 2.5) 28px var(--tm-depth-cast),
-                      inset calc(var(--tm-cast-x) * -0.2) calc(var(--tm-cast-y) * -0.2) 0 var(--tm-depth-rim),
-                      inset var(--tm-cast-x) var(--tm-cast-y) 22px var(--tm-depth-shade);
+  --tm-shadow-1:      0 1px 2px rgba(10, 28, 42, 0.08);
+  --tm-shadow-2:      0 1px 2px rgba(10, 28, 42, 0.08), 0 4px 12px rgba(10, 28, 42, 0.08);
   --tm-shadow-glow:   0 4px 12px var(--tm-accent-glow);
 
   /* The mark stays teal (see --tm-brand in :root) but #00f5d4 measures 1.4:1
@@ -728,9 +702,8 @@ body {
 
 /* ── Deep-field layer ────────────────────────────────────────
    Fixed pseudo-plane behind all content. Dark paint order top→bottom:
-   vignette → teal aurora → warm ember → tiled stars. Light overrides
-   the image with dawn (hot core + bloom + haze) at --tm-sun-x/y.
-   Unlit water is body::after, normal compositing. Nothing loops.
+   vignette → teal aurora → warm ember → tiled stars. Light has no
+   field (see below). Nothing loops.
    mix-blend-mode on this plane is banned: it multiplies the ink. */
 body::before {
   content: "";
@@ -760,37 +733,14 @@ body::before {
     173px 173px;
   background-repeat: no-repeat, no-repeat, no-repeat, repeat, repeat, repeat, repeat, repeat, repeat;
 }
-/* Dawn field — same plane as the dark starfield, inverted. The bloom
-   origin is --tm-sun-x/y (parked, then pointer-repelled). Water sits
-   opposite so the work is in cooler air. Shape is `N% M% at var(...)`
-   on purpose: `circle at top|bottom` is the closed corner-orb tell. */
+/* Light is flat --tm-bg (#73 Q3, 2026-12-07). The dawn field that sat here
+   was removed product-wide; the dark starfield above stays, and so does
+   Myrology's own sky (its island paints itself). */
 :root[data-surface="light"] body::before {
-  background-image:
-    radial-gradient(8% 7% at var(--tm-sun-x) var(--tm-sun-y), var(--tm-depth-core), transparent 62%),
-    radial-gradient(34% 30% at var(--tm-sun-x) var(--tm-sun-y), var(--tm-depth-sun), transparent 58%),
-    radial-gradient(140% 120% at var(--tm-sun-x) var(--tm-sun-y), var(--tm-depth-haze), transparent 74%);
-  background-size: 100% 100%, 100% 100%, 100% 100%;
-  background-repeat: no-repeat;
+  display: none;
 }
-/* Cool unlit air, normal compositing. Multiply on a page-sized layer
-   blends the type into the field and the ink disappears. */
-:root[data-surface="light"] body::after {
-  display: block;
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image: radial-gradient(
-    140% 120% at calc(100% - var(--tm-sun-x)) calc(100% - var(--tm-sun-y)),
-    var(--tm-depth-water),
-    transparent 66%
-  );
-  background-repeat: no-repeat;
-}
-/* Myrology owns its sky. Do not let dawn leak around the island. */
-:root[data-surface="light"]:has(.myrology-root) body::before,
-:root[data-surface="light"]:has(.myrology-root) body::after {
+
+body::after {
   display: none;
 }
 
@@ -837,14 +787,6 @@ body::after {
   line-height: var(--tm-lh-meta);
   letter-spacing: var(--tm-tracking-meta);
   font-weight: 500;
-  color: var(--tm-text-muted);
-}
-.tm-label-caps {
-  font-size: var(--tm-fs-caption);
-  line-height: var(--tm-lh-caption);
-  letter-spacing: var(--tm-tracking-caps);
-  text-transform: uppercase;
-  font-weight: 600;
   color: var(--tm-text-muted);
 }
 

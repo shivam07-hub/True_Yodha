@@ -38,7 +38,7 @@ export function LocationLine({ job }: { job: JobFeedItem }) {
     <div style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--tm-fs-body)", color: "var(--tm-text-muted)", flexWrap: "wrap" }}>
       {cities.length > 0 ? cities.map(c => <span key={c}>{c}</span>) : loc ? <span>{loc}</span> : null}
       {showMode ? (
-        <span style={{ fontFamily: "var(--tm-font-mono)", fontSize: "var(--tm-fs-caption)", letterSpacing: "0.04em", textTransform: "uppercase", padding: "2px 7px", borderRadius: 10, border: "1px solid var(--tm-border-soft)", color: "var(--tm-text-faint)" }}>
+        <span style={{ fontVariantNumeric: "tabular-nums", fontSize: "var(--tm-fs-caption)", padding: "2px 7px", borderRadius: 10, border: "1px solid var(--tm-border-soft)", color: "var(--tm-text-faint)" }}>
           {MODE_LABEL[mode!] ?? mode}
         </span>
       ) : null}

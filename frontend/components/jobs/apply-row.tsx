@@ -37,7 +37,7 @@ export function ApplyRow({ company, title, jobId, variant = "compact", hideCaree
     padding: isBlock ? "0 12px" : "0 10px",
     borderRadius: 6,
     fontSize: "var(--tm-fs-caption)",
-    fontFamily: "var(--tm-font-mono)",
+    fontVariantNumeric: "tabular-nums",
     border: "1px solid var(--tm-border-soft)",
     background: "rgba(255,255,255,0.02)",
     color: "var(--tm-text-muted)",

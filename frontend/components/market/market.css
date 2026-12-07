@@ -82,7 +82,7 @@
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--tm-button-radius);
   background: var(--tm-text-muted); color: var(--tm-bg);
-  font-size: var(--tm-fs-caption); font-weight: 600; font-family: var(--tm-font-mono);
+  font-size: var(--tm-fs-caption); font-weight: 600; font-variant-numeric: tabular-nums;
 }
 
 /* ── rank toggle (segmented: Best fit ⇄ Newest) ──────────────────────────── */
@@ -107,13 +107,12 @@
 }
 .tm-feed-summary::-webkit-scrollbar { display: none; }
 .tm-feed-summary > * { flex: 0 0 auto; }
-.tm-feed-summary-count { font-family: var(--tm-font-mono); font-size: var(--tm-fs-caption); letter-spacing: 0.04em; color: var(--tm-text-faint); }
+.tm-feed-summary-count { font-variant-numeric: tabular-nums; font-size: var(--tm-fs-caption); color: var(--tm-text-faint); }
 /* The foot of a finite list. Same faint mono as the summary count at the head,
    because they are the same fact read from the two ends of the list. */
 .tm-feed-listend {
   text-align: center; padding: 24px 16px;
-  font-family: var(--tm-font-mono); font-size: var(--tm-fs-caption);
-  letter-spacing: 0.04em; color: var(--tm-text-faint);
+  font-variant-numeric: tabular-nums; font-size: var(--tm-fs-caption); color: var(--tm-text-faint);
 }
 /* Read more sits in the list's foot; a quiet control, the same weight as the
    location pill, because it is a choice the person makes, not a call to act. */
@@ -147,7 +146,6 @@
   font-family: inherit; transition: all 120ms ease;
 }
 .tm-feed-activechip:hover { border-color: var(--tm-int-border); color: var(--tm-interactive); }
-
 
 /* Inactive target-role chip — one tap loads that role's feed (active one uses
    .tm-feed-activechip = accent, both surfaces). */
@@ -202,7 +200,7 @@
 .tm-filters-x { width: 32px; height: 32px; border-radius: var(--tm-button-radius); border: 1px solid var(--tm-border-soft); background: transparent; color: var(--tm-text-muted); cursor: pointer; font-size: var(--tm-fs-heading); }
 .tm-filters-body { flex: 1; overflow-y: auto; padding: 8px 22px 22px; display: flex; flex-direction: column; gap: 22px; }
 .tm-filters-section { display: flex; flex-direction: column; gap: 10px; }
-.tm-filters-section-title { font-family: var(--tm-font-mono); font-size: var(--tm-fs-caption); letter-spacing: 0.08em; text-transform: uppercase; color: var(--tm-text-muted); }
+.tm-filters-section-title { font-variant-numeric: tabular-nums; font-size: var(--tm-fs-caption); color: var(--tm-text-muted); }
 .tm-filters-lock { text-transform: none; letter-spacing: 0; color: var(--tm-text-faint); font-size: var(--tm-fs-caption); }
 .tm-filters-foot { display: flex; gap: 10px; padding: 14px 22px; border-top: 1px solid var(--tm-border-soft); }
 .tm-filters-reset { flex: 0 0 auto; padding: 11px 18px; border-radius: 10px; border: 1px solid var(--tm-border-soft); background: transparent; color: var(--tm-text-muted); font-weight: 600; font-size: var(--tm-fs-body); cursor: pointer; }
@@ -254,7 +252,7 @@
    Check + bold dark lead reads as "done" on the cream surface (green would
    clash); "Tailor now" is the accent next-step magnet. */
 .tm-feed-toast-saved-lead { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
-.tm-feed-toast-pos { font-family: var(--tm-font-mono); font-size: var(--tm-fs-caption); font-weight: 500; opacity: 0.62; }
+.tm-feed-toast-pos { font-variant-numeric: tabular-nums; font-size: var(--tm-fs-caption); font-weight: 500; opacity: 0.62; }
 .tm-feed-toast-tailor {
   align-self: flex-start;
   display: inline-flex; align-items: center; gap: 5px;
@@ -297,7 +295,6 @@
   color: var(--tm-text-muted);
   font-size: var(--tm-fs-note);
   font-weight: 500;
-  letter-spacing: 0.01em;
 }
 
 /* Honest weak-shortlist header — calm, forward-looking. A quiet wash, not an
@@ -310,9 +307,8 @@
 .tm-feed-weak-note strong { color: var(--tm-text); font-weight: 600; }
 .tm-feed-read {
   margin: 12px 0 0;
-  font-family: var(--tm-font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: var(--tm-fs-caption);
-  letter-spacing: 0.04em;
   color: var(--tm-text-muted);
 }
 
