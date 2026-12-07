@@ -11,6 +11,12 @@ Reference issue: `Myro Newsletter/issues/2026-08-industry-city-map-india.mdx`
 Carousel: `scripts/build-newsletter-carousel.py` + a spec in
 `scripts/newsletter-carousel-specs/`.
 
+**Every issue is a chapter of the Myro India Jobs Report** (Shivam, 2026-12-07),
+our monthly answer to WEF's Future of Jobs Report:
+[INDIA_JOBS_REPORT.md](INDIA_JOBS_REPORT.md). Before the angle, name the chapter
+the issue goes deep on, count with the report's fixed definitions from the
+month's frozen snapshot, and put the report's name in slide 1's footer.
+
 ## The shape
 
 1. **The prescriptions.** Two or three lines, one per reader type, each naming a

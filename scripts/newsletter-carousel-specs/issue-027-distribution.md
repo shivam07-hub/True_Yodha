@@ -1,6 +1,6 @@
 # Issue 027 — where it goes
 
-Post date: Tuesday 1 December 2026 (Shivam: today). LinkedIn company page and Instagram @myrojobs.
+Post date: when Shivam says (held 2026-12-07 to carry the Myro India Jobs Report). LinkedIn company page and Instagram @myrojobs.
 Every link goes to the CV upload, never the newsletter. The issue page follows.
 
 Heading: Engineers, your third year doubles the jobs open to you.
@@ -21,6 +21,8 @@ We read every live engineering role on 240+ MNC career pages in India on 1 Decem
 
 With up to two years you can apply for 802 of them. With up to five, 4,195.
 
+The World Economic Forum's Future of Jobs Report 2027 finds 49% of employers worldwide call early-career talent increasingly important. On India's MNC career pages, 9.1% of the engineering roles that state a minimum take two years or less.
+
 Under three years, roles test your fundamentals. The doors are software engineering, cybersecurity, data and BI, AI and ML, and chip verification, and they ask for Python, C, Java, SQL and Verilog. Deloitte, Qualcomm and Infosys post the most.
 
 At three to five years, your likeliest employer is a consulting firm. Consulting and IT services firms post 40.1% of these roles, Deloitte alone 17.4%. They hire SAP consultants (S/4HANA, FICO), software engineers (CI/CD, Azure, Java), AI engineers (GenAI, Python), cloud and DevOps engineers (Terraform, Kubernetes) and cybersecurity (SIEM, IAM).
@@ -28,6 +30,8 @@ At three to five years, your likeliest employer is a consulting firm. Consulting
 The tooling is what changes after year three. CI/CD is named in 23.0% of the 3–5 year roles, up from 10.8% under three.
 
 Bengaluru holds half of these roles at every stage. Hyderabad has 12–15% and Pune 9–11%.
+
+This is the career-ladder chapter of the Myro India Jobs Report, our monthly read of what India's MNCs hire for.
 
 Find the best MNC jobs for you on Myro. Upload your CV and it shows you the roles open at your years, then tailors your CV to each. Link in the first comment.
 
