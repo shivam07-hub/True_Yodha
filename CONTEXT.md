@@ -409,6 +409,14 @@ row.
 
 **Measured 2026-10-27, before the build:** the live rule was spelled in 15 SQL functions, the RLS policy, 12 partial indexes and 6 Python sites; down in 3 Python sites that split on `likely_closed`; `refresh_sector_panel` dropped `is_active`; `listing_trust` failed open on a missing column. Zero rows disagreed — the copies had not yet drifted on data. Built in full anyway (Shivam, 2026-10-27): the next change to "live" must land in one place. After the swap every hot read returned the same rows at the same speed (the function inlines; the RLS filter shows the spelled-out expression, not a call).
 
+## Skill Floor Queue
+
+**Where a job stands in skill tagging (Stage A floors it, Stage B judges it), kept apart from the job itself.** The queue owns the bookkeeping: enqueued, leased (`claimed_at`, `claimed_by`), attempted (Stage A's verdict), floored (it has `job_skills` rows), judged (Stage B). The job owns the facts tagging produces: `role_family`, `main_skills`, `role_function`, read by the feed, the matcher and the chips.
+
+**Avoid:** reading a bookkeeping column to answer a product question ("does this job have skills?" is `job_skills`, not a lease); adding a product read to the queue.
+
+**Designed 2026-12-07, not built** ([ARCHITECTURE_SKILL_FLOOR_QUEUE.md](specs/ARCHITECTURE_SKILL_FLOOR_QUEUE.md)). Today the bookkeeping sits on `jobs` as `has_skill_floor`, `skill_floor_attempted_at`, `skill_floor_claimed_*` and `skill_judged_at`, read only by `app/services/skill_floor.py` and the queue's SQL functions. The seam is those functions, so the move changes no Python.
+
 ## Company Identity
 
 Which company a job, a follow or a scraper run belongs to. `public.company_key(name)`
