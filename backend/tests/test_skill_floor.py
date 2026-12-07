@@ -151,6 +151,28 @@ def test_write_skill_floor_dedupes_before_the_upsert() -> None:
     assert payload[0]["required_level"] == 4
 
 
+def test_a_floor_write_sends_whole_jobs_a_few_at_a_time() -> None:
+    # A statement's cost is the jobs it floors, not its rows: each job's first
+    # write to `jobs` reads cold index leaves (~25-60 ms a job on Micro). 100
+    # jobs in one statement took 1.9-3.8 s quiet and 57014'd under ingest load;
+    # 25 took 0.65-1.6 s (2026-12-07, prod, rolled back). A job split across
+    # two statements would also be floored twice by the trigger.
+    db = _db()
+    skills = [
+        ExtractedSkill("Python (Programming Language)", "must_have", 4, 0.82),
+        ExtractedSkill("SQL (Programming Language)", "preferred", 3, 0.7),
+    ]
+    floors = {f"j{n}": skills for n in range(60)}
+
+    written = skill_floor.write_skill_floors(db, floors)
+
+    statements = [{row["job_id"] for row in write["payload"]} for write in db.writes]
+    assert [len(jobs) for jobs in statements] == [25, 25, 10]
+    assert set().union(*statements) == set(floors)
+    assert sum(len(jobs) for jobs in statements) == len(floors), "a job was split"
+    assert all(count == 2 for count in written.values())
+
+
 def test_drain_claims_from_the_one_work_queue() -> None:
     # ONE definition of the work set: jobs.has_skill_floor, trigger-maintained.
     # Deriving it a second way from an anti-join over job_skills is what broke
@@ -195,8 +217,10 @@ def test_a_batch_costs_the_same_round_trips_for_one_job_or_a_hundred() -> None:
 
     assert result == {"jobs_seen": 100, "jobs_written": 100, "jobs_empty": 0, "jobs_no_industry": 100}
     assert db.table_calls.count("skills") == 1, "one resolve for the whole batch"
-    assert len(db.writes) == 1, "one upsert for the whole batch"
-    assert {row["job_id"] for row in db.writes[0]["payload"]} == {job["job_id"] for job in jobs}
+    # Four upserts of 25 jobs: a fixed count per batch, sized to the statement
+    # timeout (test_a_floor_write_sends_whole_jobs_a_few_at_a_time).
+    assert len(db.writes) == 4, "a fixed number of upserts per batch"
+    assert {row["job_id"] for write in db.writes for row in write["payload"]} == {job["job_id"] for job in jobs}
 
 
 def test_the_verdict_is_written_only_after_the_skills_land() -> None:

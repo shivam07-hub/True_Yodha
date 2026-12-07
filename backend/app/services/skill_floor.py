@@ -34,9 +34,16 @@ logger = logging.getLogger(__name__)
 # An `.in_()` that grows with the data 400s with an opaque `Bad Request`.
 _SKILL_KEY_CHUNK = 100
 _FLOOR_PAGE_SIZE = 100  # job_ids are short; 100 keeps the by-id `.in_()` URL small
-# Rows per job_skills upsert. A 100-job batch is ~1,000 rows; the body is JSON
-# in a POST, so this bounds the request size, not a URL.
+# Rows per job_skills upsert at most: the body is JSON in a POST, so this
+# bounds the request size, not a URL.
 _UPSERT_CHUNK = 1000
+# Jobs per job_skills upsert at most. A statement costs what its jobs cost: a
+# job's first floor rewrites its `jobs` row (role_family, has_skill_floor), and
+# that update reads cold index leaves, ~25-60 ms a job on Micro. 100 jobs took
+# 1.9-3.8 s quiet and crossed the 8 s statement_timeout under ingest load
+# (57014, 52 times to 2026-11-30); 25 took 0.65-1.6 s (2026-12-07, prod,
+# rolled back). Stage A caps a job at 36 skills, so 25 jobs fit in one request.
+_JOBS_PER_WRITE = 25
 
 
 def _resolve_skills(db: Client, taxonomy_keys: list[str]) -> dict[str, dict[str, Any]]:
@@ -135,27 +142,43 @@ def write_skill_floors(
         db, [skill.taxonomy_key for skills in merged.values() for skill in skills]
     )
     skill_ids = {key: int(row["id"]) for key, row in resolved.items()}
-    written: dict[str, int] = {job_id: 0 for job_id in floors}
-    payload: list[dict[str, Any]] = []
-    for job_id, skills in merged.items():
-        for skill in skills:
-            if skill.taxonomy_key not in skill_ids:
-                continue
-            payload.append(
-                {
-                    "job_id": job_id,
-                    "skill_id": skill_ids[skill.taxonomy_key],
-                    "is_primary": skill.is_must_have,
-                    "required_level": skill.required_level,
-                    "evidence_source": evidence_source,
-                }
-            )
-            written[job_id] += 1
-    for i in range(0, len(payload), _UPSERT_CHUNK):
-        db.table("job_skills").upsert(
-            payload[i:i + _UPSERT_CHUNK], on_conflict="job_id,skill_id"
-        ).execute()
-    return written
+    rows_by_job: dict[str, list[dict[str, Any]]] = {
+        job_id: [
+            {
+                "job_id": job_id,
+                "skill_id": skill_ids[skill.taxonomy_key],
+                "is_primary": skill.is_must_have,
+                "required_level": skill.required_level,
+                "evidence_source": evidence_source,
+            }
+            for skill in skills
+            if skill.taxonomy_key in skill_ids
+        ]
+        for job_id, skills in merged.items()
+    }
+    for chunk in _whole_jobs(rows_by_job):
+        db.table("job_skills").upsert(chunk, on_conflict="job_id,skill_id").execute()
+    return {job_id: len(rows) for job_id, rows in rows_by_job.items()}
+
+
+def _whole_jobs(rows_by_job: dict[str, list[dict[str, Any]]]) -> list[list[dict[str, Any]]]:
+    """Upsert payloads of at most ``_JOBS_PER_WRITE`` jobs and ``_UPSERT_CHUNK``
+    rows, never splitting a job: the role-family trigger floors each job in the
+    statement that wrote its rows, so a split job would be floored twice."""
+    chunks: list[list[dict[str, Any]]] = []
+    chunk: list[dict[str, Any]] = []
+    jobs = 0
+    for rows in rows_by_job.values():
+        if not rows:
+            continue
+        if chunk and (jobs == _JOBS_PER_WRITE or len(chunk) + len(rows) > _UPSERT_CHUNK):
+            chunks.append(chunk)
+            chunk, jobs = [], 0
+        chunk.extend(rows)
+        jobs += 1
+    if chunk:
+        chunks.append(chunk)
+    return chunks
 
 
 class FloorGap(NamedTuple):

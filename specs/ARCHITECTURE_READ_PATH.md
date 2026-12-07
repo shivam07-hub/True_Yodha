@@ -3266,3 +3266,21 @@ off the `jobs` row so the write can be HOT.
 names its reader in a `-- Reader:` line (`test_jobs_index_budget.py`). Not
 every live `jobs` index is in this repo's migrations. If a dropped one comes
 back, look at the scraper first.
+
+## 45. A Stage A write is 25 whole jobs (2026-12-07)
+
+The drain still claims 100 jobs a batch and settles them in one call.
+`write_skill_floors` now sends their skills in upserts of at most 25 whole
+jobs (`_JOBS_PER_WRITE`), and still at most 1,000 rows. Measured in prod,
+rolled back, two batches of four 25-job upserts: 1,581 / 1,118 / 992 / 846 ms
+and 698 / 766 / 716 / 646 ms. The first of each was cold. One 100-job
+statement had taken 1.9–3.8 s quiet. That leaves about 5× headroom under the
+8 s ceiling where there was about 2×. It does no less work in total: 4
+statements and 3 extra round trips per batch.
+
+A job's rows are never split across two statements. The role-family trigger
+floors each job in the statement that wrote its rows, and a job split in two
+would be floored twice. The old 1,000-row cut did split them.
+
+Still open: the per-job cost itself. That needs the floor's derived columns
+off the `jobs` row (section 44).
