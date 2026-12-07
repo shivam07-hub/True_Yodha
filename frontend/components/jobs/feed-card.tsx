@@ -8,18 +8,10 @@ import { ageLabel, type FeedCardData, type FitView } from "@/lib/jobs/card-view"
 import { verdictLabel } from "@/lib/jobs/match-verdict"
 import { CompanyLink, companyHref } from "@/components/companies/company-link"
 import "./feed-card.css"
+import Image from "next/image"
 import Link from "next/link"
 import { prepHref } from "@/lib/prep-href"
-
-/** Deterministic per-company logo-tile colour. Replaces the letter-on-black
- *  monogram (the strongest "terminal" tell) with a warm coloured chip while we
- *  don't fetch real favicons. Same company → same hue every render. */
-function logoStyle(company: string | null): React.CSSProperties {
-  if (!company) return {}
-  let h = 0
-  for (let i = 0; i < company.length; i++) h = (h * 31 + company.charCodeAt(i)) % 360
-  return { "--fc-logo-bg": `hsl(${h} 52% 42%)`, "--fc-logo-ink": "#fff" } as React.CSSProperties
-}
+import { plainSkill } from "@/lib/jobs/skill-name"
 
 /* ── Fit indicator (the top-right slot — ONE component, every surface) ──────── */
 
@@ -148,22 +140,20 @@ export function FeedCard({
   const age = ageLabel(data.ageIso)
   const compact = variant === "compact"
   const hasLogistics = data.logistics.length > 0 || (compact && !!age)
-  // The fit slot is derived from the data by default; an explicit `fit` node overrides.
+  // One verdict per card (#73 H4): the "check details" warning, else the fit
+  // ring, else the skill count. A fit number never sits beside the warning, and
+  // a count never sits beside the ring: the brain's 84 and "0 of 8" once shared
+  // a card and contradicted each other. An explicit `fit` node overrides the
+  // derived slot.
+  const flagged = data.flagged === true
+  const ringFit = data.fit?.kind === "score"
+  const showCount = !!data.skillCount && !ringFit && !flagged
   const fitNode = fit ?? <FitIndicator fit={data.fit} size={fitSize} />
-  const hasFit = fit != null || data.fit != null
-  // Pill-shaped fits (skill overlap / role / nudge) read as part of the header
-  // line — company · time · skills — not as a detached right-hand column that
-  // floats to the card edge on narrow mobile. The score *ring* stays its own
-  // right column (that's its design).
-  const fitInTop = fit == null && data.fit != null && data.fit.kind !== "score"
-
-  // Unified skill language: when the CV is known, lead with a "N/M skills" count
-  // (matching the playground's Skills tab) + the top missing skills as one-tap
-  // Forge gap CTAs. Matched skills fold into the count, not a wall of ✓ chips.
-  const gapChips = data.skillCount ? data.chips.filter((c) => c.missing) : []
-  const moreGaps = data.skillCount
-    ? Math.max(0, (data.skillCount.total - data.skillCount.matched) - gapChips.length)
-    : 0
+  const hasFit = (fit != null || data.fit != null) && !flagged
+  // Pill-shaped fits read as part of the header line; the ring keeps its own
+  // column. An overlap pill beside the count chip would be the count twice.
+  const countInPill = data.fit?.kind === "overlap" && showCount
+  const fitInTop = hasFit && fit == null && data.fit != null && !ringFit && !countInPill
 
   // A card is only a button when the whole row does something (opens a drawer).
   // Company-page rows have no whole-card action (Save is the only affordance), so
@@ -198,15 +188,17 @@ export function FeedCard({
             target="_blank"
             rel="noopener noreferrer"
             className="fc-mono tm-company-link"
-            style={logoStyle(data.company)}
             aria-hidden
             tabIndex={-1}
             onClick={(e) => e.stopPropagation()}
           >
-            {data.company.slice(0, 1)}
+            {/* The company's logo once the scraper saves one (#73 Q2); a grey
+                letter until then. One colour for every company: a hue per name
+                said nothing and competed with the verdict. */}
+            {data.logoUrl ? <Image src={data.logoUrl} alt="" width={40} height={40} unoptimized className="fc-logo-img" /> : data.company.slice(0, 1)}
           </a>
         ) : (
-          <span className="fc-mono" style={logoStyle(data.company)} aria-hidden>—</span>
+          <span className="fc-mono" aria-hidden>—</span>
         )}
         <div className="fc-body">
           {compact ? (
@@ -245,59 +237,45 @@ export function FeedCard({
             </div>
           ) : null}
 
-          {data.skillCount ? (
+          {data.chips.length > 0 ? (
             <div
               className="fc-chips"
               style={{ touchAction: "pan-x pan-y" }}
               onPointerDown={(e) => e.stopPropagation()}
             >
-              <span
-                className={`fc-chip fc-chip-count${data.skillCount.matched >= 3 ? " is-strong" : ""}`}
-                title={`Your CV covers ${data.skillCount.matched} of ${data.skillCount.total} required skills`}
-              >
-                <Check8 />
-                {data.skillCount.matched}/{data.skillCount.total} skills
-              </span>
-              {gapChips.map((c) => (
-                allowGapActions ? (
-                  // A gap → one tap to start closing it. The chip IS the Forge CTA
-                  // (design-over-words), so the card reads as "here's the path".
+              {showCount && data.skillCount ? (
+                <span
+                  className="fc-chip fc-chip-count"
+                  title={`Your CV covers ${data.skillCount.matched} of ${data.skillCount.total} required skills`}
+                >
+                  {/* No tick at zero: a tick says "you have this". */}
+                  {data.skillCount.matched > 0 ? <Check8 /> : null}
+                  {data.skillCount.matched}/{data.skillCount.total} skills
+                </span>
+              ) : null}
+              {/* What the person has first, then what is missing (#73 H4). */}
+              {data.chips.map((c) => (
+                c.missing && allowGapActions ? (
                   <Link
                     key={c.name}
                     href={prepHref({ skill: c.name })}
                     className="fc-chip is-gap"
-                    title={`Practice ${c.name}`}
-                    aria-label={`Missing: ${c.name}. Practice it`}
+                    title={`Practice ${plainSkill(c.name)}`}
+                    aria-label={`Missing: ${plainSkill(c.name)}. Practice it`}
                     onClick={(e) => e.stopPropagation()}
                   >
                     <Cross8 />
-                    <span className="fc-chip-name">{c.name}</span>
+                    <span className="fc-chip-name">{plainSkill(c.name)}</span>
                   </Link>
                 ) : (
-                  <span key={c.name} className="fc-chip is-gap">
-                    <Cross8 />
-                    <span className="fc-chip-name">{c.name}</span>
+                  <span key={c.name} className={`fc-chip${c.matched ? " is-have" : c.missing ? " is-gap" : ""}`}>
+                    {c.matched ? <Check8 /> : c.missing ? <Cross8 /> : null}
+                    <span className="fc-chip-name">{plainSkill(c.name)}</span>
                   </span>
                 )
               ))}
-              {moreGaps > 0 ? (
-                <span className="fc-chip fc-chip-more">+{moreGaps} to close</span>
-              ) : null}
-            </div>
-          ) : data.chips.length > 0 ? (
-            <div
-              className="fc-chips"
-              style={{ touchAction: "pan-x pan-y" }}
-              onPointerDown={(e) => e.stopPropagation()}
-            >
-              {/* Anon / no-CV browse: the job's required skills, plain (no have/haven't split). */}
-              {data.chips.map((c) => (
-                <span key={c.name} className="fc-chip">
-                  <span className="fc-chip-name">{c.name}</span>
-                </span>
-              ))}
               {data.extraChipCount > 0 ? (
-                <span className="fc-chip fc-chip-more">+{data.extraChipCount}</span>
+                <span className="fc-chip fc-chip-more">+{data.extraChipCount} more</span>
               ) : null}
             </div>
           ) : null}

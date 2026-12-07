@@ -17,6 +17,7 @@ import { PasteJobEntry } from "@/components/job-import/paste-job-entry"
 import { VirtualFeed } from "@/components/jobs/virtual-feed"
 import { JobCard } from "./job-card"
 import { readerLine } from "@/lib/jobs/reader-line"
+import { plainSkill } from "@/lib/jobs/skill-name"
 import "@/components/jobs/agent-pick-lede.css"
 import { MobileFeed } from "./mobile-feed"
 import { FeedControls, FilterChips, FollowedToggle, LaneChips } from "./feed-filters"
@@ -217,7 +218,7 @@ export function MarketJobsColumn({
                   onClick={() => { setSkillFacet(null); onSkillFacetChange?.(null) }}
                   aria-label={`Remove skill: ${skillFacet}`}
                 >
-                  <span className="tm-feed-chip-label" title={skillFacet}>{skillFacet}</span> <span aria-hidden>x</span>
+                  <span className="tm-feed-chip-label" title={skillFacet}>{plainSkill(skillFacet)}</span> <span aria-hidden>x</span>
                 </button>
               ) : null}
               {filters.roleFamily ? (

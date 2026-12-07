@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query"
 import { Crosshair, CheckCheck, Users, FileText } from "lucide-react"
 import { jobs as jobsApi, type JobMatch } from "@/lib/api"
 import { prepHref } from "@/lib/prep-href"
+import { plainSkill } from "@/lib/jobs/skill-name"
 import { ReachDeskLinks } from "@/components/reach/reach-due-strip"
 
 /**
@@ -130,11 +131,11 @@ function MatchPanel({ jobId, matched, missing }: { jobId: string; matched: strin
       <h4>You already match {matched.length}/{matched.length + missing.length}</h4>
       <div className="fc-rail-chips">
         {matched.map((s) => (
-          <span key={s} className="fc-chip fc-chip-count">{s}</span>
+          <span key={s} className="fc-chip is-have" title={s}>{plainSkill(s)}</span>
         ))}
         {missing.map((s) => (
-          <Link key={s} href={prepHref({ jobId, skill: s })} className="fc-chip is-gap" title={`Practice ${s}`}>
-            {s}
+          <Link key={s} href={prepHref({ jobId, skill: s })} className="fc-chip is-gap" title={`Practice ${plainSkill(s)}`}>
+            {plainSkill(s)}
           </Link>
         ))}
       </div>

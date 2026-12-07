@@ -4,6 +4,7 @@ import * as React from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useMatchById } from "@/lib/hooks/use-job-matches"
 import { useCollection } from "@/lib/collections/use-collection"
+import { topPicks } from "@/lib/jobs/top-picks"
 import { jobs as jobsApi, type AgentPickItem, type JobFeedItem } from "@/lib/api"
 import { JobCard } from "@/components/market/job-card"
 import { JobDetailDrawer } from "@/components/market/job-detail-drawer"
@@ -58,7 +59,10 @@ export function AgentPicksBand({
     retry: false,
   })
 
-  const picks = q.data?.picks ?? []
+  // The band is Myro's promise: no flagged posting, one job per company (#73 H4).
+  const allPicks = q.data?.picks ?? []
+  const kept = topPicks(allPicks, allPicks.length)
+  const picks = kept.jobs.slice(0, kept.rankedCount)
   const passedOn = q.data?.passed_on ?? []
   const showPassedOn = passedOn.length > 0
   // No picks and nothing to explain → no band. No picks BECAUSE the rule

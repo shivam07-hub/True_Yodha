@@ -7,6 +7,7 @@ import {
   type LogisticsItem,
 } from "@/lib/jobs/card-logistics"
 import { matchFitScore } from "@/lib/jobs/match-verdict"
+import { isFlagged } from "@/lib/jobs/top-picks"
 
 export { ageLabel, experienceLabel, isFreshAge } from "@/lib/jobs/card-logistics"
 
@@ -113,6 +114,12 @@ export interface FeedCardData {
   isFresh: boolean
   /** The person follows this company (#72 M0); the card says so. */
   followed?: boolean
+  /** "Check details" (#73 H4): the posting is one Myro doubts. Then the warning
+   *  is the card's one verdict, and no fit number sits beside it. */
+  flagged?: boolean
+  /** The company's logo, once the scraper saves one (#73 Q2). A grey letter
+   *  until then. */
+  logoUrl?: string | null
 }
 
 /** A pay band on a card. `estimated` is the brain's placement from company and
@@ -177,6 +184,7 @@ export function feedDataFromMatch(
     skillCount: skillCountOf(matchedSkills, missingSkills),
     ageIso: job.first_seen ?? null,
     fit: src.fit != null ? { kind: "score", value: src.fit, verdict: job.verdict } : null,
+    flagged: isFlagged(job),
     pay: payView(job),
     ...listingOf(job, {
       role: src.role,
@@ -256,6 +264,7 @@ export function feedDataFromFeedItem(
     skillCount,
     ageIso: job.first_seen ?? null,
     followed: job.followed_company ?? false,
+    flagged: isFlagged(job),
     // When the brain has ranked this card it carries a verdict → show the score
     // ring + verdict word (the "judge"); otherwise fall back to the overlap signal.
     fit: job.verdict && job.verdict !== "checking"

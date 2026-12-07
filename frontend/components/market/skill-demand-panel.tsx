@@ -4,10 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import type { SkillDemandItem, SkillDemandWindow } from "@/lib/api"
 import { useSkillDemand, useSkillDemandCities } from "@/lib/hooks/use-skill-demand"
 import { Skeleton } from "@/components/ui/skeleton"
-
-/** Employer ticks rendered in the demand bar. Above this the field reads as
- *  "many" anyway, and the count beside it carries the exact number. */
-const MAX_TICKS = 14
+import { plainSkill } from "@/lib/jobs/skill-name"
 
 /** Rows shown in the rail. Six fills the widget without crowding out the
  *  hiring + verify widgets below it in a 320px column. */
@@ -48,6 +45,7 @@ export function SkillDemandPanel({ homeCity, onFilterSkill, enabled = true, onSe
   }, [skills, demandLoading])
 
   const loading = citiesLoading || (demandLoading && rows.length === 0)
+  const widest = rows.reduce((most, row) => Math.max(most, row.companies), 0)
   const initialSettled = enabled && citiesSettled && (!active || demandSettled)
 
   useEffect(() => {
@@ -105,11 +103,11 @@ export function SkillDemandPanel({ homeCity, onFilterSkill, enabled = true, onSe
             <li key={row.skill}>
               <button type="button" className="sd-row" onClick={() => onFilterSkill(row.skill)}>
                 <span className="sd-row-top">
-                  <span className="sd-skill">{row.skill}</span>
+                  <span className="sd-skill" title={row.skill}>{plainSkill(row.skill)}</span>
                   <span className="sd-roles">{row.roles}</span>
                 </span>
                 <span className="sd-row-btm">
-                  <SpreadBar companies={row.companies} />
+                  <SpreadBar companies={row.companies} widest={widest} />
                   <span className="sd-meta">
                     {row.companies} employer{row.companies === 1 ? "" : "s"}
                   </span>
@@ -126,27 +124,20 @@ export function SkillDemandPanel({ homeCity, onFilterSkill, enabled = true, onSe
 }
 
 /**
- * The panel's signature mark: one tick per employer hiring for this skill.
+ * The panel's signature mark: how many employers hire for this skill, as a share
+ * of the widest row (#73 H4). Breadth is the fact the old rail hid: it ranked
+ * "Agentic AI" at 321 roles in Gurugram when 250 were one employer's template.
  *
- * Breadth is the fact the old rail hid — it ranked "Agentic AI" at 321 roles in
- * Gurugram when 250 of them were one employer's template. A wide field reads as
- * a market; three lonely ticks read as one company hiring, before any number is
- * read.
- *
- * Deliberately does NOT also encode role count by width. An earlier version did,
- * and it inverted: a 4-employer skill drew fatter segments than a 10-employer
- * one, so the mark contradicted the very thing it exists to show. Roles are
- * already stated in accent type beside it and the list is rank-ordered, so width
- * carried nothing that wasn't said twice already.
+ * It used to draw one tick per employer up to 14, so every row above 14
+ * employers drew the same full bar: in Bengaluru that was all of them, and the
+ * mark said nothing the number beside it did not. A share of the widest row
+ * keeps 95 and 27 employers visibly apart.
  */
-function SpreadBar({ companies }: { companies: number }) {
-  const ticks = Math.max(1, Math.min(companies, MAX_TICKS))
+function SpreadBar({ companies, widest }: { companies: number; widest: number }) {
+  const share = widest > 0 ? Math.max(2, Math.round((companies / widest) * 100)) : 0
   return (
     <span className="sd-bar" aria-hidden="true">
-      {Array.from({ length: ticks }, (_, i) => (
-        <span key={i} className="sd-tick" />
-      ))}
-      {companies > MAX_TICKS ? <span className="sd-tick sd-tick-more" /> : null}
+      <span className="sd-bar-fill" style={{ "--sd-share": `${share}%` } as React.CSSProperties} />
     </span>
   )
 }

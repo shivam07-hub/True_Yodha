@@ -9,6 +9,7 @@ import type { FeedScope } from "@/lib/feed-scope"
 import { agentPicksQueryKey, dropJobFromAgentPicks, removeJobFromInternships, removeJobFromList } from "@/lib/jobs/job-triage-cache"
 import { useLaneYields } from "@/store/matchRunStore"
 import { applyViewFilters, type FeedFilters } from "./feed-types"
+import { topPicks } from "@/lib/jobs/top-picks"
 import { jobFeedQueryKey } from "./job-feed-query-key"
 
 export type TriageKind = "saved" | "skipped"
@@ -98,7 +99,13 @@ export function useJobFeed({
     staleTime: 5 * 60 * 1000,
   })
 
-  const allJobs = useMemo(() => feed.data?.jobs ?? [], [feed.data])
+  // Picks are never flagged and never two from one company (#73 H4); the rest
+  // stay in the list, just past the divider. Both skins read this one order.
+  const picks = useMemo(
+    () => topPicks(feed.data?.jobs ?? [], feed.data?.ranked_count ?? 0),
+    [feed.data],
+  )
+  const allJobs = picks.jobs
   const internJobs = useMemo(() => internships.data?.jobs ?? [], [internships.data])
   const sourceJobs = internLane ? internJobs : allJobs
   // The one client-side pass, applied here so BOTH skins inherit it (a skin that
@@ -119,7 +126,7 @@ export function useJobFeed({
   const loading = !!token && !feedSettled
   // How many leading cards the brain ranked. The list draws its "more roles"
   // divider after this many.
-  const rankedCount = feed.data?.ranked_count ?? 0
+  const rankedCount = picks.rankedCount
   const judgment = feed.data?.judgment ?? null
 
   const clearUndoTimer = useCallback(() => {

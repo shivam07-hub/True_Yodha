@@ -190,22 +190,15 @@
   font-variant-numeric: tabular-nums; color: var(--tm-text);
 }
 
-/* The signature mark: one tick per employer. Fixed pitch, so the field's WIDTH
-   is employer breadth and nothing else — an earlier version also scaled total
-   width by role count, which made a 4-employer skill draw fatter than a
-   10-employer one and inverted the mark's own meaning. */
+/* The signature mark: employer breadth as a share of the widest row (#73 H4).
+   It encodes employers and nothing else; role count is the number above it. */
 .sd-row-btm { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
-.sd-bar { display: flex; gap: 2px; flex: 0 0 auto; }
-.sd-tick {
-  width: 3px; height: 8px; border-radius: 1px;
-  background: var(--tm-interactive); opacity: 0.6;
+.sd-bar {
+  flex: 0 1 120px; height: 4px; min-width: 24px;
+  border-radius: 2px; background: var(--tm-border-soft); overflow: hidden;
 }
-/* A low-alpha accent washed out on the old warm paper; the cool paper holds it. */
-:root[data-surface="light"] .sd-tick { opacity: 0.75; }
-/* Breadth past the tick cap: the exact count is in the label beside it. */
-.sd-tick-more { opacity: 0.22; }
-.sd-row:hover .sd-tick { opacity: 0.85; }
-.sd-row:hover .sd-tick-more { opacity: 0.35; }
+.sd-bar-fill { display: block; width: var(--sd-share); height: 100%; background: var(--tm-text-muted); }
+.sd-row:hover .sd-bar-fill { background: var(--tm-text); }
 
 .sd-meta { font-size: var(--tm-fs-caption); color: var(--tm-text-muted); white-space: nowrap; }
 

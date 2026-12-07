@@ -4,6 +4,7 @@ import { CompanyLink } from "@/components/companies/company-link"
 import { FollowCompanyControl } from "@/components/companies/follow-company-control"
 import type { FollowCompanyAction } from "@/lib/hooks/use-follow-company"
 import "./market-intel.css"
+import { plainSkill } from "@/lib/jobs/skill-name"
 
 /**
  * A teaching card interleaved into the job feed (Inshorts-tight). Two kinds —
@@ -29,10 +30,10 @@ export function StoryCard({
 }) {
   if (story.kind === "skill") {
     return (
-      <article className="mi-story" aria-label={`Skill in demand: ${story.skill}`}>
+      <article className="mi-story" aria-label={`Skill in demand: ${plainSkill(story.skill)}`}>
         <div className="mi-story-kicker">Skill in demand</div>
         <h3 className="mi-story-h">
-          <span className="mi-subject">{story.skill}</span> — {story.roles} open role
+          <span className="mi-subject">{plainSkill(story.skill)}</span> — {story.roles} open role
           {story.roles === 1 ? "" : "s"}{story.city ? ` in ${story.city}` : ""} want it
         </h3>
         <p className="mi-story-p">

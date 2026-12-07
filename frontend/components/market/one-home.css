@@ -46,3 +46,8 @@
 @media (prefers-reduced-motion: reduce) {
   .oh-tab { transition: none; }
 }
+
+/* No haze between cards on One Home (#73 H4): a card is its border. Shadows
+   stacked down a long feed read as fog, not depth. */
+.oh-main .fc-card,
+.oh-main .fc-card:hover { box-shadow: none; }

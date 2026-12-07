@@ -63,20 +63,19 @@
 /* The fit column must always fit: the body absorbs every squeeze (min-width: 0
    below) and the card's children stretch, so nothing can push the ring out. */
 
-/* Company logo tile. A deterministic per-company colour (set via --fc-logo-*
-   inline) replaces the old letter-on-black monogram — that was the strongest
-   "terminal" tell. Falls back to a NEUTRAL tile when no company — it used to
-   fall back to the accent, which made every unbranded employer render in the
-   colour reserved for the card's one primary action. */
+/* Company logo tile (#73 H4): the company's logo once the scraper saves one,
+   a grey letter until then. One neutral tile for every company: a hue per name
+   carried no meaning and competed with the card's one verdict. */
 .fc-mono {
   flex: 0 0 auto;
   display: inline-flex; align-items: center; justify-content: center;
-  width: 34px; height: 34px; border-radius: 10px;
-  background: var(--fc-logo-bg, var(--tm-surface-2, var(--tm-surface)));
-  border: 1px solid transparent;
+  width: 34px; height: 34px; border-radius: 10px; overflow: hidden;
+  background: var(--tm-surface-2, var(--tm-surface));
+  border: 1px solid var(--tm-border-soft);
   font-family: var(--tm-font-sans, inherit); font-size: var(--tm-fs-body); font-weight: 600;
-  color: var(--fc-logo-ink, var(--tm-text-muted)); text-transform: uppercase;
+  color: var(--tm-text-muted); text-transform: uppercase;
 }
+.fc-logo-img { width: 100%; height: 100%; object-fit: contain; }
 
 .fc-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 
@@ -180,34 +179,32 @@ a.fc-co:hover { color: var(--tm-interactive); }
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.fc-chip-count.is-strong {
-  color: var(--tm-success);
-  border-color: var(--tm-success-border, var(--tm-border));
-  background: var(--tm-success-wash, var(--tm-surface-2, var(--tm-surface)));
-}
-
-/* Missing skill = a gap the user can close. Warning tone (NOT the company accent
-   — that means "clickable company"); the chip itself is the Forge link, so the
-   ✗ + colour carry "you don't have this yet → practice it". */
+/* Three text colours (#73 H4): a skill the person has reads in the main text
+   colour, one they lack in the secondary, and the accent only on hover of the
+   ones that open practice. Amber means a warning, and a missing skill is not. */
+.fc-chip.is-have { color: var(--tm-text); }
 .fc-chip.is-gap {
-  color: var(--tm-warning);
-  border-color: var(--tm-warning-border);
-  background: var(--tm-warning-wash, var(--tm-surface));
-  text-decoration: none; cursor: pointer;
-  transition: border-color var(--tm-dur, .15s) var(--tm-ease, ease);
+  color: var(--tm-text-muted);
+  border-color: var(--tm-border-soft);
+  background: transparent;
+  text-decoration: none;
 }
-.fc-chip.is-gap:hover { border-color: var(--tm-warning); }
+a.fc-chip.is-gap {
+  cursor: pointer;
+  transition: border-color var(--tm-dur-fast) var(--tm-ease), color var(--tm-dur-fast) var(--tm-ease);
+}
+a.fc-chip.is-gap:hover { border-color: var(--tm-int-border); color: var(--tm-interactive); }
 
 /* ── fit slot (top-right) ─────────────────────────────────────────────────── */
 .fc-fit { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; }
 
 .fc-ring .fc-ring-track { stroke: var(--tm-border-soft); }
 .fc-ring .fc-ring-arc { stroke: var(--tm-text-faint); }
-/* Verdict-driven hue (the ranked card) — the ring colour tracks the verdict, so
-   two 84s read as their verdict (green Strong vs amber Worth-it), never as the
-   same number in two colours. Orange is NEVER a rating (it's the Tailor CTA). */
-.fc-ring.verdict-strong .fc-ring-arc { stroke: var(--tm-success, var(--tm-interactive)); }
-.fc-ring.verdict-worth_it .fc-ring-arc { stroke: var(--tm-warning-text, var(--tm-warning)); }
+/* The verdict in the three text colours (#73 H4): strong and worth-it in the
+   main colour, a stretch in the secondary. The word under the ring says which;
+   amber is a warning and the accent is the Tailor button, so neither is a rating. */
+.fc-ring.verdict-strong .fc-ring-arc { stroke: var(--tm-text); }
+.fc-ring.verdict-worth_it .fc-ring-arc { stroke: var(--tm-text); }
 .fc-ring.verdict-stretch .fc-ring-arc { stroke: var(--tm-text-muted); }
 .fc-ring.verdict-checking .fc-ring-arc { stroke: var(--tm-text-faint); }
 /* Rereading: a real verdict from before the rules or facts last moved, being
@@ -219,7 +216,7 @@ a.fc-co:hover { color: var(--tm-interactive); }
   .fc-rereading .fc-ring-arc { opacity: 0.5; }
 }
 /* Number-tier fallback (un-ranked card, no verdict). */
-.fc-ring.fit-strong .fc-ring-arc { stroke: var(--tm-success, var(--tm-interactive)); }
+.fc-ring.fit-strong .fc-ring-arc { stroke: var(--tm-text); }
 .fc-ring.fit-mid .fc-ring-arc { stroke: var(--tm-text-muted); }
 .fc-ring-num { font-size: var(--tm-fs-caption); font-weight: 600; fill: var(--tm-text); }
 
@@ -227,14 +224,12 @@ a.fc-co:hover { color: var(--tm-interactive); }
    template every surface reads. Caption scale, tone-coloured by verdict. */
 .fc-fit-score { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; }
 .fc-verdict {
-  font-size: var(--tm-fs-caption); font-weight: 600; letter-spacing: 0.04em;
-  text-transform: uppercase; line-height: 1; white-space: nowrap;
+  font-size: var(--tm-fs-caption); font-weight: 600;
+  line-height: 1; white-space: nowrap;
 }
-/* Tone tracks the ring hue above — worth_it was the "orange 84" leak: it used
-   --tm-interactive (the brand accent = the Tailor CTA colour), so a green ring
-   sat under an orange word. Amber here matches verdict-worth_it on the ring. */
-.fc-verdict-strong { color: var(--tm-success-text, var(--tm-success)); }
-.fc-verdict-worth_it { color: var(--tm-warning-text, var(--tm-warning)); }
+/* Tone tracks the ring above: one verdict, one colour, sentence case. */
+.fc-verdict-strong { color: var(--tm-text); }
+.fc-verdict-worth_it { color: var(--tm-text); }
 .fc-verdict-stretch { color: var(--tm-text-muted); }
 .fc-verdict-checking { color: var(--tm-text-faint); }
 
