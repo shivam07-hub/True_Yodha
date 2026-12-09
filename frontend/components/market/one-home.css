@@ -47,6 +47,11 @@
   .oh-tab { transition: none; }
 }
 
+/* The phone (#73 H5): all four tabs fit 375px. */
+@media (max-width: 768px) {
+  .oh-ribbon { gap: var(--tm-space-md); }
+}
+
 /* No haze between cards on One Home (#73 H4): a card is its border. Shadows
    stacked down a long feed read as fog, not depth. */
 .oh-main .fc-card,

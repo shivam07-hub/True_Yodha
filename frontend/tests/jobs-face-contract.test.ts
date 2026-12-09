@@ -22,16 +22,6 @@ test("the market adapter does not mint a move line", () => {
   assert.doesNotMatch(feed, /fc-move/)
 })
 
-test("the phone Jobs row does not reprint grade or a move sentence", () => {
-  const model = read("../mobile/redesign/job-model.ts")
-  const feedFn = model.slice(model.indexOf("export function feedItemToRow"))
-  const body = feedFn.slice(0, feedFn.indexOf("export function matchToRow"))
-  assert.match(body, /grade: null/)
-  assert.match(body, /move: ""/)
-  assert.doesNotMatch(body, /deriveMove/)
-})
-
-
 test("the drawer explains; it does not re-judge", () => {
   const take = read("../components/jobs/myro-take.tsx")
   const brain = read("../components/jobs/match-brain.tsx")

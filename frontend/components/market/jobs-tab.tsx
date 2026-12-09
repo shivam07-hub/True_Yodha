@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
-import { useViewport } from "@/mobile"
 import { emitLoopStep, jobs, type JobFeedItem } from "@/lib/api"
 import { useJobFeed } from "./use-job-feed"
 import { useFeedWarm } from "./use-feed-warm"
@@ -39,7 +38,6 @@ export function MarketJobsTab(props: MarketJobsTabProps) {
     header, you, ribbon, body,
   } = props
   const router = useRouter()
-  const { isDesktop } = useViewport()
   const collection = useCollection(token)
   // Where this list is looking. Every place-naming surface below reads it —
   // the pill, the divider, the rail, the story card, the filters sheet.
@@ -332,7 +330,6 @@ export function MarketJobsTab(props: MarketJobsTabProps) {
         shortlistSize={shortlistSize}
         scope={scope}
         weakShortlist={weakShortlist}
-        isDesktop={isDesktop}
         rows={rows}
         pulses={pulses}
         followCompany={followCompany}

@@ -50,12 +50,11 @@ test("a clean employer is told to the user too", () => {
   assert.match(r.text, /takes closed roles down promptly/)
 })
 
-test("the note reaches both skins from one model", () => {
-  // Desktop and mobile cannot tell a user different things about one employer.
-  const desktop = readFileSync("components/market/job-detail-drawer.tsx", "utf8")
-  const mobile = readFileSync("mobile/redesign/job-detail-sheet.tsx", "utf8")
-  assert.match(desktop, /<EmployerRecordNote company=/)
-  assert.match(mobile, /<EmployerRecordNote company=/)
+test("the note reaches the one job panel every screen opens", () => {
+  // One Home is one page on every screen (#73 H5), so one panel tells everyone
+  // the same thing about an employer.
+  const panel = readFileSync("components/market/job-detail-drawer.tsx", "utf8")
+  assert.match(panel, /<EmployerRecordNote company=/)
 })
 
 test("the note links to how we know", () => {

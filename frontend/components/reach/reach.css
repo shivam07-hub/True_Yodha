@@ -59,20 +59,3 @@
 .rd-note { margin: 0; font-size: var(--tm-fs-body); color: var(--tm-text); white-space: pre-wrap; line-height: 1.45; }
 .rd-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .rd-copy { font-size: var(--tm-fs-caption); }
-
-.rd-due-link {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin: 8px 0 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--tm-border);
-  border-radius: 6px;
-  color: var(--tm-text);
-  text-decoration: none;
-  background: var(--tm-surface);
-  cursor: pointer;
-}
-.rd-due-link:hover { border-color: var(--tm-interactive); }
-.rd-due-n { font-variant-numeric: tabular-nums; font-size: var(--tm-fs-caption); color: var(--tm-warning); }

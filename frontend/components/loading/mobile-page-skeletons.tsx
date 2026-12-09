@@ -13,18 +13,6 @@ const PAGE: React.CSSProperties = {
   gap: 10,
 }
 
-function TitleRow({ pills }: { pills: number[] }) {
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-      <Skeleton style={{ width: 92, height: 26, borderRadius: 8 }} />
-      <span style={{ flex: 1 }} />
-      {pills.map((w) => (
-        <Skeleton key={w} style={{ width: w, height: 32, borderRadius: 8, flexShrink: 0 }} />
-      ))}
-    </div>
-  )
-}
-
 function CardBlock({ height, opacity = 1 }: { height: number; opacity?: number }) {
   return (
     <div
@@ -43,57 +31,6 @@ function CardBlock({ height, opacity = 1 }: { height: number; opacity?: number }
       <Skeleton style={{ width: 40, height: 40, borderRadius: 10 }} />
       <Skeleton style={{ width: "72%", height: 14, borderRadius: 4 }} />
       <Skeleton style={{ width: "48%", height: 11, borderRadius: 4 }} />
-    </div>
-  )
-}
-
-/** Three swipe-card placeholders — the Jobs feed wait. */
-export function JobsMobileFeedRows() {
-  return (
-    <>
-      {[0, 1, 2].map((i) => (
-        <CardBlock key={i} height={128} opacity={1 - i * 0.18} />
-      ))}
-    </>
-  )
-}
-
-/** Three collection-row placeholders — the Collections board wait. */
-export function CollectionsMobileFeedRows() {
-  return (
-    <>
-      {[0, 1, 2].map((i) => (
-        <CardBlock key={i} height={86} opacity={1 - i * 0.18} />
-      ))}
-    </>
-  )
-}
-
-export function JobsMobileSkeleton() {
-  return (
-    <div style={PAGE}>
-      <TitleRow pills={[108, 32]} />
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <Skeleton style={{ width: 148, height: 32, borderRadius: 9 }} />
-        <Skeleton style={{ width: 88, height: 32, borderRadius: 8 }} />
-        <span style={{ flex: 1 }} />
-        <Skeleton style={{ width: 32, height: 32, borderRadius: 8 }} />
-      </div>
-      <JobsMobileFeedRows />
-    </div>
-  )
-}
-
-export function CollectionsMobileSkeleton() {
-  return (
-    <div style={PAGE}>
-      <TitleRow pills={[72]} />
-      <div style={{ display: "flex", gap: 6, overflow: "hidden" }}>
-        {[64, 58, 72, 70].map((w) => (
-          <Skeleton key={w} style={{ width: w, height: 28, borderRadius: 8, flexShrink: 0 }} />
-        ))}
-      </div>
-      <CollectionsMobileFeedRows />
     </div>
   )
 }

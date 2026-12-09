@@ -1,69 +1,37 @@
-/* Mobile top strip (market-feed redesign 2026-06-18). A thin hairline STAT row —
-   score · streak · sessions — replacing the old circular dial that ate the first
-   viewport. Component-scoped per docs/DESIGN_SYSTEM.md section 7. Sticky, non-snapping. Orange spent only on
-   the score number. Desktop never renders this (branch on useViewport). */
+/* One Home's phone strip (#73 H5): the left rail as one line — the score, then
+   the one next move. One font; the move is the only accent, because it is the
+   only thing here that asks to be pressed. */
 
 .mb {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  scroll-snap-align: none;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 9px 2px 10px;
-  margin-bottom: 2px;
-  background: var(--tm-bg);
-  border-bottom: 1px solid var(--tm-border-soft, var(--tm-border));
-  text-decoration: none;
+  gap: var(--tm-space-sm);
+  min-height: 44px;
+  padding: 0 0 var(--tm-space-xs);
+  border-bottom: 1px solid var(--tm-border-soft);
 }
 
-.mb-stat {
+.mb-score {
   display: inline-flex;
   align-items: baseline;
-  gap: 5px;
-  position: relative;
-}
-/* hairline dot separator before every stat except the first */
-.mb-stat + .mb-stat::before {
-  content: "";
-  position: absolute;
-  left: -8px;
-  top: 50%;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--tm-border);
-  transform: translateY(-50%);
-}
-
-.mb-lab {
-  font-size: var(--tm-fs-caption);
-  font-weight: 500;
-  color: var(--tm-text-muted);
-}
-.mb-val {
-  font-size: var(--tm-fs-body);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  font-family: var(--tm-font-mono);
+  gap: 6px;
+  flex: 0 0 auto;
+  text-decoration: none;
   color: var(--tm-text);
 }
-/* the one accent in this strip — the score itself */
-.mb-stat--score .mb-val { color: var(--tm-accent-text, var(--tm-interactive)); }
-.mb-val--muted { color: var(--tm-text-muted); font-weight: 600; }
+.mb-lab { font-size: var(--tm-fs-caption); font-weight: 500; color: var(--tm-text-muted); }
+.mb-val { font-size: var(--tm-fs-body); font-weight: 600; font-variant-numeric: tabular-nums; }
+.mb-up { font-size: var(--tm-fs-caption); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--tm-text-muted); }
 
-.mb-up {
-  font-size: var(--tm-fs-caption);
-  font-weight: 600;
-  font-family: var(--tm-font-mono);
-  color: var(--tm-success);
-}
-.mb-ico { font-size: var(--tm-fs-caption); line-height: 1; }
-
-.mb-go {
+.mb-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   margin-left: auto;
-  font-size: var(--tm-fs-heading);
-  line-height: 1;
-  color: var(--tm-text-faint);
+  font-size: var(--tm-fs-body);
+  font-weight: 600;
+  color: var(--tm-interactive);
+  text-decoration: none;
 }
+.mb-next-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

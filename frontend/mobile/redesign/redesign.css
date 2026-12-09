@@ -62,23 +62,12 @@
 .mm-root *::before,
 .mm-root *::after { box-sizing: border-box; }
 
-/* Kill the scrollbar inside the app frame (matches prototype) */
-.mm-scroll::-webkit-scrollbar { width: 0; height: 0; }
-.mm-scroll { scrollbar-width: none; }
-
 /* ── Keyframes (verbatim from the handoff) ────────────────────────────────── */
 @keyframes mm-screenIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes mm-sheetUp { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes mm-sheetDown { from { transform: none; } to { transform: translateY(100%); } }
 @keyframes mm-scrimIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes mm-scrimOut { from { opacity: 1; } to { opacity: 0; } }
-@keyframes mm-peekHint { 0%, 100% { transform: none; } 26% { transform: translateX(38px) rotate(0.6deg); } 52% { transform: translateX(-16px); } 74% { transform: translateX(6px); } }
-@keyframes mm-popIn { 0% { transform: scale(0.55); opacity: 0; } 70% { transform: scale(1.09); } 100% { transform: scale(1); opacity: 1; } }
-@keyframes mm-spin { to { transform: rotate(360deg); } }
-@keyframes mm-snackIn { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
-@keyframes mm-heartPop { 0% { transform: scale(1); } 40% { transform: scale(1.4); } 100% { transform: scale(1); } }
-@keyframes mm-stepPulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
-@keyframes mm-dotBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
 /* Tap feedback used across bespoke buttons (prototype `style-active`) */
 .mm-press { transition: transform 120ms ease; }
@@ -90,22 +79,3 @@
   .mm-root *::before,
   .mm-root *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; }
 }
-
-/* ── skip reasons on the snackbar ──────────────────────────────────────────
-   The phone had no way to say why a job was wrong; the answer now decides which
-   directions Myro stops picking, so it is worth the row. Tap targets stay 32px
-   and the row wraps rather than scrolling sideways at 375. */
-.mm-reason-row { display: flex; flex-wrap: wrap; gap: 6px; }
-.mm-reason-chip {
-  min-height: 32px;
-  padding: 5px 11px;
-  border-radius: var(--tm-button-radius);
-  border: 1px solid var(--mm-hair);
-  background: var(--mm-raise-1);
-  color: var(--mm-text-3);
-  font-size: var(--tm-fs-caption);
-  font-family: inherit;
-  cursor: pointer;
-}
-.mm-reason-chip:active { border-color: var(--mm-accent); color: var(--mm-text); }
-.mm-reason-noted { font-size: var(--tm-fs-caption); color: var(--mm-text-3); }

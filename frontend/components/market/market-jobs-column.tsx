@@ -19,7 +19,6 @@ import { JobCard } from "./job-card"
 import { readerLine } from "@/lib/jobs/reader-line"
 import { plainSkill } from "@/lib/jobs/skill-name"
 import "@/components/jobs/agent-pick-lede.css"
-import { MobileFeed } from "./mobile-feed"
 import { FeedControls, FilterChips, FollowedToggle, LaneChips } from "./feed-filters"
 import { NewRolesLine } from "@/components/jobs/new-inventory-strip"
 import { HostedBand, useHostedForYou } from "@/components/internships/hosted-band"
@@ -61,7 +60,6 @@ export function MarketJobsColumn({
   total,
   scope,
   weakShortlist,
-  isDesktop,
   rows,
   pulses,
   followCompany,
@@ -101,7 +99,6 @@ export function MarketJobsColumn({
   total: number
   scope: FeedScope
   weakShortlist: boolean
-  isDesktop: boolean
   rows: FeedRow[]
   pulses: Map<string, JobPulse>
   followCompany: Pick<UseFollowCompany, "action" | "followedNames">
@@ -251,40 +248,28 @@ export function MarketJobsColumn({
                 Only a few matches here. <strong style={{ color: "var(--tm-interactive)" }}>Tell Myro what you actually want →</strong>
               </button>
             ) : null}
-            {isDesktop ? (
-              <VirtualFeed
-                items={rows}
-                getKey={row => (row.t === "job" ? row.job.job_id : row.id)}
-                estimateSize={180}
-                gap={14}
-                renderItem={row =>
-                  row.t === "divider" ? (
-                    <div className="tm-feed-expansion-divider" data-kind={row.kind}>{row.label}</div>
-                  ) : row.t === "story" ? (
-                    <StoryCard
-                      story={row.story}
-                      onPrimary={() => onStoryPrimary(row.story)}
-                      onSecondary={() => onStorySecondary(row.story)}
-                      companyAction={row.story.kind === "company" ? followCompany.action(row.story.company) : undefined}
-                    />
-                  ) : (
-                    <JobCard job={row.job} match={matchById.get(row.job.job_id)} pulse={pulses.get(row.job.job_id)} hasCv={hasCv} lede={readerLine(row.job)} token={token} stage={stageOf?.(row.job.job_id)} onOpen={() => onOpenJob(row.job)} onSave={() => onSave(row.job)} onSkip={() => onSkip(row.job)} onTailor={() => { onSave(row.job); openTailor(row.job, "market") }} />
-                  )
-                }
-              />
-            ) : (
-              <MobileFeed
-                rows={rows}
-                pulses={pulses}
-                hasCv={hasCv}
-                onOpen={onOpenJob}
-                onSave={onSave}
-                onSkip={onSkip}
-                onStoryPrimary={onStoryPrimary}
-                onStorySecondary={onStorySecondary}
-                companyAction={followCompany.action}
-              />
-            )}
+            {/* One card on every screen (#73 H5): the phone reads the same list
+                as desktop; the swipe card it used to get is retired. */}
+            <VirtualFeed
+              items={rows}
+              getKey={row => (row.t === "job" ? row.job.job_id : row.id)}
+              estimateSize={180}
+              gap={14}
+              renderItem={row =>
+                row.t === "divider" ? (
+                  <div className="tm-feed-expansion-divider" data-kind={row.kind}>{row.label}</div>
+                ) : row.t === "story" ? (
+                  <StoryCard
+                    story={row.story}
+                    onPrimary={() => onStoryPrimary(row.story)}
+                    onSecondary={() => onStorySecondary(row.story)}
+                    companyAction={row.story.kind === "company" ? followCompany.action(row.story.company) : undefined}
+                  />
+                ) : (
+                  <JobCard job={row.job} match={matchById.get(row.job.job_id)} pulse={pulses.get(row.job.job_id)} hasCv={hasCv} lede={readerLine(row.job)} token={token} stage={stageOf?.(row.job.job_id)} onOpen={() => onOpenJob(row.job)} onSave={() => onSave(row.job)} onSkip={() => onSkip(row.job)} onTailor={() => { onSave(row.job); openTailor(row.job, "market") }} />
+                )
+              }
+            />
             {/* No sentinel and no "End of feed": the list is finite and the user
                 can see its end. An infinite scroll that ran out used to need a
                 label explaining it had. */}

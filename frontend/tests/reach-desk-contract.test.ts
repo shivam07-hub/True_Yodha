@@ -18,7 +18,6 @@ test("desk is wired from collections and the job reach surfaces", () => {
   // One Home (#73 H2): the Desk lives under each card's Reach.
   assert.match(read("components/jobs/card-detail-rail.tsx"), /<ReachDeskLinks\b/)
   assert.match(read("components/reach/reach-due-strip.tsx"), /\/reach\?jobId=/)
-  assert.match(read("mobile/redesign/collections-surface.tsx"), /ReachDueStrip/)
   assert.match(read("components/dashboard/reach-section.tsx"), /ReachLog/)
   assert.match(read("components/reach/reach-log.tsx"), /href=\{`\/reach\?jobId=/)
   assert.match(read("app/(authed)/reach/page.tsx"), /ReachDesk/)

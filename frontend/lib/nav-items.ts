@@ -32,7 +32,7 @@ export interface NavUnlockCtx {
 
 export interface NavItem {
   /** Stable id, also the gate key for Myrology. */
-  id: "home" | "forge" | "market" | "cv" | "tracker" | "myrology" | "intel" | "newsletter" | "ghost-index" | "hiring"
+  id: "forge" | "market" | "cv" | "tracker" | "myrology" | "intel" | "newsletter" | "ghost-index" | "hiring"
   href: string
   label: string
   /** Native title attribute / tooltip. */
@@ -41,7 +41,7 @@ export interface NavItem {
   /** Where the item renders as a nav link. Practice is desktop-only — on mobile it is the top XP pill, not a bottom slot. */
   surfaces: NavSurface[]
   /** Bottom-bar icon name (mobile surface only). */
-  mobileIcon?: "mission" | "intel" | "cv" | "tracker"
+  mobileIcon?: "intel" | "cv" | "tracker"
   /** Gate predicate for stage === "gated". Base items are always visible. */
   unlock?: (ctx: NavUnlockCtx) => boolean
   /** Violet special treatment (Myrology). */
@@ -69,19 +69,6 @@ export const AUTHED_NAV: NavItem[] = [
     stage: "base",
     surfaces: ["desktop", "mobile"],
     mobileIcon: "intel",
-  },
-  {
-    // Collections replaced the /home dashboard (2026-07-07 cutover): the saved
-    // worklist is the surface; browse lives on Jobs. `id` stays "home" — it is
-    // only the coachmark/localStorage key and the topbar icon selector.
-    id: "home",
-    href: "/collections",
-    label: "Collections",
-    desc: "Your saved roles — tailor next, finish, apply",
-    stage: "base",
-    // Desktop: a tab of One Home now (/market, #73). The phone keeps it until H5.
-    surfaces: ["mobile"],
-    mobileIcon: "mission",
   },
   // Practice has no tab: it runs in a Preparation room's step 2 (ONE_PREP P7).
   // The "forge" id stays in the NavItem union — it is a localStorage/coachmark

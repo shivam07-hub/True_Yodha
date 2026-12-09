@@ -328,18 +328,6 @@ a.fc-chip.is-gap:hover { border-color: var(--tm-int-border); color: var(--tm-int
   .fc-actions .tm-triage-share { flex: 0 0 auto; }
   .fc-actions .tm-triage-share .tm-share-label { display: none; }
 }
-.fc-immersive .fc-actions .tm-triage-btn { justify-content: center; min-height: 48px; }
-
-/* ── immersive (tall single-screen mobile card — Inshorts read) ───────────── */
-.fc-immersive {
-  min-height: 72vh; padding: 22px 20px; border-radius: var(--tm-radius-card);
-  will-change: transform; user-select: none;
-}
-.fc-immersive .fc-role { font-size: var(--tm-fs-heading); line-height: 1.25; }
-.fc-immersive .fc-co { font-size: var(--tm-fs-body); }
-.fc-immersive .fc-snip { -webkit-line-clamp: unset; font-size: var(--tm-fs-body); line-height: 1.65; flex: 1 1 auto; }
-.fc-immersive .fc-body { gap: 8px; }
-.fc-immersive .fc-actions { margin-top: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   .fc-card { transition: opacity 120ms ease; }

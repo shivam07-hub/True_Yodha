@@ -3,40 +3,27 @@
 import { Suspense, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useAuth } from "@/lib/hooks/use-auth"
-import { useViewport } from "@/mobile"
-import { CollectionsSurface } from "@/mobile/redesign/collections-surface"
-import { FirstSuccessChecklist } from "@/components/onboarding/first-success-checklist"
-import { SetupNudge } from "@/components/common/setup-nudge"
 import { DashboardSkeleton } from "@/components/loading/page-skeletons"
 import { useCollection } from "@/lib/collections/use-collection"
 import { homeHref, homeTabForStage } from "@/lib/collections/home-tabs"
 
 /**
- * /collections: the saved-job worklist. On desktop it is now a tab of One Home
- * (/market, #73), so this page forwards every link (bell prompts, emails, the
- * 30-odd in-app links) to the tab that holds the job. The phone keeps its own
- * surface until H5 brings the phone onto the same page.
+ * /collections: the saved-job worklist, now the Saved · Tailored · Applied tabs
+ * of One Home (/market, #73). This page forwards every link to it (bell
+ * prompts, emails, the in-app links) on every screen, landing on the tab that
+ * holds the job.
  *
  * It is also a post-auth LANDING (postAuthDestination Exception 2): someone who
  * saved a job while logged out arrives here straight from signup.
  */
 function CollectionsInner() {
   const { token, ready } = useAuth()
-  const { mode } = useViewport()
   const searchParams = useSearchParams()
   const jobId = searchParams.get("jobId")
   // Deep link from the bell's "N new" signal: open the Myro Search gate.
   const openSearch = searchParams.get("search") === "1"
 
   if (!ready) return <DashboardSkeleton />
-  if (mode === "mobile")
-    return (
-      <>
-        <div className="px-4 pt-4"><SetupNudge token={token} /></div>
-        {token ? <div className="px-4 pt-4"><FirstSuccessChecklist token={token} /></div> : null}
-        <CollectionsSurface token={token ?? ""} initialJobId={jobId} openSearch={openSearch} />
-      </>
-    )
   return <ForwardToHome token={token} jobId={jobId} openSearch={openSearch} />
 }
 

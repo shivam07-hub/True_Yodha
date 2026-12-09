@@ -118,16 +118,13 @@ export interface FeedCardProps {
    *  CTAs, not filler; each opens only its own panel inline. Row variant only. */
   rail?: React.ReactNode
   /** "row" = list card (identity tile + bottom actions); "compact" = role-led
-   *  dense row for surfaces where the company is context (Intel, company pages);
-   *  "immersive" = tall single-screen card (mobile). */
-  variant?: "row" | "compact" | "immersive"
+   *  dense row for surfaces where the company is context (Intel, company pages). */
+  variant?: "row" | "compact"
   open?: boolean
   leaving?: boolean
   /** Extra class — listing-confidence dim, hint shake, etc. */
   extraClass?: string
   onOpen?: () => void
-  /** Spread onto the <article> — swipe transform + pointer handlers (immersive). */
-  articleProps?: React.HTMLAttributes<HTMLElement>
   /** The card's first line, above the identity row — Myro speaking about THIS
    *  card (Agent Picks). A pick used to render its reason as a separate object
    *  above the card, which read as two things about one job. */
@@ -135,7 +132,7 @@ export interface FeedCardProps {
 }
 
 export function FeedCard({
-  data, fit, fitSize, badges, pulse, actions, rail, allowGapActions = true, variant = "row", open, leaving, extraClass = "", onOpen, articleProps, lede,
+  data, fit, fitSize, badges, pulse, actions, rail, allowGapActions = true, variant = "row", open, leaving, extraClass = "", onOpen, lede,
 }: FeedCardProps) {
   const age = ageLabel(data.ageIso)
   const compact = variant === "compact"
@@ -177,7 +174,6 @@ export function FeedCard({
             },
           }
         : {})}
-      {...articleProps}
     >
       {lede}
       <div className="fc-main">

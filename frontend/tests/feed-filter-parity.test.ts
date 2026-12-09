@@ -19,17 +19,15 @@ const read = (rel: string) => readFileSync(new URL(`../${rel}`, import.meta.url)
  * drift again.
  */
 
-test("mobile does not define its own filters sheet", () => {
-  const mobile = read("mobile/redesign/jobs-surface.tsx")
-  assert.ok(
-    !/function FiltersSheet\(/.test(mobile),
-    "mobile re-declared FiltersSheet — the shared sheet in components/market/filters-sheet is the only one",
-  )
-  assert.match(mobile, /from "@\/components\/market\/filters-sheet"/)
+test("one filters sheet, on every screen", () => {
+  // One Home is one page on every screen (#73 H5); the phone's own Jobs surface
+  // and the sheet it imported are gone.
+  const overlays = read("components/market/market-jobs-overlays.tsx")
+  assert.match(overlays, /FiltersSheet/)
 })
 
 test("neither surface hand-rolls the legitimacy/stale filter", () => {
-  for (const file of ["mobile/redesign/jobs-surface.tsx", "components/market/jobs-tab.tsx"]) {
+  for (const file of ["components/market/jobs-tab.tsx", "components/market/market-jobs-column.tsx"]) {
     assert.ok(
       !/legitimacy_tier === "caution"/.test(read(file)),
       `${file} re-implements the view filter — call applyViewFilters instead`,
@@ -47,10 +45,8 @@ test("the list is read with no filter parameters at all", () => {
   }
 })
 
-test("both skins narrow through the one pass", () => {
-  for (const file of ["mobile/redesign/jobs-surface.tsx", "components/market/use-job-feed.ts"]) {
-    assert.match(read(file), /applyViewFilters/, `${file} must narrow through the shared pass`)
-  }
+test("the feed narrows through the one pass", () => {
+  assert.match(read("components/market/use-job-feed.ts"), /applyViewFilters/)
 })
 
 test("localFilters carries new filters structurally", () => {

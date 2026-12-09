@@ -13,7 +13,6 @@ import { test } from "node:test"
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8")
 const hook = read("../components/jobs/use-apply-capture.tsx")
 const webPrompt = read("../components/jobs/apply-capture-prompt.tsx")
-const mobilePrompt = read("../mobile/redesign/apply-capture-prompt.tsx")
 
 /** The body of `reportIssue`, up to the next top-level `const` declaration. */
 function reportIssueBody(source) {
@@ -54,7 +53,7 @@ test("every answer stops the asking, on the server", () => {
 })
 
 test("neither surface thanks the user by claiming it kept the job", () => {
-  for (const source of [webPrompt, mobilePrompt]) {
+  for (const source of [webPrompt]) {
     assert.doesNotMatch(source, /reported[\s\S]{0,80}kept in Collections/)
   }
 })
@@ -67,7 +66,7 @@ test("neither surface thanks the user by claiming it kept the job", () => {
  * states now report and stop; the topbar Next chip carries the handoff.
  */
 test("terminal states carry no inline onward button", () => {
-  for (const source of [webPrompt, mobilePrompt]) {
+  for (const source of [webPrompt]) {
     // The rendered text node, not the word — the note explaining the removal
     // names the old button too.
     assert.doesNotMatch(source, />\s*Find similar/)
@@ -79,7 +78,7 @@ test("terminal states carry no inline onward button", () => {
 test("the closed-listing guard keeps its recovery link, and it is wired", () => {
   // Distinct from a terminal state: the guard fires BEFORE the user leaves, so
   // offering a live alternative there is the point of stopping them.
-  for (const source of [webPrompt, mobilePrompt]) {
+  for (const source of [webPrompt]) {
     assert.match(source, /capture\.findSimilar/)
   }
   for (const path of [

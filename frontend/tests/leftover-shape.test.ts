@@ -60,23 +60,3 @@ test("product TSX chrome is on the six rungs: no 999 pills, no 700, no raw px ty
   assert.deepEqual(debt, [])
 })
 
-test("phone Collections is on 4/6/8/10 and the six rungs", () => {
-  const files = [
-    "mobile/redesign/collections-surface.tsx",
-    "mobile/redesign/collection-card.tsx",
-    "mobile/redesign/add-job-sheet.tsx",
-  ]
-  for (const rel of files) {
-    const src = code(readFileSync(new URL(rel, ROOT), "utf8"))
-    assert.doesNotMatch(src, /fontWeight:\s*(650|7\d{2}|8\d{2})\b/, rel)
-    assert.doesNotMatch(src, /fontSize:\s*\d/, rel)
-    assert.doesNotMatch(src, /borderRadius:\s*(11|12|13|14|16|99|999)\b/, rel)
-  }
-  // The phone jobs surface, spot-checked on the rungs it actually uses. The `9`
-  // pinned here was the segmented sort toggle's wrapper; the `7` was that
-  // toggle's unused button. Both went with the sort, so pinning them would
-  // have held a control in place by test.
-  const jobs = code(readFileSync(new URL("mobile/redesign/jobs-surface.tsx", ROOT), "utf8"))
-  assert.match(jobs, /borderRadius: 14/)
-  assert.doesNotMatch(jobs, /borderRadius:\s*(11|12|13|16|99|999)\b/)
-})

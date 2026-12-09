@@ -5,12 +5,6 @@
 @keyframes tmDrawerIn { from { transform: translateX(24px); opacity: 0 } to { transform: translateX(0); opacity: 1 } }
 @keyframes tmSheetUp { from { transform: translateY(28px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
 @keyframes tmToastUp { from { transform: translate(-50%, 16px); opacity: 0 } to { transform: translate(-50%, 0); opacity: 1 } }
-@keyframes tmFeedHint {
-  0% { transform: translateX(0) }
-  35% { transform: translateX(-26px) rotate(-0.6deg) }
-  70% { transform: translateX(18px) rotate(0.4deg) }
-  100% { transform: translateX(0) }
-}
 
 .tm-job-card { transition: border-color 120ms ease, transform 120ms ease; }
 .tm-job-card:hover { border-color: var(--tm-border) !important; }
@@ -316,22 +310,3 @@
   .tm-feed-toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); }
 }
 
-/* ── mobile scroll feed (PR-3: row cards in one vertical feed + swipe) ─────── */
-.tm-mfeed { display: flex; flex-direction: column; gap: 14px; margin-top: 8px; }
-.tm-mfeed-slot { position: relative; }
-.tm-mfeed-hint { animation: tmFeedHint 1500ms ease both; }
-
-/* triage rails revealed beneath a card as it swipes left (Skip) / right (Save) */
-.tm-mfeed-rail {
-  position: absolute; top: 0; bottom: 0; left: 0; right: 0;
-  display: flex; align-items: center;
-  padding: 0 24px; font-weight: 600; font-size: var(--tm-fs-body); opacity: 0.32;
-  transition: opacity 100ms ease; border-radius: var(--tm-radius-lg, 16px);
-}
-.tm-mfeed-rail.is-armed { opacity: 1; }
-.tm-mfeed-rail-skip { justify-content: flex-start; color: var(--tm-danger); }
-.tm-mfeed-rail-save { justify-content: flex-end; color: var(--tm-interactive); }
-
-@media (prefers-reduced-motion: reduce) {
-  .tm-mfeed-hint { animation: none; }
-}

@@ -36,22 +36,3 @@ export function ReachDeskLinks({ token, jobId }: { token: string; jobId: string 
     </div>
   )
 }
-
-/** The phone's Collections surface keeps the strip until H5. */
-export function ReachDueStrip({ token }: { token: string }) {
-  const n = useDueCount(token)
-  if (n === 0) {
-    return (
-      <Link href="/reach" className="rd-due-link">
-        <span>Desk</span>
-        <span className="rd-due-n">Log people you found</span>
-      </Link>
-    )
-  }
-  return (
-    <Link href="/reach" className="rd-due-link">
-      <span>Desk</span>
-      <span className="rd-due-n">{n} follow-up{n === 1 ? "" : "s"} due</span>
-    </Link>
-  )
-}

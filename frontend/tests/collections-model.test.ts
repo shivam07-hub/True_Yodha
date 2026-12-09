@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 
 import type { CollectionEntry, CollectionStage, JobMatch } from "../lib/api"
-import { ORIGIN_LABEL, emptyCopy, heroFor, orderEntries } from "../lib/collections/model"
+import { ORIGIN_LABEL, emptyCopy, orderEntries } from "../lib/collections/model"
 
 /** The Collection Record, client side. The stage/origin/liveness/count rules are
  *  the RESOLVER's and are tested in backend/tests/test_collection_record.py —
@@ -26,56 +26,6 @@ function entry(over: Partial<CollectionEntry> = {}): CollectionEntry {
     needs_user: true, ...over,
   }
 }
-
-// ── the hero ─────────────────────────────────────────────────────────────────
-
-test("a strong found role's hero is Tailor CV", () => {
-  const hero = heroFor(entry({ stage: "found", job: job({ verdict: "strong" }) }))
-  assert.equal(hero.label, "Tailor CV")
-  assert.equal(hero.kind, "go")
-  assert.match(hero.href ?? "", /^\/cv\?jobId=/)
-})
-
-test("a stretch's hero is closing gaps, not tailoring", () => {
-  // Both skins printed "Tailor CV" on every row including stretches — the
-  // opposite error to the Jobs face, which printed a move as a second CTA.
-  const hero = heroFor(entry({
-    job: job({ verdict: "stretch", is_strong: false, missing_skills: ["SQL", "dbt"] }),
-  }))
-  assert.equal(hero.kind, "gap")
-  assert.match(hero.label, /Close 2 gaps/)
-  // Not saved yet: no room exists, so the target-role room's step 2 is the door.
-  assert.equal(hero.href, "/preparations/role?step=2")
-})
-
-test("a saved stretch closes its gaps in its own room (ONE_PREP P5)", () => {
-  const hero = heroFor(entry({
-    stage: "saved",
-    job: job({ verdict: "stretch", is_strong: false, missing_skills: ["SQL", "dbt"] }),
-  }))
-  assert.equal(hero.kind, "gap")
-  assert.equal(hero.href, "/preparations/j1?step=2")
-})
-
-test("an applied entry hands off to its prep room", () => {
-  const hero = heroFor(entry({ stage: "applied", status: "applied" }))
-  assert.equal(hero.label, "Prep room")
-  assert.equal(hero.href, "/preparations/j1")
-})
-
-test("a closed entry's one move is that company's live openings", () => {
-  const hero = heroFor(entry({ stage: "closed", liveness: "down" }))
-  assert.match(hero.label, /More at Acme/)
-  assert.equal(hero.href, null) // the surface supplies the company link
-})
-
-test("every stage yields exactly one hero", () => {
-  const stages: CollectionStage[] = ["found", "saved", "tailored", "applied", "closed"]
-  for (const stage of stages) {
-    const hero = heroFor(entry({ stage }))
-    assert.ok(hero.label.length > 0, stage)
-  }
-})
 
 // ── order ────────────────────────────────────────────────────────────────────
 
@@ -122,7 +72,6 @@ test("neither skin re-derives the partition it is handed", () => {
   // compute all three, separately, off three caches that could disagree.
   for (const path of [
     "../components/market/collection-stage-list.tsx",
-    "../mobile/redesign/collections-surface.tsx",
   ]) {
     const src = read(path)
     assert.match(imports(src), /use-collection/, path)
@@ -141,7 +90,6 @@ test("grade is not on the Collections face either", () => {
   const row = read("../components/collections/collection-rows.tsx")
   assert.doesNotMatch(row, /^import .*GradeBadge/m)
   assert.doesNotMatch(row, /<GradeBadge/)
-  assert.doesNotMatch(read("../mobile/redesign/collection-card.tsx"), /row\.hasGrade/)
   // …and it IS in the panel that explains how good the role is.
   assert.match(read("../components/jobs/card-detail-rail.tsx"), /fc-rail-grade/)
 })
@@ -176,10 +124,9 @@ test("isEmpty is a verdict about the data, never the absence of it", () => {
   assert.match(hook, /isLoading: query\.data === undefined/)
 })
 
-test("both skins branch on isLoading before any empty state can speak", () => {
+test("the stage list branches on isLoading before any empty state can speak", () => {
   for (const path of [
     "../components/market/collection-stage-list.tsx",
-    "../mobile/redesign/collections-surface.tsx",
   ]) {
     const src = read(path)
     const loadingAt = src.indexOf("collection.isLoading")
@@ -190,36 +137,13 @@ test("both skins branch on isLoading before any empty state can speak", () => {
   }
 })
 
-test("a stage-less surface renders no rows and no empty verdict", () => {
-  // `stage` is null while landing is unknown; `byStage(null)` must not be called
-  // and `emptyCopy(null)` must not be rendered.
-  // One Home's stage list always has a stage (its tab); only the phone skin
-  // waits on the landing.
-  for (const path of [
-    "../mobile/redesign/collections-surface.tsx",
-  ]) {
-    const src = read(path)
-    assert.match(src, /stage \? orderEntries\(collection\.byStage\(stage\), sort\) : \[\]/, path)
-    assert.match(src, /stage \? emptyCopy\(stage\) : null/, path)
-  }
-})
-
-test("a zero match score is no fit, not a zero fit — on every surface", () => {
+test("a zero match score is no fit, not a zero fit", () => {
   // `match_score` is 0 on every job the brain never evaluated. Unguarded it
   // paints a "0" ring, read as "0% match": all 22 applied cards of a real
-  // board. Three renderers show a ring; all three must guard.
+  // board. One Home's card is the one renderer on every screen (#73 H5).
   assert.match(
     read("../components/collections/collection-rows.tsx"),
     /fit: job\.match_score > 0 \? job\.match_score : null/,
-    "the desktop row",
   )
-  assert.match(
-    read("../mobile/redesign/collections-surface.tsx"),
-    /fitKnown=\{\(entry\.job\.match_score \?\? 0\) > 0\}/,
-    "the phone card",
-  )
-  const sheet = read("../mobile/redesign/job-detail-sheet.tsx")
-  assert.match(sheet, /const fitKnown = row\.fit > 0/, "the phone detail sheet")
-  assert.match(sheet, /fitKnown \? row\.fit : "—"/, "the sheet must show no number when there is no fit")
 })
 

@@ -27,17 +27,10 @@ test("CSS shows only one skeleton skin at a time", () => {
 
 test("each authed tab skeleton pairs a desktop skin with the live phone surface", () => {
   const page = code("components/loading/page-skeletons.tsx")
-  assert.match(page, /MarketSkeleton[\s\S]*JobsMobileSkeleton/)
-  assert.match(page, /DashboardSkeleton[\s\S]*CollectionsMobileSkeleton/)
+  // One Home is one page on every screen (#73 H5): both skins are its shape.
+  assert.match(page, /MarketSkeleton[\s\S]*mobile=\{<MarketDesktopSkeleton \/>\}/)
+  assert.match(page, /DashboardSkeleton[\s\S]*mobile=\{<MarketDesktopSkeleton \/>\}/)
   assert.match(page, /CVRouteSkeleton/)
-})
-
-test("Jobs and Collections surfaces reuse the route skeleton's feed rows", () => {
-  const jobs = code("mobile/redesign/jobs-surface.tsx")
-  const collections = code("mobile/redesign/collections-surface.tsx")
-  assert.match(jobs, /<JobsMobileFeedRows\s*\/>/)
-  assert.doesNotMatch(jobs, /mm-stepPulse/)
-  assert.match(collections, /<CollectionsMobileFeedRows\s*\/>/)
 })
 
 test("CV route mirrors paint the phone hub / workstation, not only the desktop split", () => {

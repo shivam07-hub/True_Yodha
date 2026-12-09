@@ -165,7 +165,6 @@ test("the button names what is missing, and nothing once it is whole", () => {
 test("every surface opens the same box and names what is missing", () => {
   for (const path of [
     "../components/job-import/job-import-dialog.tsx",
-    "../mobile/redesign/add-job-sheet.tsx",
     "../components/onboarding/job-choice.tsx",
   ]) {
     const source = readFileSync(new URL(path, import.meta.url), "utf8")
@@ -183,13 +182,11 @@ test("pasted text is read by a model, so it waits as long as the model does", ()
   assert.match(block, /timeoutMs: LLM_REQUEST_TIMEOUT_MS/)
 })
 
-test("both skins render the model and do not fetch", () => {
+test("the one dialog renders the model and does not fetch", () => {
+  // Every screen opens this dialog (#73 H5); the phone's own sheet is gone.
   const dialog = readFileSync(new URL("../components/job-import/job-import-dialog.tsx", import.meta.url), "utf8")
-  const sheet = readFileSync(new URL("../mobile/redesign/add-job-sheet.tsx", import.meta.url), "utf8")
-  for (const source of [dialog, sheet]) {
-    assert.match(source, /useJobImport/)
-    assert.doesNotMatch(source, /extractUrl|importJob\(|importPreview|extractFile/)
-  }
+  assert.match(dialog, /useJobImport/)
+  assert.doesNotMatch(dialog, /extractUrl|importJob\(|importPreview|extractFile/)
   assert.throws(() => readFileSync(new URL("../components/cv/pipeline/ManualAddModal.tsx", import.meta.url), "utf8"))
 })
 

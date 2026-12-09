@@ -111,8 +111,8 @@ test("skill confirmation is the score and matching trust gate", () => {
 
 test("first-success checklist reads and dismisses durable server state", () => {
   const checklist = read("components/onboarding/first-success-checklist.tsx")
-  // Mount moved /market → /collections in the Collections cutover.
-  const host = read("app/(authed)/collections/page.tsx")
+  // One Home's left rail mounts it, on every screen (#73).
+  const host = read("app/(authed)/market/page.tsx")
   assert.match(checklist, /onboarding\.checklist/)
   assert.match(checklist, /onboarding\.dismissChecklist/)
   assert.match(host, /FirstSuccessChecklist/)

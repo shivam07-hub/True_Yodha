@@ -8,10 +8,8 @@ import {
   ReachDesktopSkeleton,
 } from "@/components/loading/desktop-page-skeletons"
 import {
-  CollectionsMobileSkeleton,
   GenericMobileSkeleton,
   IntelMobileSkeleton,
-  JobsMobileSkeleton,
   ProfileMobileSkeleton,
   ReachMobileSkeleton,
 } from "@/components/loading/mobile-page-skeletons"
@@ -34,13 +32,15 @@ function RouteSkeleton({ desktop, mobile }: { desktop: React.ReactNode; mobile: 
 }
 
 export function DashboardSkeleton() {
-  // Desktop /collections forwards to One Home (/market, #73), so its boot shape
-  // is the destination's. The phone keeps the Collections skin until H5.
-  return <RouteSkeleton desktop={<MarketDesktopSkeleton />} mobile={<CollectionsMobileSkeleton />} />
+  // /collections forwards to One Home (/market, #73), so its boot shape is the
+  // destination's on every screen.
+  return <RouteSkeleton desktop={<MarketDesktopSkeleton />} mobile={<MarketDesktopSkeleton />} />
 }
 
 export function MarketSkeleton() {
-  return <RouteSkeleton desktop={<MarketDesktopSkeleton />} mobile={<JobsMobileSkeleton />} />
+  // One Home is one page on every screen (#73 H5); its grid stacks on a phone,
+  // and so does this shape.
+  return <RouteSkeleton desktop={<MarketDesktopSkeleton />} mobile={<MarketDesktopSkeleton />} />
 }
 
 export function IntelSkeleton() {
@@ -69,9 +69,8 @@ export function ReachSkeleton() {
  *            replaces itself with /market and renders MarketSkeleton for that
  *            reason. The boundary was painting the shape of a page that no
  *            longer exists, then the stub repainted the destination's shape.
- *            /collections keeps DashboardSkeleton: on desktop it forwards
- *            to One Home and paints that page's shape; on the phone it is
- *            still the Collections surface.
+ *            /collections keeps DashboardSkeleton: it forwards to One Home
+ *            and paints that page's shape.
  *
  *   /skills  returned a stat-tile skeleton over the score map's ring. (The
  *            route retired into the Preparation rooms, ONE_PREP P7.)

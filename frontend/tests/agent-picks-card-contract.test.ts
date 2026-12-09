@@ -6,7 +6,6 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf
 
 test("agent pick cards use the same Skip / Save / Share triage as the feed", () => {
   const band = read("../components/jobs/agent-picks-band.tsx")
-  const mobile = read("../mobile/redesign/agent-picks-mobile.tsx")
 
   // The band's card IS the market JobCard; it must never grow a shape of its own.
   assert.match(band, /<JobCard\b/, "the feed's Agent Picks must render the shared JobCard")
@@ -16,29 +15,11 @@ test("agent pick cards use the same Skip / Save / Share triage as the feed", () 
     /actions=\{\s*<CapturePill/,
     "desktop Agent Picks must not replace triage with a lone Save pill",
   )
-
-  assert.match(mobile, /<SwipeCard/, "phone Agent Picks must render the same swipe job card as the feed")
-  assert.match(mobile, /onSkip=/, "phone Agent Picks must expose Skip")
-  assert.match(mobile, /onShare=/, "phone Agent Picks must expose Share")
-  assert.match(mobile, /enabled: !!token/)
-  assert.match(mobile, /lede=\{<AgentPickLede/, "phone Agent Picks must carry the reason inside the card too")
-  assert.doesNotMatch(
-    mobile,
-    /enabled: !!token && context === "collections"/,
-    "phone Jobs must fetch Agent Picks itself",
-  )
-})
-
-test("phone job-card swipe captures the pointer so Skip still works after the mm redesign", () => {
-  const swipe = read("../mobile/redesign/use-card-swipe.ts")
-  assert.match(swipe, /setPointerCapture/, "swipe-left Skip needs pointer capture or the scroll parent steals the gesture")
-  assert.match(swipe, /touchmove/, "iOS only blocks vertical scroll when touchmove is non-passive")
-  assert.match(swipe, /passive:\s*false/)
+  // One Home is one page on every screen (#73 H5): the phone renders this band.
 })
 
 test("one job, one object: the reason rides inside the card and no pill re-judges it", () => {
   const band = read("../components/jobs/agent-picks-band.tsx")
-  const mobile = read("../mobile/redesign/agent-picks-mobile.tsx")
   const lede = read("../components/jobs/agent-pick-lede.tsx")
 
   // The reason is a slot on the card, not a note stacked above it.
@@ -46,9 +27,7 @@ test("one job, one object: the reason rides inside the card and no pill re-judge
 
   // The ring is the judge (CONTEXT.md Match Verdict). A tier word beside it is a
   // second claim about the same thing, which is what shipped before.
-  for (const [name, source] of [["desktop", band], ["phone", mobile]] as const) {
-    assert.doesNotMatch(source, /TIER_LABEL/, `${name} Agent Picks must not re-label how good a pick is`)
-  }
+  assert.doesNotMatch(band, /TIER_LABEL/, "Agent Picks must not re-label how good a pick is")
 
   // The tag marks the exception only: a pick nobody graded says nothing.
   assert.match(lede, /off_direction/, "the card names a pivot")
@@ -66,26 +45,19 @@ test("the lede carries its own stylesheet, because the phone never imports the f
 })
 
 
-test("both surfaces ask why a job was hidden, through one component", () => {
+test("a hidden job is asked why, through one component", () => {
   const shared = read("../components/jobs/skip-reasons.tsx")
   const toast = read("../components/jobs/not-interested-undo.tsx")
-  const phonePicks = read("../mobile/redesign/agent-picks-mobile.tsx")
-  const phoneFeed = read("../mobile/redesign/jobs-surface.tsx")
 
-  // The phone collected no reasons at all, which is most of why 184 of 194
-  // skips carry none.
-  for (const [name, source] of [["phone picks", phonePicks], ["phone feed", phoneFeed]] as const) {
-    assert.match(source, /<SkipReasonChips/, `${name} must ask why`)
-  }
-  assert.match(toast, /<SkipReasonChips/, "desktop must ask through the same component")
+  // One Home is one page on every screen (#73 H5), so the phone asks through
+  // the same toast. 184 of 194 skips once carried no reason.
+  assert.match(toast, /<SkipReasonChips/)
 
   // One taxonomy, one sender: a second copy is how two surfaces start meaning
   // different things by the same chip.
   assert.match(shared, /PERSONAL_REASONS/)
   assert.match(shared, /sendPersonalFeedback/)
-  for (const source of [toast, phonePicks, phoneFeed]) {
-    assert.doesNotMatch(source, /PERSONAL_REASONS\.map/)
-  }
+  assert.doesNotMatch(toast, /PERSONAL_REASONS\.map/)
 
   // The receipt says what the answer does, not that it was received.
   assert.match(shared, /Myro stops picking that kind of work/)
@@ -103,11 +75,10 @@ test("a question stays on screen longer than a confirmation", () => {
   const feedback = read("../lib/jobs/feedback.ts")
   const feed = read("../components/market/use-job-feed.ts")
   const picks = read("../components/jobs/use-agent-pick-triage.ts")
-  const mobile = read("../mobile/redesign/mobile-ui.tsx")
 
   // One definition of "long enough to answer".
   assert.match(feedback, /export const REASON_PROMPT_MS/)
-  for (const [name, source] of [["feed", feed], ["picks", picks], ["phone", mobile]] as const) {
+  for (const [name, source] of [["feed", feed], ["picks", picks]] as const) {
     assert.match(source, /REASON_PROMPT_MS/, `${name} must use the shared window`)
   }
   // A skip asks why; a save does not, and keeps the short reflex window.

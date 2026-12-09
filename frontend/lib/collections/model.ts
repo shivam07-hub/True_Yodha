@@ -1,7 +1,5 @@
 import type { CollectionEntry, CollectionOrigin, CollectionStage, JobMatch } from "@/lib/api"
-import { verdictMove } from "@/lib/jobs/match-verdict"
 import type { SortKey } from "@/lib/dashboard/feed-model"
-import { prepHref } from "@/lib/prep-href"
 
 /* ── The Collection Record, client side ───────────────────────────────────────
  * CONTEXT.md → Collection Record. What is LEFT here after the resolver landed:
@@ -23,61 +21,6 @@ export const ORIGIN_LABEL: Record<CollectionOrigin, string> = {
   myro: "Myro found",
   you: "You added",
   extension: "Extension",
-}
-
-/**
- * The ONE hero for an entry — one slot, one verb, decided by stage.
- *
- * `kind` is the button tone; `href`/`action` is what it does. Exactly one hero
- * per card, never peers: the market card's hero is Save, and inside the Ops
- * folder the job is already collected, so the verb is the next real move.
- */
-export interface Hero {
-  label: string
-  kind: "go" | "gap" | "quiet"
-  /** Where it goes. `null` = the surface supplies an onClick instead. */
-  href: string | null
-}
-
-const tailorHref = (jobId: string) => `/cv?jobId=${encodeURIComponent(jobId)}`
-
-/**
- * Hero by stage.
- *
- * `found`/`saved` split on the Match Verdict, via the shared `verdictMove`: a
- * strong or worth-it role is worth tailoring now; a stretch is worth closing
- * gaps on first. Both skins used to print "Tailor CV" on every row including
- * stretches — the opposite error to the Jobs face, which printed a move
- * sentence as a second CTA next to Save.
- *
- * `applied` hands off to the Prep room. `closed` has nothing left to do to the
- * listing, so the one useful move is that company's live openings.
- */
-export function heroFor(entry: CollectionEntry): Hero {
-  const gapCount = entry.job.missing_skills?.length ?? 0
-  switch (entry.stage) {
-    case "applied":
-      return { label: "Prep room", kind: "go", href: `/preparations/${encodeURIComponent(entry.job_id)}` }
-    case "closed":
-      return { label: entry.job.company ? `More at ${entry.job.company}` : "Find similar roles", kind: "quiet", href: null }
-    case "tailored":
-      // The CV exists. One hero: open the order it belongs to. "Apply" is not a
-      // peer here — it is the Apply Transport control, which the card already
-      // renders separately when the listing has a destination.
-      return { label: "Open tailored CV", kind: "go", href: tailorHref(entry.job_id) }
-    default: {
-      const move = verdictMove(entry.job.verdict, gapCount)
-      if (move?.kind === "gap") {
-        // A saved job has a room (ONE_PREP P5): its gaps close at its step 2.
-        // A found one is not claimed yet, so it has no room to open.
-        const href = entry.stage === "saved"
-          ? prepHref({ jobId: entry.job_id, step: 2 })
-          : prepHref({ step: 2 })
-        return { label: move.label, kind: "gap", href }
-      }
-      return { label: "Tailor CV", kind: "go", href: tailorHref(entry.job_id) }
-    }
-  }
 }
 
 /**

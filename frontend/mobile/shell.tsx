@@ -15,7 +15,6 @@ import "./redesign/redesign.css"
 import { SettingsModal, type Tab as SettingsTab } from "@/components/settings-modal"
 import { MyroLogo } from "@/components/myro-logo"
 import { NotificationBell } from "@/components/nav/notification-bell"
-import { ScoreChip } from "@/components/nav/score-chip"
 import { jobs as jobsApi } from "@/lib/api"
 import { dataKeys } from "@/lib/domain-data"
 import { useAuth } from "@/lib/hooks/use-auth"
@@ -75,7 +74,7 @@ export function AppShellSkeleton({ children }: { children: React.ReactNode }) {
 }
 
 /* ── Bottom-nav icons (ported to the dot from the handoff) ─────────────────── */
-type TabIcon = "jobs" | "collections" | "cv" | "prep"
+type TabIcon = "jobs" | "cv" | "prep"
 
 function NavIcon({ name }: { name: TabIcon }) {
   const c = {
@@ -85,9 +84,6 @@ function NavIcon({ name }: { name: TabIcon }) {
   if (name === "jobs") {
     return <svg {...c} aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8 4.8-2.2Z" /></svg>
   }
-  if (name === "collections") {
-    return <svg {...c} aria-hidden="true"><path d="M20 7.5 12 3 4 7.5v9L12 21l8-4.5v-9Z" /><path d="M4 7.5 12 12l8-4.5M12 12v9" /></svg>
-  }
   if (name === "cv") {
     return <svg {...c} aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></svg>
   }
@@ -95,11 +91,11 @@ function NavIcon({ name }: { name: TabIcon }) {
   return <svg {...c} aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
 }
 
-// Mobile mirrors the desktop journey exactly (unified-structure S3, lock #6):
-// Jobs · Collections · CV · Preparation. Profile moved to the top-bar avatar.
+// Mobile mirrors the desktop journey exactly: Jobs · CV · Preparation. Saved,
+// Tailored and Applied are tabs of Jobs now (One Home, #73 H5), so Collections
+// left the bar as it left the desktop nav. Profile is the top-bar avatar.
 const TABS: { key: TabIcon; label: string; href: string; match: (p: string) => boolean }[] = [
-  { key: "jobs", label: "Jobs", href: "/market", match: p => p.startsWith("/market") },
-  { key: "collections", label: "Collections", href: "/collections", match: p => p.startsWith("/collections") },
+  { key: "jobs", label: "Jobs", href: "/market", match: p => p.startsWith("/market") || p.startsWith("/collections") },
   { key: "cv", label: "CV", href: "/cv", match: p => p.startsWith("/cv") },
   { key: "prep", label: "Preparation", href: "/preparations", match: p => p.startsWith("/preparations") },
 ]
@@ -120,8 +116,8 @@ function TabBadge({ n }: { n: number }) {
   )
 }
 
-/** Journey badges on the mobile tabs — passive like desktop. Collections or
- *  Prep earns and seeds this cache; global chrome never creates a DB read. */
+/** Journey badges on the mobile tabs — passive like desktop. Prep earns and
+ *  seeds this cache; global chrome never creates a DB read. */
 function useTabBadges() {
   const { token } = useAuth()
   const { data } = useQuery({
@@ -132,7 +128,6 @@ function useTabBadges() {
   })
   const apps = data ?? []
   return {
-    collections: apps.filter(a => a.status === "saved").length,
     prep: attentionCount(apps, new Date()),
   }
 }
@@ -177,7 +172,6 @@ export function MobileTopBar() {
         <span style={{ fontSize: "var(--tm-fs-heading)", fontWeight: 600, letterSpacing: "-0.02em", color: "var(--mm-text)" }}>Myro</span>
       </Link>
       <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-        <ScoreChip />
         {/* Fresh-match notifications (Backlog #36) */}
         <NotificationBell />
         <button
@@ -225,7 +219,7 @@ export function MobileTopBar() {
 }
 
 /**
- * MobileBottomNav — the fixed 4-tab bar (Jobs · Collections · CV · Profile).
+ * MobileBottomNav — the fixed tab bar (Jobs · CV · Preparation).
  * Handoff: active = accent colour only, no pill; labels are sentence-case.
  * Replaces the old progressive-disclosure nav (full IA swap, mobile only).
  */
@@ -263,7 +257,6 @@ export function MobileBottomNav() {
           >
             <span style={{ position: "relative", display: "inline-flex" }}>
               <NavIcon name={tab.key} />
-              {tab.key === "collections" && <TabBadge n={badges.collections} />}
               {tab.key === "prep" && <TabBadge n={badges.prep} />}
             </span>
             <span style={{ fontSize: "var(--tm-fs-caption)", fontWeight: 600, letterSpacing: "0.01em" }}>{tab.label}</span>

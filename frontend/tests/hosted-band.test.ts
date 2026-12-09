@@ -13,12 +13,11 @@ test("Apply here appears only when one is live, and never strands him on it", ()
   assert.deepEqual(visibleLanes("hosted", false).map(([l]) => l), ["jobs", "internships", "hosted"])
 })
 
-test("both skins show the internships band above the judged list, and gate the lane on it", () => {
-  for (const skin of ["components/market/market-jobs-column.tsx", "mobile/redesign/jobs-surface.tsx"]) {
-    const text = read(skin)
-    assert.match(text, /<HostedBand token=\{token\} \/>/, skin)
-    assert.match(text, /showHosted=\{hosted\.total > 0\}/, skin)
-  }
+test("the feed shows the internships band above the judged list, and gates the lane on it", () => {
+  // One feed on every screen (#73 H5).
+  const text = read("components/market/market-jobs-column.tsx")
+  assert.match(text, /<HostedBand token=\{token\} \/>/)
+  assert.match(text, /showHosted=\{hosted\.total > 0\}/)
 })
 
 test("the judged list stays judge-only: internships never enter the feed rows", () => {

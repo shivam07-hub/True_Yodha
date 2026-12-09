@@ -15,10 +15,8 @@ import { useCollection } from "@/lib/collections/use-collection"
 import { homeHref, homeTabForStage, parseHomeTab, type HomeTab } from "@/lib/collections/home-tabs"
 import { MatchesRefreshBanner } from "@/components/jobs/matches-refresh-banner"
 import { MarketTailorCoach } from "@/components/market/market-tailor-coach"
-import { SetupNudge } from "@/components/common/setup-nudge"
-import { useViewport } from "@/mobile"
-import { JobsSurface } from "@/mobile/redesign/jobs-surface"
 import { useAuth } from "@/lib/hooks/use-auth"
+import { useViewport } from "@/mobile"
 import { useFeedState } from "@/lib/hooks/use-feed-state"
 import { useFollowCompany } from "@/lib/hooks/use-follow-company"
 import { parseFeedLane, parseLocationMode, type FeedFilters } from "@/components/market/feed-types"
@@ -34,7 +32,7 @@ type BrowsePatch = {
 function IntelPageInner() {
   const { token } = useAuth()
   const queryClient = useQueryClient()
-  const { mode } = useViewport()
+  const { isDesktop } = useViewport()
   const [feedSettledToken, setFeedSettledToken] = useState<string | null>(null)
   const [heroSettledToken, setHeroSettledToken] = useState<string | null>(null)
   const [demandSettledToken, setDemandSettledToken] = useState<string | null>(null)
@@ -92,7 +90,7 @@ function IntelPageInner() {
   const heroEnabled = j0Settled
   const demandEnabled = heroSettled
   const analyticsEnabled = demandSettled
-  const chipCountsEnabled = mode === "mobile" ? profileSettled : marketIntelSettled
+  const chipCountsEnabled = marketIntelSettled
 
   // Feed publication sensing is J1: it starts automatically after J0 settles.
   useFeedState(j0Settled)
@@ -173,8 +171,8 @@ function IntelPageInner() {
     queries: targetRoles.map(role => ({
       queryKey: ["intel-chip-count", token ?? "", role, locationCity, locationCountry, locationMode],
       queryFn: () => jobs.analyticsForMe(token!, role, locFilters),
-      // Last automatic stage on desktop; mobile has no rails, so it follows
-      // the profile read directly. No interaction is required on either skin.
+      // The last automatic stage, on every screen (#73 H5: the phone has the
+      // rails now). No interaction is required.
       enabled: !!token && targetRoles.length > 0 && chipCountsEnabled,
       staleTime: 30 * 60 * 1000,
     })),
@@ -203,34 +201,9 @@ function IntelPageInner() {
     })
   }, [token, queryClient])
 
-  // Mobile IA swap (handoff): the whole Jobs tab is the new swipe-triage
-  // surface. Gate on viewport `mode` (width ≤768) to match the mobile chrome's
-  // CSS breakpoint exactly — `isDesktop` also requires pointer:fine, so a
-  // touch-tablet would desync content from chrome. Desktop keeps the workspace.
-  if (mode === "mobile") {
-    return (
-      <>
-        <div style={{ padding: "10px 16px 0" }}>
-          {/* Same component, same copy, same door as the desktop feed. Mobile
-              used to render a different nudge pointing at /cv, and showed
-              nothing at all to a user who had a CV but no target. */}
-          <SetupNudge token={token} />
-        </div>
-        <JobsSurface
-          token={token ?? ""}
-          targetLocations={profileData?.target_locations ?? []}
-          filters={browseFilters}
-          onFiltersChange={(filters) => updateBrowse({ filters })}
-          targetRoles={targetRoles}
-          chipCountMap={chipCountMap}
-          hasCv={!!profileData?.has_cv}
-          exploredCareerBands={profileData?.explored_career_bands ?? []}
-          onExploredCareerBandsChange={onExploredCareerBandsChange}
-        />
-      </>
-    )
-  }
-
+  // One page on every screen (#73 H5). The phone used to swap in a separate
+  // swipe-triage surface; it now gets this page, with the "you" rail as one
+  // line above the feed and the market rail below it (`.oh-home` stacks).
   // Heatmap moved to /intel — render nothing while the effect above redirects,
   // so the retired HeatmapTab never mounts and fires its queries.
   if (activeTab === "heatmap") return null
@@ -275,7 +248,10 @@ function IntelPageInner() {
         you={
           <>
             <MissionHeroRail token={heroEnabled ? token : null} onSettled={onHeroSettled} />
-            {heroEnabled && token ? <FirstSuccessChecklist token={token} /> : null}
+            {/* The phone's rail is one line (#73 H5): the strip's next move
+                carries the first step; the checklist would push the feed off
+                the first screen. */}
+            {heroEnabled && token && isDesktop ? <FirstSuccessChecklist token={token} /> : null}
           </>
         }
       />

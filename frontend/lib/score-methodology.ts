@@ -44,17 +44,6 @@ export function bandLabel(band: string | null | undefined): string {
   return BAND_LABELS[key] ?? ""
 }
 
-/** Chip standing. Skills page keeps "ahead of X%" — "top 67%" misleads there. */
-export const SCORE_FORMULA_VERSION = 2
-
-export function standingLine(
-  topPercent: number | null | undefined,
-  band: string | null | undefined,
-): string | null {
-  if (topPercent == null || topPercent < 1 || topPercent >= 100) return null
-  const label = bandLabel(band)
-  return label ? `Top ${topPercent}% of ${label}` : `Top ${topPercent}%`
-}
 
 export const SCORE_ENGINE_FACTS = {
   backendEntry: "backend/app/services/scoring/orchestrator.py::recompute_score",

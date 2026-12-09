@@ -12,7 +12,6 @@ const code = (p: string) =>
   read(p).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")
 
 const nudge = code("components/common/setup-nudge.tsx")
-const marketPage = read("app/(authed)/market/page.tsx")
 const jobsTab = code("components/market/market-jobs-column.tsx")
 const collections = code("app/(authed)/collections/page.tsx")
 const scoreReveal = code("components/cv/cv-score-progress.tsx")
@@ -70,15 +69,11 @@ test("every post-auth landing that needs a baseline carries the nudge", () => {
   // render a different component with different copy pointing at a different
   // door, and rendered nothing at all for the has-CV-no-target state — hiding
   // that cohort on the viewport most of them use.
-  const surfaces = [
-    ["market", marketPage],
-    ["jobs tab", jobsTab],
-    ["collections", collections],
-  ] as const
-  for (const [name, src] of surfaces) {
-    assert.match(src, /import \{ SetupNudge \}/, `${name} does not import the nudge`)
-    assert.match(src, /<SetupNudge token=\{token\}/, `${name} does not mount it`)
-  }
+  // One Home is one page on every screen (#73 H5), and /collections forwards to
+  // it, so the feed every landing reaches carries the one nudge.
+  assert.match(jobsTab, /import \{ SetupNudge \}/, "the feed does not import the nudge")
+  assert.match(jobsTab, /<SetupNudge token=\{token\}/, "the feed does not mount it")
+  assert.match(collections, /ForwardToHome/, "/collections must forward to the feed that carries it")
 })
 
 test("the /cv score reveal offers the target step when there is none", () => {

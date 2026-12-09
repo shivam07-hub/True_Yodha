@@ -27,8 +27,6 @@ const band = read("components/jobs/agent-picks-band.tsx")
 const drawer = read("components/market/job-detail-drawer.tsx")
 const playground = read("components/cv/builder/playground-view.tsx")
 const landing = read("components/cv/builder/use-tailor-landing.ts")
-const swipe = read("mobile/redesign/swipe-card.tsx")
-const surface = read("mobile/redesign/jobs-surface.tsx")
 const api = read("lib/api.ts")
 
 test("the desktop card carries Tailor CV as its primary action", () => {
@@ -49,18 +47,15 @@ test("an Agent Pick saves through its own triage before tailoring", () => {
   assert.match(band, /onTailor=\{\(\) => \{ triage\.save\(pick\); openTailor\(pick\) \}\}/)
 })
 
-test("the phone card offers the same action, saved first", () => {
-  assert.match(swipe, /onTailor\(\) \}\} className="mm-press" style=\{tailorBtn\}>Tailor CV</)
-  const save = surface.indexOf('triage(job, "saved")')
-  const emit = surface.indexOf('emitLoopStep(token, "card_tailor", job.job_id, "mobile_feed")')
-  assert.ok(save > -1 && emit > save, "the phone card must save before it records and navigates")
-  assert.match(surface, /onTailor=\{\(\) => tailorFromCard\(entry\.job\)\}/)
+test("the phone reads the same card and the same tailor door (#73 H5)", () => {
+  // One Home is one page on every screen: no second card, no second door.
+  assert.doesNotMatch(read("app/(authed)/market/page.tsx"), /JobsSurface|mobile\/redesign/)
+  assert.doesNotMatch(column, /MobileFeed/)
 })
 
 test("the three blind steps and the Mentor door are recorded", () => {
   assert.match(drawer, /useLoopStepOnce\(token, "panel_opened", job\.job_id, "market"\)/)
   assert.match(drawer, /emitLoopStep\(token, "panel_tailor", job\.job_id, "market"\)/)
-  assert.match(surface, /emitLoopStep\(token, "panel_opened", jobId, "mobile_feed"\)/)
   assert.match(playground, /useLoopStepOnce\(token, "editor_opened", jobId, "cv"\)/)
   const exported = playground.indexOf("await exportSheetPdf(token, el, pdfFilename)")
   const downloaded = playground.indexOf('emitLoopStep(token, "downloaded", jobId, "pdf")')

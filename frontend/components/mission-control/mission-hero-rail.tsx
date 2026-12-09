@@ -33,7 +33,8 @@ import { jobFeedQueryKey } from "@/components/market/job-feed-query-key"
 import { useLaneYields } from "@/store/matchRunStore"
 
 
-/** The greeting hero — desktop = pinned rail, mobile = thin banner. */
+/** The "you" rail of One Home: desktop = the pinned left rail, phone = one line
+ *  above the feed (score + next move, #73 H5). */
 export function MissionHeroRail({ token, onSettled }: { token: string | null; onSettled?: () => void }) {
   const { isDesktop } = useViewport()
   const yieldLane = useLaneYields()
@@ -198,14 +199,7 @@ export function MissionHeroRail({ token, onSettled }: { token: string | null; on
           moves={nextBestSteps}
         />
       ) : (
-        <MobileBanner
-          name={firstName}
-          score={score}
-          streak={streak}
-          scoreDelta={scoreDelta}
-          loggedToday={loggedToday}
-          sessions={entries.length}
-        />
+        <MobileBanner score={score} scoreDelta={scoreDelta} next={nextBestSteps[0]} />
       )}
     </SectionGate>
   )

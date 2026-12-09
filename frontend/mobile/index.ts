@@ -19,5 +19,5 @@ export {
   MobileTopBar,
 } from "./shell"
 
-export { MobileUIProvider, useMobileUI, useSnack, type SnackSpec } from "./redesign/mobile-ui"
+export { MobileUIProvider, useMobileUI } from "./redesign/mobile-ui"
 export { PracticeSheet } from "./redesign/practice-sheet"

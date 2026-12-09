@@ -49,8 +49,8 @@ test("a spliced row shifts every position below it, and no key moves with them",
   assert.equal(new Set(keys).size, keys.length)
 })
 
-test("both feeds key virtual rows by row identity, never by index", () => {
-  for (const file of ["../components/market/market-jobs-column.tsx", "../components/market/mobile-feed.tsx"]) {
+test("the feed keys virtual rows by row identity, never by index", () => {
+  for (const file of ["../components/market/market-jobs-column.tsx"]) {
     const src = readFileSync(new URL(file, import.meta.url), "utf8")
     const getKey = src.match(/getKey=\{([^}]*\})?[^}]*\}/)?.[0] ?? ""
     assert.match(getKey, /job\.job_id/, `${file}: a job row must be keyed by job_id`)
@@ -89,9 +89,7 @@ test("a list never presents unread rows as ranked", () => {
   assert.deepEqual(unreadBoundary([], 0), [])
 
   const desktop = readFileSync(new URL("../components/market/jobs-tab.tsx", import.meta.url), "utf8")
-  const mobile = readFileSync(new URL("../mobile/redesign/jobs-surface.tsx", import.meta.url), "utf8")
   assert.match(desktop, /unreadBoundary\(/)
-  assert.match(mobile, /unreadBoundary\(/)
 
   const api = readFileSync(new URL("../lib/api.ts", import.meta.url), "utf8")
   const warmFn = api.slice(api.indexOf("warmFeed:"), api.indexOf("agentPicks:"))
@@ -110,7 +108,7 @@ test("a list never presents unread rows as ranked", () => {
   assert.match(page, /const heroEnabled = j0Settled/)
   assert.match(page, /const demandEnabled = heroSettled/)
   assert.match(page, /const analyticsEnabled = demandSettled/)
-  assert.match(page, /const chipCountsEnabled = mode === "mobile" \? profileSettled : marketIntelSettled/)
+  assert.match(page, /const chipCountsEnabled = marketIntelSettled/)
   assert.match(page, /useFeedState\(j0Settled\)/)
   assert.match(page, /token={heroEnabled \? token : null}/)
   assert.match(demand, /if \(!enabled\) return <SkillDemandLoading \/>/)
@@ -154,7 +152,6 @@ test("the brain warm is deferred to J1 and lives outside the feed hook", () => {
   const hook = readFileSync(new URL("../components/market/use-job-feed.ts", import.meta.url), "utf8")
   const warm = readFileSync(new URL("../components/market/use-feed-warm.ts", import.meta.url), "utf8")
   const desktop = readFileSync(new URL("../components/market/jobs-tab.tsx", import.meta.url), "utf8")
-  const mobile = readFileSync(new URL("../mobile/redesign/jobs-surface.tsx", import.meta.url), "utf8")
 
   // The J0 guard still holds: no warm on the arrival path.
   assert.doesNotMatch(hook, /jobs\.warmFeed/)
@@ -175,10 +172,8 @@ test("the brain warm is deferred to J1 and lives outside the feed hook", () => {
   assert.match(warm, /res\.pending/)
   assert.doesNotMatch(warm, /res\.warmed/)
 
-  // BOTH skins warm through the same hook — a surface that warmed its own way is
-  // how desktop and mobile drifted apart before.
+  // Every screen warms through the one hook (#73 H5: one page on the phone too).
   assert.match(desktop, /useFeedWarm\(/)
-  assert.match(mobile, /useFeedWarm\(/)
   assert.match(desktop, /warmAccepted/)
   assert.match(warm, /acceptedFor === signature/)
   const column = readFileSync(new URL("../components/market/market-jobs-column.tsx", import.meta.url), "utf8")

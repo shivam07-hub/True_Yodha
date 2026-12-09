@@ -45,24 +45,6 @@ export function matchFitScore(job: { match_score?: number | null; overlap_score?
 }
 
 /**
- * The engineer's next move on a warmed card — the canonical verdict → "what to
- * do" (not "how good"). Read by Collections as the hero verb. The market card
- * does not print this as a second CTA — Save is the Jobs hero; gap chips are
- * already Practice. `null` when the brain hasn't ranked the card (checking /
- * un-warmed) — a browse row has no move. Gap count is caller-supplied so this
- * stays a pure verdict→intent map.
- */
-export function verdictMove(
-  v: Verdict | null | undefined,
-  gapCount: number,
-): { label: string; kind: "go" | "gap" } | null {
-  if (!v || v === "checking") return null
-  if (v === "strong" || v === "worth_it") return { label: "Tailor & apply", kind: "go" }
-  if (gapCount > 0) return { label: `Close ${gapCount} gap${gapCount === 1 ? "" : "s"} first`, kind: "gap" }
-  return { label: "A stretch for now", kind: "gap" }
-}
-
-/**
  * Frontend reads of the server-side Match Verdict (backend CONTEXT.md "Match
  * Verdict"). No surface re-derives "how good / is it strong" — the fusion lives
  * once in the backend seam; here we only select and rank by what it already

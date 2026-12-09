@@ -21,11 +21,7 @@ test("dismiss actions use one reversible-negative interaction treatment", () => 
 test("canonical job and collection rejection controls opt into dismiss intent", () => {
   const surfaces = [
     "../components/jobs/stage-actions.tsx",
-    "../components/market/mobile-feed.tsx",
     "../components/dashboard/card-atoms.tsx",
-    "../mobile/redesign/swipe-card.tsx",
-    "../mobile/redesign/job-detail-sheet.tsx",
-    "../mobile/redesign/collection-card.tsx",
   ]
 
   for (const surface of surfaces) {

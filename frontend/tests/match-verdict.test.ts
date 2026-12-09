@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import { test } from "node:test"
 
 import type { JobMatch } from "../lib/api"
-import { matchFitScore, pickBestMatch, strongMatches, verdictLabel, verdictMove } from "../lib/jobs/match-verdict"
+import { matchFitScore, pickBestMatch, strongMatches, verdictLabel } from "../lib/jobs/match-verdict"
 
 function job(over: Partial<JobMatch>): JobMatch {
   return { match_score: 50, verdict: "worth_it", is_strong: false, ...over } as JobMatch
@@ -56,12 +56,10 @@ test("`checking` has no word, because nothing is checking", () => {
 })
 
 test("no surface prints a word for a verdict that has none", () => {
-  // The rule is the compiler's now, but the two callers are worth naming: both
-  // must go through a guard rather than interpolating the result.
+  // The rule is the compiler's now, but the caller is worth naming: it must go
+  // through a guard rather than interpolating the result.
   const read = (path: string) =>
     readFileSync(new URL(`../${path}`, import.meta.url), "utf8")
-  const mobile = read("mobile/redesign/job-model.ts")
-  assert.match(mobile, /\(verdict && verdictLabel\(verdict\)\) \|\| ""/)
   // The market card only reaches the word through `fit.kind === "score"`, which
   // `card-view` sets only for a verdict that is not `checking`.
   assert.match(read("lib/jobs/card-view.ts"), /job\.verdict && job\.verdict !== "checking"/)
@@ -79,19 +77,3 @@ test("matchFitScore falls back to overlap_score (also 0-100), then 0", () => {
   assert.equal(matchFitScore({}), 0)
 })
 
-test("verdictMove: strong/worth_it → tailor & apply (go)", () => {
-  assert.deepEqual(verdictMove("strong", 3), { label: "Tailor & apply", kind: "go" })
-  assert.deepEqual(verdictMove("worth_it", 0), { label: "Tailor & apply", kind: "go" })
-})
-
-test("verdictMove: stretch names the real work by gap count", () => {
-  assert.deepEqual(verdictMove("stretch", 2), { label: "Close 2 gaps first", kind: "gap" })
-  assert.deepEqual(verdictMove("stretch", 1), { label: "Close 1 gap first", kind: "gap" })
-  assert.deepEqual(verdictMove("stretch", 0), { label: "A stretch for now", kind: "gap" })
-})
-
-test("verdictMove: un-warmed / checking has no move (null) — no score-band guess", () => {
-  assert.equal(verdictMove(null, 5), null)
-  assert.equal(verdictMove(undefined, 5), null)
-  assert.equal(verdictMove("checking", 5), null)
-})
