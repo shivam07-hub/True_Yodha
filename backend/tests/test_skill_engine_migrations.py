@@ -22,7 +22,7 @@ FORWARD_FLOW = MIGRATIONS / "20260807b_enrichment_stops_owning_skills.sql"
 ROLE_FAMILY_ONCE = MIGRATIONS / "20261130140000_role_family_once_per_job.sql"
 # The live body of refresh_job_role_family; its triggers stay in ROLE_FAMILY_ONCE,
 # and 20261130160000 holds the per-job loop it replaced.
-ROLE_FAMILY_LIVE = MIGRATIONS / "20261205140000_role_family_one_update_per_statement.sql"
+ROLE_FAMILY_LIVE = MIGRATIONS / "20261209121000_skill_floor_queue_owns_the_lifecycle.sql"
 WORKER_ONLY = MIGRATIONS / "20260825130000_worker_rpcs_are_not_public.sql"
 
 

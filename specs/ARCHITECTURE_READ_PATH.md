@@ -3284,3 +3284,45 @@ would be floored twice. The old 1,000-row cut did split them.
 
 Still open: the per-job cost itself. That needs the floor's derived columns
 off the `jobs` row (section 44).
+
+## 46. The Skill Floor Queue, S1 (2026-12-09)
+
+The skill-tagging bookkeeping moved off `jobs` into `public.skill_floor_queue`
+(`20261209120000`, `20261209121000`): one row per job, 11 MB, RLS on,
+service_role only. All 67,873 jobs were copied. 0 rows differed from the `jobs`
+columns, and the counts were unchanged (backlog 14,417 / 13,970 live /
+0 awaiting).
+
+**Measured in prod.** Claim → four 25-job writes → settle, rolled back:
+
+| Step | Old (jobs), rows warmed by the reset | New (queue), jobs rows cold |
+|---|---|---|
+| claim 100 | 92–197 ms | 151–210 ms |
+| write 100 | 779–1,467 ms | 1,670–3,514 ms |
+| settle 100 | 133–188 ms | 107–250 ms |
+| dead-man count | 1–2 ms | 0–1 ms |
+
+Not a like-for-like comparison. The old run's reset wrote the `jobs` rows first,
+so they were warm. The new run's reset wrote only the queue, so the claim read
+cold job text and the trigger wrote cold rows. The latency of one batch was not
+what S1 was for. What changed is where the writes land. A lease no longer
+writes `jobs`, so it takes no lock on a `jobs` row and adds no index entries.
+Settle's verdict is a narrow queue row. Its only `jobs` write is
+`role_function`, made only when the value changes. The dead-man counts a
+narrow table, so it cannot go blind on `jobs` heap pages again. Through
+PostgREST: dead-man 301–341 ms (the hop), the CLI backlog 336 ms (was 1.2 s
+warm, 7.1 s cold on 12-05). A closer dry run against prod logged no harvest
+failure and produced `harvest:skill_floor_recovered`. The enqueue trigger,
+the cascade on delete and Stage B's lease, stamp and release were each checked
+on a cloned job, rolled back.
+
+**Wrong once, fixed before shipping.** Stage B's count first used a per-job
+`EXISTS` over `job_skills` and a join to `jobs` rows: 23–34 s for 50,424 jobs.
+The old body took 6.6 s, because it read the live columns from the 11 MB
+`idx_jobs_awaiting_judgment`. Now it reads the Stage A job ids once and joins
+the ids of live jobs, never visiting a `jobs` row: 1.9 s cold, 0.76 s warm,
+same numbers.
+
+**Owed.** The next scrape is the first real run through the queue. Then S2
+(BACKLOG R14, Shivam's call) drops the 5 columns and 4 partial indexes from
+`jobs`.

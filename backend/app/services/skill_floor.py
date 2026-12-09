@@ -9,13 +9,14 @@ the extension import path and the queue drain today, ingest and Stage B next.
 One writer means one answer to "what skills does this job need", and one place
 to change when that answer's shape changes.
 
-On the read side: the work SET has one definition (``jobs.has_skill_floor``,
-trigger-maintained), the work LIFECYCLE has one owner (``enrichment_status``,
-the enrichment pipeline's — Stage A never writes it), and Stage A owns exactly
-two columns of its own: a lease (``skill_floor_claimed_at``) and a verdict
-(``skill_floor_attempted_at``, written only once the batch's skills have
-landed). Two readers of one work set is fine; two definitions of the set, or
-two writers of one lifecycle column, is what this module was corrected for.
+On the read side: the work SET has one definition, in the Skill Floor Queue
+(``skill_floor_queue``, CONTEXT.md); the work LIFECYCLE has one owner
+(``enrichment_status``, the enrichment pipeline's — Stage A never writes it);
+and Stage A owns exactly two queue columns of its own: a lease
+(``claimed_at``) and a verdict (``attempted_at``, written only once the
+batch's skills have landed). Two readers of one work set is fine; two
+definitions of the set, or two writers of one lifecycle column, is what this
+module was corrected for.
 """
 
 from __future__ import annotations
@@ -237,14 +238,14 @@ def claim_jobs_for_floor(
 ) -> list[dict[str, Any]]:
     """Lease the next jobs needing a floor.
 
-    ONE definition of the work set — ``jobs.has_skill_floor``, maintained by the
-    same trigger that maintains ``role_family`` — read with FOR UPDATE SKIP
-    LOCKED so a row is served to exactly one worker. The claim stamps Stage A's
+    ONE definition of the work set — the Skill Floor Queue's unattempted,
+    unfloored rows (``floored`` kept by the trigger that maintains
+    ``role_family``) — read with FOR UPDATE SKIP LOCKED so a row is served to
+    exactly one worker. Leasing writes the queue, never ``jobs`` (2026-12-09). The claim stamps Stage A's
     OWN lease and nothing else: ``enrichment_status`` belongs to the enrichment
     pipeline, and a pre-processor borrowing it is two owners of one column.
 
-    A lease, not a verdict. The claim used to stamp ``skill_floor_attempted_at``
-    itself, so a drain killed mid-batch left its jobs "attempted" with no skills
+    A lease, not a verdict. The claim used to stamp the attempt itself, so a drain killed mid-batch left its jobs "attempted" with no skills
     — out of the work set for good (96 and 37 of them on 2026-09-30). A lease
     with no verdict is served again after 15 minutes, or at once to its own
     ``owner`` — the drain's own RQ job id, which RQ's retry of it carries —

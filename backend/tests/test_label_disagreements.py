@@ -79,9 +79,12 @@ def test_a_disagreement_notice_is_keyed_by_fact_and_closes_on_agreement() -> Non
 
 
 def test_stage_a_stamps_the_role_function_when_it_settles_a_job() -> None:
-    sql = _MIGRATION.read_text()
-    assert "role_function = coalesce(p.role_function, j.role_function)" in sql
-    assert "SET skill_floor_attempted_at = now()" in sql
+    # The live settle (Skill Floor Queue): the verdict on the queue, the label on
+    # the job, written only when it changes.
+    sql = (_MIGRATION.parent / "20261209121000_skill_floor_queue_owns_the_lifecycle.sql").read_text()
+    assert "SET role_function = p.role_function" in sql
+    assert "j.role_function IS DISTINCT FROM p.role_function" in sql
+    assert "SET attempted_at = now()" in sql
     assert "p_role_functions TEXT[] DEFAULT NULL" in sql, "a worker on the old code must keep settling"
 
 

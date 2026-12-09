@@ -1,5 +1,5 @@
 # Skill Floor Queue — Stage A and Stage B bookkeeping off the `jobs` row
-### Designed 2026-12-07 · not built · measurements in ARCHITECTURE_READ_PATH.md §42–45
+### S1 live 2026-12-09 (`20261209120000`, `20261209121000`) · S2 waits on Shivam (BACKLOG R14) · measurements in ARCHITECTURE_READ_PATH.md §42–46
 
 ## The problem, measured
 

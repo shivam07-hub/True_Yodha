@@ -415,7 +415,7 @@ row.
 
 **Avoid:** reading a bookkeeping column to answer a product question ("does this job have skills?" is `job_skills`, not a lease); adding a product read to the queue.
 
-**Designed 2026-12-07, not built** ([ARCHITECTURE_SKILL_FLOOR_QUEUE.md](specs/ARCHITECTURE_SKILL_FLOOR_QUEUE.md)). Today the bookkeeping sits on `jobs` as `has_skill_floor`, `skill_floor_attempted_at`, `skill_floor_claimed_*` and `skill_judged_at`, read only by `app/services/skill_floor.py` and the queue's SQL functions. The seam is those functions, so the move changes no Python.
+**Where it lives (built 2026-12-09, S1)** ([ARCHITECTURE_SKILL_FLOOR_QUEUE.md](specs/ARCHITECTURE_SKILL_FLOOR_QUEUE.md)). `public.skill_floor_queue` holds one row per job, enqueued by a statement trigger on every `jobs` insert (the scraper included) and removed by `ON DELETE CASCADE`. The seam is 8 SQL functions with unchanged RPC names (`claim_skill_floor_lease`, `settle_skill_floor_claims`, the counts, Stage B's lease and release) plus the `job_skills` trigger, which sets `floored`. `app/services/skill_floor.py` did not change shape. The old `jobs` columns are no longer read and wait for S2 (BACKLOG R14). `tests/test_skill_floor_queue.py` fails the build if a queue function reads `jobs` bookkeeping again.
 
 ## Company Identity
 

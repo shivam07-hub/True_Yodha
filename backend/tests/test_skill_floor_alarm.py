@@ -23,8 +23,9 @@ from app.notice.board import NoticeBook
 from app.services import skill_floor
 
 _MIGRATIONS = Path(__file__).parents[2] / "database/migrations"
-_INDEX = _MIGRATIONS / "20261205130000_floorless_live_index.sql"
 _ALARM = _MIGRATIONS / "20261205131000_skill_floor_alarm_reads_the_stall.sql"
+# The live bodies read the Skill Floor Queue; _ALARM created the RPC and its grants.
+_LIVE = _MIGRATIONS / "20261209121000_skill_floor_queue_owns_the_lifecycle.sql"
 
 _STALL = "count_jobs_awaiting_stage_a"
 _BACKLOG = "count_jobs_missing_skill_floor"
@@ -123,11 +124,10 @@ def test_the_closer_closes_the_belt_when_stage_a_is_caught_up(
 
 
 def test_the_stall_count_is_the_claims_work_set_and_nothing_else() -> None:
-    body = _body(_ALARM.read_text(), _STALL)
+    body = _body(_LIVE.read_text(), _STALL)
 
-    assert "has_skill_floor IS FALSE" in body
-    assert "skill_floor_attempted_at IS NULL" in body
-    assert "job_description IS NOT NULL" in body
+    assert "public.skill_floor_queue" in body
+    assert "q.attempted_at IS NULL AND q.floored IS FALSE" in body
     # Anything else is a column the partial index does not hold: a heap visit
     # per backlog row, which is the scan that went blind.
     assert "listing_is_live" not in body
@@ -135,19 +135,14 @@ def test_the_stall_count_is_the_claims_work_set_and_nothing_else() -> None:
 
 
 def test_the_backlog_count_reads_each_number_from_its_own_index() -> None:
-    sql = _ALARM.read_text()
-    body = _body(sql, _BACKLOG)
+    body = _body(_LIVE.read_text(), _BACKLOG)
 
-    # One heap scan computing three FILTERs is what timed out.
+    # One heap scan of jobs computing three FILTERs is what timed out. The
+    # backlog is the queue's floorless rows (idx_skill_floor_queue_floorless).
     assert "FILTER" not in body
+    assert body.count("WHERE q.floored IS FALSE") == 2
     # One definition of the stall.
     assert f"public.{_STALL}()" in body
-    index = _INDEX.read_text()
-    assert "create index concurrently if not exists idx_jobs_floorless_live" in index
-    assert (
-        "where has_skill_floor is false and is_active is true and listing_confidence = 'active'"
-        in index
-    )
 
 
 def test_the_stall_count_is_service_role_only() -> None:

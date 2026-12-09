@@ -24,10 +24,10 @@ NOTICE_CAUSE_KEY = "dead_man:skill_floor"
 
 _MIGRATIONS = Path(__file__).parents[2] / "database/migrations"
 _LEASE = _MIGRATIONS / "20261003120000_skill_floor_claim_lease.sql"
-# The live definitions: #60 added the job's industry to what the claim returns,
-# and the job's role function to what settle writes.
-_CLAIM = _MIGRATIONS / "20261204130000_skill_floor_lease_reads_industry.sql"
-_SETTLE = _MIGRATIONS / "20261205120000_role_function_on_jobs.sql"
+# The live definitions: the Skill Floor Queue holds the lease and the verdict
+# (20261204130000 and 20261205120000 held them on jobs).
+_CLAIM = _MIGRATIONS / "20261209121000_skill_floor_queue_owns_the_lifecycle.sql"
+_SETTLE = _CLAIM
 
 
 def _function_body(sql: str, name: str) -> str:
@@ -38,19 +38,21 @@ def test_the_claim_takes_a_lease_and_never_writes_the_verdict() -> None:
     claim = _function_body(_CLAIM.read_text(), "claim_skill_floor_lease")
 
     assert "FOR UPDATE SKIP LOCKED" in claim
-    assert "skill_floor_attempted_at IS NULL" in claim, "a settled job is never served again"
-    assert "j.job_description IS NOT NULL" in claim, "the claim must match the monitor's work set"
-    assert "SET skill_floor_claimed_at = now()" in claim
-    assert "SET skill_floor_attempted_at" not in claim, "the claim must not be the verdict"
+    assert "q.attempted_at IS NULL" in claim, "a settled job is never served again"
+    monitor = _function_body(_CLAIM.read_text(), "count_jobs_awaiting_stage_a")
+    work_set = "q.attempted_at IS NULL AND q.floored IS FALSE"
+    assert work_set in claim and work_set in monitor, "the claim must match the monitor's work set"
+    assert "SET claimed_at = now()" in claim
+    assert "SET attempted_at" not in claim, "the claim must not be the verdict"
     assert "enrichment_status" not in claim, "Stage A must not write the enrichment lifecycle"
 
 
 def test_an_unsettled_lease_is_served_again_and_its_owner_takes_it_back_at_once() -> None:
     claim = _function_body(_CLAIM.read_text(), "claim_skill_floor_lease")
 
-    assert "skill_floor_claimed_at < now() - interval '15 minutes'" in claim
+    assert "q.claimed_at < now() - interval '15 minutes'" in claim
     # RQ retries a timed-out drain within seconds under the same owner.
-    assert "skill_floor_claimed_by = p_owner" in claim
+    assert "q.claimed_by = p_owner" in claim
 
 
 def test_a_worker_boot_restarts_a_drain_a_deploy_killed() -> None:
@@ -67,14 +69,14 @@ def test_a_worker_boot_restarts_a_drain_a_deploy_killed() -> None:
 def test_only_settle_writes_the_verdict() -> None:
     settle = _function_body(_SETTLE.read_text(), "settle_skill_floor_claims")
 
-    assert "SET skill_floor_attempted_at = now()" in settle
+    assert "SET attempted_at = now()" in settle
     assert "unnest(p_job_ids)" in settle
 
 
 def test_the_lease_hands_stage_a_the_jobs_industry() -> None:
     claim = _function_body(_CLAIM.read_text(), "claim_skill_floor_lease")
 
-    assert "RETURNING j.job_id, j.job_title, j.job_description, j.industry" in claim
+    assert "SELECT j.job_id, j.job_title, j.job_description, j.industry" in claim
 
 
 def test_the_lease_rpcs_are_worker_only() -> None:
