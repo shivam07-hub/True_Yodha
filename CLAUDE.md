@@ -5,7 +5,7 @@ This file says what is **true today**. It is short on purpose.
 History is in [ARCHIVE.md](ARCHIVE.md). Detail is in the files mapped below.
 If something here is wrong, fix it in the commit that proves it wrong.
 
-`AGENTS.md` is a pointer to this file — one cockpit, never two copies.
+`AGENTS.md` and `GEMINI.md` are pointers to this file — one cockpit, never three copies.
 
 ---
 
