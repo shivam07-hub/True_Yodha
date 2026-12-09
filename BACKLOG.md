@@ -457,17 +457,18 @@ Agent-owned. Railway keeps deploy logs 7 days (measured 2026-11-02): read inside
   `list_internships` 10→12, `_company_has_listing` 8→9, `list_top_companies_at`
   13→14. The `slow_read` rows opened by past stalls stay until a new proof closes
   them.
-- **R14 · Skill Floor Queue S2: drop the bookkeeping from `jobs`** (Shivam
-  decides; [ARCHITECTURE_SKILL_FLOOR_QUEUE.md](specs/ARCHITECTURE_SKILL_FLOOR_QUEUE.md)).
+- **R14 · Skill Floor Queue S2: drop the bookkeeping from `jobs`** (agent, after
+  proof; [ARCHITECTURE_SKILL_FLOOR_QUEUE.md](specs/ARCHITECTURE_SKILL_FLOOR_QUEUE.md)).
   S1 has been live since 2026-12-09: the queue table owns lease, verdict, floored
   and Stage B lease, and the 8 queue functions read it. Nothing reads
   `jobs.skill_floor_attempted_at`, `skill_floor_claimed_at`, `skill_floor_claimed_by`,
   `skill_judged_at` or `has_skill_floor`. Their 4 partial indexes
   (`idx_jobs_missing_skill_floor`, `idx_jobs_skill_floor_pending`,
   `idx_jobs_floorless_live`, `idx_jobs_awaiting_judgment`) have no reader.
-  **Check first:** the next scrape's jobs show up in `skill_floor_queue` and get
-  floored and attempted there. **Then:** Shivam's yes to drop the 5 columns and
-  4 indexes, and stop the trigger's write of `has_skill_floor`.
+  **Shivam said yes 2026-12-09**, gated on proof: once the next scrape's jobs
+  show up in `skill_floor_queue` and get attempted and floored there, drop the 5
+  columns and 4 indexes and stop the trigger's write of `has_skill_floor`. At
+  07:43 UTC 12-09 no scrape had landed since 12-06 23:51, so the proof is owed.
 
 ---
 
