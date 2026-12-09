@@ -1073,6 +1073,25 @@ the response serializes, the run proceeded while the client never learned the
 ticket id. Guarded by `test_refresh_free_run_reports_a_null_balance`, which
 asserts through the response model, not the dispatch layer underneath it.
 
+## Job Pass
+
+What a person pays for one job (DECISIONS ENG8): every AI press on that job, for
+**100 coins**, up to **30 presses** (10 Mentor messages count as one); the 31st
+opens the next pass. A pass is opened by the first press on the job that
+**delivers**, never by a save and never by a page opening, so the Coin balance
+rule (charge only after the result exists) still holds. Runs that start on their
+own (evidence step, gap plan) are inside the pass but never open one.
+
+- **Press**: one deliberate AI act by the person (Tailor, Rewrite, reach-out,
+  filing answers, prep brief, a counted Mentor turn). On a job it is counted on
+  the job's pass; off a job (Main CV edits, Mentor on Skills) it costs its own
+  price from `xp_policy.AI_PRICES`.
+- **One module charges every press**: `services/press.py`. A route asks it to
+  admit a press before the AI runs and to settle it after the result exists; the
+  route never builds a charge key or an out-of-coins message itself.
+- A job paid for before passes existed (any job-scoped charge in `coin_ledger`)
+  holds its first pass without paying again.
+
 ## Judgment provider
 
 `llm_provider.get_judgment_provider()` is THE model floor for every LLM call that RANKS / JUDGES / VETS / RECOMMENDS (triage, 5/6-axis eval, verdicts, agent picks). It leads with the strong FREE tiers (gpt-oss-120b, llama-3.3-70b) → strong PAID (gpt-4o-mini, llama-70b) → Groq direct, and **never** falls to a small model: `JUDGMENT_OR_TIERS` is derived by *exclusion* (any OR tier containing gemma/granite/nano/glm-flash drops whole, so a reorder can't leak a 4B model) and Gemini flash-lite is omitted — a total strong-model outage fails the run (→ refund) rather than emitting a confidently-wrong shortlist. Rationale: a weak model's judgment failure is silent (it answers "successfully"); only the model floor catches it. See `feedback_no_cheap_models_judgment` + ADR-0017. Cheap tiers stay valid for *extraction* (CV parse, screenshot OCR) — only judgment is floored.

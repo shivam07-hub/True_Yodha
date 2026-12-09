@@ -31,7 +31,7 @@ to refuel.
 1. **Every action that runs AI on OpenRouter has a coin price.** Floor **50**,
    normal ceiling **100**, above 100 only for a named larger action (CV upload,
    200).
-2. **The price is on the person's action, not on each AI call inside it.** One
+2. **The price is on the person's action, not on each AI call inside it.** *Amended 2026-12-10 (ENG8): on a job, every press is covered by that job's pass, §6.* One
    press = one price, however many model calls it fans into. Memory distillation
    and persona synthesis are part of the action that started them.
    **One exception, metered: every job judged costs 1 coin, taken silently in the
@@ -100,7 +100,8 @@ by that walk.
 |---|---|---|
 | **P0** | **Audit and guard.** One table, `xp_policy.AI_PRICES`, names every action that may reach an OpenRouter provider, with its price or an exempt reason. A test walks the routers and fails on any route that reaches `llm_provider` or `embeddings` without an entry. Break it on purpose once: a zero you have not tried to break is not a guard. | The test fails on an unpriced route and passes on `main`. **Built 2026-12-03:** `test_ai_prices.py` walks the source from each endpoint (`tests/ai_reach_support.py`: references through imports, classes, dispatch tables and Background Jobs enqueued by name); broken twice on purpose (a row removed, a new unpriced route), red both times |
 | **P1** | **Prices move into the table.** The scattered constants (`CV_WEAVE_XP_COST`, `ANALYSE_XP_COST` in `routers/jobs/analyse.py`, …) are read from `AI_PRICES`; the §3 numbers apply. | One place to change a price. **Built 2026-12-03:** every charged route reads `xp_policy.price(action)`; the seven constants and their floors are gone (every charge floors at 0). Weave 100, restructure 50, prep 50, analyse 50; upload 200 and Myro Search 100 unchanged until P4. The welcome gift was never in Python: two DB triggers each held 3000, so `public.welcome_coins()` (1,000) is now its one number (migration `20261203130000`) and the dead Python grant went. The frontend's display copy (`lib/xp-policy.ts`) is held to the backend by `test_ai_prices.py`; the ₹199 pack now reads "enough for 5 tailored CVs", computed from the weave price |
-| **P2** | **Charge the newly priced actions** with the existing pattern: `assert_can_spend_xp` before, debit on success, refund on failure (`cv_workflow` is the model). | Each priced route writes one `coin_ledger` row per press. **Five built 2026-12-03** through `xp_service.assert_can_press` / `charge_press`: Rewrite (3 routes; a question back or a refused rewrite is free), project to a job (charged before the write, refunded if it fails), filing answers (only when the writer drafted one), Mentor (message 1 then every 11th, only when the model answered: the fallback reply is free), persona refresh (only when a canvas is written). **Left:** career material and story answers queue their AI (needs a per-press charge and a refund from the worker); gap plan and the evidence step run on their own when a job's CV page opens, the tailor flow's free first door, so pricing them per press would charge for opening a job: Shivam's call |
+| **P2** | **Charge the newly priced actions** with the existing pattern: `assert_can_spend_xp` before, debit on success, refund on failure (`cv_workflow` is the model). | Each priced route writes one `coin_ledger` row per press. **Five built 2026-12-03** through `xp_service.assert_can_press` / `charge_press`: Rewrite (3 routes; a question back or a refused rewrite is free), project to a job (charged before the write, refunded if it fails), filing answers (only when the writer drafted one), Mentor (message 1 then every 11th, only when the model answered: the fallback reply is free), persona refresh (only when a canvas is written). **Left:** career material and story answers queue their AI (needs a per-press charge and a refund from the worker); gap plan and the evidence step: **decided 2026-12-10, inside the job pass and never charged** (§6) |
+| **J1** | **The job pass** (§6): `services/press.py` charges every press; on a job, presses count on the job's pass (100 coins, 30 presses). Replaces the per-press charges P1/P2 wired on job-scoped routes. Deletes `/jobs/analyse/{id}/stream` (no caller on site, extension or MCP; 0 real presses). | Two doors settling at once charge one pass; the 31st press opens the next; a failed write after the opening press refunds it; a job charged before ship day opens its first pass free. Pack copy reads jobs, not tailors |
 | **P3** | **Silent buttons, visible balance** (Q5): no price on buttons (the weave's price line goes too); the balance in the account menu; a coin history page reading `coin_ledger` newest first, one line per deduction in plain words ("Judged 34 jobs", "Tailored CV for Zinnov"). Judgment rows roll up per day. Buttons keep the four beats of a click (ANTI_SLOP). At zero: Q6. | Walked at 375 and desktop; reach-checked |
 | **P4** | **The judgment meter.** Every written verdict debits 1 coin (`spend_xp`, floor 0) at the one place verdicts are written, so the drain, re-reads, open-a-job, Read more and Myro Search all pass through it. Read more's and Match Run's flat charges go (`MATCH_RUN_COST` deleted). At 0 the drain pauses (Q6). Ledger rows roll up per person per day (`judged_jobs`), not one row per job. | A drain tick of 34 verdicts moves the balance by 34; at 0 the drain writes nothing more |
 | **P5** | **Visitors:** one free try per public AI door, then sign-up. | Second try from the same visitor gets the sign-up door |
@@ -132,3 +133,57 @@ uploads per signup (does 200 still convert?), ₹199 fuel-door orders.
   ~270, three tailors 300, a few rewrites and a prep brief ~300. Then the ₹199
   pack. Existing balances are untouched (no clawback); the change applies to
   signups from the day it ships. Lands in P1.
+
+## 6 · The job pass (grill 2026-12-10, Shivam; DECISIONS ENG8)
+
+**Why.** A job's life is save → tailor → apply → prep, and the person thinks in
+jobs. Per press, one job cost ~350 at one of each, without limit on rewrites and
+filing answers, and the gap plan and evidence step could only be priced by
+charging for opening a page. Real use when decided: 19 weaves by 6 people ever,
+0 real presses of analyse or prep brief, one account's 14 rewrites in a day (700
+coins). No habit to break.
+
+**Decided by Shivam.**
+
+| Question | Answer |
+|---|---|
+| What the pass covers | All AI on one job: evidence step + gap plan, Tailor (with its interview), rewrite / restructure / project on that job's CV, reach-out pack, filing answers, prep brief, **and Mentor chat on that job** |
+| When it is charged | The first press on the job that delivers. Runs that start on their own when a page opens (evidence step, gap plan) are free and never open a pass |
+| Price | **100 coins** per pass. Welcome 1,000 → 8 jobs after the CV upload (fewer once P4 meters judging); ₹199 = 15 jobs; ₹599 = 45 |
+| Fair use | **30 presses per pass**, 10 Mentor messages count as one; the 31st opens the next pass, silently |
+
+Outside the pass: CV upload, the Main CV's own edits (per-press price), Mentor
+off a job (50 per 10 messages), job judging (P4, 1 coin each), career material,
+persona refresh, anything paid in rupees (Human Check, ₹599).
+
+**Shape (Claude's call; build-time detail may move).**
+
+- **One module charges every press:** `services/press.py`. `admit(user, action,
+  job_id)` before any AI runs: refuses with the one out-of-coins answer only when
+  the press would charge and the balance cannot pay. `settle(ticket)` after the
+  result exists: returns `new_coin_balance`, or None when nothing moved (a counted
+  press on an open pass). `refund(ticket, reason)` when a write fails after
+  settle: un-counts the press, and refunds the pass if this press opened it.
+  Streams settle in `finalize`. Routes stop building charge keys and 402 copy;
+  `assert_can_press` / `charge_press` and the hand-built `charge_or_raise` calls
+  on press routes go. Job Refresh's debit-then-refund stays its own (the async
+  exception in CONTEXT "Coin balance"); CV upload goes through `press` off a job.
+- **Behind the seam:** table `job_passes (user_id, job_id, generation, presses,
+  opened_at)`, unique on `(user_id, job_id, generation)`. One RPC settles a press:
+  it locks the user's row, counts the press on the open pass or debits 100 and
+  opens the next, and writes the ledger row (`action = job_pass`, `ref_table =
+  job_passes`, `ref_id` = the pass), so two doors settling at once charge once.
+  `charge_coins` debits on every call and cannot give this guarantee.
+- **The price table:** `AIPrice` gains `in_job_pass`. On a job those rows settle
+  through the pass; off a job at their own `coins`. Gap plan and evidence step
+  are `in_job_pass` with no price of their own: they never open or count.
+  `JOB_PASS_COINS = 100`, `JOB_PASS_PRESSES = 30` sit in `xp_policy`.
+- **Two requests learn their job:** Rewrite (`/cv/rewrite-bullet*`) and Mentor
+  (`/mentor/converse`) gain an optional `job_id`, sent by the job's CV page and
+  the Preparation room.
+- **Forward pass, never backfill:** a job with any job-scoped charge in
+  `coin_ledger` before ship day opens generation 1 without a debit, on its next
+  press. Nothing runs while the person is away.
+- **Frontend:** `MYRO_COINS_POLICY.jobPassCost` replaces `tailorCost`; pack copy
+  counts jobs (1,500 → 15, 4,500 → 45), held to the backend by `test_ai_prices.py`.
+
