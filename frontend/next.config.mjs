@@ -54,6 +54,11 @@ const retiredScoreMap = [
 const nextConfig = {
   poweredByHeader: false,
 
+  // `next dev` writes to its own folder. Sharing `.next` let `npm run build`
+  // (gate 6) overwrite a running dev server's chunks: "Cannot find module
+  // './8948.js'", 404 CSS, a fully unstyled page (2026-12-10).
+  distDir: process.env.NODE_ENV === "development" ? ".next-dev" : ".next",
+
   async headers() {
     return [
       {

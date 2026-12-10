@@ -29,7 +29,7 @@ test("only the sale module loads Razorpay or creates an order", () => {
   const hits: string[] = []
   const walk = (dir: string) => {
     for (const name of readdirSync(dir)) {
-      if (name === "node_modules" || name === ".next") continue
+      if (name === "node_modules" || name.startsWith(".next")) continue
       const path = join(dir, name)
       if (statSync(path).isDirectory()) { walk(path); continue }
       if (!/\.(ts|tsx)$/.test(name)) continue

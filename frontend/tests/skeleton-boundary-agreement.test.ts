@@ -98,7 +98,7 @@ test("page-skeletons exports nothing that no one renders", () => {
   const files: string[] = []
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      if (entry.name === "node_modules" || entry.name === ".next") continue
+      if (entry.name === "node_modules" || entry.name.startsWith(".next")) continue
       const full = join(dir, entry.name)
       if (entry.isDirectory()) walk(full)
       else if (/\.(tsx?|mjs)$/.test(entry.name)) files.push(full)

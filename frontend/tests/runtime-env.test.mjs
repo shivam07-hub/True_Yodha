@@ -133,7 +133,7 @@ test("frontend env example documents every application environment read", () => 
   const referenced = new Set()
   const visit = (directory) => {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
-      if (entry.name === ".next" || entry.name === "node_modules") continue
+      if (entry.name.startsWith(".next") || entry.name === "node_modules") continue
       const path = join(directory, entry.name)
       if (entry.isDirectory()) {
         visit(path)

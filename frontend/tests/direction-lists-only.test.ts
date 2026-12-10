@@ -20,7 +20,7 @@ test("no frontend file reads the singular direction fields", () => {
   const walk = (dir: string) => {
     for (const name of readdirSync(dir)) {
       const path = join(dir, name)
-      if (name === "node_modules" || name === ".next") continue
+      if (name === "node_modules" || name.startsWith(".next")) continue
       if (statSync(path).isDirectory()) { walk(path); continue }
       if (!/\.(ts|tsx)$/.test(name) || /\.test\./.test(name)) continue
       const text = readFileSync(path, "utf8")

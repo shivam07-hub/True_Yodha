@@ -75,7 +75,7 @@ test("only the shell module and the before-paint script read the Android referre
   const hits: string[] = []
   const walk = (dir: string) => {
     for (const name of readdirSync(dir)) {
-      if (name === "node_modules" || name === ".next") continue
+      if (name === "node_modules" || name.startsWith(".next")) continue
       const path = join(dir, name)
       if (statSync(path).isDirectory()) { walk(path); continue }
       if (!/\.(ts|tsx)$/.test(name)) continue

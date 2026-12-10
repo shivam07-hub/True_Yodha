@@ -55,7 +55,7 @@ const JSON_OUT = process.argv.includes("--json")
 function walk(dir, out = []) {
   if (!existsSync(dir)) return out
   for (const entry of readdirSync(dir)) {
-    if (entry === "node_modules" || entry === ".next") continue
+    if (entry === "node_modules" || entry.startsWith(".next")) continue
     const full = join(dir, entry)
     if (statSync(full).isDirectory()) walk(full, out)
     else if (SRC_EXTS.has(extname(full))) out.push(full)

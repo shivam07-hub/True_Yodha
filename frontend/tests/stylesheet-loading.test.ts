@@ -41,7 +41,7 @@ const ROOT = new URL("../", import.meta.url).pathname
 /** Root `public/` is served assets; `components/public/` is real source. */
 function skip(rel: string): boolean {
   const parts = rel.split("/")
-  if (parts[0] === "node_modules" || parts[0] === ".next" || parts[0] === "public") return true
+  if (parts[0] === "node_modules" || parts[0].startsWith(".next") || parts[0] === "public") return true
   // Tests reference stylesheet paths as data; they never load one.
   return parts[0] === "tests"
 }

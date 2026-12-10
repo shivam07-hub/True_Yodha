@@ -17,7 +17,7 @@ const SKIP_TSX = new Set([
 
 function walk(dir: string, ext: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
-    if (name === ".next" || name === "node_modules") continue
+    if (name.startsWith(".next") || name === "node_modules") continue
     const full = join(dir, name)
     const st = statSync(full)
     if (st.isDirectory()) walk(full, ext, out)

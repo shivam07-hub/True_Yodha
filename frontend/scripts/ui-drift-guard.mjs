@@ -459,7 +459,7 @@ function walk(dir, exts, acc) {
     return acc
   }
   for (const entry of entries) {
-    if (entry === "node_modules" || entry === ".next") continue
+    if (entry === "node_modules" || entry.startsWith(".next")) continue
     const full = join(dir, entry)
     const st = statSync(full)
     if (st.isDirectory()) walk(full, exts, acc)
