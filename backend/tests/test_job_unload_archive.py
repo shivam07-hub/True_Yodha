@@ -159,7 +159,8 @@ def test_unload_writes_files_before_delete(tmp_path: Path) -> None:
 
     assert batch.deleted == 1
     assert db.rpc_calls[0][0] == "list_due_closed_jobs"
-    assert db.updates == [("job_applications", {"match_id": None})]
+    # The database nulls job_applications.match_id when the match goes.
+    assert db.updates == []
     assert db.inserts == [(
         "job_listing_observations",
         [{
@@ -172,7 +173,7 @@ def test_unload_writes_files_before_delete(tmp_path: Path) -> None:
             "verifier_version": "thin-ledger-v1",
         }],
     )]
-    assert ("job_applications", "job_id", ["j1"]) in db.filters
+    assert not any(table == "job_applications" for table, _, _ in db.filters)
     assert db.rpc_calls[-1] == (
         "retire_closed_jobs",
         {"p_limit": 10, "p_job_ids": ["j1"]},

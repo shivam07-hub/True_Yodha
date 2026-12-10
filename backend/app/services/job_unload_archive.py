@@ -147,10 +147,9 @@ def unload(
     batch = stamp.strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex[:8]
     output_dir = root / stamp.strftime("%Y-%m-%d") / batch
     write_archive_bundle(jobs, skills, output_dir, created_at=stamp)
-    # Applications keep the job_id; match rows CASCADE off jobs. Clear the
-    # pointer here so we do not need a dashboard ALTER to finish a drain.
+    # Applications keep the job_id; match rows CASCADE off jobs and the
+    # database nulls job_applications.match_id (20261210150000).
     _freeze_feed_presence(db, jobs)
-    _clear_application_match_pointers(db, archived_ids)
     deleted = (
         db.rpc(
             "retire_closed_jobs",
@@ -193,17 +192,6 @@ def _freeze_feed_presence(db: Client, jobs: list[dict[str, Any]]) -> None:
         )
     for start in range(0, len(rows), _IN_CHUNK):
         db.table("job_listing_observations").insert(rows[start : start + _IN_CHUNK]).execute()
-
-
-def _clear_application_match_pointers(db: Client, ids: list[str]) -> None:
-    for start in range(0, len(ids), _IN_CHUNK):
-        chunk = ids[start : start + _IN_CHUNK]
-        (
-            db.table("job_applications")
-            .update({"match_id": None})
-            .in_("job_id", chunk)
-            .execute()
-        )
 
 
 def _fetch_jobs(db: Client, ids: list[str]) -> list[dict[str, Any]]:

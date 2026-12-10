@@ -208,6 +208,7 @@ CREATE TABLE job_applications (
   id               SERIAL      PRIMARY KEY,
   user_id          UUID        NOT NULL REFERENCES user_profiles(id) ON DELETE CASCADE,
   job_id           TEXT        NOT NULL REFERENCES jobs(job_id) ON DELETE CASCADE,
+  -- ON DELETE SET NULL since 20261210150000: the application outlives its match.
   match_id         INTEGER     REFERENCES user_job_matches(id),
   -- Vocabulary and default both moved off the original 'pending' wording:
   -- 20260517_tracker_v1 remapped the data, and 20260826100000 finally moved
