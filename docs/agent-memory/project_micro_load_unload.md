@@ -16,7 +16,7 @@ Measured window 2026-10-15 03:00:28Z → 04:41:50Z (counters since 2026-07-12 01
 
 - (2026-11-30: superseded — `unload(..., after=cursor) -> UnloadBatch` reads a `list_due_closed_jobs` window; the old lister rescanned held rows and timed out. READ_PATH §41.) `unload(db, *, limit=500, archive_dir=None) -> int` calls `list_unload_candidates`, writes `job_archive_v1`, then `retire_closed_jobs` for those ids only. The offset page and the forty-id history probes are gone.
 - No archive directory means return 0 and do not query. Railway leaves `JOB_UNLOAD_ARCHIVE_DIR` unset. The laptop script `python -m scripts.unload_closed_jobs` is the drain.
-- A listing in `user_job_matches`, `job_applications`, `job_feedback_events`, or `job_reports` stays. Both the lister and the deleter enforce that. Quarantine is `deletion_eligible_at` and `quarantine_until`.
+- A listing in `user_job_matches`, `job_applications`, or `job_feedback_events` stays (`job_reports` dropped 2026-12-10). Both the lister and the deleter enforce that. Quarantine is `deletion_eligible_at` and `quarantine_until`.
 - Dropped, `DROP INDEX CONCURRENTLY`, rollback `CREATE` in `database/migrations/20261015140000_drop_idle_jobs_indexes.sql`: `idx_jobs_verification_queue`, `idx_jobs_verify_due`, `idx_jobs_verify_pending`, `idx_jobs_job_content_hash`, `idx_jobs_has_summary`.
 
 ## Do not undo

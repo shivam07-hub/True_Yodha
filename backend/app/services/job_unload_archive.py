@@ -75,7 +75,7 @@ def write_archive_bundle(
             "listing_confidence=closed AND deletion_eligible_at<=now() "
             "AND quarantine elapsed "
             "AND job_id absent from user_job_matches, job_applications, "
-            "job_feedback_events, job_reports"
+            "job_feedback_events"
         ),
         "jobs": {
             "count": len(jobs),

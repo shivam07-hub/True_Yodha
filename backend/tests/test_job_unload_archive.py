@@ -58,7 +58,6 @@ _HISTORY = {
     "user_job_matches",
     "job_applications",
     "job_feedback_events",
-    "job_reports",
 }
 
 
