@@ -115,6 +115,37 @@ def direction_vocabulary(jobs_repo: Any, families: list[str] | None) -> frozense
         return frozenset()
 
 
+def keywords(jobs_repo: Any, user_id: str, profile: dict[str, Any]) -> list[str]:
+    """The person's own words for the jobs they want: career-ops' title filter.
+
+    Their role titles (their families when they named none) and the title of
+    every job they saved. Never the CV's titles: a CV says where a person has
+    been, the direction where they are going.
+
+    The pile reads them (`pile.read`). Replayed 2026-12-10 over the stored
+    verdicts of the 24 real people active in the last week or following a
+    company (1,534 verdicts): a title carrying a rare one of these words cleared
+    the 3.5 bar 40.5% of the time, the rest 16.6%. They keep only 61% of the
+    good jobs as a filter, so they order and widen the pile and shut nothing out.
+    """
+    from app.services.direction import of
+
+    direction = of(profile)
+    named = list(direction.titles or direction.families)
+    saved = (
+        jobs_repo.get_saved_job_titles(user_id)
+        if hasattr(jobs_repo, "get_saved_job_titles") else []
+    )
+    out: list[str] = []
+    seen: set[str] = set()
+    for text in named + saved:
+        key = text.strip().casefold()
+        if key and key not in seen:
+            seen.add(key)
+            out.append(text.strip())
+    return out
+
+
 def for_ranking(jobs_repo: Any, user_id: str) -> TargetingBrief:
     """Brief for the match pipeline. `jobs_repo` keeps owning the targeting
     SELECT + cv_markdown; memory joins from the same client when present

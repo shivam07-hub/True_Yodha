@@ -1,5 +1,5 @@
-"""The family pile carries the person's year span to the SQL (migration
-20261127120000), and a caller without one reads exactly as before."""
+"""The pile carries the person's year span to the SQL (migrations 20261127120000
+and 20261210160000), and a caller without one sends no level."""
 
 from __future__ import annotations
 
@@ -28,17 +28,17 @@ class _Rpc:
 
 def test_a_year_span_becomes_the_top_and_the_centre() -> None:
     db = _Rpc()
-    ids = live_list.jobs_for_families(db, ["Banking Services"], year_span=(-1.0, 1.0), limit=50)  # type: ignore[arg-type]
+    ids = live_list.pile_page(db, ["Banking Services"], year_span=(-1.0, 1.0), limit=50)  # type: ignore[arg-type]
 
     assert ids == ["j1"]
     [(name, params)] = db.calls
-    assert name == "live_jobs_for_families"
+    assert name == "live_pile"
     assert (params["p_year_hi"], params["p_centre"]) == (1.0, 0.0)
 
 
 def test_no_span_sends_no_level_parameters() -> None:
     db = _Rpc()
-    live_list.jobs_for_families(db, ["Banking Services"], limit=50)  # type: ignore[arg-type]
+    live_list.pile_page(db, ["Banking Services"], limit=50)  # type: ignore[arg-type]
 
     [(_name, params)] = db.calls
     assert "p_year_hi" not in params and "p_centre" not in params

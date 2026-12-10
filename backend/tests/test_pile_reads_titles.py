@@ -1,0 +1,164 @@
+"""The pile reads a job's title (#74, migration 20261210160000).
+
+career-ops scans titles before it judges anything. Myro's pile reached a job
+only through its role family, which comes from skills read off the description,
+so a job with a placeholder description and a title naming no skill was in no
+pile. The person's own words (`targeting.keywords`) now reach every live title.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from app.repositories import live_list
+from app.repositories.jobs import JobsRepository
+from app.services.job_link_reader import MIN_LISTING_JD_CHARS
+from app.services.matching import pile, targeting
+
+MIGRATION = (
+    Path(__file__).parents[2]
+    / "database/migrations/20261210160000_pile_reads_titles_from_the_scan_index.sql"
+)
+
+
+class _Saved:
+    def __init__(self, titles: list[str]) -> None:
+        self._titles = titles
+
+    def get_saved_job_titles(self, _user_id: str) -> list[str]:
+        return list(self._titles)
+
+
+# ── The person's words ─────────────────────────────────────────────────────
+
+
+def test_words_are_the_role_titles_then_the_saved_jobs() -> None:
+    profile = {"target_role_titles": ["Program Manager"], "target_roles": ["Project Management"]}
+    words = targeting.keywords(_Saved(["Project Coordinator", "program manager"]), "u1", profile)
+
+    assert words == ["Program Manager", "Project Coordinator"]
+
+
+def test_a_person_who_named_no_title_is_read_by_their_families() -> None:
+    profile = {"target_roles": ["Banking Services"]}
+
+    assert targeting.keywords(_Saved([]), "u1", profile) == ["Banking Services"]
+
+
+def test_the_cv_is_not_where_the_words_come_from() -> None:
+    profile = {"target_role_titles": ["Data Analyst"], "cv_markdown": "Senior Accountant at Acme"}
+
+    assert targeting.keywords(object(), "u1", profile) == ["Data Analyst"]
+
+
+def test_saved_titles_are_read_from_the_jobs_the_person_saved() -> None:
+    class _Q:
+        def __init__(self, table: str, log: list[tuple[str, Any]]) -> None:
+            self._table, self._log = table, log
+
+        def select(self, _cols: str) -> "_Q":
+            return self
+
+        def eq(self, col: str, value: Any) -> "_Q":
+            self._log.append((self._table, (col, value)))
+            return self
+
+        def in_(self, col: str, values: list[str]) -> "_Q":
+            self._log.append((self._table, (col, list(values))))
+            return self
+
+        def execute(self) -> Any:
+            data = (
+                [{"job_id": "j1"}, {"job_id": "j2"}]
+                if self._table == "job_applications"
+                else [{"job_title": "Project Coordinator"}, {"job_title": "  "}]
+            )
+            return type("R", (), {"data": data})()
+
+    class _Db:
+        def __init__(self) -> None:
+            self.log: list[tuple[str, Any]] = []
+
+        def table(self, name: str) -> _Q:
+            return _Q(name, self.log)
+
+    db = _Db()
+    assert JobsRepository(db).get_saved_job_titles("u1") == ["Project Coordinator"]  # type: ignore[arg-type]
+    assert db.log == [("job_applications", ("user_id", "u1")), ("jobs", ("job_id", ["j1", "j2"]))]
+
+
+# ── The pile asks for them ─────────────────────────────────────────────────
+
+
+class _PileRepo(_Saved):
+    def __init__(self) -> None:
+        super().__init__(["Project Coordinator"])
+        self.calls: list[dict[str, Any]] = []
+
+    def get_followed_company_names(self, _user_id: str) -> set[str]:
+        return {"Acme"}
+
+    def get_candidate_job_ids_for_roles(self, roles: list[str], **kw: Any) -> list[str]:
+        self.calls.append({"roles": list(roles), **kw})
+        return []
+
+
+def test_both_reads_of_the_pile_carry_the_person_s_words() -> None:
+    repo = _PileRepo()
+    profile = {"target_role_titles": ["Program Manager"], "target_roles": ["Project Management"]}
+
+    pile.read(repo, "u1", profile, ["Project Management"])
+
+    assert [call["titles"] for call in repo.calls] == [["Program Manager", "Project Coordinator"]] * 2
+
+
+def test_the_sql_is_sent_the_words() -> None:
+    sent: list[tuple[str, dict[str, Any]]] = []
+
+    class _Db:
+        def rpc(self, name: str, params: dict[str, Any]) -> Any:
+            sent.append((name, params))
+            return type("C", (), {"execute": lambda _self: type("R", (), {"data": [{"job_id": "j1"}]})()})()
+
+    out = live_list.pile_page(_Db(), ["Sales"], titles=[" Key Account Manager ", "Key Account Manager"])  # type: ignore[arg-type]
+
+    assert out == ["j1"]
+    [(name, params)] = sent
+    assert name == "live_pile"
+    assert params["p_titles"] == ["Key Account Manager"]
+
+
+def test_nothing_to_look_for_reads_nothing() -> None:
+    class _Db:
+        def rpc(self, *_a: Any) -> Any:
+            raise AssertionError("no read without families or words")
+
+    assert live_list.pile_page(_Db(), [], titles=[]) == []  # type: ignore[arg-type]
+
+
+# ── What the SQL holds to ──────────────────────────────────────────────────
+
+
+def _sql() -> str:
+    text = MIGRATION.read_text(encoding="utf-8").lower()
+    return "\n".join(line for line in text.splitlines() if not line.strip().startswith("--"))
+
+
+def test_a_placeholder_description_is_not_judged() -> None:
+    """The scraper's 133-character "No JD provided" stub is below the bar the
+    link reader already uses for a real listing description."""
+    assert MIN_LISTING_JD_CHARS == 300
+    assert f"length(btrim(coalesce(j.job_description, ''))) >= {MIN_LISTING_JD_CHARS} as has_jd" in _sql()
+    assert "s.live\n       and s.has_jd" in _sql()
+
+
+def test_a_title_enters_from_any_family_and_orders_the_page() -> None:
+    code = _sql()
+    assert "s.role_family = any(coalesce(p_families, array[]::text[]))\n         or s.title_words && v_recall" in code
+    assert "order by capped.weight desc, capped.last_verified_live_at desc nulls last" in code
+
+
+def test_a_listing_closed_since_the_index_was_built_leaves_the_page() -> None:
+    code = _sql()
+    tail = code.split("page as materialized", 1)[1]
+    assert "public.listing_is_live(j)" in tail

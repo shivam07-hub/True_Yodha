@@ -13,8 +13,8 @@ from supabase import Client
 
 from app.services.listing_liveness import live_only
 
-_FAMILIES = "live_jobs_for_families"
-_FAMILY_CAP = 1000
+_PILE = "live_pile"
+_PILE_CAP = 1000
 
 _INTERN_OR = (
     "employment_kind.eq.internship,"
@@ -43,48 +43,47 @@ def _clean(values: list[str] | None) -> list[str]:
     return out
 
 
-def jobs_for_families(
+def pile_page(
     db: Client,
     families: list[str],
     *,
+    titles: list[str] | None = None,
     countries: list[str] | None = None,
     year_span: tuple[float, float] | None = None,
-    require_fresh: bool = True,
     limit: int = 400,
     companies: list[str] | None = None,
     per_company: int | None = None,
 ) -> list[str]:
-    """Live job ids in these role families, newest verified first.
+    """Live job ids for the pile, in the order the judge should read them.
 
-    Country uses the same rule as the skill pool: the named country, or a
-    remote/hybrid row with no country. The filter is in the page, so a full
-    page comes back instead of a page that then shrinks.
+    `public.live_pile` (migration 20261210160000) reads the hourly scan index:
+    jobs in these role families OR whose title carries one of the person's rarer
+    `titles` words, real description only, country and level as below; ordered
+    by how much of the person's own wording each title carries, then most
+    recently verified. A listing closed since the index was built leaves the
+    page in the same SQL.
+
+    Country: the named country, or a remote/hybrid row with no country.
 
     `year_span` is the person's `job_eligibility.person_year_span`. Given, the
-    page holds only roles within reach by the employer's stated years — the
-    rule the list shows by (`admission`) and the Match Run pool admits by
-    (`candidates_for_user`), applied in the same SQL. Without it, a 0-year
-    student's pile was mostly roles asking 5+ years, which the judge read and
-    the list then hid (migration 20261127120000). Level applies on the live
-    path, the only one the feed takes.
+    page holds only roles within reach by the employer's stated years, the rule
+    the list shows by (`admission`). Without it, a 0-year student's pile was
+    mostly roles asking 5+ years, which the judge read and the list then hid
+    (migration 20261127120000).
 
     `companies` keeps only those employers, before the page cut, so a followed
-    company's role is found however deep it sits in the family; `per_company`
-    caps how many any one employer contributes (#72 M0, migrations
-    20261203120000 and 20261203121000). Live path only.
+    company's role is found however deep it sits; `per_company` caps how many
+    any one employer contributes (#72 M0).
     """
     wanted = _clean(families)
-    if companies is not None and not require_fresh:
-        raise ValueError("companies filter exists on the live path only")
-    if not wanted or not require_fresh:
-        if not wanted:
-            return []
-        return _families_without_the_live_index(db, wanted, countries=countries, limit=limit)
-    page = max(1, min(int(limit), _FAMILY_CAP))
+    said = _clean(titles)
+    if not wanted and not said:
+        return []
     params: dict[str, Any] = {
         "p_families": wanted,
+        "p_titles": said,
         "p_countries": [c.lower() for c in _clean(countries)],
-        "p_limit": page,
+        "p_limit": max(1, min(int(limit), _PILE_CAP)),
     }
     if year_span is not None:
         lo, hi = year_span
@@ -94,49 +93,8 @@ def jobs_for_families(
         params["p_companies"] = _clean(companies)
     if per_company is not None:
         params["p_per_company"] = per_company
-    rows = (
-        db.rpc(_FAMILIES, params).execute()
-        .data
-        or []
-    )
+    rows = db.rpc(_PILE, params).execute().data or []
     return [str(row["job_id"]) for row in rows if row.get("job_id")]
-
-
-def _families_without_the_live_index(
-    db: Client,
-    families: list[str],
-    *,
-    countries: list[str] | None,
-    limit: int,
-) -> list[str]:
-    """require_fresh is false. Not the feed. The live index must not hide rows."""
-    rows = (
-        db.table("jobs")
-        .select("job_id")
-        .in_("role_family", families)
-        .order("last_verified_live_at", desc=True)
-        .limit(limit)
-        .execute()
-    ).data or []
-    ids = [str(row["job_id"]) for row in rows if row.get("job_id")]
-    if not countries:
-        return ids
-    allowed = {c.lower() for c in _clean(countries)}
-    kept: list[str] = []
-    for i in range(0, len(ids), 200):
-        chunk = ids[i:i + 200]
-        located = (
-            db.table("jobs")
-            .select("job_id, location_country, location_mode")
-            .in_("job_id", chunk)
-            .execute()
-        ).data or []
-        for row in located:
-            country = (row.get("location_country") or "").strip().lower()
-            mode = (row.get("location_mode") or "").strip().lower()
-            if (country and country in allowed) or (not country and mode in ("remote", "hybrid")):
-                kept.append(str(row["job_id"]))
-    return kept
 
 
 def internship_rows(db: Any, *, venue: str | None, limit: int = 60) -> list[dict[str, Any]]:

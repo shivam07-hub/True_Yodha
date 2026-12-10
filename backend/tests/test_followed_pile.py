@@ -69,17 +69,12 @@ def test_the_sql_is_asked_for_the_companies_and_the_cap() -> None:
         def rpc(self, _name: str, params: dict[str, Any]) -> _Rpc:
             return _Rpc(params)
 
-    out = live_list.jobs_for_families(
+    out = live_list.pile_page(
         _Db(), ["Sales"], countries=["India"], limit=20, companies=[" Acme ", "Acme"], per_company=10,  # type: ignore[arg-type]
     )
     assert out == ["acme-1"]
     assert sent[0]["p_companies"] == ["Acme"]
     assert sent[0]["p_per_company"] == 10
-
-
-def test_a_companies_read_off_the_live_path_is_refused() -> None:
-    with pytest.raises(ValueError):
-        live_list.jobs_for_families(object(), ["Sales"], require_fresh=False, companies=["Acme"])  # type: ignore[arg-type]
 
 
 # ── The drain ──────────────────────────────────────────────────────────────

@@ -2493,46 +2493,38 @@ class JobsRepository:
         self,
         role_families: list[str],
         *,
+        titles: list[str] | None = None,
         target_location_countries: list[str] | None = None,
         profile: dict[str, Any] | None = None,
-        require_fresh: bool = True,
         limit: int = 400,
         companies: list[str] | None = None,
         per_company: int | None = None,
     ) -> list[str]:
-        """Role-right jobs as a candidate SELECTOR, independent of skill overlap.
+        """The pile: live jobs in the person's families or carrying their words.
 
-        The skill-overlap selector (`get_candidate_job_ids_for_skills`) only reaches
-        jobs sharing a skill with the CV; this reaches the rest of the family.
+        career-ops' scan reads a listing's title before anything else; this is
+        that step (#74, `live_list.pile_page`). `titles` are the person's own
+        words (`targeting.keywords`). A title carrying a rare one enters from any
+        family, and every word orders the page. A FAMILY NAME is not one of
+        them: measured 2026-09-09, "Artificial Intelligence and Machine Learning
+        (AI/ML)" matched 0 titles against the 2,152 jobs actually in it. That is
+        why `role_family` stays the other way in.
 
-        It used to do that by TITLE: an OR of trigram ilikes over every significant
-        token of the target's name, four times the wanted rows, then a Python pass
-        keeping only jobs whose title contained ALL tokens of some target. That
-        worked while the stored target was a job title. It is a family now, and a
-        family name is not a title — measured 2026-09-09, "Artificial Intelligence
-        and Machine Learning (AI/ML)" matched 0 titles against 2,152 jobs actually
-        in it, and Banking Services 12 against 2,926.
-
-        So it selects on the fact instead: `role_family` is the column the target
-        was resolved from. `live_jobs_for_families` keeps the live rows, applies
-        the country rule, and stops at the page. Most recently verified first.
-        Returns [] when the user has no resolved family.
-
-        With `profile`, the page also admits by level — the person's year span,
-        the rule `/market` shows by — so List Reading never spends a judgment on
-        a role the list would hide.
+        With `profile`, the page also admits by level, the person's year span
+        `/market` shows by, so List Reading never spends a judgment on a role
+        the list would hide.
 
         `companies` / `per_company` read the followed-company block of the pile
         (#72 M0, `matching.pile`).
         """
-        from app.repositories.live_list import jobs_for_families
+        from app.repositories.live_list import pile_page
 
-        return jobs_for_families(
+        return pile_page(
             self._db,
             role_families,
+            titles=titles,
             countries=target_location_countries,
             year_span=person_year_span(profile) if profile is not None else None,
-            require_fresh=require_fresh,
             limit=limit,
             companies=companies,
             per_company=per_company,
@@ -3111,6 +3103,22 @@ class JobsRepository:
             .execute()
         )
         return [str(r["job_id"]) for r in (result.data or []) if r.get("job_id")]
+
+    def get_saved_job_titles(self, user_id: str) -> list[str]:
+        """Titles of the jobs this person saved, by any door: pasted, the
+        extension, or the list. Half of their words (`targeting.keywords`). A
+        job unloaded since names nothing. 200 ids keeps the URL short; the most
+        anyone had saved on 2026-12-10 was 90."""
+        ids = self.get_saved_job_ids(user_id)
+        if not ids:
+            return []
+        rows = (
+            self._db.table("jobs")
+            .select("job_title")
+            .in_("job_id", ids[:200])
+            .execute()
+        ).data or []
+        return [str(r["job_title"]) for r in rows if (r.get("job_title") or "").strip()]
 
     def get_followed_company_names(self, user_id: str) -> set[str]:
         """Company names the user follows, read without crossing into the users

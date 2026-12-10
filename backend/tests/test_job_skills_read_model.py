@@ -124,8 +124,8 @@ class _FakeDB:
             )
         if name == "candidate_jobs_for_user":
             return _FakeRpcCall(_fake_candidate_jobs(self._tables, params))
-        if name == "live_jobs_for_families":
-            return _FakeRpcCall(_fake_live_families(self._tables, params))
+        if name == "live_pile":
+            return _FakeRpcCall(_fake_live_pile(self._tables, params))
         raise NotImplementedError(name)
 
 
@@ -186,7 +186,7 @@ def _fake_candidate_jobs(
     return out
 
 
-def _fake_live_families(
+def _fake_live_pile(
     tables: dict[str, list[dict[str, Any]]],
     params: dict[str, Any],
 ) -> list[dict[str, Any]]:
@@ -682,7 +682,7 @@ def test_get_candidate_job_ids_for_skills_filters_by_location() -> None:
 
 
 # ---------------------------------------------------------------------------
-# get_candidate_job_ids_for_roles — career-ops title_filter selector
+# get_candidate_job_ids_for_roles — the pile (families or the person's words)
 # ---------------------------------------------------------------------------
 
 def _roles_jobs_db(jobs: list[dict[str, Any]]) -> "_FakeDB":
