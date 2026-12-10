@@ -353,6 +353,81 @@ def finish_outstanding_match(user_id: str, profile: dict[str, Any]) -> bool:
         return False
 
 
+#: The corpus snapshot has held 300+ families since September (337 on
+#: 2026-11-22, 324 on 2026-12-10). A set this small is a refresh that went
+#: wrong, not a market that shrank, and no family is retired on it.
+MIN_LIVE_FAMILIES = 100
+
+
+def retire_dead_families(user_id: str, profile: dict[str, Any]) -> bool:
+    """Take a family no live job carries out of the scope, on the visit they make.
+
+    Every reader of the pile scopes on `target_roles`. A family that is not in
+    the corpus recalls nothing, and nothing said so: one program manager's direction
+    named "Program Management", a skill cluster no job has ever been filed
+    under, and `/market` read 0/0 after their Search while Program Manager roles
+    sat under Project Management (2026-12-09). The save path refuses such a
+    family (`targeting_write._scope_direction`) only when the patch names it, so
+    one saved before that check, or one that has since emptied, stayed.
+
+    What leaves is the scope, through `commit`, the one direction write. The
+    person's own titles stay; a title that is only the dead family's own name
+    (the picker writes the family as the title) goes with it, unless it is the
+    last. With no family left the snapshot is superseded, so Career Path and the
+    `/market` gate ask for the role — the only answer Myro can honestly give.
+
+    The match stamp is carried, not moved. The dead family added nothing to any
+    pile, so the last run already covers what is left; a new stamp would read
+    as an outstanding run and spend a Search nobody asked for.
+
+    The check costs no query: the corpus set is memoised per process. Claimed
+    per set of dead families, so a family that dies later is retired too.
+    """
+    families = _clean_names(profile.get("target_roles"))
+    if not families:
+        return False
+    try:
+        from app.database import get_supabase_admin
+        from app.repositories import role_families
+        from app.repositories.users import UsersRepository
+        from app.services import targeting_write
+
+        db = get_supabase_admin()
+        live = role_families.live_family_names(db)
+        if len(live) < MIN_LIVE_FAMILIES:
+            return False
+        dead = [family for family in families if family not in live]
+        if not dead:
+            return False
+        if not _claim(f"dead_families:{'|'.join(sorted(dead))}", user_id):
+            return False
+        kept = [family for family in families if family in live]
+        titles = _clean_names(profile.get("target_role_titles"))
+        kept_titles = [title for title in titles if title not in dead] or titles
+        patch: dict[str, Any] = (
+            {"target_role_titles": kept_titles, "role_families": kept}
+            if kept_titles != titles
+            else {"target_roles": kept}
+        )
+        if "target_updated_at" in profile:
+            patch["target_updated_at"] = profile["target_updated_at"]
+        targeting_write.commit(UsersRepository(db), user_id, patch)
+        profile["target_roles"] = kept
+        if titles:
+            profile["target_role_titles"] = kept_titles
+        logger.warning(
+            "metric forward_pass.dead_families_retired user=%s dead=%d kept=%d",
+            user_id, len(dead), len(kept),
+        )
+        return True
+    except Exception as exc:  # noqa: BLE001 — a read must never fail on a forward pass
+        logger.warning(
+            "metric forward_pass.failed pass=dead_families user=%s reason=%s",
+            user_id, exc.__class__.__name__,
+        )
+        return False
+
+
 def restore_scope_from_snapshot(user_id: str, profile: dict[str, Any]) -> bool:
     """Put back the matcher's scope from the direction we still remember.
 
@@ -526,14 +601,19 @@ def on_profile_read(user_id: str, profile: dict[str, Any]) -> None:
     """What `/users/me` — the shell on every authed page — can put right.
 
     First, a Yes the judge never rated is queued for its rating; it rebuilds no
-    list, so nothing below it can make it redundant. Then three passes, in
-    order. A catch-all cannot stay the main role; a direction whose Match Run
+    list, so nothing below it can make it redundant. Then the passes, in
+    order. A family no live job carries leaves the scope; a catch-all cannot
+    stay the main role; a direction whose Match Run
     never landed gets that run; and a list judged under rules, facts or a CV
     that have since moved is read again. Each earlier pass enqueues a run that
     rebuilds the list, so it returns before the later ones rather than queueing
     the same work twice.
     """
     judge_unrated_yeses(user_id)
+    # First of the direction passes: a dead family could otherwise be promoted
+    # to primary, restored from the snapshot, or handed a run.
+    if retire_dead_families(user_id, profile):
+        return
     if _promote_catch_all_primary(user_id, profile):
         return
     # Before the match pass: restoring the scope IS a direction change, and

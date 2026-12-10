@@ -9,11 +9,61 @@ used to build the whole label taxonomy per call — four nested regexes over
 
 from __future__ import annotations
 
+import logging
 import os
 import re
+import time
 from typing import Any
 
 from supabase import Client
+
+logger = logging.getLogger(__name__)
+
+#: The snapshot is rebuilt once a day; the memo only stops `/users/me`, which
+#: the shell calls on every authed page, from reading it on every call.
+_FAMILY_NAMES_TTL_SECONDS = 900
+#: Well above the snapshot (324 families on 2026-12-10) and at PostgREST's row
+#: cap, so a page that comes back full was cut off, not complete.
+_FAMILY_NAMES_PAGE = 1000
+
+_family_names: tuple[float, frozenset[str]] | None = None
+
+
+def live_family_names(db: Client) -> frozenset[str]:
+    """Every family at least one live job carries, from `role_family_labels`.
+
+    The same set the save path checks a new family against
+    (`RoleFamiliesRepository.family_flags`), read whole so a profile can be
+    checked with no query of its own. The refresh rewrites the table in one
+    transaction, so a reader sees yesterday's set or today's, never half.
+
+    Empty when the page came back full: a set cut off at the row cap would
+    read real families as gone. A failed read raises and is not memoised.
+    """
+    global _family_names
+    now = time.monotonic()
+    if _family_names is not None and now - _family_names[0] < _FAMILY_NAMES_TTL_SECONDS:
+        return _family_names[1]
+    rows = (
+        db.table("role_family_labels")
+        .select("family")
+        .limit(_FAMILY_NAMES_PAGE)
+        .execute()
+        .data
+        or []
+    )
+    if len(rows) >= _FAMILY_NAMES_PAGE:
+        logger.warning("metric role_families.names_at_row_cap rows=%d", len(rows))
+        return frozenset()
+    names = frozenset(str(row["family"]) for row in rows if row.get("family"))
+    _family_names = (now, names)
+    return names
+
+
+def reset_family_name_cache() -> None:
+    """Drop the memo. For tests."""
+    global _family_names
+    _family_names = None
 
 # Words that say how senior a role is, not what it is. "Senior data scientist"
 # asks about Data Science; left in, "senio" matches no family name.

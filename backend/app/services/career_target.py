@@ -119,9 +119,11 @@ async def _career_target_sync(payload: dict[str, Any], allow_retry: bool) -> Non
     """Bring a returning user's snapshot up to the direction their profile holds.
 
     Enqueued by `forward_pass.on_career_path_read`. Writes only a canonical
-    direction: a pass never supersedes, because `restore_scope_from_snapshot`
+    direction: this pass never supersedes, because `restore_scope_from_snapshot`
     reads the family a stale snapshot still holds for people whose profile lost
-    it. `record_career_target` is a no-op when the snapshot already agrees.
+    it. The one supersede on a visit is `retire_dead_families`, through `commit`,
+    for a family no live job carries — the family a restore must not bring back.
+    `record_career_target` is a no-op when the snapshot already agrees.
     """
     user_id = str(payload["user_id"])
     profile = UsersRepository(get_supabase_admin()).get_profile(user_id) or {}

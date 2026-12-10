@@ -59,6 +59,17 @@ def _reset_test_account_memo() -> Any:
 
 
 @pytest.fixture(autouse=True)
+def _reset_family_name_memo() -> Any:
+    """`role_families.live_family_names` memoises the corpus for 15 minutes; a
+    fake set from one test must not decide which families a later one retires."""
+    from app.repositories import role_families
+
+    role_families.reset_family_name_cache()
+    yield
+    role_families.reset_family_name_cache()
+
+
+@pytest.fixture(autouse=True)
 def _reset_partner_credential_cache() -> Any:
     """A partner key resolved in one test must not stay valid in the next: a
     revoked-key test run after a valid-key test would pass for the wrong reason."""
