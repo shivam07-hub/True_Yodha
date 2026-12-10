@@ -2,7 +2,7 @@ import { AppShell } from "@/components/app-shell"
 import { ParticleMomentProvider } from "@/components/particle"
 import { SectionTitlesProvider } from "@/components/cv/section-titles-provider"
 
-// Mounts the app chrome (top-bar / sidebar / particle bg / forge clock) ONCE for
+// Mounts the app chrome (top-bar / sidebar / particle bg) ONCE for
 // every authed surface. Navigating between authed pages keeps this shell mounted —
 // only the content below swaps (with the fade in app/(authed)/loading.tsx +
 // page-level transitions). Kills the full-screen MYRO-splash reboot that fired

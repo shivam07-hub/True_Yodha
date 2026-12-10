@@ -1,7 +1,7 @@
 /* ─────────────────────────────────────────────────────────────
    <RequiresCV> — canonical empty state for personal surfaces
    that need a parsed CV. Replaces ad-hoc "Upload your CV"
-   copy across Forge, Skills, Intel, Tracker, Home, Market.
+   copy across Skills, Intel, Tracker, Home, Market.
    ───────────────────────────────────────────────────────────── */
 
 .tm-requires-cv {

@@ -94,15 +94,11 @@ class _ScoresRepo:
                 "matched_level": 1,
                 "source": "cv",
                 "evidence_text": "Fitness & Strength Training",
-                "forge_sessions_count": 9,
-                "total_forge_minutes": 225,
             },
             8: {
                 "matched_level": 3,
                 "source": "cv",
                 "evidence_text": "Edited 20+ advertisement videos",
-                "forge_sessions_count": 0,
-                "total_forge_minutes": 0,
             },
         }
         self.upserted: list[dict[str, Any]] = []
@@ -154,20 +150,15 @@ def test_excluding_removes_only_that_skill_and_rescores(wired) -> None:
     assert recomputed == ["u1"], "the score must not lag the evidence behind it"
 
 
-def test_exclusion_carries_practice_history_through(wired) -> None:
-    """A removal must be undoable without costing the user 9 forge sessions."""
+def test_exclusion_stashes_the_level_for_a_restore(wired) -> None:
+    """A removal must be undoable at the level the row held."""
     cv_repo, scores_repo, _ = wired
 
     skill_correction.set_skill_included(object(), "u1", "FitNesse", included=False)
-    assert cv_repo.overrides[7]["source_location"]["forge"] == {
-        "forge_sessions_count": 9,
-        "total_forge_minutes": 225,
-    }
+    assert cv_repo.overrides[7]["source_location"] == {"matched_level": 1}
 
     skill_correction.set_skill_included(object(), "u1", "FitNesse", included=True)
-    restored = scores_repo.rows[7]
-    assert restored["forge_sessions_count"] == 9
-    assert restored["total_forge_minutes"] == 225
+    assert scores_repo.rows[7]["matched_level"] == 1
 
 
 def test_restoring_a_first_run_ruling_rebuilds_from_the_cv(wired) -> None:
@@ -237,8 +228,6 @@ def test_restoring_a_skill_this_cv_does_not_carry_puts_the_row_back(wired) -> No
         "matched_level": 4,
         "source": "cv",
         "evidence_text": "Built Python pipelines",
-        "forge_sessions_count": 2,
-        "total_forge_minutes": 50,
     }
 
     skill_correction.set_skill_included(object(), "u1", "Python", included=False)
@@ -248,7 +237,6 @@ def test_restoring_a_skill_this_cv_does_not_carry_puts_the_row_back(wired) -> No
     restored = scores_repo.rows[9]
     assert restored["matched_level"] == 4
     assert restored["evidence_text"] == "Built Python pipelines"
-    assert restored["forge_sessions_count"] == 2
     assert cv_repo.overrides == {}
     assert scores_repo.cv_texts == [""], "an earlier CV's receipt is not judged by this one"
 
@@ -281,7 +269,6 @@ def test_a_removed_skill_reads_back_as_what_restore_returns(wired) -> None:
             level=1,
             proficiency_title=skill_correction.scoring.level_name(1),
             evidence_text="Fitness & Strength Training",
-            forge_sessions_count=9,
         )
     ]
 
@@ -308,7 +295,6 @@ def test_a_first_run_ruling_reads_its_level_from_the_cv(wired) -> None:
     assert item.key == "Video Editing"
     assert item.level == 3
     assert item.evidence_text == "Edited 20+ advertisement videos"
-    assert item.forge_sessions_count == 0
 
 
 def test_a_ruling_on_an_older_cv_is_not_shown(wired) -> None:
@@ -344,7 +330,6 @@ def test_the_read_uses_the_users_own_token(monkeypatch) -> None:
         level=1,
         proficiency_title="Scout",
         evidence_text=None,
-        forge_sessions_count=0,
     )
     monkeypatch.setattr(
         router.skill_correction,

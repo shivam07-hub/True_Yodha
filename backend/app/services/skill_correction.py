@@ -8,9 +8,8 @@ picked out of a course code. Until now the only way to fix one was to re-upload
 the whole CV, which is why the ask has been open as backlog #6 / feedback #89.
 
 Deliberately *not* built on ``confirm_cv_skills``. That RPC republishes a whole
-baseline by deleting and reinserting every cv-sourced row, which resets
-``forge_sessions_count`` — running it to correct a single skill would quietly
-erase practice history across every other skill the user holds.
+baseline by deleting and reinserting every cv-sourced row; one correction
+touches one row.
 
 The correction is durable, not cosmetic: it writes a ``cv_skill_overrides`` row
 so a later republish of the same baseline honours the ruling, exactly like the
@@ -30,9 +29,6 @@ from app.repositories.cv import CVVersionsRepository
 from app.repositories.scores import ScoresRepository
 from app.repositories.users import UserSkillRecord
 from app.services import scoring
-
-_FORGE_FIELDS = ("forge_sessions_count", "total_forge_minutes")
-
 
 def _baseline_for(cv_repo: CVVersionsRepository, user_id: str) -> dict[str, Any]:
     baseline = cv_repo.latest_baseline(user_id)
@@ -55,11 +51,8 @@ def _resolve_skill_id(scores_repo: ScoresRepository, taxonomy_key: str) -> int:
 
 
 def _stash(row: dict[str, Any]) -> dict[str, Any]:
-    """What a removal takes that the CV may not give back: the level and practice."""
-    return {
-        "matched_level": int(row["matched_level"]),
-        "forge": {field: int(row.get(field) or 0) for field in _FORGE_FIELDS},
-    }
+    """What a removal takes that the CV may not give back: the level."""
+    return {"matched_level": int(row["matched_level"])}
 
 
 def _stashed_row(override: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -139,7 +132,6 @@ def set_skill_included(
                 # The CV never evidenced it, so restoring would be inventing a
                 # skill rather than undoing a removal. Refuse loudly (ADR-0016).
                 raise _no_evidence()
-            forge = ((override or {}).get("source_location") or {}).get("forge") or {}
             scores_repo.upsert_user_skill_rows(
                 [
                     {
@@ -148,7 +140,6 @@ def set_skill_included(
                         "taxonomy_key": taxonomy_key,
                         "source": "cv",
                         **restored,
-                        **{field: int(forge.get(field) or 0) for field in _FORGE_FIELDS},
                     }
                 ],
                 # A stashed receipt may come from an earlier CV; this one cannot judge it.
@@ -188,7 +179,6 @@ def removed_skills(db: Client, user_id: str) -> list[UserSkillRecord]:
         if restored is None:
             continue
         level = int(restored["matched_level"])
-        forge = (ruling.get("source_location") or {}).get("forge") or {}
         records.append(
             UserSkillRecord(
                 key=key,
@@ -196,7 +186,6 @@ def removed_skills(db: Client, user_id: str) -> list[UserSkillRecord]:
                 level=level,
                 proficiency_title=scoring.level_name(level),
                 evidence_text=restored["evidence_text"] or None,
-                forge_sessions_count=int(forge.get("forge_sessions_count") or 0),
                 description=skill.get("description"),
             )
         )

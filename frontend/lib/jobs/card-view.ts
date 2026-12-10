@@ -14,7 +14,7 @@ export { ageLabel, experienceLabel, isFreshAge } from "@/lib/jobs/card-logistics
 /**
  * A skill pill on a feed card.
  *  - `matched`  → the user's CV covers it (✓ accent).
- *  - `missing`  → the job needs it and the CV doesn't have it (✗ + Forge link).
+ *  - `missing`  → the job needs it and the CV doesn't have it (✗ + Prep link).
  * A chip is exactly one of the two (or neither, for anon/no-CV browse).
  */
 export interface FeedChip {

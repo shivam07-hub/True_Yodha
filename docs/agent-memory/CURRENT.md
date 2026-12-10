@@ -54,10 +54,10 @@ retrieval: default | on_demand
 - **Intel:** `project_signal_thread_intel_unification.md` is the canonical
   company-signal contract. Logged-in heatmap lives at `/intel`; legacy
   `/market?tab=heatmap` links redirect there with the skill facet.
-- **Practice:** timed Forge earning, timer state, and `forge_sessions` reads
-  are retired. `backend/app/services/forge_service.py` is authoritative:
-  levels now advance from Upskilling quiz clears. Never reintroduce a timer
-  from an old note without a new product decision.
+- **Practice:** Forge (timed sessions, its table, counters and practice queue)
+  was removed 2026-12-10. Levels advance from Upskilling quiz clears in the
+  Prep rooms. Never reintroduce a timer from an old note without a new product
+  decision.
 - **Learning content:** active questions require the source-grounded serving
   contract. Learning truth remains separate from CV and matching truth until a
   user explicitly accepts a Main-CV update through the existing review path.

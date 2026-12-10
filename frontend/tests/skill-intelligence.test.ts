@@ -42,7 +42,6 @@ test("CV evidence is indexed by lower-case display name", () => {
         proficiency_title: "Builder",
         description: null,
         evidence_text: "Sales dashboard",
-        forge_sessions_count: 0,
       }],
     },
   }

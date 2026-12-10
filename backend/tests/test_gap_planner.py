@@ -2,8 +2,8 @@
 
 Pure logic — no DB, no LLM. The router fetches gap/bullets/assessed-levels and
 calls the LLM; this module turns those already-fetched inputs into the honest
-session plan (latent → surface host bullet, absent → Forge, shallow → one-notch
-surface + Forge, flywheel upgrade when practice has out-paced the CV).
+session plan (latent → surface host bullet, absent → practice, shallow → one-notch
+surface + practice, flywheel upgrade when practice has out-paced the CV).
 
 Spec: memory/project_gap_driven_rewrite_session.md (GRILL-LOCKED 2026-06-23).
 """
@@ -146,7 +146,7 @@ def test_collision_two_latent_gaps_same_host_collapse_to_one_card():
     assert keywords == ["Sprint Planning", "Agile"]
 
 
-def test_absent_gap_routes_to_forge_list():
+def test_absent_gap_routes_to_practice_list():
     plan = gap_planner.assemble_plan(
         gap_items=[_gap("content_development", is_primary=True, user_level=0)],
         bullets=[_bullet("exp_bullet", 0, 0, "Backend services in Go")],
@@ -160,8 +160,8 @@ def test_absent_gap_routes_to_forge_list():
     assert plan["absent_skills"][0]["is_primary"] is True
 
 
-def test_below_level_gap_surfaces_one_notch_capped_then_forge():
-    # user is L2, JD wants L4 → surface to L3 only (one notch), earn L4 via Forge.
+def test_below_level_gap_surfaces_one_notch_capped_then_practice():
+    # user is L2, JD wants L4 → surface to L3 only (one notch), earn L4 in practice.
     plan = gap_planner.assemble_plan(
         gap_items=[_gap("sql", user_level=2, required_level=4)],
         bullets=[],
@@ -230,7 +230,7 @@ def test_flywheel_proven_caps_at_required_not_beyond():
 
 def test_flywheel_upgrade_carries_located_host_for_one_tap_claim():
     # Practice proved L4 and the CV evidence sits in a bullet → the offer carries
-    # the host so the closing panel can claim it one-tap (not just route to Forge).
+    # the host so the closing panel can claim it one-tap (not just route to practice).
     plan = gap_planner.assemble_plan(
         gap_items=[_gap("sql", user_level=2, required_level=4)],
         bullets=[_bullet("exp_bullet", 1, 0, "Built reports in SQL")],

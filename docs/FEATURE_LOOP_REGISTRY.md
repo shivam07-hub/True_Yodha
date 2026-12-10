@@ -357,7 +357,6 @@ The standing count is printed by the gate on every run: 14 external entries,
 **The authed primary nav is four destinations:** Jobs (`/market`), Collections
 (`/collections`), CV (`/cv?view=cv`), Prep (`/preparations`) — plus Myrology,
 Intel and Newsletter behind unlock predicates (`frontend/lib/nav-items.ts`).
-`nav-items.ts` still declares ids `forge` and `tracker` that no item defines.
 
 ---
 

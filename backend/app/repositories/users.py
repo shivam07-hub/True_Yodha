@@ -51,7 +51,6 @@ class UserSkillRecord:
     level: int
     proficiency_title: str
     evidence_text: str | None
-    forge_sessions_count: int
     description: str | None = None  # Lightcast definition from skills.description
 
 
@@ -110,7 +109,7 @@ class UsersRepository:
         the dropped `user_profiles.cv_parsed_at` column (removed in
         20260518_cv_versions_unify) — that field's absence silently broke
         the gate so every CV-uploaded user kept seeing the upload nag on
-        Forge / Skills.
+        Skills.
         """
         result = (
             self._db.table("cv_versions")
@@ -195,7 +194,7 @@ class UsersRepository:
     def list_user_skill_records(self, user_id: str) -> list[UserSkillRecord]:
         result = (
             self._db.table("user_skills")
-            .select("matched_level, evidence_text, forge_sessions_count, skills(taxonomy_key, display_name, description)")
+            .select("matched_level, evidence_text, skills(taxonomy_key, display_name, description)")
             .eq("user_id", user_id)
             .execute()
         )
@@ -206,7 +205,6 @@ class UsersRepository:
             skill = row["skills"]
             key = skill["taxonomy_key"]
             level = int(row["matched_level"])
-            forge_sessions_count = int(row.get("forge_sessions_count") or 0)
             records.append(
                 UserSkillRecord(
                     key=key,
@@ -214,7 +212,6 @@ class UsersRepository:
                     level=level,
                     proficiency_title=level_name(level),
                     evidence_text=row.get("evidence_text") or None,
-                    forge_sessions_count=forge_sessions_count,
                     description=skill.get("description"),
                 )
             )
@@ -258,44 +255,7 @@ class UsersRepository:
             "p_company_name": company_name,
         }).execute()
 
-    def list_practice_saves(self, user_id: str) -> list[dict]:
-        result = (
-            self._db.table("practice_saves")
-            .select("skill_key, display_name, source, saved_at")
-            .eq("user_id", user_id)
-            .order("saved_at", desc=True)
-            .execute()
-        )
-        return result.data or []
-
-    def add_practice_save(self, user_id: str, skill_key: str, display_name: str, source: str) -> None:
-        self._db.table("practice_saves").upsert(
-            {
-                "user_id": user_id,
-                "skill_key": skill_key.strip(),
-                "display_name": display_name.strip(),
-                "source": source,
-            },
-            on_conflict="user_id,skill_key",
-            ignore_duplicates=True,
-        ).execute()
-
-    def remove_practice_save(self, user_id: str, skill_key: str) -> None:
-        self._db.table("practice_saves").delete().eq("user_id", user_id).eq("skill_key", skill_key).execute()
-
-    def remove_practice_save_if_source(self, user_id: str, skill_key: str, source: str) -> None:
-        """Delete a practice save only when it was created by `source` — never
-        removes a row the user curated themselves under another source."""
-        (
-            self._db.table("practice_saves")
-            .delete()
-            .eq("user_id", user_id)
-            .eq("skill_key", skill_key)
-            .eq("source", source)
-            .execute()
-        )
-
-    # ── Skill upvotes: per-(skill, job) learning intent, feeds Forge ordering ──
+    # ── Skill upvotes: per-(skill, job) learning intent ──
 
     def list_skill_upvotes(self, user_id: str) -> list[dict]:
         result = (

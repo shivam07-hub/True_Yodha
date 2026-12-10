@@ -2,7 +2,7 @@
 
 Stateless, free, read-only: fetches the job's skill-gap + the user's CV bullets +
 practice-proven levels, classifies each `level 0` gap latent/absent with one LLM
-call, and returns the honest session plan (surface / Forge / one-notch / upgrade).
+call, and returns the honest session plan (surface / practice / one-notch / upgrade).
 Writes nothing — accepts go through the existing /cv/rewrite-bullet[/apply] path.
 
 The thin half of the gap-session epic; all logic lives in services/gap_planner

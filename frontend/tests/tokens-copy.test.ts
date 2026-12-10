@@ -34,7 +34,7 @@ test("user-facing source copy says tokens instead of XP", () => {
   assert.deepEqual(offenders, [])
 })
 
-test("desktop chrome does not expose the background practice timer or balance pill", () => {
+test("desktop chrome does not expose the balance pill", () => {
   // `components/shell/web-chrome.tsx` was split in the nav-delegation refactor,
   // so this read ENOENT'd. Scanning the whole chrome directory keeps the
   // assertion true through the next split too — the claim is that NO chrome
@@ -46,7 +46,6 @@ test("desktop chrome does not expose the background practice timer or balance pi
   for (const path of chrome) {
     const source = readFileSync(path, "utf8")
     const where = relative(frontendRoot, path)
-    assert.doesNotMatch(source, /tm-topbar-forge-chip/, `${where} should not mount the practice timer`)
     assert.doesNotMatch(source, /tm-topbar-xp/, `${where} should not mount the balance pill`)
   }
 })

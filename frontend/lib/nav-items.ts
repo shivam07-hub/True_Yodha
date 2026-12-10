@@ -32,7 +32,7 @@ export interface NavUnlockCtx {
 
 export interface NavItem {
   /** Stable id, also the gate key for Myrology. */
-  id: "forge" | "market" | "cv" | "tracker" | "myrology" | "intel" | "newsletter" | "ghost-index" | "hiring"
+  id: "market" | "cv" | "myrology" | "intel" | "newsletter" | "ghost-index" | "hiring"
   href: string
   label: string
   /** Native title attribute / tooltip. */
@@ -71,8 +71,6 @@ export const AUTHED_NAV: NavItem[] = [
     mobileIcon: "intel",
   },
   // Practice has no tab: it runs in a Preparation room's step 2 (ONE_PREP P7).
-  // The "forge" id stays in the NavItem union — it is a localStorage/coachmark
-  // key, not copy.
   {
     // Tracker merged into CV (tracker→CV merge grill 2026-06-02); desktop splits
     // this slot into CV + Prep tabs (topbar-nav). Always visible (unified-structure

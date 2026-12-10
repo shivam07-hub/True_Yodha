@@ -8,9 +8,9 @@ import { prepHref } from "@/lib/prep-href"
 
 /**
  * Instant, job-SPECIFIC readiness (T2-5). "Assess my readiness for this job" used
- * to route to the generic Skills/Forge page showing unrelated gaps; this answers
+ * to route to the generic Skills page showing unrelated gaps; this answers
  * the literal question right where the user is — match% + the skills they have ✓
- * and the ones to close ✗ (each a one-tap Forge link), against THIS job's
+ * and the ones to close ✗ (each a one-tap link into its Prep room), against THIS job's
  * requirements (`GET /jobs/{id}/skill-gap`, computed from the CV, no quiz).
  *
  * Strengths-first (ND1): lead with what matches, frame gaps as "to close", never
@@ -74,7 +74,7 @@ export function JobReadinessPanel({ token, jobId }: { token: string; jobId: stri
           <div style={LABEL}>To close{missing.length > 6 ? ` (top ${6})` : ""}</div>
           <div style={CHIP_ROW}>
             {missing.slice(0, 6).map((s) => (
-              <ForgeGapChip key={s.skill} skill={s} jobId={jobId} />
+              <GapChip key={s.skill} skill={s} jobId={jobId} />
             ))}
           </div>
         </div>
@@ -85,9 +85,9 @@ export function JobReadinessPanel({ token, jobId }: { token: string; jobId: stri
   )
 }
 
-/** A missing skill = one tap into Forge. Shows the level delta when we have a
+/** A missing skill = one tap into its Prep room. Shows the level delta when we have a
  *  required level to aim at, so the gap is concrete (you're L1, this needs L3). */
-function ForgeGapChip({ skill, jobId }: { skill: SkillGapItem; jobId: string }) {
+function GapChip({ skill, jobId }: { skill: SkillGapItem; jobId: string }) {
   const delta = skill.required_level > 0 ? ` · L${skill.user_level}→L${skill.required_level}` : ""
   return (
     <Link

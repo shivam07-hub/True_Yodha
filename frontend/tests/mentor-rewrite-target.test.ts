@@ -26,7 +26,6 @@ const skill = (evidence: string | null): UserSkillItem => ({
   level: 3,
   proficiency_title: "Practitioner",
   evidence_text: evidence,
-  forge_sessions_count: 1,
 })
 
 test("Mentor targets the exact CV bullet that already proves the practiced skill", () => {

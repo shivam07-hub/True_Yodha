@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 
-import { computeStreakFromDates } from "../lib/forge-helpers"
+import { computeStreakFromDates } from "../lib/streak"
 
 function isoDaysAgo(n: number): string {
   const d = new Date()

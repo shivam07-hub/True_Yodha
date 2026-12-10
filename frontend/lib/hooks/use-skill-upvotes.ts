@@ -5,7 +5,7 @@ import { users, type SkillUpvote, type SkillUpvotesResponse } from "@/lib/api"
 import { dataKeys } from "@/lib/domain-data"
 
 /** Normalised join key — desktop sends taxonomy keys, mobile sends display
- *  names; both surfaces (and Forge) compare through this. */
+ *  names; both surfaces compare through this. */
 export const upvoteKey = (value: string): string => value.trim().toLowerCase()
 
 export interface SkillUpvoteState {
@@ -64,8 +64,6 @@ export function useSkillUpvotes(token: string | null | undefined): SkillUpvoteSt
     },
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: dataKeys.skillUpvotes() })
-      // The upvote also lands the skill in the Forge practice queue.
-      void qc.invalidateQueries({ queryKey: dataKeys.practiceSaves() })
     },
   })
 

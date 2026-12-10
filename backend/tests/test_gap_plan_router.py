@@ -114,7 +114,7 @@ def test_happy_path_fans_gap_types(monkeypatch):
     # latent → host bullet card
     assert len(body["host_bullet_cards"]) == 1
     assert body["host_bullet_cards"][0]["skills"][0]["display_name"] == "Sprint Planning"
-    # absent → Forge list
+    # absent → practice list
     assert [a["display_name"] for a in body["absent_skills"]] == ["Content Development"]
     # python L2 vs required L4 → below-level card, surface one notch to L3
     assert len(body["below_level_cards"]) == 1

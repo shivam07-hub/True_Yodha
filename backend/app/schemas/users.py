@@ -122,7 +122,6 @@ class UserSkillItem(BaseModel):
     proficiency_title: str
     description: str | None = None  # Lightcast definition (skills.description); null until enriched
     evidence_text: str | None = None
-    forge_sessions_count: int = 0
 
 
 class UserSkillsByDomainResponse(BaseModel):
@@ -141,24 +140,6 @@ class FollowedCompany(BaseModel):
 
 class FollowedCompaniesResponse(BaseModel):
     companies: list[FollowedCompany]
-    total: int
-
-
-class SavePracticeSkillRequest(BaseModel):
-    skill_key: str
-    display_name: str
-    source: str = "gap_session"
-
-
-class PracticeSave(BaseModel):
-    skill_key: str
-    display_name: str
-    source: str
-    saved_at: datetime
-
-
-class PracticeSavesResponse(BaseModel):
-    skills: list[PracticeSave]
     total: int
 
 

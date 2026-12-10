@@ -650,8 +650,7 @@ class CVVersionsRepository:
 
         Kept as its own row rather than folded into ``confirm_skills`` because a
         correction made months later must not replay the whole publication — that
-        path DELETEs and reinserts every cv-sourced skill, which would reset
-        forge counters across the board.
+        path DELETEs and reinserts every cv-sourced skill.
         """
         self._db.table("cv_skill_overrides").upsert(
             {

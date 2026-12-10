@@ -72,8 +72,6 @@ async def test_clear_does_not_raise_existing_cv_matched_level():
             "user_id": "u1",
             "skill_id": SKILL_ID,
             "matched_level": 1,
-            "forge_sessions_count": 0,
-            "total_forge_minutes": 0,
         }
     )
 

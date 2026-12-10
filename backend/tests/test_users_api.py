@@ -124,7 +124,7 @@ def test_get_me_carries_no_stored_finished_flag() -> None:
 
 def test_get_me_reports_has_cv_when_baseline_exists() -> None:
     """Regression: with no baseline cv_versions row the gate stays closed;
-    once a baseline exists, has_cv flips True so RequiresCV unlocks Forge/Skills.
+    once a baseline exists, has_cv flips True so RequiresCV unlocks Skills.
     """
     repo = _FakeUsersRepository(profile=_profile_row(), has_cv=True)
     app.dependency_overrides[get_current_user] = lambda: CurrentUser(id="u1", email=None, token="t1")
@@ -259,8 +259,8 @@ def test_update_profile_does_not_grant_linkedin_xp_after_first_reward(monkeypatc
 def test_get_my_skills_groups_repository_records(monkeypatch) -> None:
     repo = _FakeUsersRepository(
         records=[
-            UserSkillRecord("Python", "Python", 2, "Trailblazer", "Built ETL", 0),
-            UserSkillRecord("SQL", "SQL", 4, "Cartographer", None, 2),
+            UserSkillRecord("Python", "Python", 2, "Trailblazer", "Built ETL"),
+            UserSkillRecord("SQL", "SQL", 4, "Cartographer", None),
         ]
     )
 
@@ -283,7 +283,9 @@ def test_get_my_skills_groups_repository_records(monkeypatch) -> None:
     body = response.json()
     assert [item["key"] for item in body["by_domain"]["IT"]] == ["SQL", "Python"]
     assert body["by_cluster"]["Databases"][0]["level"] == 4
-    assert "forged_level_up_available" not in body["by_cluster"]["Databases"][0]
+    assert set(body["by_cluster"]["Databases"][0]) == {
+        "key", "display_name", "level", "proficiency_title", "description", "evidence_text",
+    }
 
 
 def test_follow_company_case_insensitive_duplicate_is_a_noop() -> None:

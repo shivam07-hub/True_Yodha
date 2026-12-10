@@ -16,8 +16,6 @@ from app.schemas import (
     AccountDeletionResponse,
     FollowCompanyRequest,
     FollowedCompaniesResponse,
-    PracticeSavesResponse,
-    SavePracticeSkillRequest,
     SkillCorrectionRequest,
     SkillCorrectionResponse,
     SkillUpvoteItem,
@@ -147,7 +145,6 @@ def get_my_skills(
             "proficiency_title": record.proficiency_title,
             "description": record.description,
             "evidence_text": record.evidence_text,
-            "forge_sessions_count": record.forge_sessions_count,
         }
         l1 = (lc.l1_domain if lc else "") or "General"
         l2 = (lc.l2_cluster if lc else "") or "General"
@@ -276,51 +273,8 @@ def unfollow_company(
     followed_companies.unfollow_company(users_repo, principal.id, company_name)
 
 
-# ── Practice saves: a user-curated queue of skills to practice in Forge ───────
-
-_PRACTICE_SOURCES = {"gap_session", "market", "skills", "job_detail", "manual", "other"}
-
-
-@router.get("/me/practice-saves", response_model=PracticeSavesResponse)
-def get_practice_saves(
-    principal: Principal = Depends(get_principal),
-    users_repo: UsersRepository = Depends(get_token_users_repository),
-) -> PracticeSavesResponse:
-    rows = users_repo.list_practice_saves(principal.id)
-    return PracticeSavesResponse(skills=rows, total=len(rows))
-
-
-@router.post("/me/practice-saves", status_code=status.HTTP_201_CREATED)
-def save_practice_skill(
-    body: SavePracticeSkillRequest,
-    principal: Principal = Depends(get_principal),
-    users_repo: UsersRepository = Depends(get_token_users_repository),
-) -> dict:
-    skill_key = body.skill_key.strip()
-    if not skill_key:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="skill_key required.")
-    source = body.source if body.source in _PRACTICE_SOURCES else "other"
-    display_name = body.display_name.strip() or skill_key
-    users_repo.add_practice_save(principal.id, skill_key, display_name, source)
-    return {"skill_key": skill_key}
-
-
-@router.delete("/me/practice-saves/{skill_key}", status_code=status.HTTP_204_NO_CONTENT)
-def remove_practice_skill(
-    skill_key: str,
-    principal: Principal = Depends(get_principal),
-    users_repo: UsersRepository = Depends(get_token_users_repository),
-) -> None:
-    users_repo.remove_practice_save(principal.id, skill_key)
-
-
-# ── Skill upvotes: per-(skill, job) "I want to learn this" — the job-drawer
-#    signal that orders Forge practice ("N of my jobs need this skill"). An
-#    upvote also lands the skill in the practice queue so it is guaranteed to
-#    appear in Forge; un-upvoting the last job removes only that auto-created
-#    row, never a user-curated save. ──────────────────────────────────────────
-
-_UPVOTE_PRACTICE_SOURCE = "job_upvote"
+# ── Skill upvotes: per-(skill, job) "I want to learn this" from the job drawer
+#    ("N of my jobs need this skill"). ─────────────────────────────────────────
 
 
 def _upvote_items(rows: list[dict]) -> list[SkillUpvoteItem]:
@@ -376,13 +330,9 @@ def toggle_skill_upvote(
 
     if job_id in mine:
         users_repo.remove_skill_upvote(principal.id, skill_key, job_id)
-        count = len(mine) - 1
-        if count <= 0:
-            users_repo.remove_practice_save_if_source(
-                principal.id, skill_key, _UPVOTE_PRACTICE_SOURCE
-            )
-        return SkillUpvoteToggleResponse(skill_key=skill_key, upvoted=False, count=max(0, count))
+        return SkillUpvoteToggleResponse(
+            skill_key=skill_key, upvoted=False, count=max(0, len(mine) - 1)
+        )
 
     users_repo.add_skill_upvote(principal.id, skill_key, display_name, job_id)
-    users_repo.add_practice_save(principal.id, skill_key, display_name, _UPVOTE_PRACTICE_SOURCE)
     return SkillUpvoteToggleResponse(skill_key=skill_key, upvoted=True, count=len(mine) + 1)

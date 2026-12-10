@@ -198,16 +198,10 @@ class ScoresRepository:
         }
 
     def get_user_skill_row(self, user_id: str, skill_id: int) -> dict[str, Any] | None:
-        """One raw user_skills row, including the forge counters.
-
-        Skill correction has to read the counters before it removes a row, so a
-        user who takes a skill off their CV and later puts it back does not
-        silently lose their practice history.
-        """
+        """One raw user_skills row: what skill correction stashes before a removal."""
         result = (
             self._db.table("user_skills")
-            .select("matched_level, source, evidence_text, "
-                    "forge_sessions_count, total_forge_minutes")
+            .select("matched_level, source, evidence_text")
             .eq("user_id", user_id)
             .eq("skill_id", skill_id)
             .limit(1)

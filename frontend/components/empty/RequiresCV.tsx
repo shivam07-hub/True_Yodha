@@ -11,21 +11,21 @@ import "./requires-cv.css"
 
 interface RequiresCVProps {
   children: ReactNode
-  surface?: "skills" | "forge" | "home" | "generic"
+  surface?: "skills" | "home" | "generic"
 }
 
 /**
  * Boundary primitive that gates personal-CV surfaces behind a parsed CV.
  *
  * Decision context: Ousterhout audit 2026-05-23. The "user needs a CV first"
- * precondition leaked across at least 6 surfaces (Forge, Skills, Intel, Tracker,
+ * precondition leaked across at least 6 surfaces (Practice, Skills, Intel, Tracker,
  * Home, Market) each with its own ad-hoc empty state. This boundary collapses
  * those into one canonical pre-CV invitation.
  *
  * Signal: `users.me().has_cv` — backend derives this from cv_versions
  * (any row with kind='baseline_upload'). The original `cv_parsed_at`
  * column was dropped in 20260518_cv_versions_unify; reading the dead
- * field silently blocked every CV-uploaded user on Forge / Skills.
+ * field silently blocked every CV-uploaded user on Skills.
  * Uses the same `dataKeys.profile()` key every authed page shares, so
  * the gate decision comes from cache on warm pages.
  */

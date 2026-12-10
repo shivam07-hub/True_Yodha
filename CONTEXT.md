@@ -169,7 +169,7 @@ The frontend's responsive posture. One of `mobile` | `desktop`. Source of truth 
 
 ## Forge Session (retired)
 
-Timed practice bursts on one skill, May 2026. The `/forge` page went 2026-05-29, the writer 2026-06-10 (`d6713cf9`), and the `forge_sessions` table was dropped 2026-12-10 (`20261210170000`; its 65 rows from 7 people are archived offline). Practice now lives in the Prep rooms. `user_skills.forge_sessions_count` and `total_forge_minutes` are leftover columns with no writer.
+Timed practice bursts on one skill, May 2026. The `/forge` page went 2026-05-29, the writer 2026-06-10 (`d6713cf9`), and the `forge_sessions` table was dropped 2026-12-10 (`20261210170000`; its 65 rows from 7 people are archived offline). Practice now lives in the Prep rooms. Its two counters on `user_skills` and the `practice_saves` queue that fed it went the same day (`20261210180000`; rows archived offline). `/forge` stays only as a 308 redirect into Prep.
 
 ---
 
@@ -278,7 +278,7 @@ The paid refresh path uses `get_paid_jobs_provider()` — Groq llama-3.3-70b onl
 }
 ```
 
-`queued` is a first-class wait. `attach` takes the ticket's own lifecycle — it does not mint a phase the Job Refresh never entered. Mirrors the `useForgeSession` pattern. Surfaces: the pre-flight gate, `/market`, Collections. Adding another is one adapter.
+`queued` is a first-class wait. `attach` takes the ticket's own lifecycle — it does not mint a phase the Job Refresh never entered. Surfaces: the pre-flight gate, `/market`, Collections. Adding another is one adapter.
 
 ---
 
@@ -2022,11 +2022,11 @@ Myro is.
 
 ### Public Vocab Lock (PR2, 2026-05-26)
 
-User-facing labels for four surfaces. Code identifiers (file names, components, hooks, CSS classes, DB columns, routes, GA4 event keys) are **frozen** at their old names — only visible copy moved. Column `user_profiles.ninja_name`, routes `/forge` / `/intel` (alias for `/market`) / `/home` / `/profile/{ninja_name}` are durable contracts and intentionally retain the old vocabulary. Level thresholds live in `frontend/lib/level-thresholds.ts`.
+User-facing labels for four surfaces. Code identifiers (file names, components, hooks, CSS classes, DB columns, routes, GA4 event keys) are **frozen** at their old names — only visible copy moved. Column `user_profiles.ninja_name`, routes `/intel` (alias for `/market`) / `/home` / `/profile/{ninja_name}` are durable contracts and intentionally retain the old vocabulary. Level thresholds live in `frontend/lib/level-thresholds.ts`.
 
 | Surface | User-facing label | Old aliases to avoid in copy |
 |---------|------------------|------------------------------|
-| **Practice** | A bounded deep-work session block, the timer page, and the verb for working on a Skill (`/forge` route). Loop-bar stage label. Sidebar widget. | Forge (UI), Forge XP, Forge session, Forge claim, Log to Forge, Skills to forge, Tap to forge, Forging, Forge a skill |
+| **Practice** | The verb for working on a Skill, in a Prep room's step 2 (old `/practice`, `/forge`, `/diary` URLs 308 there). Loop-bar stage label. | Forge (UI), Forge XP, Forge session, Forge claim, Log to Forge, Skills to forge, Tap to forge, Forging, Forge a skill |
 | **Live Job Data** | The market intelligence surface — heatmap + live job demand (`/market` route). View-triad "intel" key. Newsletter taxonomy. CV-builder JD lens. | Intel (UI), Job Intelligence (UI), Hiring Intel, Browse Intel, View intel |
 | **Tackle Today** | The /home page concept and the eyebrow / nav-desc / "in {page}" descriptor. Renames the dashboard from a control-room metaphor to an action-oriented daily surface. | Mission Control (UI), Today's mission control |
 | **Public Name** | The user's vanity slug shown as their public handle. Onboarding step label, Settings field, share-sheet handle. Slug pattern `^[a-z0-9-]{3,32}$` unchanged. | Ninja Name (UI), ninja name placeholder |

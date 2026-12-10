@@ -503,7 +503,6 @@ export interface UserSkillItem {
   proficiency_title: string
   description?: string | null   // Lightcast definition (skills.description); null until enriched
   evidence_text: string | null
-  forge_sessions_count: number
 }
 
 export interface UserSkillsByDomain {
@@ -521,20 +520,8 @@ export interface FollowedCompaniesResponse {
   total: number
 }
 
-export interface PracticeSave {
-  skill_key: string
-  display_name: string
-  source: string
-  saved_at: string
-}
-
-export interface PracticeSavesResponse {
-  skills: PracticeSave[]
-  total: number
-}
-
 /** Per-skill learning intent — count = how many of the user's jobs it was
- *  upvoted from. Feeds Forge practice ordering. */
+ *  upvoted from. */
 export interface SkillUpvote {
   skill_key: string
   display_name: string
@@ -776,21 +763,6 @@ export const users = {
     }),
   unfollowCompany: (token: string, companyName: string) =>
     request<void>(`/users/me/following/companies/${encodeURIComponent(companyName)}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
-    }),
-  practiceSaves: (token: string) =>
-    request<PracticeSavesResponse>("/users/me/practice-saves", {
-      headers: { Authorization: `Bearer ${token}` },
-    }),
-  savePracticeSkill: (token: string, skill: { skill_key: string; display_name: string; source?: string }) =>
-    request<{ skill_key: string }>("/users/me/practice-saves", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ source: "gap_session", ...skill }),
-    }),
-  unsavePracticeSkill: (token: string, skillKey: string) =>
-    request<void>(`/users/me/practice-saves/${encodeURIComponent(skillKey)}`, {
       method: "DELETE",
       headers: { Authorization: `Bearer ${token}` },
     }),
@@ -1439,7 +1411,7 @@ export interface SkillsRefreshResponse {
 
 // Gap-driven rewrite session (Tailor Order Gaps). The plan endpoint
 // classifies each job-skill gap and returns the honest session: surface a latent
-// skill onto its host bullet, route an absent one to Forge, surface a shallow one
+// skill onto its host bullet, route an absent one to practice, surface a shallow one
 // ONE level (capped), and the flywheel upgrade when practice out-paced the CV.
 export interface GapSkillRef { skill: string; display_name: string }
 export interface HostBulletCard {
@@ -1465,7 +1437,7 @@ export interface BelowLevelCard {
   surface_to: number
   is_primary: boolean
   // Located host bullet when the skill's evidence can be surfaced one notch;
-  // null → practice-only (earn the level in Forge, flywheel surfaces it later).
+  // null → practice-only (earn the level in a Prep room, flywheel surfaces it later).
   host: GapHostBullet | null
   /** Highest level /practice can actually serve. 0 → do not offer practice. */
   ladder_max_level: number
@@ -5272,7 +5244,7 @@ export const myrology = {
     }),
 }
 
-// ── XP + Forge ───────────────────────────────────────────────────────────────
+// ── XP ───────────────────────────────────────────────────────────────────────
 
 export interface XPBalanceResponse {
   balance: number

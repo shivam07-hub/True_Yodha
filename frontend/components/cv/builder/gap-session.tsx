@@ -21,7 +21,6 @@ import Link from "next/link"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   cv as cvApi,
-  users as usersApi,
   type BelowLevelCard,
   type GapPlanResponse,
   type HostBulletCard,
@@ -73,12 +72,6 @@ type DeckCard =
   | ({ kind: "shallow" } & BelowLevelCard)
 
 type CardPhase = "intro" | "asking" | "proposing" | "diff" | "resolved" | "error"
-
-/** The skill's row in this job's room — or, if the job has no room, the
- *  target-role room's (ONE_PREP P7). */
-function forgeHref(skill: string, jobId: string): string {
-  return prepHref({ jobId, skill })
-}
 
 // Cards walked in one sitting before the checkpoint offers to continue. Mirrors
 // the backend's gap-priority top-N; the deck is already ordered by it.
@@ -470,7 +463,7 @@ function ShallowCard({ token, jobId, card, onResolved, onSkip }: {
           />
           <div className="cvb-gs-actions">
             {card.ladder_max_level > 0 && (
-              <Button variant="neutral" size="sm" render={<Link href={forgeHref(card.skill, jobId)} target="_blank" rel="noopener noreferrer" />}>
+              <Button variant="neutral" size="sm" render={<Link href={prepHref({ jobId, skill: card.skill })} target="_blank" rel="noopener noreferrer" />}>
                 Earn L{card.required_level} in practice
               </Button>
             )}
@@ -774,7 +767,7 @@ function UpgradeRow({ token, jobId, upgrade, onApplied }: {
       )
     }
     return (
-      <Link href={forgeHref(upgrade.skill, jobId)} target="_blank" rel="noopener noreferrer" className="cvb-gs-row proven">
+      <Link href={prepHref({ jobId, skill: upgrade.skill })} target="_blank" rel="noopener noreferrer" className="cvb-gs-row proven">
         <span className="cvb-gs-row-name">{upgrade.display_name}</span>
         <span className="cvb-gs-row-meta">{meta}</span>
       </Link>
@@ -826,32 +819,19 @@ function ClaimableUpgrade({ token, jobId, upgrade, host, meta, onApplied }: {
   )
 }
 
-// ── Practice row: save the skill to your Forge queue, or open it now ─────────
+// ── Practice row: open the skill in its Prep room ─────────────────────────────
 
-function PracticeRow({ jobId, skill, saved, busy, onToggle }: {
+function PracticeRow({ jobId, skill }: {
   jobId: string
   skill: { skill: string; display_name: string; is_primary: boolean; reason: "absent" | "shallow"; ladder: number }
-  saved: boolean
-  busy: boolean
-  onToggle: () => void
 }) {
   return (
     <div className="cvb-gs-row build">
       <span className="cvb-gs-row-name">{skill.display_name}</span>
       <span className="cvb-gs-row-meta">
         {skill.is_primary && skill.reason === "absent" && <span className="cvb-gs-primary-tag">primary requirement</span>}
-        <button
-          type="button"
-          className={`cvb-gs-save${saved ? " on" : ""}`}
-          onClick={onToggle}
-          disabled={busy}
-          aria-pressed={saved}
-          title={saved ? "Saved to your practice queue" : "Save for practice"}
-        >
-          <Icon name={saved ? "check" : "save"} size={12}/> {saved ? "Saved" : "Save"}
-        </button>
         {skill.ladder > 0 && (
-          <Link href={forgeHref(skill.skill, jobId)} target="_blank" rel="noopener noreferrer" className="cvb-gs-practice">
+          <Link href={prepHref({ jobId, skill: skill.skill })} target="_blank" rel="noopener noreferrer" className="cvb-gs-practice">
             Practice ↗
           </Link>
         )}
@@ -876,47 +856,6 @@ function ClosingPanel({ token, jobId, resolved, startProved, proof, practiceSkil
   onApplied: (surfaced?: SurfacedLine) => void
   onClose: () => void
 }) {
-  // Hydrate the save pips from the user's existing Forge queue so a skill saved
-  // in a past session shows "Saved", not "Save". Toggles stay optimistic; the
-  // POST is an idempotent upsert and DELETE is safe on a missing row, so a
-  // failed call just rolls its pip back.
-  const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set())
-  const [busyKeys, setBusyKeys] = useState<Set<string>>(new Set())
-
-  useEffect(() => {
-    let alive = true
-    void usersApi.practiceSaves(token)
-      .then(res => { if (alive) setSavedKeys(new Set(res.skills.map(s => s.skill_key))) })
-      .catch(() => {})
-    return () => { alive = false }
-  }, [token])
-
-  const withKey = (set: Set<string>, key: string, on: boolean) => {
-    const next = new Set(set)
-    if (on) next.add(key); else next.delete(key)
-    return next
-  }
-
-  async function toggleSave(s: { skill: string; display_name: string }) {
-    if (busyKeys.has(s.skill)) return
-    const next = !savedKeys.has(s.skill)
-    setSavedKeys(prev => withKey(prev, s.skill, next))
-    setBusyKeys(prev => withKey(prev, s.skill, true))
-    try {
-      if (next) {
-        await usersApi.savePracticeSkill(token, {
-          skill_key: s.skill, display_name: s.display_name, source: "gap_session",
-        })
-      } else {
-        await usersApi.unsavePracticeSkill(token, s.skill)
-      }
-    } catch {
-      setSavedKeys(prev => withKey(prev, s.skill, !next))
-    } finally {
-      setBusyKeys(prev => withKey(prev, s.skill, false))
-    }
-  }
-
   return (
     <div className="cvb-gs-closing">
       {resolved > 0 && proof && startProved != null && proof.proved > startProved && (
@@ -947,14 +886,7 @@ function ClosingPanel({ token, jobId, resolved, startProved, proof, practiceSkil
         <section className="cvb-gs-section">
           <div className="cvb-gs-section-h build">Build these in practice</div>
           {practiceSkills.map(s => (
-            <PracticeRow
-              key={s.skill}
-              jobId={jobId}
-              skill={s}
-              saved={savedKeys.has(s.skill)}
-              busy={busyKeys.has(s.skill)}
-              onToggle={() => void toggleSave(s)}
-            />
+            <PracticeRow key={s.skill} jobId={jobId} skill={s} />
           ))}
         </section>
       )}

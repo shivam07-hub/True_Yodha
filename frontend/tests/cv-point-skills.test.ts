@@ -21,7 +21,6 @@ function userSkills(items: CvPointExtractedSkill[]): UserSkillsByDomain {
         proficiency_title: `L${item.level}`,
         description: null,
         evidence_text: item.evidenceText,
-        forge_sessions_count: 0,
       })),
     },
   }

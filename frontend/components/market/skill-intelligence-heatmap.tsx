@@ -7,7 +7,6 @@ import Link from "next/link"
 import { Briefcase, ChevronRight, Settings2, Target, TrendingUp, Users } from "lucide-react"
 import type { FollowedCompany, UserSkillDemandItem, UserSkillItem } from "@/lib/api"
 import { buildSkillEvidenceIndex, nextSkillLevel, skillDemandTotal, skillReadiness } from "@/lib/skill-intelligence"
-import { sessionsToNextLevel } from "@/lib/level-thresholds"
 import { MYRO_COINS_POLICY } from "@/lib/xp-policy"
 import { CompanySignalCard, SignalLabel } from "@/components/companies/company-signal"
 import { useCompanyPulse } from "@/lib/hooks/use-company-pulse"
@@ -143,9 +142,6 @@ export function SkillIntelligenceHeatmap({
   const selectedLevel = selectedSkill?.current_level ?? selectedEvidence?.level ?? 0
   const readiness = skillReadiness(selectedLevel)
   const nextLevel = nextSkillLevel(selectedLevel)
-  // Honest, deterministic prediction — practice sessions to the next level (no
-  // fabricated weekly cadence).
-  const sessionsToNext = sessionsToNextLevel(selectedLevel, selectedEvidence?.forge_sessions_count ?? 0)
   const selectedDemand = selectedSkillName ? skillDemandTotal(rowDataMap, selectedSkillName) : 0
   const selectedEvidenceLines = evidenceLines(selectedEvidence)
   const topCompaniesForSkill = useMemo(() => {
@@ -323,7 +319,6 @@ export function SkillIntelligenceHeatmap({
           readiness={readiness}
           nextLevel={nextLevel}
           demand={selectedDemand}
-          sessionsToNext={sessionsToNext}
           topCompanies={topCompaniesForSkill}
           evidenceLines={selectedEvidenceLines}
           selectedCell={selectedCell}

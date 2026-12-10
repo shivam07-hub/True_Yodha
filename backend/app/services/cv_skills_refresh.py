@@ -2,7 +2,7 @@
 skill graph, primary-first, never inventing anything.
 
 The problem this closes: the CV ``skills_line`` is captured verbatim at upload
-(``cv_parser`` grabs it as-is) and then frozen — every forge level-up, quiz
+(``cv_parser`` grabs it as-is) and then frozen — every quiz
 clear and re-tag grows ``user_skills`` but never flows back into the one box
 recruiters + ATS actually scan. So a candidate who has *proven* skills in Myro
 still shows the stale upload text.

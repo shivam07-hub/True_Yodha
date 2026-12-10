@@ -16,8 +16,7 @@ disagree, code wins and this line gets fixed in the same commit.
   Granted by a DB trigger, never by app code — see XP-DB1 below.
 - **Diary entry: +30 coins** (`routers/diary.py`, live).
 - **Timed Forge session earning is RETIRED.** Nothing awards coins per session
-  any more. `user_skills.forge_sessions_count` survives as a display counter.
-  Do not design a mechanic on it — see ARCHIVE.md #11.
+  any more. Its table and counters were dropped 2026-12-10 — see ARCHIVE.md #11.
 - **Skill levels advance on quiz clears**, not time. Thresholds
   `{L0→L1: 1, L1→L2: 3, L2→L3: 9, L3→L4: 27}` live in
   `frontend/lib/level-thresholds.ts`.
@@ -50,7 +49,7 @@ disagree, code wins and this line gets fixed in the same commit.
 | IH6 | **Following a company is explicit user intent.** Saving a job, a listing closing, matching, or any background engine action may suggest a company, but MUST NOT create a Followed Company or consume a compare slot. The legacy Collections auto-follow rule is superseded as of 2026-08-11 and must be removed by the Followed Companies deepening. |
 | SH1 | **Ninja Name = vanity slug** as the public profile ID. `user_profiles.ninja_name TEXT UNIQUE NOT NULL`. Charset `^[a-z0-9-]{3,32}$`. The codename IS the share URL: `/profile/{ninja_name}`. Aligns with PV1 — user controls disclosure, no real-name leakage. |
 | SH2 | **Ninja name = claimed public identity, not an auto-provisioned default.** Supersedes the old skippable `silent-fox-9k2` onboarding step (476/481 users kept the random slug). A DB placeholder may exist for `UNIQUE NOT NULL` / referrals, but that is not the name Myro shows as *them* on public surfaces until they claim one (`ninja_name_claimed_at`). Suggestion is name-derived, not the random signup slug. Editable later via Settings. |
-| SH3 | **Domain Map is the share artifact — fully public, never blurred.** The 12-domain radar from `/skills`, the Myro Score number, the tier label, and aggregate activity counters (forge/diary/tracker counts) are public. Skill names, skill levels, CV, tracker rows, and email NEVER leak through the public surface. |
+| SH3 | **Domain Map is the share artifact — fully public, never blurred.** The 12-domain radar from `/skills`, the Myro Score number, the tier label, and aggregate activity counters (diary/tracker counts) are public. Skill names, skill levels, CV, tracker rows, and email NEVER leak through the public surface. |
 | SH4 | **Ghost radar is the conversion mechanic.** Logged-out viewer sees an outline-only radar beside (desktop) / below (mobile) the ninja's, with a single `+` icon center and tiny `unlock` label. Whole shape is a single clickable target → `/signup?ref={ninja_name}`. Logged-in viewer with own radar sees their radar overlaid instead of the ghost. |
 | SH5 | **Job overlap rows are the logged-in-only accountability surface.** Compact rows of jobs both users have saved (`job_applications.status IN saved/applied/screening/interviewing/final_round`). Max 3 rows, sorted by viewer's own match%. Hide section silently when no overlap. Symmetric — owner doesn't see viewers. |
 | SH6 | **Web Share API + auto-OG image** is the share affordance. Single `↗` icon on `/skills` top-right. One tap → native share sheet (WhatsApp first on India mobile). Link unfurls with PNG of the ninja's radar shape + score via `app/profile/[ninja]/opengraph-image.tsx`. Desktop fallback = copy-to-clipboard. No custom share modal. |
@@ -119,8 +118,7 @@ disagree, code wins and this line gets fixed in the same commit.
 - `user_profiles`: `coin_balance INTEGER`, `welcome_coins_granted BOOLEAN`, `linkedin_coins_granted BOOLEAN` — **the `xp_*` columns are DROPPED** (contract migration `20260622_coins_rename_contract`, verified live 2026-08-04). Mutate only via `charge_coins` / `refund_coins` / `reward_coins`; ledger is `coin_ledger`. Never write `xp_balance`.
 - `user_profiles`: `target_locations TEXT[]`, `target_location_countries TEXT[]` (multi-location targeting, live) + legacy scalars `target_location` / `target_location_country` (unread and unwritten, approved to drop)
 - `daily_logs`: `cart_skills JSONB NOT NULL DEFAULT '[]'`
-- `forge_sessions`: legacy table, still readable, but **timed forge XP earning is retired** — nothing writes new earn rows.
-- `user_skills`: `forge_sessions_count INTEGER NOT NULL DEFAULT 0` — display counter only; real practice progression lives in `skill_assessed_level` (Upskilling quiz clears).
+- Practice progression lives in `skill_assessed_level` (Upskilling quiz clears). `forge_sessions`, the `user_skills` forge counters and `practice_saves` were dropped 2026-12-10.
 - `job_skills (job_id FK→jobs, skill_id FK→skills, is_primary BOOLEAN)` — canonical skill source
 - `followed_companies (user_id, company_id, company_name, UNIQUE(user_id, company_id))` — RLS-protected canonical Followed Company identity; `company_name` is display/audit data
 - `jobs.location_country / location_city / location_mode / location_quality` — all backfilled

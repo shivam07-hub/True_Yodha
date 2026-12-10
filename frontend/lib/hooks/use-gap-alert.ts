@@ -3,13 +3,12 @@
 import { useMemo } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { jobs } from "@/lib/api"
-import { MAX_LEVEL, sessionsToNextLevel } from "@/lib/level-thresholds"
+import { MAX_LEVEL } from "@/lib/skill-levels"
 
 /** A user skill below Strong — a candidate for the gap alert. */
 export interface GapSkill {
   name: string
   level: number
-  forgeSessions: number
 }
 
 export interface GapAlert {
@@ -26,10 +25,9 @@ export interface GapAlert {
  * next level, surface it. One batched read (companies × gap skills), 30-min
  * stale. Returns null when nothing matches — the strip then hides.
  *
- * Selection: rank the user's gap skills by how close they are to levelling
- * (fewest practice sessions remaining first — "closest to your next level"),
- * then take the first such skill a followed company is hiring for this week,
- * picking that company's strongest new-role count.
+ * Selection: rank the user's gap skills lowest level first, then take the
+ * first such skill a followed company is hiring for this week, picking that
+ * company's strongest new-role count.
  */
 export function useGapAlert(companyNames: string[], gapSkills: GapSkill[]) {
   const skillNames = useMemo(() => gapSkills.map((s) => s.name), [gapSkills])
@@ -51,10 +49,10 @@ export function useGapAlert(companyNames: string[], gapSkills: GapSkill[]) {
       const key = s.skill.toLowerCase()
       if (!bestBySkill.has(key)) bestBySkill.set(key, { company: s.company_name, newRoles: s.new_roles })
     }
-    // Gap skills, closest-to-next-level first.
+    // Gap skills, lowest level first.
     const ranked = [...gapSkills]
       .filter((s) => s.level < MAX_LEVEL)
-      .sort((a, b) => sessionsToNextLevel(a.level, a.forgeSessions) - sessionsToNextLevel(b.level, b.forgeSessions))
+      .sort((a, b) => a.level - b.level)
     for (const skill of ranked) {
       const hit = bestBySkill.get(skill.name.toLowerCase())
       if (hit) {

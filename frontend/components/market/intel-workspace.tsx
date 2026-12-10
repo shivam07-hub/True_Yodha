@@ -10,7 +10,7 @@ import { HeatmapTab } from "@/components/market/heatmap-tab"
 import { GapAlertStrip } from "@/components/market/gap-alert-strip"
 import { useFollowCompany } from "@/lib/hooks/use-follow-company"
 import { useGapAlert, type GapSkill } from "@/lib/hooks/use-gap-alert"
-import { MAX_LEVEL } from "@/lib/level-thresholds"
+import { MAX_LEVEL } from "@/lib/skill-levels"
 
 function IntelWorkspaceLoading() {
   return (
@@ -66,7 +66,7 @@ export function IntelWorkspace({ token }: { token: string }) {
     const flat = Object.values(userSkills?.by_domain ?? {}).flat()
     return flat
       .filter((s) => s.level < MAX_LEVEL)
-      .map((s) => ({ name: s.display_name, level: s.level, forgeSessions: s.forge_sessions_count }))
+      .map((s) => ({ name: s.display_name, level: s.level }))
   }, [userSkills])
   const followedNames = useMemo(() => follow.companies.map((c) => c.company_name), [follow.companies])
   const { alert } = useGapAlert(followedNames, gapSkills)

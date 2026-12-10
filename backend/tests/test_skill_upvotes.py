@@ -1,8 +1,6 @@
 """Skill upvotes — the per-(skill, job) learning-intent toggle behind the job
 drawer's "Skills to build" rows. Count semantics: a skill's count = how many of
-the user's jobs it was upvoted from. An upvote also lands the skill in the
-practice queue (source "job_upvote") so Forge always shows it; un-upvoting the
-last job removes only that auto-created row.
+the user's jobs it was upvoted from.
 """
 from fastapi.testclient import TestClient
 
@@ -14,7 +12,6 @@ from app.repositories.users import get_token_users_repository
 class _FakeUpvotesRepo:
     def __init__(self) -> None:
         self.upvotes: list[dict] = []
-        self.practice_saves: list[dict] = []
 
     # ── skill upvotes ──
     def list_skill_upvotes(self, _user_id: str) -> list[dict]:
@@ -32,20 +29,6 @@ class _FakeUpvotesRepo:
             r for r in self.upvotes if not (r["skill_key"] == skill_key and r["job_id"] == job_id)
         ]
 
-    # ── practice saves (the Forge queue link) ──
-    def add_practice_save(self, _user_id: str, skill_key: str, display_name: str, source: str) -> None:
-        if any(r["skill_key"] == skill_key for r in self.practice_saves):
-            return
-        self.practice_saves.append(
-            {"skill_key": skill_key, "display_name": display_name, "source": source}
-        )
-
-    def remove_practice_save_if_source(self, _user_id: str, skill_key: str, source: str) -> None:
-        self.practice_saves = [
-            r
-            for r in self.practice_saves
-            if not (r["skill_key"] == skill_key and r["source"] == source)
-        ]
 
 
 def _client(repo: _FakeUpvotesRepo) -> TestClient:
@@ -58,7 +41,7 @@ def teardown_function() -> None:
     app.dependency_overrides.clear()
 
 
-def test_toggle_on_counts_and_queues_for_practice() -> None:
+def test_toggle_on_counts() -> None:
     repo = _FakeUpvotesRepo()
     with _client(repo) as client:
         res = client.post(
@@ -67,9 +50,6 @@ def test_toggle_on_counts_and_queues_for_practice() -> None:
         )
     assert res.status_code == 200
     assert res.json() == {"skill_key": "Data Science", "upvoted": True, "count": 1}
-    assert repo.practice_saves == [
-        {"skill_key": "Data Science", "display_name": "Data Science", "source": "job_upvote"}
-    ]
 
 
 def test_count_accumulates_across_jobs() -> None:
@@ -83,26 +63,23 @@ def test_count_accumulates_across_jobs() -> None:
     assert skills == [{"skill_key": "SQL", "display_name": "SQL", "count": 2, "job_ids": ["j1", "j2"]}]
 
 
-def test_toggle_off_last_job_clears_auto_practice_save_only() -> None:
+def test_toggle_off_last_job_clears_the_upvote() -> None:
     repo = _FakeUpvotesRepo()
-    # A save the user curated themselves must survive the un-upvote.
-    repo.practice_saves.append({"skill_key": "SQL", "display_name": "SQL", "source": "manual"})
     with _client(repo) as client:
         client.post("/users/me/skill-upvotes/toggle", json={"skill_key": "SQL", "job_id": "j1"})
         res = client.post("/users/me/skill-upvotes/toggle", json={"skill_key": "SQL", "job_id": "j1"})
     assert res.json() == {"skill_key": "SQL", "upvoted": False, "count": 0}
     assert repo.upvotes == []
-    assert repo.practice_saves == [{"skill_key": "SQL", "display_name": "SQL", "source": "manual"}]
 
 
-def test_toggle_off_one_of_many_keeps_queue_row() -> None:
+def test_toggle_off_one_of_many_keeps_the_rest() -> None:
     repo = _FakeUpvotesRepo()
     with _client(repo) as client:
         client.post("/users/me/skill-upvotes/toggle", json={"skill_key": "SQL", "job_id": "j1"})
         client.post("/users/me/skill-upvotes/toggle", json={"skill_key": "SQL", "job_id": "j2"})
         res = client.post("/users/me/skill-upvotes/toggle", json={"skill_key": "SQL", "job_id": "j1"})
     assert res.json() == {"skill_key": "SQL", "upvoted": False, "count": 1}
-    assert [r["source"] for r in repo.practice_saves] == ["job_upvote"]
+    assert [r["job_id"] for r in repo.upvotes] == ["j2"]
 
 
 def test_blank_ids_rejected() -> None:

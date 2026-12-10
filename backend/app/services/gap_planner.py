@@ -4,13 +4,13 @@ Turns a job's skill-gap + the user's CV bullets + practice-proven levels into a
 session plan. A gap is one of three things and gets the one honest action:
 
   • latent  (level 0, evidence IS in a bullet)  → surface: rewrite that host bullet
-  • absent  (level 0, no evidence)              → Forge (never fabricate)
+  • absent  (level 0, no evidence)              → practice (never fabricate)
   • shallow (level ≥1, below required)          → surface ONE notch (if the user can
-                                                   evidence it) + Forge for the rest
+                                                   evidence it) + practice for the rest
 
 Plus the flywheel: when practice has proven a level above what the CV shows
 (`skill_assessed_level > matched_level`), offer to surface the CV up to the proven
-level — Forge achievement becomes citable evidence.
+level — a level proven in practice becomes citable evidence.
 
 This module is PURE (no DB, no LLM). The router fetches inputs, runs the LLM
 classification (only `level 0` gaps need it), and calls these functions. The
@@ -229,10 +229,10 @@ def assemble_plan(
                     "ladder_max_level": int(ladders.get(skill, 0) or 0),
                 })
         else:
-            # Shallow: surface ONE notch (capped at required), earn the rest in Forge.
+            # Shallow: surface ONE notch (capped at required), earn the rest in practice.
             # The skill is already on the CV, so a host bullet exists — the classify
             # pass locates it so the card can offer the one-notch surface. No host →
-            # practice-only (the user earns the level in Forge, flywheel does the rest).
+            # practice-only (the user earns the level in a Prep room, flywheel does the rest).
             below_cards.append({
                 "order": order,
                 "skill": skill, "display_name": name,
