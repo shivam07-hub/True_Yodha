@@ -197,7 +197,6 @@ def removed_skills(db: Client, user_id: str) -> list[UserSkillRecord]:
                 proficiency_title=scoring.level_name(level),
                 evidence_text=restored["evidence_text"] or None,
                 forge_sessions_count=int(forge.get("forge_sessions_count") or 0),
-                forged_level_up_available=False,
                 description=skill.get("description"),
             )
         )

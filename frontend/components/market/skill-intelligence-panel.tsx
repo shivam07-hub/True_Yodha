@@ -16,8 +16,6 @@ interface SkillIntelligencePanelProps {
   demand: number
   /** Deterministic practice sessions remaining to the next level (S3). */
   sessionsToNext: number
-  /** Backend says the user has already forged enough to advance. */
-  levelUpReady: boolean
   topCompanies: TopCompany[]
   evidenceLines: string[]
   selectedCell: HeatmapCell
@@ -32,7 +30,6 @@ export function SkillIntelligencePanel({
   nextLevel,
   demand,
   sessionsToNext,
-  levelUpReady,
   topCompanies,
   evidenceLines,
   selectedCell,
@@ -90,8 +87,6 @@ export function SkillIntelligencePanel({
         <h3>Next step</h3>
         {level >= nextLevel ? (
           <p>You&rsquo;re at the top level for this skill — keep your CV proof fresh.</p>
-        ) : levelUpReady ? (
-          <p className="si-predict"><strong>You&rsquo;ve practiced enough — level up to L{nextLevel} now.</strong></p>
         ) : (
           <>
             <p className="si-predict"><strong>≈{sessionsToNext}</strong> focused practice session{sessionsToNext === 1 ? "" : "s"} to L{nextLevel}.</p>

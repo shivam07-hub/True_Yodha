@@ -91,7 +91,6 @@ def test_get_public_profile_returns_no_pii(monkeypatch: Any, _clear_overrides: A
         "mirror_score": 72.5,
         "domain_scores": {"Engineering": 80.0},
         "tier_label": "Competent",
-        "forge_sessions_count": 5,
         "diary_count": 3,
         "tracker_count": 12,
         # Should never be returned — defensive checks below.

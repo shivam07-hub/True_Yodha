@@ -144,10 +144,8 @@ export function SkillIntelligenceHeatmap({
   const readiness = skillReadiness(selectedLevel)
   const nextLevel = nextSkillLevel(selectedLevel)
   // Honest, deterministic prediction — practice sessions to the next level (no
-  // fabricated weekly cadence). levelUpReady = the backend says they've forged
-  // enough to advance already.
+  // fabricated weekly cadence).
   const sessionsToNext = sessionsToNextLevel(selectedLevel, selectedEvidence?.forge_sessions_count ?? 0)
-  const levelUpReady = selectedEvidence?.forged_level_up_available ?? false
   const selectedDemand = selectedSkillName ? skillDemandTotal(rowDataMap, selectedSkillName) : 0
   const selectedEvidenceLines = evidenceLines(selectedEvidence)
   const topCompaniesForSkill = useMemo(() => {
@@ -326,7 +324,6 @@ export function SkillIntelligenceHeatmap({
           nextLevel={nextLevel}
           demand={selectedDemand}
           sessionsToNext={sessionsToNext}
-          levelUpReady={levelUpReady}
           topCompanies={topCompaniesForSkill}
           evidenceLines={selectedEvidenceLines}
           selectedCell={selectedCell}

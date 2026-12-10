@@ -282,7 +282,6 @@ def test_a_removed_skill_reads_back_as_what_restore_returns(wired) -> None:
             proficiency_title=skill_correction.scoring.level_name(1),
             evidence_text="Fitness & Strength Training",
             forge_sessions_count=9,
-            forged_level_up_available=False,
         )
     ]
 
@@ -346,7 +345,6 @@ def test_the_read_uses_the_users_own_token(monkeypatch) -> None:
         proficiency_title="Scout",
         evidence_text=None,
         forge_sessions_count=0,
-        forged_level_up_available=False,
     )
     monkeypatch.setattr(
         router.skill_correction,

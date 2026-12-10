@@ -62,9 +62,6 @@ class _FakeUsersRepository:
     def list_user_skill_records(self, _user_id: str) -> list[UserSkillRecord]:
         return self.records
 
-    def has_forged_level_up(self, _user_id: str, _taxonomy_key: str) -> bool:
-        return False
-
     def get_followed_companies(self, _user_id: str) -> list[dict[str, Any]]:
         return self.followed_companies
 
@@ -262,8 +259,8 @@ def test_update_profile_does_not_grant_linkedin_xp_after_first_reward(monkeypatc
 def test_get_my_skills_groups_repository_records(monkeypatch) -> None:
     repo = _FakeUsersRepository(
         records=[
-            UserSkillRecord("Python", "Python", 2, "Trailblazer", "Built ETL", 0, False),
-            UserSkillRecord("SQL", "SQL", 4, "Cartographer", None, 2, True),
+            UserSkillRecord("Python", "Python", 2, "Trailblazer", "Built ETL", 0),
+            UserSkillRecord("SQL", "SQL", 4, "Cartographer", None, 2),
         ]
     )
 
@@ -286,7 +283,7 @@ def test_get_my_skills_groups_repository_records(monkeypatch) -> None:
     body = response.json()
     assert [item["key"] for item in body["by_domain"]["IT"]] == ["SQL", "Python"]
     assert body["by_cluster"]["Databases"][0]["level"] == 4
-    assert body["by_cluster"]["Databases"][0]["forged_level_up_available"] is True
+    assert "forged_level_up_available" not in body["by_cluster"]["Databases"][0]
 
 
 def test_follow_company_case_insensitive_duplicate_is_a_noop() -> None:

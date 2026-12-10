@@ -167,72 +167,9 @@ The frontend's responsive posture. One of `mobile` | `desktop`. Source of truth 
 
 ---
 
-## Forge Session
+## Forge Session (retired)
 
-> **User-facing label (PR2):** *Practice session*. The domain glossary keeps the DB-aligned name `Forge Session` because identifiers (`forge_sessions` table, `useForgeSession` hook, `/forge` route) are durable contracts. See §Glossary → Public Vocab Lock at the end of this file for the full mapping.
-
-An open-ended interval of deliberate practice on one skill. Stored as **bursts** in `forge_sessions` rows (any `duration_minutes > 0`) and aggregated on `user_skills.total_forge_minutes`. A "session" toward level threshold is the derived unit `total_forge_minutes // 25` — partial bursts accrue across the day and survive reloads. Users are never punished for stopping mid-25-min.
-
-**Lifecycle states (orthogonal axes)**
-
-Timer axis:
-- `idle` — no active skill. No countdown.
-- `running` — active skill, countdown ticking.
-- `paused` — active skill, countdown frozen at last `remaining` value.
-- `complete` — active skill, `remaining = 0`, awaiting claim or restart.
-
-Claim axis (independent):
-- `pendingMinutes > 0` — whole minutes accrued since last successful claim. Claim writes them to backend; backend credits XP + may bump level.
-- `pendingMinutes = 0` — nothing to claim.
-
-A session can simultaneously be `running` and have `pendingMinutes > 0` (kept going past a whole-minute boundary).
-
-**View-model seam**
-
-`useForgeSession()` (`lib/hooks/use-forge-session.ts`) is the single seam every Forge UI surface consumes. Renderers never read `useForgeTimerStore` directly. The hook returns:
-
-```
-{
-  state: 'idle' | 'running' | 'paused' | 'complete'
-  skillName: string | null
-  mm: number; ss: number
-  ringPct: number   // 0..100 progress through current 25-min unit
-  pendingMinutes: number
-  pendingXp: number
-  canClaim: boolean
-
-  startSession(skill): void
-  startLastForged(): Promise<void>   // fetches /users/me/forge/last-skill
-  pause(): void
-  resume(): void
-  claim(opts?: { onClaimed?: (result) => void }): Promise<void>
-}
-```
-
-The hook auto-updates two stores after a successful claim: forge store (clear pendingMinutes) + XP wallet (bump balance). Cache invalidation is caller-controlled via `onClaimed` — most renderers don't show skills/scores, so they leave it blank; the Forge page wires `userSkills` / `scores` / `cvEvidence` invalidation.
-
-**Clock driver**
-
-`<ForgeClockDriver />` mounts once in `AppShell`. It owns the `setInterval(tick, 1000)`. Every other surface is a read-only consumer. Two ticks per second was a real bug class — concentrating the heartbeat in one place removes it as a possibility.
-
-**Accrual rule — the timer is never always-running (locked)**
-
-Time only counts while the tab is foreground and the 1-second heartbeat is alive. Two mechanisms enforce it; both live in the store/driver, never in the pure clock math:
-
-- **Pause on hidden.** `ForgeClockDriver` calls `setRunning(false)` on `visibilitychange → hidden`. Backgrounding the tab freezes the session; the user resumes deliberately. No auto-resume on return.
-- **Idle-gap fold.** `foldIdleGap()` (`lib/forge-clock.ts`) moves any gap between heartbeats larger than `FORGE_IDLE_GAP_GRACE_MS` into `pausedMs`, so a hidden / closed / background-throttled gap never accrues. This is the safety net for a *closed* tab (no `visibilitychange` guarantee) and for a stale `running` session rehydrated from `localStorage` days later — on the first `reconcile()` the dead time is folded out instead of credited. `reconcile`, `setRunning`, and `dismiss` all route through it.
-
-Without these, the clock reconstructed earned minutes from absolute wall-clock (`now − startedAt`) and credited closed-tab time — producing runaway `pendingMinutes` and a 422 on claim (over the per-burst ceiling). Fixed 2026-06-04.
-
-**Per-burst claim ceiling.** A claim sends whole minutes only, clamped to `FORGE_MAX_BURST_MINUTES` (1440 = one day) — mirror of `ForgeCompleteRequest.duration_minutes` `le=1440` in `backend/app/schemas/xp.py`. Any remainder stays pending and is claimable on the next tap. A value above this can only be clock skew / corruption, never real practice.
-
-**Surfaces consuming the hook**
-
-- Mobile top widget: `<ForgeXpPill />` (always-visible, compact 30px).
-- Desktop sidebar: `<SidebarForgeTimer />` (104px ring, decorative ticks, shown only when `sessionActive`).
-- Forge page: `app/forge/page.tsx` (full dial, skills picker, claim controls).
-
-Adding a fourth surface (PWA push, watch face, embedded widget) is one adapter, no engine change.
+Timed practice bursts on one skill, May 2026. The `/forge` page went 2026-05-29, the writer 2026-06-10 (`d6713cf9`), and the `forge_sessions` table was dropped 2026-12-10 (`20261210170000`; its 65 rows from 7 people are archived offline). Practice now lives in the Prep rooms. `user_skills.forge_sessions_count` and `total_forge_minutes` are leftover columns with no writer.
 
 ---
 
@@ -2085,7 +2022,7 @@ Myro is.
 
 ### Public Vocab Lock (PR2, 2026-05-26)
 
-User-facing labels for four surfaces. Code identifiers (file names, components, hooks, CSS classes, DB columns, routes, GA4 event keys) are **frozen** at their old names — only visible copy moved. Table `forge_sessions`, column `user_profiles.ninja_name`, routes `/forge` / `/intel` (alias for `/market`) / `/home` / `/profile/{ninja_name}` are durable contracts and intentionally retain the old vocabulary. Level thresholds live in `frontend/lib/level-thresholds.ts`.
+User-facing labels for four surfaces. Code identifiers (file names, components, hooks, CSS classes, DB columns, routes, GA4 event keys) are **frozen** at their old names — only visible copy moved. Column `user_profiles.ninja_name`, routes `/forge` / `/intel` (alias for `/market`) / `/home` / `/profile/{ninja_name}` are durable contracts and intentionally retain the old vocabulary. Level thresholds live in `frontend/lib/level-thresholds.ts`.
 
 | Surface | User-facing label | Old aliases to avoid in copy |
 |---------|------------------|------------------------------|

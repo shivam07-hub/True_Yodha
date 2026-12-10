@@ -64,7 +64,6 @@ def test_signal_lines_address_the_reader_directly() -> None:
                 "user_dismissed_job_cards": [{"job_id": "j2", "dismissed_at": "2026-01-01"}],
                 "cv_versions": [{"id": "c1", "job_id": "j1"}],
                 "search_queries": [{"query": "product manager bengaluru"}],
-                "forge_sessions": [{"skill_name": "SQL"}],
                 "skill_upvotes": [{"display_name": "Network Science", "skill_key": "net"}],
                 "career_roles": [{"company": "Acme", "title": "Analyst", "date_label": "2024",
                                   "started_on": "2024-01-01", "kind": "work"}],

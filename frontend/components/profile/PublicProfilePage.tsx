@@ -140,7 +140,6 @@ export function PublicProfilePage({ initial, shareUrl }: PublicProfilePageProps)
             ) : null}
           </div>
           <CountersStrip
-            forge={initial.forge_sessions_count}
             diary={initial.diary_count}
             tracker={initial.tracker_count}
           />
@@ -186,7 +185,7 @@ export function PublicProfilePage({ initial, shareUrl }: PublicProfilePageProps)
   )
 }
 
-function CountersStrip({ forge, diary, tracker }: { forge: number; diary: number; tracker: number }) {
+function CountersStrip({ diary, tracker }: { diary: number; tracker: number }) {
   return (
     <div
       style={{
@@ -198,7 +197,6 @@ function CountersStrip({ forge, diary, tracker }: { forge: number; diary: number
         textTransform: "uppercase",
       }}
     >
-      <Counter value={forge} label="Practice" />
       <Counter value={diary} label="Diary" />
       <Counter value={tracker} label="Tracker" />
     </div>

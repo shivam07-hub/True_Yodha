@@ -24,7 +24,6 @@ const skill = (key: string, level = 3): UserSkillItem => ({
   proficiency_title: "Scout",
   evidence_text: BULLET,
   forge_sessions_count: 0,
-  forged_level_up_available: false,
 })
 
 function render(allSkills: UserSkillItem[], removedSkills: UserSkillItem[]): string {

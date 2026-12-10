@@ -121,13 +121,6 @@ def collect(db: Any, user_id: str) -> dict[str, Any]:
     if searches:
         _line(lines, "What you searched, in your words: " + "; ".join(searches))
 
-    practice = _practice(db, user_id)
-    if practice["count"]:
-        text = f"{practice['count']} practice sessions you finished"
-        if practice["skills"]:
-            text += f" — most practised: {', '.join(practice['skills'])}"
-        _line(lines, text)
-
     upvoted = _upvoted_skills(db, user_id)
     if upvoted:
         _line(lines, "Skills you upvoted on job cards (want to build): " + ", ".join(upvoted))
@@ -220,21 +213,6 @@ def _searches(db: Any, user_id: str) -> list[str]:
         if len(seen) >= _SEARCH_CAP:
             break
     return seen
-
-
-def _practice(db: Any, user_id: str) -> dict[str, Any]:
-    try:
-        rows = (
-            db.table("forge_sessions")
-            .select("skill_name")
-            .eq("user_id", user_id)
-            .limit(_ROW_CAP)
-            .execute()
-        ).data or []
-    except Exception as exc:  # noqa: BLE001
-        logger.info("persona_signals: practice read failed reason=%s", exc.__class__.__name__)
-        return {"count": 0, "skills": []}
-    return {"count": len(rows), "skills": _top([(r.get("skill_name") or "").strip() for r in rows])}
 
 
 def _upvoted_skills(db: Any, user_id: str) -> list[str]:

@@ -22,7 +22,6 @@ function userSkills(items: CvPointExtractedSkill[]): UserSkillsByDomain {
         description: null,
         evidence_text: item.evidenceText,
         forge_sessions_count: 0,
-        forged_level_up_available: false,
       })),
     },
   }

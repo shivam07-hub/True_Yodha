@@ -504,7 +504,6 @@ export interface UserSkillItem {
   description?: string | null   // Lightcast definition (skills.description); null until enriched
   evidence_text: string | null
   forge_sessions_count: number
-  forged_level_up_available: boolean
 }
 
 export interface UserSkillsByDomain {
@@ -1187,7 +1186,6 @@ export interface PublicProfile {
   mirror_score: number | null
   domain_scores: Record<string, number> | null
   tier_label: string | null
-  forge_sessions_count: number
   diary_count: number
   tracker_count: number
 }
