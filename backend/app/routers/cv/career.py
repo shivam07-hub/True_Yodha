@@ -15,7 +15,6 @@ from __future__ import annotations
 import logging
 import zipfile
 from typing import Any
-from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from pydantic import BaseModel, Field
@@ -36,9 +35,8 @@ from app.services import (
     forward_pass,
     jd_coverage,
     job_history,
+    press,
     role_dedup,
-    xp_policy,
-    xp_service,
 )
 from app.services.llm_provider import get_blocking_judgment_provider
 from app.services.connections_import import looks_like_connections_csv, parse_connections_csv
@@ -340,7 +338,8 @@ class ProjectResponse(BaseModel):
     version_id: int
     included: int
     parked: int
-    new_coin_balance: int  # every successful projection is charged (#68 `project_rewrite`)
+    #: Present when this projection moved the balance (it opened the job's pass), else null.
+    new_coin_balance: int | None = None
 
 
 @router.post("/reservoir/project", response_model=ProjectResponse)
@@ -363,7 +362,7 @@ async def project_reservoir(
     stories = repo.list_stories(user.id)
     if not stories:
         raise HTTPException(status.HTTP_409_CONFLICT, "No stories in your reservoir yet — dump your CVs first.")
-    await xp_service.assert_can_press(user.id, "project_rewrite")
+    ticket = await press.admit(user.id, "project_rewrite", job_id=body.job_id)
     pointers = repo.story_pointers(user.id, [str(s["id"]) for s in stories])
 
     # Rank against the JD's REAL requirements (Lane C), not the scraped skill
@@ -398,10 +397,9 @@ async def project_reservoir(
     if not result["included_ids"]:
         raise HTTPException(status.HTTP_409_CONFLICT, "No stories have pointers to project yet.")
 
-    # Charged before the write, so no unpaid paper exists; refunded if the write
+    # Settled before the write, so no unpaid paper exists; refunded if the write
     # fails (the restructure keep's order, XP-DB4).
-    press = f"{body.job_id}:{uuid4().hex[:8]}"
-    balance = await xp_service.charge_press(user.id, "project_rewrite", ref_table="cv_projection", ref_id=press)
+    settled = await press.settle(ticket)
     title = f"Reservoir projection · {job.get('company_name') or job.get('job_title') or ''}".strip(" ·")
     body_text = cv_compose.render_deterministic(result["cv_structured"])
     # One document per job (ADR-0025): a projection REPLACES this job's paper,
@@ -425,16 +423,13 @@ async def project_reservoir(
                 title=title,
             ))
     except Exception:
-        await xp_service.refund(
-            user.id, xp_policy.price("project_rewrite"), "project_rewrite", "write_failed",
-            ref_table="cv_projection", ref_id=press,
-        )
+        await press.refund(settled, "write_failed")
         raise
     return ProjectResponse(
         version_id=int(version["id"]),
         included=len(result["included_ids"]),
         parked=len(result["parked_ids"]),
-        new_coin_balance=balance,
+        new_coin_balance=settled.balance,
     )
 
 

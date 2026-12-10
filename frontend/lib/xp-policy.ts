@@ -7,9 +7,9 @@ export const MYRO_COINS_POLICY = {
   diaryEntry: 30,
   // Following a company is FREE — the 10 compare-slot cap is the only limit.
   followedCompanyLimit: 10,
-  analyseJobCost: 50,
-  // One Tailor with Mentor run (the weave) that reworks experience.
-  tailorCost: 100,
+  // One job's pass: tailoring, rewrites, outreach, filing answers, prep and
+  // Mentor on that job (DECISIONS ENG8).
+  jobPassCost: 100,
   // Coins in the ₹199 Apply Pack, and three times that in the ₹599 pack.
   packCoins: 1500,
   fullPackCoins: 4500,
@@ -19,9 +19,9 @@ export const MYRO_COINS_POLICY = {
   addJobReward: 20,
 } as const
 
-/** How many Tailor runs a coin amount pays for, for offer copy. */
-export function tailoredCvsFor(coins: number): number {
-  return Math.floor(coins / MYRO_COINS_POLICY.tailorCost)
+/** How many jobs a coin amount pays for, for offer copy: one pass each. */
+export function jobsFor(coins: number): number {
+  return Math.floor(coins / MYRO_COINS_POLICY.jobPassCost)
 }
 
 export const XP_EARN_ACTIONS = [
@@ -71,9 +71,9 @@ export const XP_EARN_ACTIONS = [
 
 export const XP_SPEND_ACTIONS = [
   {
-    title: "Analyse a job",
-    detail: "Run the skill gap and explanation for a saved job.",
-    amount: `-${MYRO_COINS_POLICY.analyseJobCost} Myro Coins`,
+    title: "Work on a job",
+    detail: "Tailor your CV for it, rewrite lines, draft outreach and form answers, prep, and ask Mentor about it.",
+    amount: `-${MYRO_COINS_POLICY.jobPassCost} Myro Coins per job`,
   },
   {
     title: "Myro Search",

@@ -1,5 +1,6 @@
-"""#68 P2: a priced press is refused before its AI runs, charged once its result
-exists, and free when the AI returns nothing (CONTEXT.md "Coin balance")."""
+"""#68 P2 + J1: a press is refused before its AI runs, settled once its result
+exists, and free when the AI returns nothing (CONTEXT.md "Coin balance"). On a
+job it counts on that job's pass (DECISIONS ENG8)."""
 
 from __future__ import annotations
 
@@ -10,8 +11,9 @@ from app.deps import Principal, get_principal
 from app.main import app
 from app.routers import mentor as mentor_router
 from app.routers import user_memory as memory_router
-from app.services import cv_rewrite, mentor, persona_synthesis
+from app.services import cv_rewrite, mentor, persona_synthesis, press
 from app.services.llm_provider import get_interactive_provider
+from app.services.xp_policy import JOB_PASS_COINS, price
 
 
 def _turns(n: int) -> list[dict[str, str]]:
@@ -68,7 +70,30 @@ def test_mentor_unpriced_turn_never_asks_the_wallet(monkeypatch, signed_in, wall
     wallet.balance = 0
     with TestClient(app) as client:
         res = client.post("/mentor/converse", json={"surface": "cv", "messages": _turns(2)})
-    assert res.status_code == 200 and wallet.preflights == [] and wallet.charges == []
+    assert res.status_code == 200 and wallet.admitted == [] and wallet.charges == []
+
+
+def test_mentor_on_a_job_counts_on_that_jobs_pass(monkeypatch, signed_in, wallet) -> None:
+    _mentor_replies(monkeypatch, answered=True)
+    with TestClient(app) as client:
+        first = client.post("/mentor/converse", json={"surface": "prep", "job_id": "j1", "messages": _turns(1)})
+        again = client.post("/mentor/converse", json={"surface": "prep", "job_id": "j1", "messages": _turns(1)})
+    assert first.json()["new_coin_balance"] == 1000 - JOB_PASS_COINS
+    assert again.json()["new_coin_balance"] is None
+    assert wallet.charges == [("u1", "job_pass", JOB_PASS_COINS)]
+
+
+def test_a_rewrite_on_a_jobs_cv_counts_on_that_jobs_pass(monkeypatch, signed_in, wallet) -> None:
+    async def suggest(*_a, **_k):
+        return {"mode": "rewrite", "rewritten_text": "Ran a team of 6", "rationale": "", "citations": []}
+
+    monkeypatch.setattr(cv_rewrite, "suggest_rewrite", suggest)
+    with TestClient(app) as client:
+        on_job = [client.post("/cv/rewrite-bullet", json={"bullet": "Ran the team", "job_id": "j1"}) for _ in range(3)]
+        main_cv = client.post("/cv/rewrite-bullet", json={"bullet": "Ran the team"})
+    assert [r.json()["new_coin_balance"] for r in on_job] == [1000 - JOB_PASS_COINS, None, None]
+    assert main_cv.json()["new_coin_balance"] == 1000 - JOB_PASS_COINS - price("rewrite_bullet")
+    assert [c[1] for c in wallet.charges] == ["job_pass", "rewrite_bullet"]
 
 
 def test_a_press_without_coins_is_refused_before_the_ai_runs(monkeypatch, signed_in, wallet) -> None:
@@ -87,10 +112,11 @@ def test_a_press_without_coins_is_refused_before_the_ai_runs(monkeypatch, signed
 
 
 def test_persona_refresh_is_charged_only_when_a_canvas_is_written(monkeypatch, wallet) -> None:
+    ticket = press.Ticket(user_id="u1", action="persona_refresh", job_id=None)
     monkeypatch.setattr(persona_synthesis, "maybe_synthesize", lambda _user, _force: False)
-    memory_router._refresh_persona_press("u1")
+    memory_router._refresh_persona_press(ticket)
     assert wallet.charges == []
 
     monkeypatch.setattr(persona_synthesis, "maybe_synthesize", lambda _user, _force: True)
-    memory_router._refresh_persona_press("u1")
-    assert wallet.charges == [("u1", "persona_refresh", 50)]
+    memory_router._refresh_persona_press(ticket)
+    assert wallet.charges == [("u1", "persona_refresh", price("persona_refresh"))]

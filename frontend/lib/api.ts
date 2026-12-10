@@ -1424,7 +1424,6 @@ export interface RestructureProposalResponse {
   rationale?: string | null
   playbook?: string | null
   uncertainty?: string | null
-  cost: number               // Myro Coins charged only when the user keeps it
 }
 
 // Skills-section refresh — keep the CV SKILLS line current with the living skill
@@ -1667,7 +1666,6 @@ export interface WeaveInterviewResponse {
   questions: WeaveQuestion[]
   requirements_total: number
   unproven: number
-  cost: number
 }
 export interface WeaveAnswerResponse {
   /** ONE pointed probe back on a thin answer — nothing banked yet. */
@@ -1710,6 +1708,7 @@ export interface WeaveRunResponse {
   cached: boolean
   /** The master changed since this draft — apply would 409; offer a re-run. */
   stale: boolean
+  /** Coins this run charged: the job's pass price when it opened one, else 0. */
   cost: number
   new_coin_balance: number | null
 }
@@ -2069,6 +2068,8 @@ export const cv = {
       intent?: "weave" | "cut" | "verb" | "dedupe"
       /** The exact phrases the row promised to remove, verbatim from the line. */
       target_phrases?: string[]
+      /** The job whose CV this line is on (DECISIONS ENG8). */
+      job_id?: string
     },
   ) =>
     request<RewriteVariantsResponse>("/cv/rewrite-bullet/variants", {
@@ -4183,7 +4184,6 @@ export interface ReachPack {
 export interface ReachPackResponse {
   purchased: boolean
   pack: ReachPack | null
-  cost: number
   new_coin_balance: number | null
   /** A run for this pack is working now (`lib/run-wait.ts`). */
   building?: boolean
@@ -4232,7 +4232,6 @@ export interface PrepBrief {
 export interface PrepBriefResponse {
   purchased: boolean
   brief: PrepBrief | null
-  cost: number
   new_coin_balance: number | null
   /** A run for this brief is working now (`lib/run-wait.ts`). */
   building?: boolean
@@ -4970,8 +4969,6 @@ export const jobs = {
     }
     return res.json()
   },
-  /** SSE stream path for the streamed why-fit. Fed to useStreamingText.start(). */
-  analyseStreamPath: (jobId: string) => `/jobs/analyse/${jobId}/stream`,
   path: (token: string, jobId: string) =>
     request<JobPathResponse>(`/jobs/applications/${encodeURIComponent(jobId)}/path`, {
       headers: { Authorization: `Bearer ${token}` },

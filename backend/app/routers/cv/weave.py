@@ -18,7 +18,6 @@ against — the Job Document when one exists, otherwise the master.
 from __future__ import annotations
 
 import logging
-import uuid
 from collections.abc import Collection
 from datetime import datetime, timezone
 from typing import Literal
@@ -34,7 +33,7 @@ from app.repositories.career_reservoir import (
 from app.repositories.cv import CVVersionsRepository, CVVersionWriteSpec, get_token_cv_repository
 from app.repositories.cv_dump import CvDumpRepository, get_cv_dump_repository
 from app.repositories.jobs import JobsRepository, get_token_jobs_repository
-from app.security import ServiceUnavailable, redact_sensitive_text
+from app.security import ServiceUnavailable
 from app.services import (
     career_reservoir,
     concurrent_reads,
@@ -47,7 +46,7 @@ from app.services import (
     jd_coverage,
     job_history,
     paid_run,
-    xp_policy,
+    press,
     xp_service,
 )
 from app.services.llm_provider import get_blocking_judgment_provider
@@ -90,7 +89,6 @@ class WeaveInterviewResponse(BaseModel):
     #: `len(questions)`: the interview is capped (cv_weave_interview.MAX_QUESTIONS)
     #: and the rest still reach the weave through the requirements digest.
     unproven: int
-    cost: int = xp_policy.price("cv_weave")
 
 
 class WeaveAnswerRequest(BaseModel):
@@ -152,7 +150,8 @@ class WeaveRunResponse(BaseModel):
     proposal: WeaveProposal
     cached: bool = False
     stale: bool = False
-    cost: int = xp_policy.price("cv_weave")
+    #: Coins this run charged: the job's pass price when it opened one, else 0.
+    cost: int = 0
     new_coin_balance: int | None = None
 
 
@@ -409,9 +408,10 @@ async def run_weave(
     jobs_repo: JobsRepository = Depends(get_token_jobs_repository),
     cv_repo: CVVersionsRepository = Depends(get_token_cv_repository),
 ) -> WeaveRunResponse:
-    """The weave. 50 coins per run, charged only after a deliverable proposal
-    exists and only when it reworks a role (`cv_weave.reworks_experience`); a
-    cached proposal replays free unless `refresh` explicitly re-runs.
+    """The weave: a press on the job's pass (DECISIONS ENG8), counted only after
+    a deliverable proposal exists and only when it reworks a role
+    (`cv_weave.reworks_experience`); a cached proposal replays free unless
+    `refresh` explicitly re-runs.
 
     One run per (user, job) at a time (`paid_run`): a second POST while one
     is working gets a 409 and reads the cache through the GET instead of paying
@@ -453,8 +453,7 @@ async def _claimed_run(
             new_coin_balance=balance,
         )
 
-    # Preflight funding so we never spend an LLM call the user can't pay for.
-    await xp_service.assert_can_spend_xp(user.id, xp_policy.price("cv_weave"), "cv_weave")
+    ticket = await press.admit(user.id, "cv_weave", job_id=body.job_id)
 
     jd_text = job.get("job_description") or ""
     answers = [
@@ -485,21 +484,11 @@ async def _claimed_run(
             "Couldn't draft your tailored CV right now. Try again shortly — you were not charged.",
         )
 
-    cost = xp_policy.price("cv_weave") if cv_weave.reworks_experience(proposal) else 0
-    if cost:
-        try:
-            new_balance = await xp_service.charge_or_raise(
-                user.id,
-                cost,
-                "cv_weave",
-                ref_table="job_deepenings",
-                ref_id=f"{body.job_id}:{cv_weave.CACHE_PROMPT_KEY}:{uuid.uuid4().hex[:8]}",
-            )
-        except xp_service.InsufficientXPError as exc:
-            raise HTTPException(
-                status.HTTP_402_PAYMENT_REQUIRED,
-                f"{redact_sensitive_text(exc)} Earn coins by practising a skill, or unlock this later.",
-            ) from exc
+    cost = 0
+    if cv_weave.reworks_experience(proposal):
+        settled = await press.settle(ticket)
+        cost = settled.coins
+        new_balance = settled.balance if settled.balance is not None else await xp_service.get_xp_balance(user.id)
     else:
         logger.info("metric cv_weave.free_no_role_reworked user=%s job=%s", user.id, body.job_id)
         new_balance = await xp_service.get_xp_balance(user.id)

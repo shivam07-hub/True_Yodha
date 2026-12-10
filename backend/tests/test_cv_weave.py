@@ -3,7 +3,8 @@ import asyncio
 import json
 import logging
 
-from app.services import cv_weave, cv_weave_cache, cv_weave_interview, jd_coverage, xp_policy
+from app.services import cv_weave, cv_weave_cache, cv_weave_interview, jd_coverage
+from app.services.xp_policy import JOB_PASS_COINS
 from app.services.cv_weave_interview import StoryMaterial
 from app.services.jd_coverage import CoverageItem
 
@@ -530,19 +531,26 @@ def _client(monkeypatch, jobs_repo, cv_repo, charge_calls):
     async def _no_backfill(_repo, _u, limit=20):
         return 0
 
-    async def _assert_ok(_u, _amt, _action):
-        return 1000
+    from app.services import press
 
-    async def _charge(_u, amount, action, **kwargs):
-        charge_calls.append((amount, action, kwargs.get("ref_id")))
-        return 950
+    class _Wallet:
+        """Every weave opens the job's pass (DECISIONS ENG8): 1000 → 950 after the charge."""
+
+        async def balance(self, _u):
+            return 1000
+
+        async def job_press_cost(self, _u, _job):
+            return JOB_PASS_COINS
+
+        async def settle_job_press(self, _u, job_id):
+            charge_calls.append((JOB_PASS_COINS, "job_pass", job_id))
+            return {"pass_id": len(charge_calls), "opened": True, "charged": JOB_PASS_COINS, "balance": 950}
 
     async def _balance(_u):
         return 950
 
     monkeypatch.setattr(reservoir_service, "backfill_missing_embeddings", _no_backfill)
-    monkeypatch.setattr(weave_router.xp_service, "assert_can_spend_xp", _assert_ok)
-    monkeypatch.setattr(weave_router.xp_service, "charge_or_raise", _charge)
+    monkeypatch.setattr(press, "wallet", _Wallet())
     monkeypatch.setattr(weave_router.xp_service, "get_xp_balance", _balance)
 
     app.dependency_overrides[get_current_user] = lambda: CurrentUser(id="u1", email="t@e.com", token="tok")
@@ -591,8 +599,8 @@ def test_router_weave_charges_on_delivery_and_caches(monkeypatch):
         r = client.post("/cv/weave", json={"job_id": "j1"})
         assert r.status_code == 200, r.text
         body = r.json()
-        assert body["cached"] is False and body["new_coin_balance"] == 950 and body["cost"] == xp_policy.price("cv_weave")
-        assert charges and charges[0][0] == xp_policy.price("cv_weave") and charges[0][1] == "cv_weave"
+        assert body["cached"] is False and body["new_coin_balance"] == 950 and body["cost"] == JOB_PASS_COINS
+        assert charges == [(JOB_PASS_COINS, "job_pass", "j1")]
         assert cv_weave.CACHE_PROMPT_KEY in jobs_repo.deepenings
         got = client.get("/cv/weave/j1")
         assert got.status_code == 200 and got.json()["purchased"] is True and got.json()["applied"] is False

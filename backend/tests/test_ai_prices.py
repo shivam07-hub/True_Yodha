@@ -16,7 +16,7 @@ import pytest
 from fastapi.routing import APIRoute
 
 from app.main import app
-from app.services.xp_policy import AI_PRICES, price
+from app.services.xp_policy import AI_PRICES, JOB_PASS_COINS, price
 from tests.ai_reach_support import SINK, Graph, endpoint_node
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -85,7 +85,10 @@ def test_each_route_has_one_row() -> None:
 @pytest.mark.parametrize("action", sorted(AI_PRICES))
 def test_each_row_says_one_thing(action: str) -> None:
     row = AI_PRICES[action]
-    said = [field for field in ("coins", "owed", "part_of", "exempt") if getattr(row, field) is not None]
+    said = [field for field in ("coins", "job_pass", "owed", "part_of", "exempt") if getattr(row, field) is not None]
+    if row.job_pass == "press" and row.coins is not None:
+        # A press that also runs off a job: on a job it rides the pass, off one it costs `coins`.
+        said.remove("coins")
     assert len(said) == 1, f"{action} sets {said or 'nothing'}; set exactly one"
     assert row.routes
     if row.coins is not None:
@@ -99,6 +102,8 @@ def test_each_row_says_one_thing(action: str) -> None:
         )
     if row.exempt is not None:
         assert row.exempt.strip()
+    if row.job_pass is not None:
+        assert row.job_pass in ("press", "free")
 
 
 def test_price_reads_a_priced_row() -> None:
@@ -106,7 +111,7 @@ def test_price_reads_a_priced_row() -> None:
     assert priced and all(price(action) == coins for action, coins in priced.items())
 
 
-@pytest.mark.parametrize("action", ["gap_plan", "weave_interview", "add_job"])
+@pytest.mark.parametrize("action", ["gap_plan", "weave_interview", "add_job", "cv_weave", "prep_brief"])
 def test_price_refuses_a_row_without_coins(action: str) -> None:
     with pytest.raises(ValueError):
         price(action)
@@ -141,9 +146,8 @@ def _welcome_coins() -> int:
 
 
 @pytest.mark.parametrize(("key", "expected"), [
-    ("analyseJobCost", lambda: price("analyse_job")),
     ("matchRefreshCost", lambda: price("match_run")),
-    ("tailorCost", lambda: price("cv_weave")),
+    ("jobPassCost", lambda: JOB_PASS_COINS),
     ("packCoins", lambda: _pack_coins("apply_pack")),
     ("fullPackCoins", lambda: _pack_coins("filing_intake")),
     ("welcomeBaseline", _welcome_coins),

@@ -1,6 +1,5 @@
 /**
- * One verb on the job playground: Tailor with Mentor lives on the header,
- * priced. The Skills map is not a second door. A zeroed Match meter is hidden
+ * One verb on the job playground: Tailor with Mentor lives on the header. The Skills map is not a second door. A zeroed Match meter is hidden
  * until coverage has something to score.
  */
 import assert from "node:assert/strict"
@@ -16,9 +15,9 @@ const header = read("components/cv/builder/playground-header.tsx")
 
 const code = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "")
 
-test("Tailor with Mentor is one header door, with the cost on that control", () => {
+test("Tailor with Mentor is one header door, with no price on it", () => {
   assert.match(view, /leadLabel=\{tailor\.showLead \? "Tailor with Mentor" : undefined\}/)
-  assert.match(view, /leadCost=\{tailor\.leadCost\}/)
+  assert.doesNotMatch(view, /leadCost/)
   assert.match(view, /onLead=\{tailor\.showLead \? tailor\.onHeader : undefined\}/)
   assert.match(view, /useTailorLanding/)
   assert.doesNotMatch(view, /railFooter/)

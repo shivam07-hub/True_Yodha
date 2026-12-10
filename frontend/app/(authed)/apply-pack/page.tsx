@@ -14,7 +14,7 @@ import { ApplyPackBuy } from "@/components/apply-pack/apply-pack-buy"
 import { heldCheck, useHumanChecks } from "@/components/apply-pack/use-human-checks"
 import { SalePage } from "@/components/sale-gate"
 import { formatCount } from "@/lib/format"
-import { MYRO_COINS_POLICY, tailoredCvsFor } from "@/lib/xp-policy"
+import { MYRO_COINS_POLICY, jobsFor } from "@/lib/xp-policy"
 import { captureAttribution } from "@/lib/attribution"
 import { getAccessToken } from "@/lib/session"
 import { rupees, useCatalogue } from "@/lib/use-catalogue"
@@ -49,7 +49,7 @@ export default function ApplyPackPage() {
         <ul className="ap-contents">
           <li>
             <span className="ap-k">Myro Coins</span>
-            <span>{formatCount(packCoins)} · enough for {tailoredCvsFor(packCoins)} tailored CVs</span>
+            <span>{formatCount(packCoins)} · enough for {jobsFor(packCoins)} jobs</span>
           </li>
           <li>
             <span className="ap-k">Human Check</span>

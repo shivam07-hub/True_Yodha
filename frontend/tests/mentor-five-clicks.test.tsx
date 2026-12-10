@@ -1,6 +1,6 @@
 /**
  * FD2 (2026-10-20): door to Download in five clicks. The Mentor modal's part:
- * "Weave now · up to 50" on every question, "Take all" on a fresh review, and no
+ * "Weave now" on every question, "Take all" on a fresh review, and no
  * "Every line is decided" screen — the modal closes when the last write lands.
  */
 import assert from "node:assert/strict"
@@ -12,14 +12,14 @@ import { WeaveReview } from "../components/cv/builder/weave-review"
 import { interviewActions } from "../lib/cv/interview-actions"
 import type { WeaveStep } from "../lib/cv/weave-steps"
 
-test("a question before the last offers to weave now, at its price", () => {
-  assert.deepEqual(interviewActions(0, 5, 50), { skipLabel: "Skip", weaveNowLabel: "Weave now · up to 50" })
-  assert.deepEqual(interviewActions(3, 5, 50), { skipLabel: "Skip", weaveNowLabel: "Weave now · up to 50" })
+test("a question before the last offers to weave now", () => {
+  assert.deepEqual(interviewActions(0, 5), { skipLabel: "Skip", weaveNowLabel: "Weave now" })
+  assert.deepEqual(interviewActions(3, 5), { skipLabel: "Skip", weaveNowLabel: "Weave now" })
 })
 
 test("the last question keeps one button that skips and weaves", () => {
-  assert.deepEqual(interviewActions(4, 5, 50), { skipLabel: "Skip & weave · up to 50", weaveNowLabel: null })
-  assert.deepEqual(interviewActions(0, 1, 50), { skipLabel: "Skip & weave · up to 50", weaveNowLabel: null })
+  assert.deepEqual(interviewActions(4, 5), { skipLabel: "Skip & weave", weaveNowLabel: null })
+  assert.deepEqual(interviewActions(0, 1), { skipLabel: "Skip & weave", weaveNowLabel: null })
 })
 
 const noop = () => {}

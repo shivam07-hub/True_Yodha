@@ -32,8 +32,11 @@ from app.services import llm_provider as lp
 
 # Routes whose output IS a judgment — a rank, a verdict, a grade, a rationale.
 # Add a route here the day it starts asking a model "is this job good for them".
+# `POST /jobs/analyse/{id}/stream` was the first; it had no caller and was
+# deleted 2026-12-10 (#68 J1). The prep brief is graded against the job's
+# requirements and is held to the same floor.
 JUDGMENT_ROUTES = {
-    ("POST", "/jobs/analyse/{job_id}/stream"),
+    ("POST", "/jobs/{job_id}/prep/brief"),
 }
 
 # The factories that are allowed to serve them. Both derive their tiers from

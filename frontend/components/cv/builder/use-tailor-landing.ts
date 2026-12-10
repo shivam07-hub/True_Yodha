@@ -20,7 +20,6 @@ import {
   type TailorOverlay,
 } from "@/lib/cv/tailor-order"
 
-const WEAVE_COST = 50
 
 // Per job, per browser: this person was already shown Mentor on arrival.
 // Storage can be blocked; then it simply opens again on the next visit.
@@ -101,18 +100,17 @@ export function useTailorLanding(opts: {
 
   const weaveOpens = weaveGet.isSuccess && !(facts.proposal === "current" && facts.acceptComplete)
   const showLead = !(ready && step === "paper")
-  const leadCost = ready && willCharge(step) ? WEAVE_COST : undefined
+  const leadCharges = ready && willCharge(step)
 
   return {
     overlay,
     focusGap,
     pricedPress,
     showLead,
-    leadCost,
     onHeader: () => {
       const next = overlayFor(weaveGet.isSuccess ? step : "proof")
       setFocusGap(null)
-      setPricedPress(leadCost != null)
+      setPricedPress(leadCharges)
       if (next) {
         emitLoopStep(opts.token, "mentor_opened", opts.jobId, "cv_header")
         setOverlay(next)

@@ -49,22 +49,32 @@ def upskilling_award_for(score: int) -> int:
 # row naming a route that no longer exists: a new AI door ships priced, or with
 # its reason written down. A price with no caller is worse than no price.
 #
-# Exactly one of the four is set on each row:
-#   coins    charged per press (the route reads it through `price()`)
-#   owed     runs AI uncharged today; the #68 chunk that prices it
-#   part_of  a step of another action, priced with it (#68 §2.2: one press,
-#            one price, however many AI calls it fans into)
-#   exempt   why it carries no price
+# Each row says one thing:
+#   coins     charged per press (`price()`)
+#   job_pass  "press": on a job, counted on that job's pass (`services/press.py`,
+#             DECISIONS ENG8); a row that can also run off a job carries `coins`
+#             for that case. "free": inside the pass, never charged, never opens it
+#             (it runs by itself when a job's page opens)
+#   owed      runs AI uncharged today; the #68 chunk that prices it
+#   part_of   a step of another action, priced with it (#68 §2.2: one press,
+#             one price, however many AI calls it fans into)
+#   exempt    why it carries no price
 #
 # Every charge has floor 0: the person holds the full price or the press is
 # refused (#68 Q6, nothing goes negative). Owed charges land in P2 (presses),
 # P4 (every judged job, 1 coin) and P5 (visitors).
 
 
+# One job, one pass (DECISIONS ENG8): all AI on a job for one charge.
+JOB_PASS_COINS = 100
+JOB_PASS_PRESSES = 30
+
+
 @dataclass(frozen=True)
 class AIPrice:
     routes: tuple[str, ...]
     coins: int | None = None
+    job_pass: str | None = None
     owed: str | None = None
     part_of: str | None = None
     exempt: str | None = None
@@ -83,33 +93,35 @@ AI_PRICES: dict[str, AIPrice] = {
     ),
     # Flat per Myro Search run (CONTEXT.md "Match Run"); P4 replaces it with 1 coin per job judged.
     "match_run": AIPrice(routes=("POST /preflight/run", "POST /jobs/refresh"), coins=100),
-    # Charged on delivery and only when it reworks experience; the cached proposal replays free.
-    "cv_weave": AIPrice(routes=("POST /cv/weave",), coins=100),
-    # Proposing is free; charged only when the person keeps the proposal.
-    "restructure_cv": AIPrice(routes=("POST /cv/versions/{version_id}/restructure",), coins=50),
-    # Charged on success; replay free. The search list and extension search stay free.
-    "reach_pack": AIPrice(routes=("POST /jobs/{job_id}/reach/pack",), coins=50),
-    "prep_brief": AIPrice(routes=("POST /jobs/{job_id}/prep/brief",), coins=50),  # on success; replay free
-    "analyse_job": AIPrice(routes=("POST /jobs/analyse/{job_id}/stream",), coins=50),
+    # On a job's pass. Counted on delivery and only when it reworks experience; a cached proposal replays free.
+    "cv_weave": AIPrice(routes=("POST /cv/weave",), job_pass="press"),
+    # On a job's pass. Proposing is free; counted when the person keeps the proposal.
+    "restructure_cv": AIPrice(routes=("POST /cv/versions/{version_id}/restructure",), job_pass="press"),
+    # On a job's pass, counted on success; replay free. The search list and extension search stay free.
+    "reach_pack": AIPrice(routes=("POST /jobs/{job_id}/reach/pack",), job_pass="press"),
+    "prep_brief": AIPrice(routes=("POST /jobs/{job_id}/prep/brief",), job_pass="press"),
     # Steps of a priced action.
     "weave_interview": AIPrice(routes=("POST /cv/weave/interview", "POST /cv/weave/answer"), part_of="cv_weave"),
     "myro_search_proposals": AIPrice(routes=("POST /preflight/proposals",), part_of="match_run"),
-    # Charged only when a rewrite or variants come back; a question back is free.
+    # Only when a rewrite or variants come back; a question back is free. On a job's CV
+    # it counts on the job's pass; on the Main CV it costs 50.
     "rewrite_bullet": AIPrice(
         routes=("POST /cv/rewrite-bullet", "POST /cv/rewrite-bullet/stream", "POST /cv/rewrite-bullet/variants"),
-        coins=50,
+        coins=50, job_pass="press",
     ),
-    # Charged before the projected paper is written; refunded if the write fails.
-    "project_rewrite": AIPrice(routes=("POST /cv/reservoir/project",), coins=50),
-    # Charged only when the writer drafted an answer; profile answers are free.
-    "filing_answers": AIPrice(routes=("POST /jobs/{job_id}/filing/answers",), coins=50),
-    # Message 1 of a conversation, then every 11th: 50 per 10 (routers/mentor.charges_turn).
-    "mentor_chat": AIPrice(routes=("POST /mentor/converse",), coins=50),
+    # On a job's pass: counted before the projected paper is written, refunded if the write fails.
+    "project_rewrite": AIPrice(routes=("POST /cv/reservoir/project",), job_pass="press"),
+    # On a job's pass, only when the writer drafted an answer; profile answers are free.
+    "filing_answers": AIPrice(routes=("POST /jobs/{job_id}/filing/answers",), job_pass="press"),
+    # Message 1 of a conversation, then every 11th (routers/mentor.charges_turn): on a job one
+    # press on its pass, off a job 50 per 10 messages.
+    "mentor_chat": AIPrice(routes=("POST /mentor/converse",), coins=50, job_pass="press"),
     # Charged only when a new canvas is written; a skipped refresh is free.
     "persona_refresh": AIPrice(routes=("POST /memory/persona/refresh",), coins=50),
+    # Run by themselves when a job's CV page or Preparation room opens: inside the pass, never charged.
+    "gap_plan": AIPrice(routes=("POST /cv/{job_id}/gap-plan",), job_pass="free"),
+    "jd_coverage": AIPrice(routes=("POST /cv/jd-coverage", "POST /cv/jd-coverage/answer"), job_pass="free"),
     # Runs AI, charged by nobody yet: P2 prices the press.
-    "gap_plan": AIPrice(routes=("POST /cv/{job_id}/gap-plan",), owed="P2"),
-    "jd_coverage": AIPrice(routes=("POST /cv/jd-coverage", "POST /cv/jd-coverage/answer"), owed="P2"),
     "career_ingest": AIPrice(
         routes=("POST /cv/reservoir/ingest", "POST /cv/reservoir/stories/{story_id}/answer"), owed="P2",
     ),

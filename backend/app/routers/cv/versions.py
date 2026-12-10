@@ -30,8 +30,7 @@ from app.services import (
     cv_compose,
     cv_restructure,
     cv_section_order,
-    xp_policy,
-    xp_service,
+    press,
 )
 from app.services.job_path._db import _fetch_targets, _get_job
 from app.services.cv_role_guard import drop_invented
@@ -118,7 +117,6 @@ class RestructureProposalResponse(BaseModel):
     rationale:     str | None = None
     playbook:      str | None = None
     uncertainty:   str | None = None
-    cost:          int = xp_policy.price("restructure_cv")  # charged only on keep
 
 
 class RestructureApplyRequest(BaseModel):
@@ -606,30 +604,18 @@ async def restructure_apply(
     principal: Principal = Depends(get_principal),
     cv_repo: CVVersionsRepository = Depends(get_token_cv_repository),
 ) -> CVVersionResponse:
-    """Keep a restructure proposal: charge the restructure price, then write a new
-    ``polished`` child. Charge fires here (on keep) only — failed/rejected/
-    discarded proposals never reach this endpoint, so they cost nothing (CVJT1).
+    """Keep a restructure proposal: a press on the job's pass (DECISIONS ENG8),
+    then write a new ``polished`` child. The press is counted here (on keep)
+    only — failed/rejected/discarded proposals never reach this endpoint, so
+    they cost nothing (CVJT1).
 
-    Ordering mirrors the CV-upload charge (XP-DB4): charge BEFORE the write so no
-    unpaid version can exist; refund (idempotent on proposal_id) if the write
-    throws after the charge."""
+    Ordering mirrors the CV-upload charge (XP-DB4): settle BEFORE the write so no
+    unpaid version can exist; refund the press if the write throws after it."""
     user_id = principal.id
     parent = _require_job_parent(version_id, user_id, cv_repo)
 
-    try:
-        await xp_service.charge_or_raise(
-            user_id,
-            xp_policy.price("restructure_cv"),
-            "cv_restructure",
-            ref_table="cv_restructure",
-            ref_id=body.proposal_id,
-        )
-    except xp_service.InsufficientXPError as exc:
-        # XP-CTA: the service stays domain-free; the caller owns the recovery copy.
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST,
-            f"{exc.detail} Earn more by practising a skill or logging your diary.",
-        ) from exc
+    ticket = await press.admit(user_id, "restructure_cv", job_id=str(parent["job_id"]))
+    settled = await press.settle(ticket)
 
     next_n = cv_repo.next_user_version_number(user_id)
     structured = drop_invented(
@@ -655,14 +641,7 @@ async def restructure_apply(
     try:
         row = cv_repo.create(user_id, spec)
     except Exception:
-        # Write failed after the charge — give the coins back (idempotent on ref).
-        await xp_service.refund(
-            user_id,
-            xp_policy.price("restructure_cv"),
-            "cv_restructure",
-            "write_failed",
-            ref_table="cv_restructure",
-            ref_id=body.proposal_id,
-        )
+        # Write failed after the press settled — give it back.
+        await press.refund(settled, "write_failed")
         raise
     return _to_response(row)

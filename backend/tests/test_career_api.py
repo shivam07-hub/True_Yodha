@@ -396,7 +396,7 @@ def test_project_endpoint_writes_deterministic_version(monkeypatch, wallet):
     assert resp.status_code == 200
     body = resp.json()
     assert body == {"version_id": 42, "included": 1, "parked": 0, "new_coin_balance": wallet.balance}
-    assert [c[1] for c in wallet.charges] == ["project_rewrite"]
+    assert [c[1] for c in wallet.charges] == ["job_pass"]
     spec = cv_repo.created[0]
     assert spec.kind == "deterministic" and spec.job_id == "j1" and spec.parent_version_id == 7
     assert "Generated 50+ inbound requirements." in spec.body_text
@@ -412,8 +412,8 @@ def test_project_refunds_when_the_paper_cannot_be_written(monkeypatch, wallet):
     with TestClient(app, raise_server_exceptions=False) as client:
         resp = client.post("/cv/reservoir/project", json={"job_id": "j1"}, headers=_H)
     assert resp.status_code == 500
-    assert [c[1] for c in wallet.charges] == ["project_rewrite"]
-    assert [r[1] for r in wallet.refunds] == ["project_rewrite"] and wallet.balance == 1000
+    assert [c[1] for c in wallet.charges] == ["job_pass"]
+    assert [r[1] for r in wallet.refunds] == ["job_pass"] and wallet.balance == 1000
 
 
 def test_project_conflicts_without_stories():

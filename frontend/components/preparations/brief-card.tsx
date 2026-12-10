@@ -14,11 +14,9 @@ import { jobs as jobsApi, type PrepBrief } from "@/lib/api"
 import { serverMessage } from "@/lib/api-error"
 import { Button } from "@/components/ui/button"
 import { useRunWait } from "@/lib/hooks/use-run-wait"
-import { useCoinsGate } from "@/lib/hooks/use-xp-gate"
 import { purchaseWaitVerdict, runOutcomeUnseen } from "@/lib/run-wait"
 import { useXPStore } from "@/store/xpStore"
 
-const BRIEF_COST = 30
 
 function BriefView({ brief }: { brief: PrepBrief }) {
   return (
@@ -60,9 +58,8 @@ function BriefView({ brief }: { brief: PrepBrief }) {
 
 export function BriefCard({ token, jobId }: { token: string; jobId: string }) {
   const applyXpChange = useXPStore((s) => s.applyXpChange)
-  const gate = useCoinsGate({ cost: BRIEF_COST, action: "prep_brief" })
-
-  // Purchased-state (no charge) → "view" vs "get · 30".
+  // Purchased-state (no charge) → "view" vs "get". The brief is a press on the
+  // job's pass (DECISIONS ENG8); the server says when coins are short.
   const state = useQuery({
     queryKey: ["prep-brief", jobId],
     queryFn: () => jobsApi.getPrepBrief(token, jobId),
@@ -121,9 +118,9 @@ export function BriefCard({ token, jobId }: { token: string; jobId: string }) {
         size="sm"
         disabled={state.isLoading}
         loading={writing}
-        onClick={() => gate.attempt(() => buy.mutate())}
+        onClick={() => buy.mutate()}
       >
-        {writing ? "Writing your brief" : `Get the day-of brief · ${BRIEF_COST}`}
+        {writing ? "Writing your brief" : "Get the day-of brief"}
       </Button>
       {failed ? <p className="prp-err">{failed}</p> : null}
     </div>

@@ -1,8 +1,9 @@
 """Preparations room — the paid day-of brief for one application.
 
 Grill locks 2026-07-15 (memory: project_preparations_surface): the prep room's
-one paid artifact. 30 coins, charged on success only, replays free — the exact
-reach-pack contract (job_deepenings cache keyed per user+job).
+one paid artifact. A press on the job's pass (DECISIONS ENG8), counted on success
+only, replays free — the exact reach-pack contract (job_deepenings cache keyed
+per user+job).
 
 The brief grounds on the SAME coverage panel the room shows (cached
 jd_coverage; computed inline on a cache miss so the brief never renders from
@@ -18,13 +19,13 @@ from pydantic import BaseModel
 from app.deps import Principal, get_principal
 from app.repositories.cv import CVVersionsRepository, get_token_cv_repository
 from app.repositories.jobs import JobsRepository, get_token_jobs_repository
-from app.security import ServiceUnavailable, redact_sensitive_text
+from app.security import ServiceUnavailable
 from app.services import (
     jd_coverage,
     job_history,
     paid_run,
     prep_brief as prep_brief_service,
-    xp_policy,
+    press,
     xp_service,
 )
 from app.services.llm_provider import LLMProvider, get_blocking_judgment_provider
@@ -51,7 +52,6 @@ class PrepBrief(BaseModel):
 class PrepBriefResponse(BaseModel):
     purchased: bool
     brief: PrepBrief | None
-    cost: int = xp_policy.price("prep_brief")
     new_coin_balance: int | None = None
     #: A run for this brief is working now. A client that stopped waiting on
     #: the POST reads this until the brief lands or the run ends without one.
@@ -90,8 +90,8 @@ async def create_prep_brief(
     cv_repo: CVVersionsRepository = Depends(get_token_cv_repository),
     provider: LLMProvider = Depends(get_blocking_judgment_provider),
 ) -> PrepBriefResponse:
-    """Generate the day-of brief. 30 coins, charged on success only; a
-    purchased brief replays free (idempotent per user+job).
+    """Generate the day-of brief: a press on the job's pass, counted on success
+    only; a purchased brief replays free (idempotent per user+job).
 
     The compose runs on the BLOCKING judgment lane (paid-strong first), NOT the
     free-first generic chain: this is a judgment-grade artifact the user paid for
@@ -124,8 +124,7 @@ async def _claimed_brief(
     company = meta.get("company_name") or ""
     jd_text = meta.get("job_description") or ""
 
-    # Preflight funding so we never spend an LLM call the user can't pay for.
-    await xp_service.assert_can_spend_xp(user_id, xp_policy.price("prep_brief"), "prep_brief")
+    ticket = await press.admit(user_id, "prep_brief", job_id=job_id)
 
     async def _write() -> dict | None:
         # Ground on the room's own coverage panel — cached, else computed inline
@@ -165,23 +164,10 @@ async def _claimed_brief(
             "Couldn't build the brief right now. Try again shortly — you were not charged.",
         )
 
-    try:
-        new_balance = await xp_service.charge_or_raise(
-            user_id,
-            xp_policy.price("prep_brief"),
-            "prep_brief",
-            ref_table="job_deepenings",
-            ref_id=f"{job_id}:{_BRIEF_PROMPT_KEY}",
-        )
-    except xp_service.InsufficientXPError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_402_PAYMENT_REQUIRED,
-            detail=f"{redact_sensitive_text(exc)} Earn coins by practising a skill, or unlock this later.",
-        ) from exc
-
+    settled = await press.settle(ticket)
     repo.upsert_deepening(user_id, job_id, _BRIEF_PROMPT_KEY, json.dumps(brief))
     return PrepBriefResponse(
         purchased=True,
         brief=PrepBrief(**brief),
-        new_coin_balance=new_balance,
+        new_coin_balance=settled.balance,
     )

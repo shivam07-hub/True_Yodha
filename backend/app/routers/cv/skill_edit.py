@@ -28,7 +28,7 @@ from app.repositories.cv import (
     get_token_cv_repository,
 )
 from app.repositories.scores import ScoresRepository, get_token_scores_repository
-from app.services import background, cv_compose, cv_rewrite, cv_skill_edit, text_stream, xp_service
+from app.services import background, cv_compose, cv_rewrite, cv_skill_edit, press, text_stream, xp_service
 from app.services.llm_provider import get_writer_provider
 from app.services.cv_structured_shape import has_content
 
@@ -94,6 +94,9 @@ class RewriteBulletRequest(BaseModel):
     intent:           str | None = None
     # The exact phrases to remove, verbatim from the user's line.
     target_phrases:   list[str] = Field(default_factory=list)
+    # The job whose CV this line is on: the press counts on that job's pass
+    # (DECISIONS ENG8). None on the Main CV, where a press costs its own price.
+    job_id:           str | None = None
 
 
 class RewriteBulletResponse(BaseModel):
@@ -258,10 +261,10 @@ async def rewrite_bullet(
     principal: Principal = Depends(get_principal),
 ) -> RewriteBulletResponse:
     """Propose a stronger rewrite for ONE bullet, or (no-fabrication guard) ask
-    for the real metric. Stateless — applies nothing. A press is priced (#68
-    `rewrite_bullet`) and charged only when a rewrite comes back; a question
-    back, or a rewrite the guards refuse, is free."""
-    await xp_service.assert_can_press(principal.id, "rewrite_bullet")
+    for the real metric. Stateless — applies nothing. A press (`services/press.py`)
+    settled only when a rewrite comes back; a question back, or a rewrite the
+    guards refuse, is free."""
+    ticket = await press.admit(principal.id, "rewrite_bullet", job_id=body.job_id)
     result = await cv_rewrite.suggest_rewrite(
         body.bullet,
         body.role,
@@ -270,7 +273,7 @@ async def rewrite_bullet(
         allow_no_metric=body.allow_no_metric,
         user_id=principal.id,
     )
-    balance = await xp_service.charge_press(principal.id, "rewrite_bullet") if result["mode"] == "rewrite" else None
+    balance = (await press.settle(ticket)).balance if result["mode"] == "rewrite" else None
     return RewriteBulletResponse(**result, new_coin_balance=balance)
 
 
@@ -284,9 +287,9 @@ async def rewrite_bullet_variants(
     stories first (suggest_metric). The writer floor (strong-only, paid-first) is
     owned inside the service; the user is watching a spinner, so the model returns
     clean bullets, never streamed chain-of-thought. Stateless; accepts go
-    through /rewrite-bullet/apply. Priced and charged like /rewrite-bullet:
-    only when variants come back."""
-    await xp_service.assert_can_press(principal.id, "rewrite_bullet")
+    through /rewrite-bullet/apply. A press like /rewrite-bullet: settled only
+    when variants come back."""
+    ticket = await press.admit(principal.id, "rewrite_bullet", job_id=body.job_id)
     result = await cv_rewrite.suggest_rewrite_variants(
         body.bullet,
         body.role,
@@ -305,9 +308,7 @@ async def rewrite_bullet_variants(
         citations=result.get("citations", []),
         candidate_value=result.get("candidate_value"),
         candidate_source=result.get("candidate_source"),
-        new_coin_balance=(
-            await xp_service.charge_press(principal.id, "rewrite_bullet") if result["mode"] == "variants" else None
-        ),
+        new_coin_balance=(await press.settle(ticket)).balance if result["mode"] == "variants" else None,
     )
 
 
@@ -324,9 +325,9 @@ async def rewrite_bullet_stream(
         error {recoverable:false, message}
     A real rewrite streams `token`* then `done {mode:"rewrite", rewritten_text,
     rationale, citations, new_coin_balance}`. Stateless — applies nothing;
-    accepts still go through /rewrite-bullet/apply. Charged inside `finalize`,
+    accepts still go through /rewrite-bullet/apply. Settled inside `finalize`,
     which runs only on a complete stream that passed the guards."""
-    await xp_service.assert_can_press(principal.id, "rewrite_bullet")
+    ticket = await press.admit(principal.id, "rewrite_bullet", job_id=body.job_id)
     plan = await cv_rewrite.prepare_rewrite(
         body.bullet, body.role, body.missing_keywords, body.metric,
         allow_no_metric=body.allow_no_metric, user_id=principal.id,
@@ -360,9 +361,9 @@ async def rewrite_bullet_stream(
         if result.get("mode") == "error":
             raise text_stream.StreamAbort(result.get("rationale") or "No rewrite produced.", recoverable=True)
         try:
-            balance = await xp_service.charge_press(principal.id, "rewrite_bullet")
+            balance = (await press.settle(ticket)).balance
         except xp_service.InsufficientXPError as exc:
-            raise text_stream.StreamAbort("Out of tokens.", recoverable=False) from exc
+            raise text_stream.StreamAbort(str(exc.detail), recoverable=False) from exc
         return {
             "mode": "rewrite",
             "rewritten_text": result["rewritten_text"],

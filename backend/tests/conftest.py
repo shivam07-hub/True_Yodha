@@ -173,45 +173,111 @@ def snapshot_writes(monkeypatch: pytest.MonkeyPatch) -> RecordedSnapshotWrites:
 
 
 class RecordedWallet:
-    """The coin wallet with no database: each priced press's preflight, charge and refund."""
+    """The coin wallet with no database, behind `services/press.py`'s seam.
+
+    Job passes follow the same rules as `settle_job_press` (migration
+    20261210100000): the first press on a job opens a pass for its price, the
+    next presses up to the limit ride on it, the one after opens the next pass.
+    `paid_before` holds jobs charged before passes existed (they open free).
+    """
 
     def __init__(self, balance: int) -> None:
         self.balance = balance
-        self.preflights: list[tuple[str, str]] = []
+        self.admitted: list[tuple[str, str, str | None]] = []
         self.charges: list[tuple[str, str, int]] = []
         self.refunds: list[tuple[str, str, int]] = []
+        self.passes: dict[tuple[str, str], list[dict]] = {}
+        self.paid_before: set[tuple[str, str]] = set()
+        self._ids = 0
+
+    def _open(self, user_id: str, job_id: str) -> dict | None:
+        rows = self.passes.get((user_id, job_id))
+        return rows[-1] if rows else None
+
+    async def balance_of(self, user_id: str) -> int:
+        return self.balance
+
+    async def job_press_cost(self, user_id: str, job_id: str) -> int:
+        from app.services.xp_policy import JOB_PASS_COINS, JOB_PASS_PRESSES
+
+        current = self._open(user_id, job_id)
+        if current is not None and current["presses"] + 1 <= JOB_PASS_PRESSES:
+            return 0
+        if current is None and (user_id, job_id) in self.paid_before:
+            return 0
+        return JOB_PASS_COINS
+
+    async def settle_job_press(self, user_id: str, job_id: str) -> dict:
+        from app.services.xp_policy import JOB_PASS_COINS, JOB_PASS_PRESSES
+
+        current = self._open(user_id, job_id)
+        if current is not None and current["presses"] + 1 <= JOB_PASS_PRESSES:
+            current["presses"] += 1
+            return {"pass_id": current["id"], "opened": False, "charged": 0, "balance": None}
+        price = 0 if current is None and (user_id, job_id) in self.paid_before else JOB_PASS_COINS
+        if self.balance < price:
+            return {"refused": True, "balance": self.balance}
+        self.balance -= price
+        self._ids += 1
+        generation = 1 if current is None else current["generation"] + 1
+        self.passes.setdefault((user_id, job_id), []).append(
+            {"id": self._ids, "generation": generation, "presses": 1, "coins": price},
+        )
+        if price:
+            self.charges.append((user_id, "job_pass", price))
+        return {"pass_id": self._ids, "opened": True, "charged": price, "balance": self.balance if price else None}
+
+    async def unsettle_job_press(self, user_id: str, pass_id: int, opened: bool, reason: str) -> int | None:
+        for rows in self.passes.values():
+            for row in rows:
+                if row["id"] != pass_id:
+                    continue
+                if opened and row["presses"] <= 1:
+                    rows.remove(row)
+                    if row["coins"]:
+                        self.balance += row["coins"]
+                        self.refunds.append((user_id, "job_pass", row["coins"]))
+                        return self.balance
+                    return None
+                row["presses"] = max(row["presses"] - 1, 0)
+                return None
+        return None
+
+    async def charge(self, user_id: str, amount: int, action: str, ref_id: str) -> int:
+        from app.services import xp_service
+
+        if self.balance < amount:
+            raise xp_service.InsufficientXPError(amount=amount, balance=self.balance, action=action)
+        self.balance -= amount
+        self.charges.append((user_id, action, amount))
+        return self.balance
+
+    async def refund(self, user_id: str, amount: int, action: str, reason: str, ref_id: str) -> int:
+        self.balance += amount
+        self.refunds.append((user_id, action, amount))
+        return self.balance
 
 
 @pytest.fixture
 def wallet(monkeypatch: pytest.MonkeyPatch) -> RecordedWallet:
-    """Opt in where a route charges a press (#68 P2); set `.balance` to test a refusal."""
-    from fastapi import HTTPException
-
-    from app.services import xp_service
-    from app.services.xp_policy import price
+    """Opt in where a route settles a press (#68 J1); set `.balance` to test a refusal."""
+    from app.services import press
 
     recorded = RecordedWallet(balance=1000)
+    real_admit = press.admit
 
-    async def assert_can_press(user_id: str, action: str) -> int:
-        recorded.preflights.append((user_id, action))
-        if recorded.balance < price(action):
-            raise HTTPException(status_code=400, detail="Insufficient Myro Coins")
-        return recorded.balance
+    async def admit(user_id: str, action: str, *, job_id: str | None = None) -> press.Ticket:
+        recorded.admitted.append((user_id, action, job_id))
+        return await real_admit(user_id, action, job_id=job_id)
 
-    async def charge_press(user_id: str, action: str, *, ref_table: str = "press", ref_id: str | None = None) -> int:
-        amount = price(action)
-        if recorded.balance < amount:
-            raise xp_service.InsufficientXPError(amount=amount, balance=recorded.balance, action=action)
-        recorded.balance -= amount
-        recorded.charges.append((user_id, action, amount))
-        return recorded.balance
+    class _Adapter:
+        balance = staticmethod(recorded.balance_of)
+        job_press_cost = staticmethod(recorded.job_press_cost)
+        settle_job_press = staticmethod(recorded.settle_job_press)
+        unsettle_job_press = staticmethod(recorded.unsettle_job_press)
+        charge = staticmethod(recorded.charge)
+        refund = staticmethod(recorded.refund)
 
-    async def refund(user_id: str, amount: int, action: str, reason: str, *, ref_table: str, ref_id: str) -> int:
-        recorded.balance += amount
-        recorded.refunds.append((user_id, action, amount))
-        return recorded.balance
-
-    monkeypatch.setattr(xp_service, "assert_can_press", assert_can_press)
-    monkeypatch.setattr(xp_service, "charge_press", charge_press)
-    monkeypatch.setattr(xp_service, "refund", refund)
+    monkeypatch.setattr(press, "wallet", _Adapter())
+    monkeypatch.setattr(press, "admit", admit)
     return recorded

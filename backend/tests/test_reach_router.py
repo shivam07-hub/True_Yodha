@@ -1,10 +1,11 @@
 """Reach search router — free, auth-gated, no coin charge, no persist.
 
-Also guards the 50-coin pack against the charge rule (CONTEXT.md "Coin balance"):
-coins are charged only if the LLM was charged, so a provider that returns nothing
-usable must cost the user nothing. Every other paid surface asserts this
-(`test_post_provider_failure_is_503_and_never_charges`, the analyse-stream
-equivalent); the pack was the one paid route with no router test at all.
+Also guards the outreach pack (a press on the job's pass, DECISIONS ENG8)
+against the charge rule (CONTEXT.md "Coin balance"): coins are charged only if
+the LLM was charged, so a provider that returns nothing usable must cost the
+user nothing. Every other paid surface asserts this
+(`test_post_provider_failure_is_503_and_never_charges`); the pack was the one
+paid route with no router test at all.
 """
 from __future__ import annotations
 
@@ -75,19 +76,8 @@ class _DeadProvider:
         return "no json here"
 
 
-def test_reach_pack_provider_failure_is_503_and_never_charges(monkeypatch):
+def test_reach_pack_provider_failure_is_503_and_never_charges(wallet):
     repo = _FakeJobsRepo()
-    charged: list = []
-
-    async def _charge(*a, **kw):
-        charged.append(a)
-        return 0
-
-    async def _assert_can_spend(*_a, **_kw):
-        return None
-
-    monkeypatch.setattr(xp_service, "assert_can_spend_xp", _assert_can_spend)
-    monkeypatch.setattr(xp_service, "charge_or_raise", _charge)
 
     provider = _DeadProvider()
     client = _client()
@@ -108,11 +98,11 @@ def test_reach_pack_provider_failure_is_503_and_never_charges(monkeypatch):
     # rather than 503-ing somewhere earlier for an unrelated reason.
     assert provider.calls == 1
     # The whole point: no deliverable, no LLM value delivered, no coins taken.
-    assert charged == []
+    assert wallet.charges == []
     assert repo.deepenings == {}
 
 
-def test_reach_pack_post_replays_cached_purchase_without_charging(monkeypatch):
+def test_reach_pack_post_replays_cached_purchase_without_charging(monkeypatch, wallet):
     """A Retry after the client gave up on a run that then finished pays nothing:
     the second POST finds the pack the first one cached and replays it."""
     pack = {
@@ -123,17 +113,11 @@ def test_reach_pack_post_replays_cached_purchase_without_charging(monkeypatch):
     }
     repo = _FakeJobsRepo()
     repo.deepenings["reach_pack"] = json.dumps(pack)
-    charged: list = []
-
-    async def _charge(*a, **kw):
-        charged.append(a)
-        return 0
 
     async def _balance(*_a, **_kw):
         return 3000
 
     monkeypatch.setattr(xp_service, "get_xp_balance", _balance)
-    monkeypatch.setattr(xp_service, "charge_or_raise", _charge)
 
     provider = _DeadProvider()
     client = _client()
@@ -148,7 +132,7 @@ def test_reach_pack_post_replays_cached_purchase_without_charging(monkeypatch):
     assert resp.json()["pack"] == pack
     assert resp.json()["new_coin_balance"] == 3000
     assert provider.calls == 0
-    assert charged == []
+    assert wallet.admitted == [] and wallet.charges == []
 
 
 # ── one run per (user, job) at a time (paid_run) ──────────────────────────────
@@ -181,21 +165,10 @@ class _HeldProvider:
         return _PACK_REPLY
 
 
-def _held_pack_client(
-    monkeypatch, repo: _FakeJobsRepo, charged: list, provider: _HeldProvider,
-) -> None:
+def _held_pack_client(monkeypatch, repo: _FakeJobsRepo, provider: _HeldProvider) -> None:
     from app.config import settings
 
-    async def _charge(*a, **kw):
-        charged.append(a)
-        return 2950
-
-    async def _assert_can_spend(*_a, **_kw):
-        return None
-
     monkeypatch.setattr(settings, "redis_url", "")
-    monkeypatch.setattr(xp_service, "assert_can_spend_xp", _assert_can_spend)
-    monkeypatch.setattr(xp_service, "charge_or_raise", _charge)
     _client()
     app.dependency_overrides[get_token_jobs_repository] = lambda: repo
     app.dependency_overrides[get_token_cv_repository] = lambda: _FakeCVRepo()
@@ -203,12 +176,12 @@ def _held_pack_client(
     app.dependency_overrides[get_llm_provider] = lambda: provider
 
 
-def test_a_second_pack_post_while_the_first_works_never_runs_or_charges(monkeypatch):
+def test_a_second_pack_post_while_the_first_works_never_runs_or_charges(monkeypatch, wallet):
     """A Retry after the client gave up, a double click, a second tab: the first
     run holds the claim, the second is told it is still working and never
     reaches the model or the wallet, and the GET says a run is building."""
-    repo, charged, provider = _FakeJobsRepo(), [], _HeldProvider()
-    _held_pack_client(monkeypatch, repo, charged, provider)
+    repo, charged, provider = _FakeJobsRepo(), wallet.charges, _HeldProvider()
+    _held_pack_client(monkeypatch, repo, provider)
 
     async def _scenario():
         transport = httpx.ASGITransport(app=app)
@@ -238,13 +211,13 @@ def test_a_second_pack_post_while_the_first_works_never_runs_or_charges(monkeypa
     assert len(charged) == 1, charged
 
 
-def test_a_pack_that_outruns_its_bound_charges_nothing_and_frees_the_claim(monkeypatch):
+def test_a_pack_that_outruns_its_bound_charges_nothing_and_frees_the_claim(monkeypatch, wallet):
     """The model work is bounded below the claim's lifetime, so a slow provider
     ladder cannot finish after its claim expired and race a successor."""
     monkeypatch.setattr(paid_run, "RUN_SECONDS", 0.05)
-    repo, charged = _FakeJobsRepo(), []
+    repo, charged = _FakeJobsRepo(), wallet.charges
     # Answers well after the bound: unbounded, it would be delivered and charged.
-    _held_pack_client(monkeypatch, repo, charged, _HeldProvider(slow=1.0))
+    _held_pack_client(monkeypatch, repo, _HeldProvider(slow=1.0))
     client = TestClient(app)
 
     resp = client.post("/jobs/j1/reach/pack")

@@ -113,9 +113,8 @@ interface PlaygroundHeaderProps {
    *  the next step is Apply. Desktop keeps positions and moves only emphasis;
    *  a phone gives the accent its wide first slot (playground-v2-rail.css). */
   secondaryLeads?: boolean
-  /** The one named door — Tailor with Mentor. Accent. Cost only when this tap charges. */
+  /** The one named door — Tailor with Mentor. Accent. */
   leadLabel?: string
-  leadCost?: number
   onLead?: () => void
 }
 
@@ -126,7 +125,7 @@ export function PlaygroundHeader({
   brandLabel, scoreCaption, hideScore, statusValue, hideBack, hideApply,
   backLabel = "Back to CV library",
   onSaveJobMeta, onJobLine, secondaryLabel, onSecondary, secondaryHint, secondaryDisabled,
-  secondaryLeads, leadLabel, leadCost, onLead,
+  secondaryLeads, leadLabel, onLead,
 }: PlaygroundHeaderProps) {
   // One accent on the header, on the step that comes next: Apply once the
   // downloaded file is this sheet, else the Mentor door while it is offered,
@@ -265,7 +264,6 @@ export function PlaygroundHeader({
       {leadLabel && onLead && (
         <button type="button" className={rank("lead")} onClick={onLead}>
           {leadLabel}
-          {leadCost != null && <span className="cvb-v2-leadcost">{leadCost}</span>}
         </button>
       )}
 

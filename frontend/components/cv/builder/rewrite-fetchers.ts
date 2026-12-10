@@ -36,6 +36,9 @@ interface FetcherOpts {
   role: string | null
   fix?: V2Fix | null
   quantifyOnly: boolean
+  /** The job whose CV this line is on: the rewrite counts on that job's pass.
+   *  Absent on the Main CV, where a rewrite costs its own price. */
+  jobId?: string
 }
 
 export const rewriteFetcher = {
@@ -52,6 +55,7 @@ export const rewriteFetcher = {
         allow_no_metric: opts.quantifyOnly ? false : allowNoMetric,
         intent: intent ?? undefined,
         target_phrases: opts.fix?.offenders ?? [],
+        job_id: opts.jobId,
       })
       return {
         mode: res.mode,

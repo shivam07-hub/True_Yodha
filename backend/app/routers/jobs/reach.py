@@ -3,8 +3,8 @@
 The free tier (ADR-0018 Path 2): for a job Myro holds, return the roles to
 search for + search URLs the user opens in their OWN browser. No persist, no
 LLM, no coin charge. Myro constructs queries; it never fetches or stores the
-results. The paid 50-coin outreach pack (drafted message + timing + warm
-intros) is the other endpoint.
+results. The paid outreach pack (drafted message + timing + warm intros, a
+press on the job's pass, DECISIONS ENG8) is the other endpoint.
 
 Both read the job by id from Myro's own record. The caller names the job; it
 never re-describes it. The free search used to take title/company/JD in the
@@ -25,8 +25,8 @@ from app.repositories.connections import (
 )
 from app.repositories.cv import CVVersionsRepository, get_token_cv_repository
 from app.repositories.jobs import JobsRepository, get_token_jobs_repository
-from app.security import ServiceUnavailable, redact_sensitive_text
-from app.services import paid_run, xp_policy, xp_service
+from app.security import ServiceUnavailable
+from app.services import paid_run, press, xp_service
 from app.services import reach_pack as reach_pack_service
 from app.services.connections_import import format_warm_connection
 from app.services.llm_provider import LLMProvider, get_llm_provider
@@ -91,7 +91,7 @@ def reach_search(
     )
 
 
-# ── Paid outreach pack (50 coins, ADR-0018 Path 2) ────────────────────────────
+# ── Paid outreach pack (a press on the job's pass, ADR-0018 Path 2) ───────────
 
 
 class ReachPack(BaseModel):
@@ -104,7 +104,6 @@ class ReachPack(BaseModel):
 class ReachPackResponse(BaseModel):
     purchased: bool
     pack: ReachPack | None
-    cost: int = xp_policy.price("reach_pack")
     new_coin_balance: int | None = None
     #: A run for this pack is working now. A client that stopped waiting on the
     #: POST reads this until the pack lands or the run ends without one.
@@ -128,7 +127,7 @@ def get_reach_pack(
     repo: JobsRepository = Depends(get_token_jobs_repository),
 ) -> ReachPackResponse:
     """Replay a purchased pack for free. UI reads this to show 'view' vs
-    'get · 50 coins' without charging. `building` is one Redis read: the claim
+    'get' without charging. `building` is one Redis read: the claim
     a run holds."""
     building = paid_run.in_flight(principal.id, job_id, _PACK_PROMPT_KEY)
     cached = _cached_pack(repo, principal.id, job_id)
@@ -144,8 +143,8 @@ async def create_reach_pack(
     connections_repo: ConnectionsRepository = Depends(get_token_connections_repository),
     provider: LLMProvider = Depends(get_llm_provider),
 ) -> ReachPackResponse:
-    """Generate the full outreach pack for a job. 50 coins, charged on success
-    only; a purchased pack replays free (idempotent per user+job).
+    """Generate the full outreach pack for a job: a press on the job's pass,
+    counted on success only; a purchased pack replays free (idempotent per user+job).
 
     One run per (user, job) at a time (`paid_run`): a second POST while one is
     working gets a 409 and reads the GET instead of paying again."""
@@ -172,8 +171,7 @@ async def _claimed_pack(
     company = meta.get("company_name") or ""
     description = meta.get("job_description") or ""
 
-    # Preflight funding so we never spend an LLM call the user can't pay for.
-    await xp_service.assert_can_spend_xp(user_id, xp_policy.price("reach_pack"), "reach_pack")
+    ticket = await press.admit(user_id, "reach_pack", job_id=job_id)
 
     intel = build_reach_intel(job_title=role, job_description=description, company=company)
     baseline = cv_repo.latest_baseline(user_id) or {}
@@ -200,23 +198,10 @@ async def _claimed_pack(
             "Couldn't build the outreach plan right now. Try again shortly — you were not charged.",
         )
 
-    try:
-        new_balance = await xp_service.charge_or_raise(
-            user_id,
-            xp_policy.price("reach_pack"),
-            "reach_pack",
-            ref_table="job_deepenings",
-            ref_id=f"{job_id}:{_PACK_PROMPT_KEY}",
-        )
-    except xp_service.InsufficientXPError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_402_PAYMENT_REQUIRED,
-            detail=f"{redact_sensitive_text(exc)} Earn coins by practising a skill, or unlock this later.",
-        ) from exc
-
+    settled = await press.settle(ticket)
     repo.upsert_deepening(user_id, job_id, _PACK_PROMPT_KEY, json.dumps(pack))
     return ReachPackResponse(
         purchased=True,
         pack=ReachPack(**pack),
-        new_coin_balance=new_balance,
+        new_coin_balance=settled.balance,
     )

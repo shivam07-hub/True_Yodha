@@ -332,7 +332,6 @@ export function PlaygroundView({
         delta={provedGain}
         canApply
         leadLabel={tailor.showLead ? "Tailor with Mentor" : undefined}
-        leadCost={tailor.leadCost}
         onLead={tailor.showLead ? tailor.onHeader : undefined}
         primaryLabel={pdfBusy ? "Preparing…" : "Download CV"}
         applyHint="Download this CV"
@@ -381,7 +380,7 @@ export function PlaygroundView({
         onDismissFix={f => dismiss(f.id)}
         applying={patchJobCvPending || patchMaster.isPending}
         makeFetcher={(bullet, fix) =>
-          rewriteFetcher.authed(token, bullet, { role: m.jobTitle, fix, quantifyOnly: fix?.kind === "Quantify" })}
+          rewriteFetcher.authed(token, bullet, { role: m.jobTitle, fix, quantifyOnly: fix?.kind === "Quantify", jobId })}
         onApplyRewrite={applyRewrite}
         onEditLine={editJobLine}
         onToggleHidden={toggleItem}

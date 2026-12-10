@@ -132,11 +132,6 @@
 }
 .cvb-v2-secondarybtn:hover { border-color: var(--tm-int-border); }
 .cvb-v2-secondarybtn:disabled { opacity: 0.4; cursor: not-allowed; }
-.cvb-v2-leadcost {
-  font-family: var(--tm-font-mono); font-size: var(--tm-fs-caption); font-weight: 600;
-  padding: 1px 6px; border-radius: var(--tm-button-radius);
-  background: color-mix(in srgb, var(--tm-interactive-fg) 18%, transparent);
-}
 
 /* ── main split ── */
 .cvb-v2-main {

@@ -33,7 +33,6 @@ interface TailorWeaveProps {
   company: string
   jobTitle: string
   loomRoles: string[]
-  cost?: number
   /** Playground coverage has a result — interview may share that cache. */
   coverageSettled: boolean
   coverageFailed?: boolean
@@ -49,7 +48,7 @@ interface TailorWeaveProps {
 }
 
 export function TailorWeave({
-  token, jobId, company, jobTitle, loomRoles, cost = 50,
+  token, jobId, company, jobTitle, loomRoles,
   coverageSettled, coverageFailed = false, onRetryCoverage, pricedPress = false,
   currentSummary = "", currentSkillsLine = "",
   onApplied, onClose,
@@ -261,7 +260,7 @@ export function TailorWeave({
   }
 
   const q = questions[qIdx]
-  const actions = interviewActions(qIdx, questions.length, cost)
+  const actions = interviewActions(qIdx, questions.length)
 
   // To <body>: the app shell's <main> is its own stacking context (z-index 2),
   // so inside it the phone's top bar and bottom nav painted over the overlay —
@@ -312,7 +311,7 @@ export function TailorWeave({
                 {Array.from(new Set(loomRoles)).slice(0, 4).map(role => <li key={role}>{role}</li>)}
               </ul>
               <div className="tw-start-actions">
-                <Button onClick={pressStart}>{startLabel(cost)}</Button>
+                <Button onClick={pressStart}>{startLabel()}</Button>
               </div>
             </div>
           )}

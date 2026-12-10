@@ -30,7 +30,7 @@ from app.schemas.user_memory import (
     PersonaTimelineRole,
     UpdateMemoryRequest,
 )
-from app.services import xp_service
+from app.services import press, xp_service
 
 logger = logging.getLogger(__name__)
 
@@ -186,24 +186,24 @@ async def refresh_persona(
     background_tasks: BackgroundTasks,
     user: CurrentUser = Depends(get_current_user),
 ) -> dict[str, bool]:
-    """Explicit re-synthesis (still gently rate-limited server-side). A press is
-    priced (#68 `persona_refresh`) and charged only when a new canvas is written;
-    one the rate limit or a thin record skips is free."""
-    await xp_service.assert_can_press(user.id, "persona_refresh")
-    background_tasks.add_task(_refresh_persona_press, user.id)
+    """Explicit re-synthesis (still gently rate-limited server-side). A press
+    (`services/press.py`) settled only when a new canvas is written; one the
+    rate limit or a thin record skips is free."""
+    ticket = await press.admit(user.id, "persona_refresh")
+    background_tasks.add_task(_refresh_persona_press, ticket)
     return {"scheduled": True}
 
 
-def _refresh_persona_press(user_id: str) -> None:
+def _refresh_persona_press(ticket: press.Ticket) -> None:
     import asyncio
 
     from app.services import persona_synthesis
 
-    if not persona_synthesis.maybe_synthesize(user_id, True):
+    if not persona_synthesis.maybe_synthesize(ticket.user_id, True):
         return
     try:
-        asyncio.run(xp_service.charge_press(user_id, "persona_refresh"))
+        asyncio.run(press.settle(ticket))
     except xp_service.InsufficientXPError:
         # Spent below the price between the press and the write: the canvas
         # stands, the charge does not (a balance never goes under 0, #68 Q6).
-        logger.warning("metric persona_refresh.unpaid user=%s", user_id)
+        logger.warning("metric persona_refresh.unpaid user=%s", ticket.user_id)

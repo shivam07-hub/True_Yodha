@@ -275,7 +275,7 @@ export function GapSession({
         <div className="cvb-gs-body">
           {card?.kind === "latent" && (
             <SurfaceCard
-              key={`latent-${pos}`} token={token} card={card}
+              key={`latent-${pos}`} token={token} jobId={jobId} card={card}
               onResolved={onResolved} onSkip={skip}
             />
           )}
@@ -384,14 +384,14 @@ function LiveMeter({ proof, startProved }: { proof: AsksProved; startProved: num
 
 // ── Latent: surface a hidden skill onto its host bullet ──────────────────────
 
-function SurfaceCard({ token, card, onResolved, onSkip }: {
-  token: string; card: HostBulletCard; onResolved: (surfaced: SurfacedLine) => void; onSkip: () => void
+function SurfaceCard({ token, jobId, card, onResolved, onSkip }: {
+  token: string; jobId: string; card: HostBulletCard; onResolved: (surfaced: SurfacedLine) => void; onSkip: () => void
 }) {
   const keywords = card.skills.map(s => s.display_name)
   // Surfacing names a term the line already implies — the minimal weave edit, not a
   // reframe (a reframe drops the user's numbers and the guard rejects every draft).
   const { phase, proposed, setProposed, rationale, version, reworking, streaming, applying, propose, refine, accept, reset, errMsg } =
-    useRewrite(token, card.bullet_text, keywords, card, "weave")
+    useRewrite(token, jobId, card.bullet_text, keywords, card, "weave")
 
   return (
     <article className="cvb-gs-card">
@@ -438,7 +438,7 @@ function ShallowCard({ token, jobId, card, onResolved, onSkip }: {
   }
   const host = card.host!
   const { phase, proposed, setProposed, rationale, version, reworking, streaming, applying, propose, refine, accept, reset, errMsg } =
-    useRewrite(token, host.bullet_text, [card.display_name], host)
+    useRewrite(token, jobId, host.bullet_text, [card.display_name], host)
 
   return (
     <article className="cvb-gs-card">
@@ -501,6 +501,8 @@ function ShallowCard({ token, jobId, card, onResolved, onSkip }: {
 
 function useRewrite(
   token: string,
+  /** The job whose CV this line is on: the rewrite counts on that job's pass. */
+  jobId: string,
   bullet: string,
   keywords: string[],
   host: { section: string; item_index: number; bullet_index: number },
@@ -534,10 +536,11 @@ function useRewrite(
   }, [streaming, stream.text])
 
   function startStream(body: Record<string, unknown>, mode: "propose" | "refine") {
+    const sent = { ...body, job_id: jobId }
     modeRef.current = mode
-    lastBodyRef.current = body
+    lastBodyRef.current = sent
     setStreaming(true); setErrMsg(null)
-    stream.start(cvApi.rewriteBulletStreamPath, token, onStreamDone, body)
+    stream.start(cvApi.rewriteBulletStreamPath, token, onStreamDone, sent)
   }
 
   function onStreamDone(ev: StreamEvent) {
@@ -779,19 +782,20 @@ function UpgradeRow({ token, jobId, upgrade, onApplied }: {
   }
 
   return (
-    <ClaimableUpgrade token={token} upgrade={upgrade} host={host} meta={meta} onApplied={onApplied} />
+    <ClaimableUpgrade token={token} jobId={jobId} upgrade={upgrade} host={host} meta={meta} onApplied={onApplied} />
   )
 }
 
-function ClaimableUpgrade({ token, upgrade, host, meta, onApplied }: {
+function ClaimableUpgrade({ token, jobId, upgrade, host, meta, onApplied }: {
   token: string
+  jobId: string
   upgrade: UpgradeOffer
   host: NonNullable<UpgradeOffer["host"]>
   meta: React.ReactNode
   onApplied: (surfaced?: SurfacedLine) => void
 }) {
   const { phase, proposed, setProposed, rationale, version, reworking, streaming, applying, propose, refine, accept, reset, errMsg } =
-    useRewrite(token, host.bullet_text, [upgrade.display_name], host)
+    useRewrite(token, jobId, host.bullet_text, [upgrade.display_name], host)
 
   if (phase === "intro") {
     return (

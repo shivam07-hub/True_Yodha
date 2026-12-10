@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from app.database import get_supabase_admin
 from app.deps import Principal, get_principal
 from app.repositories.search_queries import SearchQueriesRepository
-from app.services import mentor, mentor_learn, xp_service
+from app.services import mentor, mentor_learn, press
 from app.services.llm_provider import LLMProvider, get_interactive_provider
 
 router = APIRouter(prefix="/mentor", tags=["mentor"])
@@ -31,6 +31,9 @@ class MentorConverseRequest(BaseModel):
     # proposals it cannot reason about.
     surface: Literal["cv", "skills", "job_intent", "prep"]
     messages: list[MentorMessage] = Field(min_length=1, max_length=20)
+    # The job this conversation is about, when opened on one: its counted turns
+    # are presses on that job's pass (DECISIONS ENG8). None off a job.
+    job_id: str | None = None
 
 
 class MentorFilterDiff(BaseModel):
@@ -59,7 +62,8 @@ MESSAGES_PER_PRICE = 10
 
 
 def charges_turn(messages: list[dict[str, str]]) -> bool:
-    """Message 1 of a conversation is charged, then every 11th: 50 per 10.
+    """Message 1 of a conversation is a press, then every 11th: one per 10.
+    Off a job a press costs 50; on a job it counts on the job's pass.
 
     The client sends the whole conversation each turn (`myro-chat.tsx`), so the
     person's turn number is the count of their messages in it.
@@ -78,12 +82,10 @@ async def converse(
     db = get_supabase_admin()
     messages = [m.model_dump() for m in body.messages]
     turn_text = mentor.last_user_turn(messages)
-    priced = charges_turn(messages)
-    if priced:
-        await xp_service.assert_can_press(principal.id, "mentor_chat")
+    ticket = await press.admit(principal.id, "mentor_chat", job_id=body.job_id) if charges_turn(messages) else None
 
     turn = await mentor.converse(db, principal.id, body.surface, messages, provider)
-    balance = await xp_service.charge_press(principal.id, "mentor_chat") if priced and turn.answered else None
+    balance = (await press.settle(ticket)).balance if ticket is not None and turn.answered else None
 
     if turn_text:
         # Best-effort, both off the reply. The query log feeds the batch

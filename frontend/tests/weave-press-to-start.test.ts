@@ -1,6 +1,6 @@
 /**
- * A weave run charges up to 50 coins, so it starts only on a press of a
- * control that showed that price (Shivam, 2026-11-17).
+ * A weave run can open the job's pass (DECISIONS ENG8), so it starts only on
+ * a press (Shivam, 2026-11-17). No button carries a price (#68 Q5).
  *
  * Before: when the interview had no question, or the draft was stale, the
  * overlay ran the weave the moment it opened. It opened by itself on a
@@ -17,25 +17,25 @@ import { interviewActions, openingRun, startLabel } from "../lib/cv/interview-ac
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8")
 const code = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "")
 
-test("a run starts by itself only after a priced press", () => {
+test("a run starts by itself only after a press", () => {
   assert.equal(openingRun({ questions: 0, staleDraft: false, pricedPress: true }), "run")
   assert.equal(openingRun({ questions: 0, staleDraft: false, pricedPress: false }), "start")
   assert.equal(openingRun({ questions: 0, staleDraft: true, pricedPress: true }), "refresh")
   assert.equal(openingRun({ questions: 0, staleDraft: true, pricedPress: false }), "start")
 })
 
-test("questions are asked whoever opened it, and their buttons carry the price", () => {
+test("questions are asked whoever opened it, and no button carries a price", () => {
   assert.equal(openingRun({ questions: 2, staleDraft: false, pricedPress: false }), "interview")
   assert.equal(openingRun({ questions: 2, staleDraft: false, pricedPress: true }), "interview")
-  assert.equal(startLabel(50), "Weave now · up to 50")
-  assert.equal(interviewActions(0, 3, 50).weaveNowLabel, startLabel(50))
+  assert.equal(startLabel(), "Weave now")
+  assert.equal(interviewActions(0, 3).weaveNowLabel, startLabel())
 })
 
-test("only the header's priced button counts as a priced press", () => {
+test("only the header's button counts as a press", () => {
   const hook = code(read("components/cv/builder/use-tailor-landing.ts"))
   assert.match(hook, /const \[pricedPress, setPricedPress\] = useState\(false\)/)
   const header = hook.slice(hook.indexOf("onHeader:"), hook.indexOf("openGapsMap:"))
-  assert.match(header, /setPricedPress\(leadCost != null\)/)
+  assert.match(header, /setPricedPress\(leadCharges\)/)
   const weave = hook.slice(hook.indexOf("openWeave:"), hook.indexOf("close:"))
   assert.match(weave, /setPricedPress\(false\)/)
   const auto = hook.slice(hook.indexOf("const mentorOpened"), hook.indexOf("const showLead"))
@@ -49,11 +49,11 @@ test("the overlay asks openingRun and never runs the weave from its effect witho
   assert.match(effect, /openingRun\(\{/)
   assert.match(effect, /if \(next === "start"\) \{\s*setAct\("start"\)/)
   assert.match(weave, /type Act = "loom" \| "interview" \| "start" \| "review"/)
-  // The start act's one button runs the weave, with the price on it.
+  // The start act's one button runs the weave.
   const start = weave.slice(weave.indexOf('act === "start" &&'), weave.indexOf('act === "review" && proposal'))
   assert.ok(start.length > 0, "the start act renders before the review act")
   assert.match(start, /onClick=\{pressStart\}/)
-  assert.match(start, /\{startLabel\(cost\)\}/)
+  assert.match(start, /\{startLabel\(\)\}/)
   assert.match(start, /className="tw-start-actions"/)
 })
 

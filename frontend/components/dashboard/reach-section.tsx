@@ -16,11 +16,9 @@ import { jobs as jobsApi, type ReachPack } from "@/lib/api"
 import { serverMessage } from "@/lib/api-error"
 import { ReachLog } from "@/components/reach/reach-log"
 import { useRunWait } from "@/lib/hooks/use-run-wait"
-import { useCoinsGate } from "@/lib/hooks/use-xp-gate"
 import { purchaseWaitVerdict, runOutcomeUnseen } from "@/lib/run-wait"
 import { useXPStore } from "@/store/xpStore"
 
-const PACK_COST = 50
 
 /** Structural subset — JobMatch satisfies it, and so does an ApplicationResponse
  *  mapped by the Preparations room. Only what reach actually reads: the search
@@ -67,7 +65,6 @@ function PackView({ pack }: { pack: ReachPack }) {
 
 export function ReachSection({ job, token, active }: { job: ReachJobRef; token: string; active: boolean }) {
   const applyXpChange = useXPStore((s) => s.applyXpChange)
-  const gate = useCoinsGate({ cost: PACK_COST, action: "reach_pack" })
 
   // Free searches — deterministic + cheap, so fetch as soon as the detail opens.
   const search = useQuery({
@@ -77,7 +74,8 @@ export function ReachSection({ job, token, active }: { job: ReachJobRef; token: 
     staleTime: 30 * 60 * 1000,
   })
 
-  // Purchased-state (no charge) so we show "view" vs "get · 50".
+  // Purchased-state (no charge) so we show "view" vs "get". The plan is a press
+  // on the job's pass (DECISIONS ENG8); the server says when coins are short.
   const packState = useQuery({
     queryKey: ["reach-pack", job.job_id],
     queryFn: () => jobsApi.getReachPack(token, job.job_id),
@@ -219,9 +217,9 @@ export function ReachSection({ job, token, active }: { job: ReachJobRef; token: 
             type="button"
             className="db-lockbtn"
             disabled={drafting}
-            onClick={() => gate.attempt(() => buy.mutate())}
+            onClick={() => buy.mutate()}
           >
-            {drafting ? "Drafting…" : `Get the outreach plan · ${PACK_COST}`}
+            {drafting ? "Drafting…" : "Get the outreach plan"}
           </button>
           {failed ? <p className="db-reach-err">{failed}</p> : null}
         </div>
