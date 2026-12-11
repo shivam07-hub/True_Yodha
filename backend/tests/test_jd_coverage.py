@@ -382,7 +382,7 @@ def test_router_cache_hit_skips_llm_and_refresh_recomputes(monkeypatch):
             self.deepenings: dict[str, str] = {}
 
         def get_jobs_by_ids(self, _ids):
-            return [{"job_description": "A long enough job description prose here."}]
+            return [{"job_description": "Own the full sales cycle for mid-market accounts: prospect, qualify, demo and close. " * 5}]
 
         def get_deepening(self, _u, _j, key):
             return self.deepenings.get(key)
@@ -433,7 +433,7 @@ def test_router_never_caches_empty_parse(monkeypatch):
             self.deepenings: dict[str, str] = {}
 
         def get_jobs_by_ids(self, _ids):
-            return [{"job_description": "A long enough job description prose here."}]
+            return [{"job_description": "Own the full sales cycle for mid-market accounts: prospect, qualify, demo and close. " * 5}]
 
         def get_deepening(self, _u, _j, key):
             return self.deepenings.get(key)
@@ -480,7 +480,7 @@ def test_router_reads_snapshot_when_live_listing_is_hidden(monkeypatch):
             return []
 
         def get_application_job_snapshot(self, _u, _j):
-            return {"job_description": "A long enough job description prose here.", "job_title": "PM"}
+            return {"job_description": "Own the full sales cycle for mid-market accounts: prospect, qualify, demo and close. " * 5, "job_title": "PM"}
 
         def get_deepening(self, _u, _j, key):
             return self.deepenings.get(key)
@@ -503,7 +503,7 @@ def test_router_reads_snapshot_when_live_listing_is_hidden(monkeypatch):
         assert resp.status_code == 200
         body = resp.json()
         assert len(body["requirements"]) == 2
-        assert repo.assessed_jd.startswith("A long enough job description")
+        assert repo.assessed_jd.startswith("Own the full sales cycle")
     finally:
         app.dependency_overrides.clear()
 

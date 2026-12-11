@@ -1612,6 +1612,12 @@ export interface JDCoverageResponse {
   /** Served from the per-(user, job) cache — requirements stay stable per job. */
   cached: boolean
   computed_at: string
+  /** The company posted only a title: what it most likely asks, written by
+   *  Myro from the role's postings that carry a description. Null otherwise. */
+  inferred_description?: string | null
+  /** Postings it was read from (0 = the title alone), and how many are the company's own. */
+  inferred_from?: number
+  inferred_same_company?: number
 }
 
 // ── Tailor with Mentor weave (Lane C v2, grill locks 2026-07-16) ──────────────

@@ -445,6 +445,7 @@ export function PlaygroundView({
         ariaLabel="Job description"
         header={<DetailHeader title={m.jobTitle} company={m.company} onClose={() => setJdOpen(false)} />}
       >
+        {m.jdSource ? <p className="cvb-pgc-jd-source">{m.jdSource}</p> : null}
         <div className="cvb-pgc-jd-drawer-body">{m.jdText}</div>
       </DetailDrawer>
 

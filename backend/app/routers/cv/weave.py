@@ -49,6 +49,7 @@ from app.services import (
     press,
     xp_service,
 )
+from app.services import inferred_description
 from app.services.llm_provider import get_blocking_judgment_provider
 from app.services.matching.paper_facts import proof_sets
 from app.services.cv_role_guard import drop_invented
@@ -301,9 +302,8 @@ async def weave_interview(
     # invisible to both coverage and the option miner (prod hole, 2026-07-16).
     await career_reservoir.backfill_missing_embeddings(reservoir_repo, user.id)
 
-    rows = await _coverage_rows(
-        user.id, body.job_id, job.get("job_description") or "", jobs_repo, cv_structured,
-    )
+    words = await inferred_description.working_description(jobs_repo, job)
+    rows = await _coverage_rows(user.id, body.job_id, words.text, jobs_repo, cv_structured)
     questions = await cv_weave_interview.build_interview(user.id, rows, cv_structured)
     return WeaveInterviewResponse(
         questions=[
@@ -455,7 +455,7 @@ async def _claimed_run(
 
     ticket = await press.admit(user.id, "cv_weave", job_id=body.job_id)
 
-    jd_text = job.get("job_description") or ""
+    jd_text = (await inferred_description.working_description(jobs_repo, job)).text
     answers = [
         {"requirement": a.requirement.strip(), "text": a.text.strip()}
         for a in body.answers if a.text.strip()

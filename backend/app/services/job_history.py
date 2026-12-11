@@ -64,5 +64,6 @@ def listing_document(repo: Any, user_id: str, job_id: str) -> dict[str, Any] | N
         return live[0]
     snapshot = repo.get_application_job_snapshot(user_id, job_id)
     if isinstance(snapshot, dict) and snapshot:
-        return snapshot
+        # A snapshot may predate carrying its id; every caller keys on it.
+        return {**snapshot, "job_id": snapshot.get("job_id") or job_id}
     return None

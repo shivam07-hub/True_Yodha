@@ -3461,6 +3461,42 @@ class JobsRepository:
         )
         return [row for row in rows if not is_down(row.get("jobs") or {})]
 
+    def described_postings_like(self, job_id: str, limit: int) -> list[dict[str, Any]]:
+        """Live postings of the same role that carry a description, the same
+        company's first (`public.described_postings_like`): what a title-only
+        job's tailoring is read from (`inferred_description`)."""
+        rows = self._admin_db.rpc(
+            "described_postings_like", {"p_job_id": job_id, "p_limit": limit}
+        ).execute().data
+        return list(rows or [])
+
+    def get_inferred_description(self, job_id: str) -> dict[str, Any] | None:
+        """The stored description Myro wrote for a title-only job, shared by
+        everyone who tailors for it."""
+        rows = (
+            self._admin_db.table("job_inferred_descriptions")
+            .select("description, source_job_ids, same_company")
+            .eq("job_id", job_id)
+            .limit(1)
+            .execute()
+        ).data or []
+        return rows[0] if rows else None
+
+    def save_inferred_description(
+        self, job_id: str, description: str, source_job_ids: list[str], same_company: int,
+    ) -> None:
+        """Store it once. A second writer racing the first keeps the first."""
+        self._admin_db.table("job_inferred_descriptions").upsert(
+            {
+                "job_id": job_id,
+                "description": description,
+                "source_job_ids": source_job_ids,
+                "same_company": same_company,
+            },
+            on_conflict="job_id",
+            ignore_duplicates=True,
+        ).execute()
+
     def get_verdicts_read_without_text(self, user_id: str) -> list[dict[str, Any]]:
         """Verdicts on a live listing judged without its description
         (`verdict_currency.READ_WITHOUT_TEXT_MARK`), with the keys Verdict

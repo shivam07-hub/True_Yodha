@@ -38,6 +38,7 @@ from app.services import (
     press,
     role_dedup,
 )
+from app.services import inferred_description
 from app.services.llm_provider import get_blocking_judgment_provider
 from app.services.connections_import import looks_like_connections_csv, parse_connections_csv
 from app.services.cv_structured_shape import has_content
@@ -385,7 +386,8 @@ async def project_reservoir(
         }
     if not requirements:
         requirements = await jd_coverage.parse_requirements(
-            job.get("job_description") or "", get_blocking_judgment_provider()
+            (await inferred_description.working_description(jobs_repo, job)).text,
+            get_blocking_judgment_provider(),
         )
 
     result = await career_projection.project_for_job(
@@ -458,6 +460,14 @@ class JDCoverageResponse(BaseModel):
     gap: int
     cached: bool = False
     computed_at: str = ""
+    #: The company posted only a title: what it most likely asks, written by
+    #: Myro from the role's described postings (`inferred_description`). None
+    #: when the company posted a description.
+    inferred_description: str | None = None
+    #: Postings it was read from (0 = the title alone), and how many of them
+    #: are the company's own.
+    inferred_from: int = 0
+    inferred_same_company: int = 0
 
 
 @router.post("/jd-coverage", response_model=JDCoverageResponse)
@@ -473,7 +483,13 @@ async def jd_coverage_for_job(
     interview AND the Preparations room. Cached per (user, job) in
     job_deepenings — stable requirements between visits; `refresh` recomputes."""
     job = job_history.listing_document(jobs_repo, user.id, body.job_id)
-    jd_text = (job or {}).get("job_description") or ""
+    # A job posted with only a title is tailored against what the company most
+    # likely asks, read from the role's described postings (#74).
+    words = (
+        await inferred_description.working_description(jobs_repo, job)
+        if job else inferred_description.WorkingDescription(text="")
+    )
+    jd_text = words.text
 
     def _respond(res: jd_coverage.CoverageResult, cached: bool, computed_at: str) -> JDCoverageResponse:
         return JDCoverageResponse(
@@ -487,6 +503,9 @@ async def jd_coverage_for_job(
             ],
             covered=res.covered, weak=res.weak, gap=res.gap,
             cached=cached, computed_at=computed_at,
+            inferred_description=words.text if words.inferred else None,
+            inferred_from=words.sources,
+            inferred_same_company=words.same_company,
         )
 
     result, cached, computed_at = await jd_coverage.assess_for_job(

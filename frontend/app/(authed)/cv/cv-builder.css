@@ -2785,6 +2785,8 @@ mark.cvb-kw {
 .cvb-pgc-jd-drawer-body {
   font: 14px/1.7 var(--tm-font-sans); color: var(--tm-text-muted); white-space: pre-wrap;
 }
+/* #74: a title-only job's description is Myro's reading of the role's postings. Said once, above it. */
+.cvb-pgc-jd-source { margin: 0 0 10px; font-size: var(--tm-fs-caption); color: var(--tm-text-faint); }
 
 /* Apply confirm — preview the exact CV being submitted (journey 5.2 / CVJT1). */
 .cvb-apply { max-width: 640px; width: calc(100vw - 32px); }

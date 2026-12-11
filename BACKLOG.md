@@ -249,9 +249,10 @@ and Paste → review → playground works. Found on the way:
   - *Workday read budget* — worth spending only once similar openings combine
     into one card (the scraper's volume-hirer role cards; Myro's pile already
     reads one company + title + place once). Owner: Shivam, scraper repo.
-  - *Tailoring a title-only job* — no tailoring against nothing: work out what
-    the company wants for that title (the same role's described openings, what
-    the family asks), then send the best CV for it. Owner: Claude, next.
+  - *Tailoring a title-only job* — **built 2026-12-11**: tailoring reads what
+    the company most likely asks, written once per job from the role's
+    described postings (`inferred_description`, CONTEXT → Lane C). Closed when
+    a real person tailors a title-only job (`metric inferred_description.written`).
 - **FD2 · door to Download — FIXED `8c372968`: 12 clicks → 5.** Paste a job (1)
   → paste the link, it reads itself → Tailor a CV for this (2) → Mentor is
   already open → Weave now · 50 (3) → Take all (4) → Download (5). A job CV that

@@ -74,7 +74,12 @@ export function usePlaygroundModel(
   const application = applicationsQuery.data?.find(a => a.job_id === jobId) ?? null
   const company = resolvePlaygroundCompany(job.company, undefined)
   const jobTitle = resolvePlaygroundTitle(job.job_title, jobPathQuery.isLoading)
-  const jdText = (application?.job_description ?? "").trim()
+  // A job posted with only a title is tailored against what the company most
+  // likely asks, read from the role's described postings (#74). The drawer
+  // shows that text and says where it came from.
+  const inferred = coverageQuery.data?.inferred_description?.trim() ?? ""
+  const jdText = inferred || (application?.job_description ?? "").trim()
+  const jdSource = inferred ? inferredSource(coverageQuery.data, company) : null
   const roles = useMemo(
     () => cv.experience.map((e, i) => ({ index: i, label: `${e.role} · ${e.company}` })),
     [cv.experience],
@@ -145,8 +150,24 @@ export function usePlaygroundModel(
   }), [cv, profile])
 
   return {
-    job, application, company, jobTitle, jdText, roles,
+    job, application, company, jobTitle, jdText, jdSource, roles,
     visibleText, masterScore, proof, coverageQuery, reqCount, gapRequirements,
     visibleCount, wordCount, sheetContact,
   }
+}
+
+/** Where an inferred description came from, in the reader's words. */
+export function inferredSource(
+  coverage: Pick<JDCoverageResponse, "inferred_from" | "inferred_same_company"> | undefined,
+  company: string,
+): string {
+  const total = coverage?.inferred_from ?? 0
+  const own = coverage?.inferred_same_company ?? 0
+  const name = company || "the company"
+  const lead = "Posted with only a title."
+  if (total === 0) return `${lead} Read from the title alone.`
+  const postings = total === 1 ? "1 posting" : `${total} postings`
+  if (own === total) return `${lead} Read from ${postings} ${name} wrote for this role.`
+  if (own === 0) return `${lead} Read from ${postings} for this role at other employers.`
+  return `${lead} Read from ${postings} for this role, ${own} of them ${name}'s.`
 }

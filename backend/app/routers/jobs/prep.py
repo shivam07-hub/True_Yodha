@@ -28,6 +28,7 @@ from app.services import (
     press,
     xp_service,
 )
+from app.services import inferred_description
 from app.services.llm_provider import LLMProvider, get_blocking_judgment_provider
 from app.services.deepening_keys import DeepeningKey
 
@@ -122,7 +123,7 @@ async def _claimed_brief(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found")
     role = meta.get("job_title") or ""
     company = meta.get("company_name") or ""
-    jd_text = meta.get("job_description") or ""
+    jd_text = (await inferred_description.working_description(repo, meta)).text
 
     ticket = await press.admit(user_id, "prep_brief", job_id=job_id)
 

@@ -363,7 +363,7 @@ def _project_setup(monkeypatch):
     reservoir.embeddings = [{"id": "s1", "embedding": [1.0, 0.0]}]
     cv_repo = _FakeCvRepo(baseline={"id": 7, "cv_structured": {"summary": "S", "contact": {"name": "N"}}})
     jobs_repo = _FakeJobsRepo(job={"job_id": "j1", "job_title": "Sales Manager", "company_name": "Huvo",
-                                   "job_description": "Own the full sales cycle."})
+                                   "job_description": "Own the full sales cycle for mid-market accounts: prospect, qualify, demo and close. " * 5})
     _override(reservoir=reservoir)
     app.dependency_overrides[get_token_cv_repository] = lambda: cv_repo
     app.dependency_overrides[get_token_jobs_repository] = lambda: jobs_repo
@@ -372,7 +372,7 @@ def _project_setup(monkeypatch):
     # (ranking/reword are covered by test_career_projection). The route test proves
     # wiring: parsed requirements flow through and a deterministic version is written.
     async def fake_parse(jd_text, provider):
-        assert jd_text == "Own the full sales cycle."
+        assert jd_text.startswith("Own the full sales cycle")
         return ["own the full sales cycle"]
     monkeypatch.setattr(career_router.jd_coverage, "parse_requirements", fake_parse)
 
@@ -421,7 +421,7 @@ def test_project_conflicts_without_stories():
 
     reservoir = _FakeReservoirRepo()
     cv_repo = _FakeCvRepo(baseline={"id": 7, "cv_structured": {"summary": "S"}})
-    jobs_repo = _FakeJobsRepo(job={"job_id": "j1", "job_description": "x"})
+    jobs_repo = _FakeJobsRepo(job={"job_id": "j1", "job_description": "Own the full sales cycle for mid-market accounts: prospect, qualify, demo and close. " * 5})
     _override(reservoir=reservoir)
     app.dependency_overrides[get_token_cv_repository] = lambda: cv_repo
     app.dependency_overrides[get_token_jobs_repository] = lambda: jobs_repo

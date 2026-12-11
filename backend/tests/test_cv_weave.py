@@ -478,7 +478,7 @@ class _JobsRepo:
 
     def get_jobs_by_ids(self, _ids):
         return [{"job_id": "j1", "job_title": "Sales Specialist", "company_name": "Oracle",
-                 "job_description": "A long enough job description prose here."}]
+                 "job_description": "Own the full sales cycle for mid-market accounts: prospect, qualify, demo and close. " * 5}]
 
     def get_deepening(self, _u, _j, key):
         return self.deepenings.get(key)
