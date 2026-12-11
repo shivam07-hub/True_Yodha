@@ -62,7 +62,7 @@ Three lanes. Lanes do not share files, and none touches a #62 lane's files.
 
 | Lane | Chunks | Files it owns |
 |---|---|---|
-| A · kits | B1 → B2 → B6 (B6 also takes lane C's two files) | `scripts/build-newsletter-carousel.py`, `scripts/newsletter-carousel-specs/*`, `backend/tests/test_carousel_kit.py`, `frontend/tests/growth-instagram.test.ts`, the gitignored `Myro Newsletter/Issue NNN - carousel/` outputs |
+| A · kits | B1 → B2 → B6 (B6 also takes lane C's two files) | `scripts/build-newsletter-carousel.py`, `scripts/newsletter-carousel-specs/*`, `backend/tests/test_carousel_kit.py`, `frontend/tests/growth-instagram.test.ts`, the offline `~/Myro-local/marketing/carousels/issue-NNN/` outputs |
 | B · publisher | B4 → B5, and B7 in either order (B7 adds `services/probe.py`, a new `services/posting_health.py` and their tests) | `services/instagram_publisher.py`, `routers/growth.py`, `repositories/growth.py`, `schemas/growth.py`, `components/growth/*`, `lib/growth/instagram.ts`, the growth section of `lib/api.ts`, `notice/harvest.py`, `notice/fingerprint.py`, `notice/closer.py`, one migration, their tests |
 | C · tracker sync | B3 | `backend/scripts/growth_kit_sync.py`, `backend/tests/test_growth_kit_sync.py` |
 
@@ -81,9 +81,9 @@ them, and a caption edit meant a full re-render.
   `"caption"` on every slide. `"link"` on a slide already renders
   (`build-newsletter-carousel.py`, `link_html`).
 - After rendering, the builder writes three text outputs:
-  1. `captions.txt` in the spec's `out` folder: `SLIDE n` blocks, then
+  1. `captions.txt` in the spec's carousel folder: `SLIDE n` blocks, then
      `FIRST COMMENT`, then `BIO LINK (fixed, never changes)` with the fixed link.
-     Today's `Myro Newsletter/Issue 025 - carousel/captions.txt` is the reference
+     Today's `~/Myro-local/marketing/carousels/issue-025/captions.txt` is the reference
      shape.
   2. `caption-laptop.txt` beside it: the captions folded into one (labels gone,
      sections joined by one blank line, slide order), then the same two blocks
@@ -135,7 +135,7 @@ builder with `--no-og`.
 
 **Tests.** B1's figure check passes. Both lints pass on the kit:
 `node ~/.claude/skills/write-like-human/scripts/ai-tells-lint.mjs` and
-`bash "Myro Newsletter/brand-guidelines.skill/validator/lint-vocab.sh"`.
+`bash scripts/lint-vocab.sh`.
 
 **Done when.** The 021 folder holds the PNGs, `captions.txt` and
 `caption-laptop.txt`, and the kit has its section. Claude reads the captions for

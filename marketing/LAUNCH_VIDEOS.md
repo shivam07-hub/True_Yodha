@@ -52,7 +52,7 @@ product. They can appear in a shot; they are never the headline.
 
 ## Voice and look
 
-- Share copy: `brand-guidelines`, then `write-like-human`. On-screen words come
+- Share copy: [BRAND.md](BRAND.md), then `write-like-human`. On-screen words come
   from the product's own copy.
 - Colours from `frontend/app/design-tokens.css`; mark
   `frontend/public/brand/myro-mark.png`; fonts as `frontend/app/layout.tsx`

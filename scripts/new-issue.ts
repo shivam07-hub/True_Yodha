@@ -1,7 +1,8 @@
 #!/usr/bin/env tsx
 /**
  * new-issue.ts
- * Scaffolds a new Myro Weekly MDX issue in Myro Newsletter/issues/
+ * Scaffolds a new Myro Weekly MDX issue in frontend/content/newsletter/issues/,
+ * the only copy of each issue. A file there goes live when it is committed.
  * Usage: tsx scripts/new-issue.ts
  */
 
@@ -27,8 +28,7 @@ const THEME_LABELS: Record<Theme, string> = {
   "future-of-work":"Fri — Future of Work",
 }
 
-const ISSUE_DIR = process.env.NEWSLETTER_SOURCE_DIR
-  ?? path.resolve(__dirname, "..", "Myro Newsletter", "issues")
+const ISSUE_DIR = path.resolve(__dirname, "..", "frontend", "content", "newsletter", "issues")
 
 function toKebab(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
@@ -140,8 +140,7 @@ async function main() {
   console.log(`\nNext steps:`)
   console.log(`  1. Fill in the article body in: ${outPath}`)
   console.log(`  2. Update the summary field (≤155 chars, include "free")`)
-  console.log(`  3. Run:  cd frontend && npm run newsletter:sync`)
-  console.log(`  4. Commit and push.\n`)
+  console.log(`  3. Commit and push once Shivam has agreed it. Committed means live.\n`)
 }
 
 main().catch((e) => { console.error(e); process.exit(1) })

@@ -4,7 +4,7 @@ Link: https://www.himyro.com/newsletter/2026-09-finance-city-map-india
 
 Heading: 22% of India's finance openings sit in Mumbai, and 32 companies hold all of them.
 
-The carousel is in `Myro Newsletter/Issue 021 - carousel/`. It has no Instagram post yet. Its share image is `issue-021-og.png`.
+The carousel is in `~/Myro-local/marketing/carousels/issue-021/`. It has no Instagram post yet. Its share image is `issue-021-og.png`.
 Every number below is quoted from the published issue.
 
 ## X

@@ -2,8 +2,8 @@
 ### Color · Contrast · Theme · Typography · Layout · v1.0 · 2026-05-28
 
 Companion to [DESIGN_CONSTITUTION.md](DESIGN_CONSTITUTION.md) (5 interaction
-rules) and [BRAND_TYPOGRAPHY_AUDIT.md](BRAND_TYPOGRAPHY_AUDIT.md) (type
-philosophy). This doc covers **what makes a surface readable**: contrast,
+rules) and [BRAND.md](../marketing/BRAND.md) (voice and visual, every
+surface). This doc covers **what makes a surface readable**: contrast,
 theme token rules, typography scale, layout grid. Every UI PR is expected
 to honour these alongside the Constitution.
 
@@ -130,7 +130,7 @@ theme switch is automatic.
 
 ## 3 · Typography
 
-See [BRAND_TYPOGRAPHY_AUDIT.md](BRAND_TYPOGRAPHY_AUDIT.md) for philosophy.
+See [BRAND.md](../marketing/BRAND.md), "How Myro looks", for philosophy.
 This section is the codified token reference + rules.
 
 ### 3.1 Voice split
@@ -160,7 +160,7 @@ hero `em` accents, commons header) — they earn their place by being rare.
 
 **Anti-rule:** 11px and 12px are reserved for in-product UI chrome (badge text,
 chip count). NEVER use them for first-time / public-facing trust copy. Per
-BRAND_TYPOGRAPHY_AUDIT §"What was weak in Myro".
+BRAND.md: small type is for captions and in-product chrome.
 
 ### 3.3 Weight + line-height rules
 

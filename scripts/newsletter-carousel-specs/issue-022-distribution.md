@@ -4,7 +4,7 @@ Link: https://www.himyro.com/newsletter/2026-10-ghost-job-index-mnc-employers
 
 Heading: Which global employers in India ghost their own job ads.
 
-Carousel: `Myro Newsletter/Issue 022 - carousel/`, 8 slides. Every number below is
+Carousel: `~/Myro-local/marketing/carousels/issue-022/`, 8 slides. Every number below is
 quoted from the published issue. Issue 023 reuses the same Ghost Index read.
 
 ## X
@@ -30,7 +30,7 @@ Give the Ghost Index thirty seconds before you tailor a CV to a listing.
 
 ## Instagram caption
 
-Two lines, 110 characters at most (brand-guidelines `surfaces/instagram.md`).
+Two lines, 110 characters at most ([BRAND.md](../../marketing/BRAND.md)).
 
 Citibank: 3.4% of closed roles still advertised. AB InBev: 69.6%.
 Full issue: himyro.com/newsletter

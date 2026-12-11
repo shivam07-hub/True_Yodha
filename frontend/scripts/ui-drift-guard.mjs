@@ -187,7 +187,7 @@ const METRICS = [
     // design-tokens.css DEFINES the --tm-fs-* scale (hero/display/title/heading/
     // body/meta/caption) — that's the canonical source, not drift. Everywhere
     // else, font-size should reference one of those tokens, not a hand-picked
-    // px/rem/clamp() value (BRAND_IDENTITY.md §6 — disciplined scale, enforced
+    // px/rem/clamp() value (docs/DESIGN_SYSTEM.md §3.2 — disciplined scale, enforced
     // via tokens, not by hoping nobody free-types a size).
     exclude: ["design-tokens.css"],
     // The lookahead sits IMMEDIATELY after the colon and eats the whitespace

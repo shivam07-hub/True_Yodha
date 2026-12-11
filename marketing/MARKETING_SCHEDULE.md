@@ -33,8 +33,8 @@ profiles, and Instagram's next posts: [INSTAGRAM_PROFILE.md](INSTAGRAM_PROFILE.m
 Newsletter posts go on the company page (Shivam, 2026-11-22: he stays employed
 elsewhere, so his profile carries one or two posts a week, not the whole load). Launch
 videos go on Shivam's profile, so the same post never sits on both within 7 days
-(brand-guidelines `surfaces/linkedin.md`). Instagram goes on Saturday morning
-because the brand guide names weekend mornings as the student segment's best window.
+([BRAND.md](BRAND.md)). Instagram goes on Saturday morning
+because the old brand guide named weekend mornings as the student segment's best window.
 
 X is off the schedule (Shivam, 2026-11-02): 1 post, 0 followers, and every thread
 is posted by hand. Revisit once LinkedIn and Instagram hold for a month.
@@ -61,8 +61,8 @@ under Next. After that, the week above.
 - **Launch video:** someone listens to the soundtrack first. Nobody had listened
   to any of the three as of 2026-10-22. An extension video waits for the store
   version. Its copy lives beside it in `~/Myro-local/launch-videos/brag-output*/linkedin.txt` and `instagram.txt`.
-- **Copy:** the brand-guidelines surface file for the channel, then
-  write-like-human. Both lints pass (`ai-tells-lint.mjs`, `lint-vocab.sh`).
+- **Copy:** [BRAND.md](BRAND.md) for the channel, then
+  write-like-human. Both lints in BRAND.md pass (`ai-tells-lint.mjs`, `scripts/lint-vocab.sh`).
   No prices, no counts except `loop_reach.py` with its date, no auto-apply.
 - **Links go to the product, never the newsletter** (Shivam, 2026-11-22). Every
   post sends people to the CV upload on `himyro.com`'s home page; the issue is

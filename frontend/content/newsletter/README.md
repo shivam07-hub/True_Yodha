@@ -1,10 +1,15 @@
-# DO NOT EDIT BY HAND
+# Newsletter issues
 
-Files in `issues/` are synced from `Myro Newsletter/issues/` via `scripts/sync-newsletter.ts`.
+`issues/` holds the only copy of each issue. The site builds from it, so an
+issue goes live when its file is committed to `main`.
 
-Manual edits to this directory will be overwritten on next sync and will fail the CI parity check.
+To write an issue:
+1. Agree the angle, chart and heading with Shivam (CLAUDE.md).
+2. `cd frontend && npm run new:issue` scaffolds `issues/{slug}.mdx`.
+3. Write it to [NEWSLETTER_STANDARD.md](../../../marketing/NEWSLETTER_STANDARD.md).
+4. Commit it once Shivam has agreed the text.
 
-To publish a new issue:
-1. Edit/create MDX in `Myro Newsletter/issues/`
-2. Run `pnpm newsletter:sync` from the frontend directory
-3. Commit both `Myro Newsletter/issues/` and `frontend/content/newsletter/issues/`
+There is no draft flag: every file in `issues/` with a title, slug and
+`publishedAt` is listed. A draft that is not yet agreed lives in
+`~/Myro-local/marketing/drafts/`, never here.
+`tests/newsletter-issue-frontmatter.test.ts` holds the frontmatter and slug rules.

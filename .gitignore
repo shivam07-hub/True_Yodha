@@ -93,7 +93,6 @@ skills-lock.json
 
 # Reference / design assets — not source code
 frontend/Black_futuristist_frontend/
-frontend/Brand/
 archon-install.sh
 
 # Local reference workspace — codebases/images for design and agent context only
@@ -103,8 +102,6 @@ reference/
 lightcast_skills_taxonomy.json
 backend/lightcast_skills_taxonomy copy.json
 
-# Newsletter drafts — local working folder
-Myro Newsletter/
 # Draft ids from scripts/push-substack-drafts.py. Local operator state.
 scripts/.substack-draft-state.json
 docs/free-llm-api-resources

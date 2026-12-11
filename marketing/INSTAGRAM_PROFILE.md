@@ -4,7 +4,7 @@ Set 2026-10-23, corrected 2026-11-02: the account is
 [@myrojobs](https://www.instagram.com/myrojobs/). @himyro is a different, empty
 private account. Shivam posts; agents write copy and never post. The weekly slots
 are in [MARKETING_SCHEDULE.md](MARKETING_SCHEDULE.md); caption rules are in
-brand-guidelines `surfaces/instagram.md`.
+[BRAND.md](BRAND.md).
 
 ## The profile
 
@@ -139,7 +139,7 @@ on 18 Nov (Shivam chose now over the slots).
 
 Issue N's copy lives in `scripts/newsletter-carousel-specs/issue-0NN-distribution.md`:
 the `## LinkedIn` section, and the Instagram caption in `caption-laptop.txt`
-beside its slides in `Myro Newsletter/Issue 0NN - carousel/`. On LinkedIn the
+beside its slides in `~/Myro-local/marketing/carousels/issue-0NN/`. On LinkedIn the
 slides go up as one document, `issue-0NN-linkedin.pdf` from the same folder, and
 the link goes in the first comment, with `utm_campaign=issue-0NN`. The fill video is
 `~/Myro-local/launch-videos/brag-output-2026-10-20-155052/` and the match video `~/Myro-local/launch-videos/brag-output-2026-10-20-134012/`,
@@ -155,5 +155,5 @@ Cursor's: [ARCHITECTURE_BRAND_DISTRIBUTION.md](../specs/ARCHITECTURE_BRAND_DISTR
 ## Before each post
 
 - **Reels:** someone listens to the soundtrack first (MARKETING_SCHEDULE gate).
-- **Carousel length:** these run 7 and 8 slides. The brand guide's carousel line
-  says 6. Instagram takes up to 20.
+- **Carousel length:** these run 7 and 8 slides; the storyline sets the count
+  (NEWSLETTER_STANDARD.md). Instagram takes up to 20.

@@ -20,12 +20,9 @@
     "test:taxonomy": "tsx --test tests/taxonomy-engine.test.ts",
     "test:seo": "tsx --test tests/seo-sitemap-robots.test.ts",
     "new:issue": "tsx ../scripts/new-issue.ts",
-    "newsletter:sync": "tsx ../scripts/sync-newsletter.ts",
-    "newsletter:check": "tsx ../scripts/check-newsletter-sync.ts",
     "newsletter:feed": "tsx ../scripts/newsletter-feed.ts",
     "seo:indexnow": "tsx ../scripts/indexnow-ping.ts",
-    "growth:import-tracker": "tsx ../scripts/import-growth-tracker.ts",
-    "prebuild": "npm run validate:env && npm run newsletter:check && npm run newsletter:feed",
+    "prebuild": "npm run validate:env && npm run newsletter:feed",
     "dev:clean": "rm -rf .next && next dev",
     "qa:mobile": "../.venv/bin/python ../scripts/qa-mobile-capture.py",
     "test:cv-fidelity": "TSX_TSCONFIG_PATH=tsconfig.test.json tsx --test tests/cv-artifact-fidelity.test.tsx"

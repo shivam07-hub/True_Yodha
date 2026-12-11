@@ -10,7 +10,7 @@
 ## Decision
 Myro will build one private, human-first command system connecting real job-seeker needs, Myro's first-party evidence, useful public content, review-gated distribution, measurement, and product activation.
 
-The system will replace `Myro Newsletter/growth-agent/distribution-tracker.html` as the operational source of truth while preserving its useful cockpit model and JSON export/import as backup.
+The system will replace `growth-agent/distribution-tracker.html` (archived 2026-12-11 in `~/Myro-local/marketing/`) as the operational source of truth while preserving its useful cockpit model and JSON export/import as backup.
 
 This specification extends the May 17 Growth Mission Control design. Where that design treats the newsletter as the main acquisition surface, this design generalizes the engine to newsletters, guides, career pathways, company intelligence, data pages, and free tools.
 

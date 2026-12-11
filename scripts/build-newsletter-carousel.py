@@ -7,8 +7,11 @@ Slides render at 1080x1350 (Instagram 4:5, safe on LinkedIn). The OG card
 renders at 1200x630. Both at 2x. One font (Geist, embedded from
 frontend/app/fonts), one weight, one colour and two sizes: see css().
 
+Renders go outside the repo, to $MYRO_LOCAL_DIR/marketing/carousels/<spec
+name>/ (default ~/Myro-local): issue-018.json writes carousels/issue-018/.
+
 Spec shape:
-  {"issue": 18, "out": "Myro Newsletter/Issue 018 - carousel",
+  {"issue": 18,
    "og_out": "frontend/public/newsletter/issue-018-og.png",
    "foot": "14,851 openings · 217 employers · 8 Aug 2026",
    "og": {"h1": "...", "bars": [["Label", 44.1, "44.1%"], ...], "max": 45,
@@ -39,6 +42,7 @@ import argparse
 import base64
 import html
 import json
+import os
 import pathlib
 import re
 
@@ -186,6 +190,12 @@ _HASHTAG = re.compile(r"#\w+")
 _ISSUES = ROOT / "frontend" / "content" / "newsletter" / "issues"
 
 
+def carousel_dir(spec_path):
+    """Where a spec's slides, PDF and captions go: offline, never in the repo."""
+    local = pathlib.Path(os.environ.get("MYRO_LOCAL_DIR", "~/Myro-local")).expanduser()
+    return local / "marketing" / "carousels" / pathlib.Path(spec_path).stem
+
+
 def fold_captions(captions):
     """The same fold as frontend/lib/growth/instagram.ts singleCaptionFrom."""
     return "\n\n".join(part.strip() for part in captions if part.strip())
@@ -274,7 +284,7 @@ def write_caption_kit(spec_path, spec):
     article_path = _ISSUES / f"{article_slug}.mdx"
     article = article_path.read_text()
     check_captions(captions, article, first_comment)
-    out = ROOT / spec["out"]
+    out = carousel_dir(spec_path)
     out.mkdir(parents=True, exist_ok=True)
     captions_txt, laptop_txt, _ = kit_texts(captions, first_comment, "")
     (out / "captions.txt").write_text(captions_txt)
@@ -291,11 +301,11 @@ def main(spec_path, *, captions_only=False, no_og=False):
     spec = json.loads(pathlib.Path(spec_path).read_text())
     write_caption_kit(spec_path, spec)
     if captions_only:
-        print(f"issue {spec['issue']}: captions -> {ROOT / spec['out']}")
+        print(f"issue {spec['issue']}: captions -> {carousel_dir(spec_path)}")
         return
     from playwright.sync_api import sync_playwright
     issue = spec["issue"]
-    out = ROOT / spec["out"]
+    out = carousel_dir(spec_path)
     out.mkdir(parents=True, exist_ok=True)
     slides = spec["slides"]
     n = len(slides)

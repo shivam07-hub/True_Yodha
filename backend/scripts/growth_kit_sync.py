@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any, Protocol
@@ -47,9 +48,15 @@ def instagram_draft(spec: dict[str, Any]) -> str:
     return "\n\n".join(parts)
 
 
-def instagram_how_to_post(spec: dict[str, Any]) -> str:
+def carousel_folder(spec_path: Path) -> str:
+    """Where the builder wrote this spec's slides, as Shivam types it."""
+    local = os.environ.get("MYRO_LOCAL_DIR", "~/Myro-local").rstrip("/")
+    return f"{local}/marketing/carousels/{spec_path.stem}"
+
+
+def instagram_how_to_post(spec: dict[str, Any], spec_path: Path) -> str:
     count = len(spec["slides"])
-    folder = str(spec["out"]).rstrip("/")
+    folder = carousel_folder(spec_path)
     return (
         "On the laptop, at instagram.com: Create, Post, add the "
         f"{count} slides in {folder}/ in order, crop 4:5, keep Original, "
@@ -59,9 +66,9 @@ def instagram_how_to_post(spec: dict[str, Any]) -> str:
     )
 
 
-def linkedin_how_to_post(spec: dict[str, Any]) -> str:
+def linkedin_how_to_post(spec: dict[str, Any], spec_path: Path) -> str:
     count = len(spec["slides"])
-    folder = str(spec["out"]).rstrip("/")
+    folder = carousel_folder(spec_path)
     pdf = f"issue-{int(spec['issue']):03d}-linkedin.pdf"
     return (
         f"Add a document: {folder}/{pdf} ({count} pages), titled with the "
@@ -103,21 +110,25 @@ def _heading(distribution: str) -> str:
     raise SystemExit("the distribution file has no Heading line")
 
 
-def _instagram_metadata(spec: dict[str, Any], draft: str, kit: str) -> dict[str, Any]:
+def _instagram_metadata(
+    spec: dict[str, Any], spec_path: Path, draft: str, kit: str
+) -> dict[str, Any]:
     return {
         "prepared_draft": draft,
         "first_comment": spec["first_comment"],
         "bio_link": BIO_LINK,
         "kit": kit,
-        "how_to_post": instagram_how_to_post(spec),
+        "how_to_post": instagram_how_to_post(spec, spec_path),
     }
 
 
-def _linkedin_metadata(spec: dict[str, Any], draft: str, kit: str) -> dict[str, Any]:
+def _linkedin_metadata(
+    spec: dict[str, Any], spec_path: Path, draft: str, kit: str
+) -> dict[str, Any]:
     return {
         "prepared_draft": draft,
         "kit": kit,
-        "how_to_post": linkedin_how_to_post(spec),
+        "how_to_post": linkedin_how_to_post(spec, spec_path),
     }
 
 
@@ -263,13 +274,13 @@ def sync(store: Store, spec_path: Path, *, dry_run: bool) -> list[str]:
         (
             "instagram",
             instagram_draft(spec),
-            _instagram_metadata(spec, instagram_draft(spec), kit),
+            _instagram_metadata(spec, spec_path, instagram_draft(spec), kit),
             "carousel",
         ),
         (
             "linkedin",
             linkedin_draft(distribution),
-            _linkedin_metadata(spec, linkedin_draft(distribution), kit),
+            _linkedin_metadata(spec, spec_path, linkedin_draft(distribution), kit),
             "carousel",
         ),
     )

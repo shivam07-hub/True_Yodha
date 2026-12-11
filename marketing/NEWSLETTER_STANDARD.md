@@ -7,9 +7,9 @@ being screenshotted on its own, it is not finished. The carousel is written
 after the issue, as a story told in its slide headlines (below), with every
 figure taken from the issue.
 
-Reference issue: `Myro Newsletter/issues/2026-08-industry-city-map-india.mdx`
+Reference issue: `frontend/content/newsletter/issues/2026-08-industry-city-map-india.mdx`
 Carousel: `scripts/build-newsletter-carousel.py` + a spec in
-`scripts/newsletter-carousel-specs/`.
+`scripts/newsletter-carousel-specs/`. Where each file lives: "The files", below.
 
 **Every issue is a chapter of the Myro India Jobs Report** (Shivam, 2026-12-07),
 our monthly answer to WEF's Future of Jobs Report:
@@ -62,7 +62,7 @@ standard. The differences, in order of how much they matter:
    2026-10-23: `IssueCta` carries it, so one edit changes every issue.
 
 Deliberately absent from the gold version: career-stage blocks (Early / Mid /
-Senior). `myro-newsletter Skills/page-anatomy.md` calls them load-bearing. They
+Senior). The old newsletter skill's page anatomy called them load-bearing. They
 are not, when every section is already addressed to one reader type by name.
 
 ## Carousel: a story
@@ -138,7 +138,7 @@ the same rule at its own scale (41px and 22px).
 - **We do not predict.** We report what companies are hiring for, where, and
   which skills they asked for. No forecasting, no "the market is shifting".
 - **First-person plural.** The newsletter is Myro speaking: "we read", "we
-  split". Never "I". Per `brand-guidelines/voice.md`, and never mixed.
+  split". Never "I". Per [BRAND.md](BRAND.md), and never mixed.
 - **Lead with data, never with the premise.** If an insight came from a
   conversation, it earns one line as the reason for the cut, after the numbers.
 - **Show the check that failed.** If a piece of received wisdom was tested and
@@ -192,10 +192,45 @@ same CTA with `utm_source=substack`.
 
 ## Before shipping
 
-`write-like-human` lint clean, `brand-guidelines` voice matrix respected,
-600–1200 body words, the five build gates green, and the angle, heading and chart
-agreed with Shivam before drafting.
+Both lints in [BRAND.md](BRAND.md) clean, 600–1200 body words, the six build
+gates green, and the angle, heading and chart agreed with Shivam before drafting.
 
 The next piece to push is the first row in [NEWSLETTER_QUEUE.md](NEWSLETTER_QUEUE.md).
-Take the issue number from that file. The numbers inside `Myro Newsletter/scaffolds/`
-are retired.
+Take the issue number from that file. The numbers inside
+`~/Myro-local/marketing/scaffolds/` are retired.
+
+## The files
+
+| What | Where | Tracked |
+|---|---|---|
+| The issue, its only copy | `frontend/content/newsletter/issues/{slug}.mdx` | Yes |
+| Its OG card, 1200×630 | `frontend/public/newsletter/issue-0NN-og.png`, written by the builder | Yes |
+| Its slide spec and post kit | `scripts/newsletter-carousel-specs/issue-0NN.json` and `-distribution.md` | Yes |
+| Its slides, LinkedIn PDF and captions | `~/Myro-local/marketing/carousels/issue-0NN/` | No |
+| The month's frozen data | `~/Myro-local/marketing/data/` ([INDIA_JOBS_REPORT.md](INDIA_JOBS_REPORT.md)) | No |
+| A draft not yet agreed | `~/Myro-local/marketing/drafts/` | No |
+
+**Committed means live.** The site lists every file in `issues/` that has a
+title, slug and `publishedAt`; there is no draft flag. `npm run new:issue`
+scaffolds the file there once the angle is agreed.
+
+- **Slug** is `YYYY-MM-{primary-keyword}` and equals the filename.
+  `frontend/tests/newsletter-issue-frontmatter.test.ts` fails the gates on a
+  mismatch or a missing `title`, `slug`, `publishedAt`, `theme`,
+  `primaryKeyword`, `ctaRole` or `summary`.
+- **Every other field** (`keyStats`, `dataset`, `faqs`, `issueNumber`,
+  `sourceIssue`, `seoTitle`…) is typed in `IssueFrontmatter`,
+  `frontend/lib/newsletter/index.ts`.
+- **`ogImage`** names the builder's card and **`ogImageAlt`** describes it in
+  plain words. Newsletter pages allow large image previews, so the card stays
+  1200 wide.
+- **A chart** embeds as `<ChartEmbed src="/newsletter/charts/….html" title="…" />`
+  from `frontend/public/newsletter/charts/`.
+
+## Measuring an issue
+
+The CTA's link carries `utm_campaign=issue-0NN`, posts carry their own
+campaign, and signup stores the tags (`frontend/lib/attribution.ts`), so an
+issue's signups count by campaign. A click on the CTA also fires
+`newsletter_cta_click` with the issue's slug. What went out and when is in the
+Distribution Tracker at `/admin/growth`.

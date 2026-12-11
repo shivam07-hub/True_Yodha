@@ -8,6 +8,7 @@ name says og/chart. A slide deck is not guessed down to a single frame.
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
@@ -77,11 +78,12 @@ def resolve_chart_png(
         candidate = newsletter / name
         if candidate.is_file():
             return candidate
-    return _carousel_png(repo, token)
+    return _carousel_png(token)
 
 
-def _carousel_png(repo: Path, token: str) -> Path | None:
-    root = repo / "Myro Newsletter"
+def _carousel_png(token: str) -> Path | None:
+    local = Path(os.environ.get("MYRO_LOCAL_DIR", "~/Myro-local")).expanduser()
+    root = local / "marketing" / "carousels"
     if not root.is_dir():
         return None
     pngs: list[Path] = []

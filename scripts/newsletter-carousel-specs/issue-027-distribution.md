@@ -7,9 +7,9 @@ Heading: Engineers, your third year doubles the jobs open to you.
 
 Data: every live engineering role on 240+ MNC career pages in India, frozen 1 December 2026
 (26,336 postings, 13,030 unique roles; one role counts once however many cities it is posted in).
-Figures: `Myro Newsletter/data/eng-0-5/figures-out.txt`.
+Figures: `~/Myro-local/marketing/data/eng-0-5/figures-out.txt`.
 
-Slides: `Myro Newsletter/Issue 027 - carousel/` (6 PNGs + `issue-027-linkedin.pdf`).
+Slides: `~/Myro-local/marketing/carousels/issue-027/` (6 PNGs + `issue-027-linkedin.pdf`).
 
 LinkedIn posts as a document: upload `issue-027-linkedin.pdf`, title it "Engineering jobs in India by years of experience".
 

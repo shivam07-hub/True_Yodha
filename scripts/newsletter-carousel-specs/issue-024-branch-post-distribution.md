@@ -6,9 +6,9 @@ the whole branch story. Six slides, storyline agreed 2026-11-25.
 
 Heading: Want a bank job? 1,188 branch openings carry one title: Personal Banker.
 
-Slides and LinkedIn PDF: `Myro Newsletter/Issue 024 - branch banking post/`
+Slides and LinkedIn PDF: `~/Myro-local/marketing/carousels/issue-024-branch-post/`
 (`issue-024-slide-01.png` to `-06.png`, `issue-024-linkedin.pdf`).
-Figures and definitions: `Myro Newsletter/data/post-branch-banking/figures.md`.
+Figures and definitions: `~/Myro-local/marketing/data/post-branch-banking/figures.md`.
 Units are openings (postings) at Kotak Mahindra Bank and Axis Bank, the two
 Indian retail banks we track.
 

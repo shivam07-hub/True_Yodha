@@ -73,11 +73,11 @@ definition changes, the edition says so and the series restarts from that month.
 ## The monthly snapshot, forward only
 
 - After the first published scrape of each month, freeze one lean snapshot of
-  every band, with posting text for skills, to `Myro Newsletter/data/report/YYYY-MM/`.
+  every band, with posting text for skills, to `~/Myro-local/marketing/data/YYYY-MM/`.
   Offline and gitignored, like the unload archive.
 - Every issue that month reads that snapshot. No post queries Supabase.
 - **December 2026 is the baseline.** Engineering comes from the 1 December
-  snapshot (`Myro Newsletter/data/eng-0-5/`). The other bands come from the first
+  snapshot (`~/Myro-local/marketing/data/eng-0-5/`). The other bands come from the first
   full snapshot. Earlier months are never rebuilt from the archive: month-on-month
   findings start in January 2027 and year-on-year in December 2027.
 
@@ -128,5 +128,5 @@ The baseline pairs, already measured:
 
 | What | Before |
 |---|---|
-| The all-band snapshot script, from `Myro Newsletter/data/eng-0-5/snapshot.py` | The MBA graduates issue |
+| The all-band snapshot script, from `~/Myro-local/marketing/data/eng-0-5/snapshot.py` | The MBA graduates issue |
 | The monthly edition's template: MDX shape and carousel spec | The December baseline edition |

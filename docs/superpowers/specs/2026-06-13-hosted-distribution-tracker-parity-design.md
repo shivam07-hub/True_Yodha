@@ -3,7 +3,7 @@
 **Date:** 2026-06-13
 **Status:** Implemented on `Develop`; live migration and import pending
 **Owner:** Shivam
-**Reference:** `Myro Newsletter/growth-agent/distribution-tracker.html`
+**Reference:** `~/Myro-local/marketing/archive-2026-12-11/growth-agent/distribution-tracker.html`
 **Route:** `/admin/growth`
 
 ---

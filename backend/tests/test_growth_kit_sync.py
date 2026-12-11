@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "backend" / "scripts" / "growth_kit_sync.py"
 BIO = (
@@ -64,7 +66,6 @@ def _write_spec(tmp_path: Path) -> Path:
             {
                 "issue": 99,
                 "article": "2026-01-example",
-                "out": "Myro Newsletter/Issue 099 - carousel",
                 "first_comment": "#jobsearch #example #himyro",
                 "slides": [
                     {"caption": "One opening, 1 of them."},
@@ -268,14 +269,16 @@ def test_an_update_carries_the_ids_postgres_checks_before_conflict() -> None:
     assert "planned_at" not in payload
 
 
-def test_issue_024_laptop_wording_is_the_live_sentence() -> None:
+def test_issue_024_laptop_wording_is_the_live_sentence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("MYRO_LOCAL_DIR", raising=False)
     mod = sync_module()
-    spec = json.loads(
-        (ROOT / "scripts/newsletter-carousel-specs/issue-024.json").read_text()
-    )
-    assert mod.instagram_how_to_post(spec) == (
+    spec_path = ROOT / "scripts/newsletter-carousel-specs/issue-024.json"
+    spec = json.loads(spec_path.read_text())
+    assert mod.instagram_how_to_post(spec, spec_path) == (
         "On the laptop, at instagram.com: Create, Post, add the 7 slides in "
-        "Myro Newsletter/Issue 024 - carousel/ in order, crop 4:5, keep Original, "
+        "~/Myro-local/marketing/carousels/issue-024/ in order, crop 4:5, keep Original, "
         "paste caption-laptop.txt from that folder, Share. Hashtags in the first "
         "comment. Once Instagram is connected, Publish to Instagram in this row "
         "does the same."
@@ -284,13 +287,15 @@ def test_issue_024_laptop_wording_is_the_live_sentence() -> None:
     assert "\n\nSlide 2:\nIf you are starting out, start with" in mod.instagram_draft(spec)
 
 
-def test_linkedin_posts_the_kit_as_one_document() -> None:
+def test_linkedin_posts_the_kit_as_one_document(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("MYRO_LOCAL_DIR", raising=False)
     mod = sync_module()
-    spec = json.loads(
-        (ROOT / "scripts/newsletter-carousel-specs/issue-026.json").read_text()
-    )
-    assert mod.linkedin_how_to_post(spec) == (
-        "Add a document: Myro Newsletter/Issue 026 - carousel/issue-026-linkedin.pdf "
+    spec_path = ROOT / "scripts/newsletter-carousel-specs/issue-026.json"
+    spec = json.loads(spec_path.read_text())
+    assert mod.linkedin_how_to_post(spec, spec_path) == (
+        "Add a document: ~/Myro-local/marketing/carousels/issue-026/issue-026-linkedin.pdf "
         "(8 pages), titled with the first slide's line. A document post can be "
         "boosted; a multi-image post cannot."
     )

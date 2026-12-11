@@ -6,6 +6,10 @@
 
 ---
 
+## 2026-12-11 — One home each for marketing, brand and outreach
+
+`Myro Newsletter/` (gitignored, 111 MB inside the repo) is gone. Each issue has one copy, `frontend/content/newsletter/issues/`: the sync and parity scripts, `newsletter:check` in `prebuild` and `NEWSLETTER_SOURCE_DIR` retired with the sync trap; `newsletter-issue-frontmatter.test.ts` keeps the slug and field checks the sync made. Carousel renders go to `~/Myro-local/marketing/carousels/<spec name>/` (specs lost `out`), with `data/`, `scaffolds/`, `queries/` and `drafts/` beside them and seeding logs, partner briefs and the WhatsApp agent in `outreach/`. Rules: `marketing/BRAND.md` (reduced from the brand-guidelines skill, `BRAND_IDENTITY.md` and `docs/BRAND_TYPOGRAPHY_AUDIT.md`), `marketing/OUTREACH.md`, and NEWSLETTER_STANDARD.md "The files" and "Measuring an issue" (from `docs/NEWSLETTER_AUTHORING.md`, `_IMPLEMENTATION_HANDOFF.md`, `_METRICS.md`). The vocab lint is `scripts/lint-vocab.sh`. `import-growth-tracker.ts` retired: the tracker is `/admin/growth`. Nothing was lost: stale exports, the three skill copies, `Logo_branding/`, `frontend/Brand/` and every deleted file sit in `~/Myro-local/marketing/archive-2026-12-11/`. Issue 027 rebuilt byte-identical (its PDF differs only in Chromium's timestamp).
+
 ## 2026-12-11 — Signed-in Restructure deleted; career material pricing parked
 
 - `/cv/versions/{id}/restructure` (+ `/apply`): whole-CV Restructure for a signed-in person. No screen, extension or MCP called it; found while moving presses onto the job pass (#68 J1). Shivam approved. The visitor's `/public/restructure` and `cv_restructure` stay.

@@ -440,7 +440,7 @@ fixture.
 - [ ] **Step 5: Visual parity review**
 
 Compare the hosted page against
-`Myro Newsletter/growth-agent/distribution-tracker.html` for:
+`~/Myro-local/marketing/archive-2026-12-11/growth-agent/distribution-tracker.html` for:
 
 - blue header and horizontal tabs,
 - five KPI blocks,
