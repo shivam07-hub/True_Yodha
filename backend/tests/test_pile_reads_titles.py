@@ -139,26 +139,67 @@ def test_nothing_to_look_for_reads_nothing() -> None:
 # ── What the SQL holds to ──────────────────────────────────────────────────
 
 
-def _sql() -> str:
-    text = MIGRATION.read_text(encoding="utf-8").lower()
+INDEX = MIGRATION
+PILE = (
+    Path(__file__).parents[2]
+    / "database/migrations/20261211120000_pile_reads_title_only_jobs_once.sql"
+)
+
+
+def _code(path: Path) -> str:
+    text = path.read_text(encoding="utf-8").lower()
     return "\n".join(line for line in text.splitlines() if not line.strip().startswith("--"))
 
 
-def test_a_placeholder_description_is_not_judged() -> None:
-    """The scraper's 133-character "No JD provided" stub is below the bar the
-    link reader already uses for a real listing description."""
+def _sql() -> str:
+    """The pile function as it stands: the latest migration that defines it."""
+    return _code(PILE)
+
+
+def test_a_description_is_what_the_judge_and_the_paste_call_one() -> None:
+    """The index marks a job with a real description by the bar the link
+    reader and the judge use (`llm_ranker.has_description`)."""
     assert MIN_LISTING_JD_CHARS == 300
-    assert f"length(btrim(coalesce(j.job_description, ''))) >= {MIN_LISTING_JD_CHARS} as has_jd" in _sql()
-    assert "s.live\n       and s.has_jd" in _sql()
+    assert f"length(btrim(coalesce(j.job_description, ''))) >= {MIN_LISTING_JD_CHARS} as has_jd" in _code(INDEX)
+
+
+def test_a_job_with_only_a_title_is_in_the_pile() -> None:
+    """The judge reads such a job on its title since f1761804, so the pile no
+    longer hides it; at equal weight the job with a description goes first."""
+    code = _sql()
+    cand = code.split("with cand as", 1)[1].split("), once as", 1)[0]
+    assert "has_jd\n" not in cand.split("where", 1)[1]
+    assert "order by capped.weight desc, capped.has_jd desc, capped.last_verified_live_at desc nulls last" in code
+
+
+def test_one_role_at_one_company_in_one_place_is_read_once() -> None:
+    code = _sql()
+    assert "partition by coalesce(cand.company_name, ''), cand.title_words, cand.place_words" in code
+    assert "where once.copy = 1" in code
 
 
 def test_a_title_enters_from_any_family_and_orders_the_page() -> None:
     code = _sql()
     assert "s.role_family = any(coalesce(p_families, array[]::text[]))\n         or s.title_words && v_recall" in code
-    assert "order by capped.weight desc, capped.last_verified_live_at desc nulls last" in code
+
+
+def test_a_direction_with_no_family_is_read_by_all_its_words() -> None:
+    code = _sql()
+    assert "where u.share <= 0.05\n      or cardinality(coalesce(p_families, array[]::text[])) = 0" in code
 
 
 def test_a_listing_closed_since_the_index_was_built_leaves_the_page() -> None:
     code = _sql()
     tail = code.split("page as materialized", 1)[1]
     assert "public.listing_is_live(j)" in tail
+
+
+def test_verdicts_read_without_a_description_are_read_again() -> None:
+    """Old placeholder verdicts, and every verdict on a job whose text lands
+    later, stop being current by the same bar."""
+    code = _sql()
+    assert f"length(btrim(coalesce(j.job_description, ''))) < {MIN_LISTING_JD_CHARS}" in code
+    assert f"length(btrim(coalesce(old.job_description, ''))) < {MIN_LISTING_JD_CHARS}" in code
+    assert f"length(btrim(coalesce(new.job_description, ''))) >= {MIN_LISTING_JD_CHARS}" in code
+    assert "set eval_context_hash = m.eval_context_hash || '~title-only'" in code
+    assert "set eval_context_hash = m.eval_context_hash || '~text-landed'" in code

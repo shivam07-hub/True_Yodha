@@ -42,13 +42,37 @@ def order_by_score(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def kept(profile: dict[str, Any], rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The rows this list shows: worth showing by the verdict, then only if the
     listing is still open and still fits where and at what level this person
-    looks now (Admission), best first."""
+    looks now (Admission), best first, each role once."""
     from app.services.matching import admission
 
-    return order_by_score(admission.admitted(profile, [
+    return _once(order_by_score(admission.admitted(profile, [
         row for row in rows
         if worth_showing(row.get("overall_score"), row.get("recommendation"))
-    ]))
+    ])))
+
+
+def _once(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """One card per role at a company in a place, the best-scored copy.
+
+    The pile reads each role once (`live_pile`, 2026-12-11), but verdicts
+    stored on copies before that stay: two identical Accenture "Program &
+    Project Mgmt Manager" cards in Bengaluru, one description, two
+    requisition ids."""
+    seen: set[tuple[str, str, str]] = set()
+    out: list[dict[str, Any]] = []
+    for row in rows:
+        job = row.get("jobs") or {}
+        key = tuple(
+            " ".join(str(job.get(field) or "").casefold().split())
+            for field in ("company_name", "job_title", "location_city")
+        )
+        if key[1]:
+            # A card with no title cannot be said to repeat another.
+            if key in seen:
+                continue
+            seen.add(key)
+        out.append(row)
+    return out
 
 
 def cleared_current(repo: Any, user_id: str, profile: dict[str, Any]) -> int:

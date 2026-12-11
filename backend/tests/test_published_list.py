@@ -1,6 +1,8 @@
 """The /market list shows what the career-ops judge kept."""
 from __future__ import annotations
 
+from typing import Any
+
 from app.services.matching.published_list import (
     cause_line,
     larger_cut,
@@ -120,6 +122,21 @@ def test_a_card_says_when_the_company_published_only_a_title() -> None:
     assert JobFeedItem(**_card(row)).title_only is True
     row["jobs"]["job_description"] = "Underwrite personal loans. " * 20
     assert JobFeedItem(**_card(row)).title_only is False
+
+
+def test_one_role_at_one_company_in_one_place_is_one_card() -> None:
+    from app.services.matching.published_list import kept
+
+    def row(job_id: str, score: float, city: str) -> dict[str, Any]:
+        return {
+            "job_id": job_id, "overall_score": score, "recommendation": "Apply",
+            "jobs": {"job_title": "Program & Project Mgmt Manager", "company_name": "Accenture",
+                     "location_city": city, "is_active": True, "listing_confidence": "active"},
+        }
+
+    rows = [row("R00362314", 4.0, "Bengaluru"), row("R00362316", 4.1, "Bengaluru"), row("R1", 3.9, "Pune")]
+    shown = [r["job_id"] for r in kept({}, rows)]
+    assert shown == ["R00362316", "R1"]
 
 
 # ── Verdict Currency (#55 S1): a returning person's list does not vanish ─────
