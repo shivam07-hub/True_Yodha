@@ -115,15 +115,23 @@ async def spend_xp_to_floor(user_id: str, amount: int, action: str, floor: int =
 
 
 class InsufficientXPError(HTTPException):
-    """Raised when a charge would breach the floor. Callers add the
-    user-facing CTA since the right recovery depends on the action."""
+    """Raised when a charge would breach the floor.
+
+    The detail is machine-readable (`code`, `cost`, `balance`), so the frontend
+    opens its one coin-shortfall dialog, with the Apply Pack, on any paid action
+    that runs out. `message` is the sentence a surface shows inline."""
+
+    CODE = "insufficient_xp"
+
     def __init__(self, *, amount: int, balance: int, action: str) -> None:
         self.amount = amount
         self.balance = balance
         self.action = action
+        self.message = f"Out of Myro Coins — this action costs {amount} Myro Coins and you have {balance}."
         super().__init__(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Out of Myro Coins — this action costs {amount} Myro Coins and you have {balance}.",
+            detail={"code": self.CODE, "message": self.message, "cost": amount, "balance": balance},
+            headers={"X-Myro-Error-Code": self.CODE},
         )
 
 

@@ -10,7 +10,7 @@ import { trackEvent } from "@/lib/analytics"
 import "./xp-gate-modal.css"
 
 /**
- * Singleton insufficient-tokens modal. Mounted once in AppShell — never per
+ * Singleton insufficient-tokens modal. Mounted once in Providers — never per
  * call site. Driven by useXPGateStore; this component renders the canonical
  * "Not enough tokens" dialog.
  *
@@ -21,8 +21,15 @@ export function XPGateModal() {
   const open = useXPGateStore((s) => s.open)
   const cost = useXPGateStore((s) => s.cost)
   const action = useXPGateStore((s) => s.action)
+  const answered = useXPGateStore((s) => s.balance)
   const closeGate = useXPGateStore((s) => s.closeGate)
-  const balance = useXPStore((s) => s.balance)
+  const known = useXPStore((s) => s.balance)
+  const balance = answered ?? known
+
+  useEffect(() => {
+    if (open) trackEvent("xp_gate_modal_shown", { action, cost, balance })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
 
   // Esc key dismiss
   useEffect(() => {

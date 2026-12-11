@@ -96,7 +96,8 @@ def test_out_of_coins_answers_with_the_shortfall_and_opens_nothing(
             headers={"Authorization": "Bearer t"},
         )
     assert response.status_code == 400
-    assert "5000" in response.json()["detail"]
+    detail = response.json()["detail"]
+    assert (detail["code"], detail["cost"], detail["balance"]) == ("insufficient_xp", 5000, 3000)
     assert store.rows == {}
 
 

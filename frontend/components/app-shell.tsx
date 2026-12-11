@@ -2,7 +2,6 @@
 
 import { usePathname } from "next/navigation"
 
-import { XPGateModal } from "@/components/xp/XPGateModal"
 import { XpExplainerModal } from "@/components/xp/xp-explainer-modal"
 import { AuthedTopStrip } from "@/components/shell/authed-top-strip"
 import { FeedbackHub } from "@/components/feedback"
@@ -70,7 +69,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <MobileUIProvider>
     <div className="tm-page-canvas tm-shell-enter" style={{ display: "flex", flexDirection: "column", height: "100dvh", width: "100vw", overflow: "hidden", position: "relative" }}>
-      <XPGateModal />
       {isDesktop && (
         <>
           {/* The ONE logged-in strip — the SAME component the public bar's

@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { openCoinShortfall } from "@/lib/coin-shortfall"
 
 /**
  * Client reader for the ADR-0009 progress-stream protocol (PR1: direct token
@@ -129,6 +130,9 @@ export function useStreamingText(): UseStreamingText {
             signal: ctrl.signal,
           })
           if (!res.ok || !res.body) {
+            // Refused before any AI ran (out of coins at the press) → the dialog.
+            const refused = await res.json().catch(() => null) as { detail?: unknown } | null
+            openCoinShortfall(refused?.detail, path)
             streamEndedRef.current = true
             setStatus("error")
             setRecoverable(res.status >= 500 || res.status === 0)
@@ -162,6 +166,7 @@ export function useStreamingText(): UseStreamingText {
                 setStatus("done")
                 onDone?.(ev)
               } else if (ev.type === "error") {
+                openCoinShortfall(ev, path)
                 streamEndedRef.current = true
                 setStatus("error")
                 setRecoverable(ev.recoverable !== false)

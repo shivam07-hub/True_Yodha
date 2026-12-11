@@ -100,9 +100,13 @@ async def test_charge_or_raise_raises_400_when_rpc_returns_null():
         with pytest.raises(HTTPException) as exc_info:
             await charge_or_raise("user-1", 200, "cv_upload", floor=0)
     assert exc_info.value.status_code == 400
-    assert "Out of Myro Coins" in exc_info.value.detail
-    # Detail surfaces the floor-respecting current balance from get_xp_balance
-    assert "have 50" in exc_info.value.detail
+    # The client opens its coin-shortfall dialog off code + cost + balance; the
+    # balance is the floor-respecting one from get_xp_balance.
+    assert exc_info.value.detail["code"] == "insufficient_xp"
+    assert exc_info.value.detail["cost"] == 200
+    assert exc_info.value.detail["balance"] == 50
+    assert "Out of Myro Coins" in exc_info.value.detail["message"]
+    assert exc_info.value.headers == {"X-Myro-Error-Code": "insufficient_xp"}
 
 
 @pytest.mark.asyncio

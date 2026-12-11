@@ -98,6 +98,21 @@ def test_live_finalize_abort_emits_error_not_done():
     assert not any(f["type"] == "done" for f in frames)
 
 
+def test_live_coin_shortfall_carries_what_the_dialog_needs():
+    """A press that runs out at settle ends on the same fields an HTTP shortfall
+    sends, so the client opens the one coin-shortfall dialog either way."""
+    from app.services.xp_service import InsufficientXPError
+
+    async def finalize(text: str) -> dict:
+        raise InsufficientXPError(amount=100, balance=40, action="cv_rewrite")
+
+    frames = _drain(text_stream.live(_FakeProvider(), [], max_tokens=50, finalize=finalize))
+    [err] = [f for f in frames if f["type"] == "error"]
+    assert err["code"] == "insufficient_xp"
+    assert (err["cost"], err["balance"], err["recoverable"]) == (100, 40, False)
+    assert not any(f["type"] == "done" for f in frames)
+
+
 def test_replay_retypes_text_then_done_payload():
     frames = _drain(text_stream.replay("Already paid.", done={"new_coin_balance": 9, "cached": True}))
     tokens = "".join(f["text"] for f in frames if f["type"] == "token")

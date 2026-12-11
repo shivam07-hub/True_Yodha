@@ -3,23 +3,22 @@ import { create } from "zustand"
 interface XPGateState {
   open: boolean
   cost: number
+  /** The balance the server answered with; null when the client checked first. */
+  balance: number | null
   action: string
-  openGate: (params: { cost: number; action: string }) => void
+  openGate: (params: { cost: number; balance: number | null; action: string }) => void
   closeGate: () => void
 }
 
 /**
- * Singleton store backing the canonical insufficient-XP modal.
- *
- * Decision context: Ousterhout audit 2026-05-23 — XP cost policy was
- * leaked across 5 call sites each with their own insufficient-funds UX.
- * This store + <XPGateModal/> + use-xp-gate hook collapse the policy
- * into one deep module.
+ * Singleton store backing the one coin-shortfall dialog (<XPGateModal/>).
+ * `lib/coin-shortfall.ts` opens it from every paid action that runs out.
  */
 export const useXPGateStore = create<XPGateState>((set) => ({
   open: false,
   cost: 0,
+  balance: null,
   action: "",
-  openGate: ({ cost, action }) => set({ open: true, cost, action }),
+  openGate: ({ cost, balance, action }) => set({ open: true, cost, balance, action }),
   closeGate: () => set({ open: false }),
 }))

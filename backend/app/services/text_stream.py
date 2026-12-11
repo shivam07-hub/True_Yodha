@@ -35,6 +35,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from fastapi.responses import StreamingResponse
 
 from app.services.llm_provider import LLMProvider, LLMProviderError
+from app.services.xp_service import InsufficientXPError
 
 logger = logging.getLogger(__name__)
 
@@ -109,6 +110,14 @@ async def live(
         done = await finalize(text)
     except StreamAbort as abort:
         yield sse({"type": "error", "recoverable": abort.recoverable, "message": abort.message})
+        return
+    except InsufficientXPError as short:
+        # The same fields the HTTP shortfall carries, so the client opens the
+        # one coin-shortfall dialog whichever way the press was answered.
+        yield sse({
+            "type": "error", "recoverable": False, "message": short.message,
+            "code": short.CODE, "cost": short.amount, "balance": short.balance,
+        })
         return
 
     yield sse({"type": "done", **done})

@@ -1,6 +1,6 @@
 /* ─────────────────────────────────────────────────────────────
    <XPGateModal> — canonical insufficient-XP dialog
-   Mounted once in AppShell; driven by xpGateStore.
+   Mounted once in Providers; driven by xpGateStore.
    ───────────────────────────────────────────────────────────── */
 
 .tm-xp-gate-overlay {

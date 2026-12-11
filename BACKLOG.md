@@ -393,7 +393,9 @@ restore · #54 nine screens) is parked until front-door numbers exist — ARCHIV
 ## 6 · PAY — #56
 
 The ₹199 Apply Pack: 500 coins + one 24h Human Check, sold from the out-of-coins
-modal and from "Human check before you apply" (ENG2). Spec, slices and Shivam's
+modal and from "Human check before you apply" (ENG2). Nothing opened that modal from
+2026-06-16 to 2026-12-11; since then every coin shortfall opens it (HTTP and stream),
+and `xp_gate_modal_shown` counts how often. Spec, slices and Shivam's
 checklist: [ARCHITECTURE_PAYMENTS.md](specs/ARCHITECTURE_PAYMENTS.md).
 
 ---

@@ -579,24 +579,14 @@ async def _start_async_upload_job(
                 ref_table="cv_upload_jobs",
                 ref_id=job_id,
             )
-        except InsufficientXPError as exc:
+        except InsufficientXPError:
             upload_jobs_repo.mark_failed(
                 job_id,
                 error_code="insufficient_xp",
                 error_detail="Not enough tokens to start this upload.",
                 refunded=False,
             )
-            # Re-raise with the CV-specific recovery CTA appended. Other call
-            # sites attach their own CTA (e.g. follow-company → "unfollow another
-            # company first") — that's why xp_service stays CTA-free.
-            raise HTTPException(
-                status_code=exc.status_code,
-                detail={
-                    "code": "insufficient_xp",
-                    "message": exc.detail,
-                },
-                headers={"X-Myro-Error-Code": "insufficient_xp"},
-            ) from exc
+            raise
 
     upload_jobs_repo.mark_charged(job_id, xp_cost)
     upload_jobs_repo.record_notification_started(job_id, user_id)

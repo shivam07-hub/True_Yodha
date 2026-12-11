@@ -2,11 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { jobs, type RefreshOutcomeKind } from "@/lib/api"
+import { errorCode } from "@/lib/api-error"
+import { COIN_SHORTFALL } from "@/lib/coin-shortfall"
 import { JOB_MATCHES_CACHE_PARTS, LEGACY_JOB_MATCHES_CACHE_PARTS } from "@/lib/job-matches-cache"
 import { clearLocalCache, userCacheKey } from "@/lib/local-cache"
 import { readSse, type SseEvent } from "@/lib/streaming/read-sse"
 import { MYRO_COINS_POLICY } from "@/lib/xp-policy"
 import { useMatchRunStore } from "@/store/matchRunStore"
+import { useXPGateStore } from "@/store/xpGateStore"
 import { useXPStore } from "@/store/xpStore"
 
 export const REFRESH_XP_COST = MYRO_COINS_POLICY.matchRefreshCost
@@ -187,6 +190,7 @@ export function useJobRefresh(token: string | null): UseJobRefreshResult {
     if (!token) return
     if (refreshIsLive(state)) return
     if (balance < REFRESH_XP_COST) {
+      useXPGateStore.getState().openGate({ cost: REFRESH_XP_COST, balance, action: "match_refresh" })
       setState("error_insufficient_xp")
       setErrorMessage(`Not enough tokens. Refresh costs ${REFRESH_XP_COST} tokens.`)
       setProgressLabel(null)
@@ -211,8 +215,8 @@ export function useJobRefresh(token: string | null): UseJobRefreshResult {
       startStream(ticket.id)
     } catch (err) {
       const msg = (err as Error).message || ""
-      const normalizedMsg = msg.toLowerCase()
-      if (normalizedMsg.includes("insufficient xp") || normalizedMsg.includes("insufficient tokens")) {
+      // request() has already opened the coin-shortfall dialog for this one.
+      if (errorCode(err) === COIN_SHORTFALL) {
         setState("error_insufficient_xp")
         setErrorMessage(`Not enough tokens. Refresh costs ${REFRESH_XP_COST} tokens.`)
       } else {

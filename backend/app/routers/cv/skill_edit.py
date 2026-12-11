@@ -28,7 +28,7 @@ from app.repositories.cv import (
     get_token_cv_repository,
 )
 from app.repositories.scores import ScoresRepository, get_token_scores_repository
-from app.services import background, cv_compose, cv_rewrite, cv_skill_edit, press, text_stream, xp_service
+from app.services import background, cv_compose, cv_rewrite, cv_skill_edit, press, text_stream
 from app.services.llm_provider import get_writer_provider
 from app.services.cv_structured_shape import has_content
 
@@ -360,10 +360,7 @@ async def rewrite_bullet_stream(
         result = cv_rewrite.finalize_rewrite(text, grounding, missing, source_bullet=body.bullet, metric=body.metric)
         if result.get("mode") == "error":
             raise text_stream.StreamAbort(result.get("rationale") or "No rewrite produced.", recoverable=True)
-        try:
-            balance = (await press.settle(ticket)).balance
-        except xp_service.InsufficientXPError as exc:
-            raise text_stream.StreamAbort(str(exc.detail), recoverable=False) from exc
+        balance = (await press.settle(ticket)).balance
         return {
             "mode": "rewrite",
             "rewritten_text": result["rewritten_text"],

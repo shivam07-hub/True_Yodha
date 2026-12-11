@@ -34,6 +34,7 @@ import type {
 } from "./preflight/types"
 import { queryClient } from "./query-client"
 import { ApiError, classifyError, readErrorCode, readTraceId } from "./api-error"
+import { openCoinShortfall } from "./coin-shortfall"
 import { getTurnstileToken } from "./turnstile"
 import type { AcquisitionAttribution } from "./attribution"
 import {
@@ -196,6 +197,8 @@ async function request<T>(path: string, init?: ApiRequestInit, _isRetry = false)
       }
       if (isSessionUnauthorized(body)) forceLogout()
     }
+    // Every paid action that runs out lands here: one door to the Apply Pack.
+    openCoinShortfall((body as Record<string, unknown>).detail, path)
     throw new ApiError(extractError(body, res.status), {
       status: res.status,
       kind: "http",
