@@ -1,0 +1,4 @@
+# Every text file is LF on every machine. Windows checkouts turned files into
+# CRLF, and tests, the drift guard and the newsletter check read files as text,
+# so they failed on Windows only (2026-12-10). Git still detects binaries itself.
+* text=auto eol=lf
