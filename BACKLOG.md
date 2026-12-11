@@ -594,6 +594,17 @@ Tracker (3) · no problem or not actionable (~25).
   difference yet. When it is built: pulse and directory keys move with
   `company_pulse.sort_key_for` in one release, since prod reads the snapshot keys.
 
+- **Dead CSS: ~360 classes no code names (owner: intern, from 2026-12-11).** A scan
+  on 2026-12-11 found them in 32 CSS files, mostly left by retired pages (old /home
+  Mission Control, /dashboard, the Score map, the CV version ledger). Largest:
+  `components/cv/builder/library-view.css` 87, `components/dashboard/dashboard.css`
+  70, `app/globals.css` 29, `components/public/landing/landing-engine.css` 28,
+  `components/collections/collections.css` 15, `app/design-tokens.css` 14. Some may
+  be built at runtime (`` `prefix-${x}` ``, `clsx`, CSS modules), so each class is
+  proven unused before it goes; design tokens (`--tm-*`) stay. Done: the rules are
+  gone, the six gates pass, `/market`, `/cv` and `/` look the same at desktop and
+  375px. Branch `intern/dead-css`, PR to Shivam.
+
 ## COMPANY OBLIGATIONS — off the working backlog
 
 17. **Legal hardening — docs shipped 2026-06-02, counsel sign-off open.** Entity
