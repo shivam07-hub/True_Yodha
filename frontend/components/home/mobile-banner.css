@@ -21,7 +21,6 @@
 }
 .mb-lab { font-size: var(--tm-fs-caption); font-weight: 500; color: var(--tm-text-muted); }
 .mb-val { font-size: var(--tm-fs-body); font-weight: 600; font-variant-numeric: tabular-nums; }
-.mb-up { font-size: var(--tm-fs-caption); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--tm-text-muted); }
 
 .mb-next {
   display: inline-flex;

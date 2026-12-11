@@ -21,7 +21,7 @@ import { HeroLoading } from "@/components/mission-control/hero-loading"
 import { MobileBanner } from "@/components/home/mobile-banner"
 import { MobileBannerLoading } from "@/components/home/mobile-banner-loading"
 import { SectionGate } from "@/components/loading/section-gate"
-import { cv, diary, jobs, scores, upskilling, users, type DiaryEntry } from "@/lib/api"
+import { jobs, scores, upskilling, users } from "@/lib/api"
 import { dataKeys } from "@/lib/domain-data"
 import { computeStreakFromDates } from "@/lib/streak"
 import { useHomeBootstrap } from "@/lib/hooks/use-home-bootstrap"
@@ -71,17 +71,6 @@ export function MissionHeroRail({ token, onSettled }: { token: string | null; on
     enabled: !!token && settled,
     staleTime: 5 * 60 * 1000,
   })
-  const historyQuery = useQuery({
-    queryKey: dataKeys.diary(),
-    queryFn: () => diary.history(token!),
-    enabled: !!token && settled,
-  })
-  const evidenceQuery = useQuery({
-    queryKey: dataKeys.cvEvidence(),
-    queryFn: () => cv.evidence(token!),
-    enabled: !!token && settled,
-    staleTime: 5 * 60 * 1000,
-  })
   const practiceActivityQuery = useQuery({
     queryKey: ["practice-activity-dates", token],
     queryFn: () => upskilling.activityDates(token!),
@@ -93,7 +82,6 @@ export function MissionHeroRail({ token, onSettled }: { token: string | null; on
   const profile = profileQuery.data
   const jobsData = jobsQuery.data
   const applications = applicationsQuery.data
-  const evidenceData = evidenceQuery.data
   // Matches are deliberately NOT in this gate. It unlocks /market's next rails
   // (onSettled → heroSettled → demand → analytics), and waiting on the slowest
   // read here made every later rail wait on it too. It also never opened while
@@ -102,8 +90,6 @@ export function MissionHeroRail({ token, onSettled }: { token: string | null; on
     scoreQuery,
     profileQuery,
     applicationsQuery,
-    historyQuery,
-    evidenceQuery,
     practiceActivityQuery,
   ].every((query) => query.isSuccess || query.isError)
 
@@ -113,7 +99,6 @@ export function MissionHeroRail({ token, onSettled }: { token: string | null; on
 
   // ── Derivations (faithful to the former /home hero)
   const apps = useMemo(() => applications ?? [], [applications])
-  const entries: DiaryEntry[] = (historyQuery.data?.entries ?? []) as DiaryEntry[]
 
   const firstName = profile?.full_name?.split(" ")[0] ?? "there"
   const dayStr = useMemo(
@@ -122,20 +107,18 @@ export function MissionHeroRail({ token, onSettled }: { token: string | null; on
   )
   // Date only. Location belongs to the feed's Location chip — the ONE place it
   // is stated and the only place it can be changed. Stating it here as well
-  // also under-reported scope: this read `target_location` (first city) while
+  // also under-reported scope: this read the first city only, while
   // the feed is scoped to all target locations ("Gurugram +1").
   const dateLine = dayStr
   const activeTargets = apps.filter((a) =>
     ["saved", "applied", "interviewing"].includes(a.status),
   ).length
-  const loggedToday = entries.length > 0 && entries[0].log_date === new Date().toISOString().slice(0, 10)
   const score = Math.round(scoreData?.total_score ?? 0)
   // The user's searches — for the WORDS only. One search (83% of users) means
   // one job step and the generic eyebrow, exactly as before.
   const { tracks } = useTracks(token)
   const streak = computeStreakFromDates(practiceActivityQuery.data?.dates ?? [])
-  const scoreDelta = evidenceData?.score_delta ?? 0
-  const greeting = adaptiveGreeting({ streak, scoreDelta, loggedToday }).text
+  const greeting = adaptiveGreeting({ streak }).text
 
   // First-drop "next moves" — the score-improvement triad (1 skill · 1 job · 1
   // CV) that replaced the daily-loop ring on this rail (2026-07-02). bestJob comes
@@ -198,7 +181,7 @@ export function MissionHeroRail({ token, onSettled }: { token: string | null; on
           moves={nextBestSteps}
         />
       ) : (
-        <MobileBanner score={score} scoreDelta={scoreDelta} next={nextBestSteps[0]} />
+        <MobileBanner score={score} next={nextBestSteps[0]} />
       )}
     </SectionGate>
   )

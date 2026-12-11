@@ -129,7 +129,7 @@ def build_cv_skill_rows(
 def recompute_score(scores_repo: ScoresRepository, user_id: str) -> dict:
     """Recompute path. Reads user_skills + target_roles, writes mirror_scores only.
 
-    Used by skill correction, manual recompute, diary submit, tracker outcome.
+    Used by skill correction, manual recompute, tracker outcome.
     """
     inputs = scores_repo.get_recompute_inputs(user_id)
     # Two reads, one wave. Both depend only on `inputs` and neither depends on

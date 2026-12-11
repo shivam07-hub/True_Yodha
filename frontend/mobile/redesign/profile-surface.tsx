@@ -62,7 +62,6 @@ export function ProfileSurface({ token }: { token: string }) {
     { id: "save", label: "Save a role", done: apps.length > 0 },
     { id: "practice", label: "Practice one set", done: dates.includes(todayISO()) },
     { id: "tailor", label: "Tailor a CV", done: apps.some(a => a.cv_badge) },
-    { id: "log", label: "Log one piece of evidence", done: (data?.evidence?.evidence_count ?? 0) > 0 },
   ]
   const missionsDone = missions.filter(m => m.done).length
 

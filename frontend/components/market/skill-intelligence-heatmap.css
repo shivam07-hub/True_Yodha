@@ -65,8 +65,6 @@
 @media (max-width: 720px) { .intel-workspace { padding: 16px 16px 40px; } }
 
 /* Focus-panel prediction line (S3) — "≈N sessions to L{n+1}". */
-.si-predict { font-size: var(--tm-fs-body); color: var(--tm-text-muted); margin: 0 0 4px; }
-.si-predict strong { color: var(--tm-accent-text); font-weight: 600; }
 
 .si-matrix-scroll::-webkit-scrollbar { display: none; }
 /* Compare strip — L-size pulse cards, 4-up on desktop, wrapping down to one. */

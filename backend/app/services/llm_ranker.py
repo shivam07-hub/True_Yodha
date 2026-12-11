@@ -54,7 +54,7 @@ _CONCURRENCY = 3
 def preferred_locations(profile: dict[str, Any]) -> str:
     """Every location the user named, as the prompt should read it.
 
-    Was `target_location or target_location_country`. For a user who said
+    Was the single stored city, else the country. For a user who said
     "Mumbai, Bangalore is also fine" that rendered one city — or, when only the
     array was set and the scalar was null, fell through to the country and
     turned two cities into "India". The brain then rewarded the wrong half of

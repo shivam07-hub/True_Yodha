@@ -139,10 +139,7 @@ export function PublicProfilePage({ initial, shareUrl }: PublicProfilePageProps)
               <span style={{ fontSize: "var(--tm-fs-caption)", color: "var(--tm-text-faint)", letterSpacing: "0.04em" }}>{tier}</span>
             ) : null}
           </div>
-          <CountersStrip
-            diary={initial.diary_count}
-            tracker={initial.tracker_count}
-          />
+          <CountersStrip tracker={initial.tracker_count} />
         </figure>
 
         <div
@@ -185,7 +182,7 @@ export function PublicProfilePage({ initial, shareUrl }: PublicProfilePageProps)
   )
 }
 
-function CountersStrip({ diary, tracker }: { diary: number; tracker: number }) {
+function CountersStrip({ tracker }: { tracker: number }) {
   return (
     <div
       style={{
@@ -197,7 +194,6 @@ function CountersStrip({ diary, tracker }: { diary: number; tracker: number }) {
         textTransform: "uppercase",
       }}
     >
-      <Counter value={diary} label="Diary" />
       <Counter value={tracker} label="Tracker" />
     </div>
   )

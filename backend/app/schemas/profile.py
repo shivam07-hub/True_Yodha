@@ -16,7 +16,6 @@ class PublicProfile(BaseModel):
     mirror_score: float | None = None
     domain_scores: dict[str, float] | None = None
     tier_label: str | None = None
-    diary_count: int = 0
     tracker_count: int = 0
 
 

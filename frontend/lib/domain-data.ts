@@ -14,7 +14,6 @@ export const dataKeys = {
   userSkills: () => ["user-skills"] as const,
   /** Under `userSkills`, so whatever refreshes a user's skills refreshes these. */
   removedSkills: () => ["user-skills", "removed"] as const,
-  skillUpvotes: () => ["skill-upvotes"] as const,
   /** The practice ladder: every skill with a servable bank and the level held. */
   upskillingSkills: () => ["upskilling-skills"] as const,
   jobs: () => ["jobs"] as const,
@@ -32,9 +31,6 @@ export const dataKeys = {
   notificationsUnread: () => ["notifications", "unread"] as const,
   notifications: () => ["notifications", "list"] as const,
   userSkillDemand: () => ["user-skill-demand"] as const,
-  diary: () => ["diary"] as const,
-  milestones: () => ["milestones"] as const,
-  cvEvidence: () => ["cv-evidence"] as const,
   cvStructured: () => ["cv-structured"] as const,
   cvVersions: (jobId: JobId) => ["cv-versions", jobId ?? "all"] as const,
   careerSkillPath: () => ["career-skill-path"] as const,
@@ -109,7 +105,6 @@ export function invalidateScoreMapData(queryClient: QueryClient): void {
 
 export function invalidateCvData(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: dataKeys.cvVersions(null) })
-  queryClient.invalidateQueries({ queryKey: dataKeys.cvEvidence() })
   invalidateScoreMapData(queryClient)
   // A new CV re-scores every job → the market feed + the brain's ranked shortlist
   // are both stale. Invalidate so the next /market visit re-warms and re-ranks.
@@ -147,11 +142,4 @@ export function invalidateJobData(queryClient: QueryClient): void {
 
 export function invalidateJobPathData(queryClient: QueryClient, jobId: JobId): void {
   queryClient.invalidateQueries({ queryKey: dataKeys.jobPath(jobId) })
-}
-
-export function invalidateDiaryData(queryClient: QueryClient): void {
-  queryClient.invalidateQueries({ queryKey: dataKeys.diary() })
-  queryClient.invalidateQueries({ queryKey: dataKeys.milestones() })
-  invalidateScoreData(queryClient)
-  queryClient.invalidateQueries({ queryKey: dataKeys.cvEvidence() })
 }

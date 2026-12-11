@@ -32,20 +32,15 @@ from pydantic import BaseModel
 
 from app.deps import Principal, get_principal
 from app.repositories.cv import CVVersionsRepository, get_token_cv_repository
-from app.repositories.diary import DiaryRepository, get_token_diary_repository
 from app.repositories.jobs import JobsRepository, get_token_jobs_repository
 from app.repositories.scores import ScoresRepository, get_token_scores_repository
 from app.repositories.users import UsersRepository, get_token_users_repository
-from app.routers.cv.evidence import get_cv_evidence
 from app.routers.cv.versions import CVVersionListResponse, list_cv_versions
-from app.routers.diary import get_diary_history
 from app.routers.jobs.apply import get_applications
 from app.routers.scores import get_my_score
 from app.routers.users import get_me
 from app.schemas import (
     ApplicationResponse,
-    CVEvidenceSummaryResponse,
-    DiaryHistoryResponse,
     MirrorScoreResponse,
     UserProfileResponse,
 )
@@ -67,10 +62,8 @@ class HomeBootstrapResponse(BaseModel):
     profile: UserProfileResponse
     score: MirrorScoreResponse | None
     applications: list[ApplicationResponse]
-    evidence: CVEvidenceSummaryResponse
     cv_versions: CVVersionListResponse
     practice_activity: ActivityDatesResponse
-    diary: DiaryHistoryResponse
 
 
 @router.get("/bootstrap", response_model=HomeBootstrapResponse)
@@ -81,7 +74,6 @@ def home_bootstrap(
     scores_repo: ScoresRepository = Depends(get_token_scores_repository),
     jobs_repo: JobsRepository = Depends(get_token_jobs_repository),
     cv_repo: CVVersionsRepository = Depends(get_token_cv_repository),
-    diary_repo: DiaryRepository = Depends(get_token_diary_repository),
 ) -> HomeBootstrapResponse:
     # Session-start hook (User Memory Phase 2): schedule a behavioural distillation
     # off the response path. maybe_distill self-debounces (≥12h watermark) so the
@@ -115,11 +107,9 @@ def home_bootstrap(
         # Composed handlers are called directly, so FastAPI's DI never fills
         # their parameters — the kwargs here ARE the contract.
         "applications": lambda: get_applications(principal=principal, repo=jobs_repo, cv_repo=cv_repo),
-        "evidence": lambda: get_cv_evidence(principal=principal, cv_repo=cv_repo),
         "cv_versions": lambda: list_cv_versions(principal=principal, cv_repo=cv_repo),
         "practice_activity": lambda: ActivityDatesResponse(
             dates=upskilling_service.list_activity_dates(principal.id)
         ),
-        "diary": lambda: get_diary_history(principal=principal, diary_repo=diary_repo, limit=30),
     }
     return HomeBootstrapResponse(**run_concurrently(sections, label="home.bootstrap"))

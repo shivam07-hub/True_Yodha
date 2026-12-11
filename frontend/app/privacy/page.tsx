@@ -141,8 +141,7 @@ export default function PrivacyPage() {
                 <Li><strong>Account data:</strong> email address and password hash — to create and authenticate your account.</Li>
                 <Li><strong>CV data:</strong> CV text or file you upload — to extract skills and generate job matches.</Li>
                 <Li><strong>Skill data:</strong> skills extracted from your CV — to compute your Myro Score and recommend roles.</Li>
-                <Li><strong>Job application data:</strong> jobs you save, track, or apply to — to power your tracker and diary.</Li>
-                <Li><strong>Diary entries:</strong> text you write in /diary — to track your progress and build skill evidence.</Li>
+                <Li><strong>Job application data:</strong> jobs you save, track, or apply to — to power your tracker.</Li>
                 <Li><strong>Usage data:</strong> page visits and feature interactions — to maintain service reliability.</Li>
               </Ul>
               <Sub title="B. Myro Job Tracker Chrome Extension" />

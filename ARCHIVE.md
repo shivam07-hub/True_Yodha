@@ -6,6 +6,10 @@
 
 ---
 
+## 2026-12-11 — Retired features cleared out (Diary, skill upvotes, dead tables)
+
+Forge went 12-10. The same sweep took Diary (no way to write an entry since May), skill upvotes (last button gone 12-09), the CV evidence summary built on them, twelve frontend files nothing imported, seven dead tables, five uncalled functions, and the two approved column drops from BACKLOG (five stored copies, twelve onboarding columns). Migration `20261211100000`; rows archived offline in `~/Myro-local/table-archives-2026-12-11/`. `test_retired_remnants.py` holds the line.
+
 ## 2026-12-11 — Stage B retired
 
 The LM Studio skill-judgment pass (`skill_judgment.py`, `workers/skill_judgment_cli.py`, the local model lane in `llm_provider`, its three queue functions, `skill_floor_queue.judged_at`, `jobs.skill_judged_at` and two indexes) last ran 2026-08-07 on 23 jobs. It only re-read jobs that already had skills, so the no-description jobs it was said to clear never reached it. Its 101 `job_skills` rows (`evidence_source = 'judgment'`) stay as skills. Shivam: code with no reason to exist leaves the codebase.

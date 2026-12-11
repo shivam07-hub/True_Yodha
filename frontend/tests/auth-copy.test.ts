@@ -51,12 +51,9 @@ test("signup form offers email and password account creation", () => {
 
 test("cv prerequisite copy avoids long explanations before the action", () => {
   const cvPage = read("app/(authed)/cv/page.tsx")
-  const requiresCv = read("components/empty/RequiresCV.tsx")
   const marketPage = read("app/(authed)/market/page.tsx")
 
   assert.doesNotMatch(cvPage, /32,000\+ recognized skill types/)
-  assert.doesNotMatch(requiresCv, /domain scoring, gap detection, and skill-by-skill progression insights/)
-  assert.doesNotMatch(requiresCv, /Once parsing completes, this page will show your domain gaps and progression plan/)
   assert.doesNotMatch(marketPage, /skill-to-company heatmap personalization/)
   assert.doesNotMatch(marketPage, /personalized demand mapping/)
 })

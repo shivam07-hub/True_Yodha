@@ -128,7 +128,7 @@ def read_as(kind: LineKind, text: str) -> tuple[LineKind, str | None]:
 #: `test_preflight_normalise.py`.
 #:
 #: This used to be "slots that hold exactly one value", and location was on it
-#: because `target_location` had arity 1. That was the wrong reason for the
+#: because the stored city had arity 1. That was the wrong reason for the
 #: right behaviour: the rule is not about capacity, it is about whose sentence
 #: wins. Location now holds three, and a refiled line must still yield — see
 #: `apply`.

@@ -20,14 +20,6 @@ test("heatmap skill labels are short and page uses the helper", () => {
   assert.doesNotMatch(source, /max-width:\s*12ch/)
 })
 
-test("score gauge keeps the label outside the numeric center", () => {
-  const source = readFileSync(join(frontendRoot, "components/cv/builder/score-gauge.tsx"), "utf8")
-
-  assert.match(source, /className="score-center/)
-  assert.match(source, /className="score-label"/)
-  assert.doesNotMatch(source, /className="score-sub"/)
-})
-
 test("playground copy handles missing company and title-case conjunctions", () => {
   assert.equal(displayCompany("Untitled company"), "")
   assert.equal(displayCompany("  "), "")

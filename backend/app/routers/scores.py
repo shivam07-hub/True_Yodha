@@ -52,7 +52,7 @@ def recompute_score(
     principal: Principal = Depends(get_principal),
     scores_repo: ScoresRepository = Depends(get_token_scores_repository),
 ) -> ComputeScoreResponse:
-    """Re-run scoring from existing user_skills. Used after diary updates."""
+    """Re-run scoring from existing user_skills."""
     inputs = scores_repo.get_recompute_inputs(principal.id)
     if not inputs.skill_level_map:
         raise HTTPException(

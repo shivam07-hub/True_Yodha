@@ -593,10 +593,7 @@ async def _start_async_upload_job(
                 status_code=exc.status_code,
                 detail={
                     "code": "insufficient_xp",
-                    "message": (
-                        f"{exc.detail} Earn 30 tokens in 5 minutes via a diary entry, or "
-                        "complete a practice session for +50 tokens."
-                    ),
+                    "message": exc.detail,
                 },
                 headers={"X-Myro-Error-Code": "insufficient_xp"},
             ) from exc

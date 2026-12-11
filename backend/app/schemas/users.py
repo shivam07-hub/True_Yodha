@@ -17,7 +17,7 @@ class DirectionOut(BaseModel):
 
     Before this, nine places in the frontend rebuilt the target from the raw
     columns below and five of them disagreed: two fell back to `target_roles`,
-    Practice stopped at `target_role_title`, `/market` read `target_roles`
+    Practice stopped at the single stored title, `/market` read `target_roles`
     alone, and the CV page answered "needs a target?" from whether the scoping
     key was empty — so a user whose scope was blank was told to pick a target
     that their own Career Path page was showing them.
@@ -141,30 +141,6 @@ class FollowedCompany(BaseModel):
 class FollowedCompaniesResponse(BaseModel):
     companies: list[FollowedCompany]
     total: int
-
-
-class SkillUpvoteToggleRequest(BaseModel):
-    skill_key: str
-    display_name: str = ""
-    job_id: str
-
-
-class SkillUpvoteItem(BaseModel):
-    skill_key: str
-    display_name: str
-    count: int
-    job_ids: list[str]
-
-
-class SkillUpvotesResponse(BaseModel):
-    skills: list[SkillUpvoteItem]
-    total: int
-
-
-class SkillUpvoteToggleResponse(BaseModel):
-    skill_key: str
-    upvoted: bool
-    count: int
 
 
 class SkillCorrectionRequest(BaseModel):

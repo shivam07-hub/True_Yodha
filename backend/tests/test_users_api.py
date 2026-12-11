@@ -19,7 +19,6 @@ def _profile_row(**overrides: Any) -> dict[str, Any]:
         "full_name": "Ada Lovelace",
         "linkedin_url": None,
         "target_roles": ["Data Analyst"],
-        "target_location": None,
         "cv_url": None,
         "created_at": now,
         "last_active_at": now,
@@ -78,11 +77,6 @@ class _FakeUsersRepository:
 
     def unfollow_company(self, _user_id: str, _company_name: str) -> None:
         pass
-
-
-class _FakeDiaryRepository:
-    def list_daily_logs(self, _user_id: str, _limit: int) -> list[dict[str, Any]]:
-        return []
 
 
 def test_get_me_reads_through_token_repository() -> None:

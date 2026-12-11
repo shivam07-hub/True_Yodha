@@ -411,7 +411,7 @@ export const auth = {
  *
  *  Nine surfaces used to rebuild this from the raw columns below and five of
  *  them disagreed: two fell back to `target_roles`, Practice stopped at
- *  `target_role_title`, `/market` read `target_roles` alone, and the CV page
+ *  the single stored title, `/market` read `target_roles` alone, and the CV page
  *  answered "needs a target?" from whether the scoping key was empty — so
  *  someone whose scope was blank was told to pick a target their own Career
  *  Path page was showing them. Read this; never the raw columns. */
@@ -518,26 +518,6 @@ export interface FollowedCompany {
 export interface FollowedCompaniesResponse {
   companies: FollowedCompany[]
   total: number
-}
-
-/** Per-skill learning intent — count = how many of the user's jobs it was
- *  upvoted from. */
-export interface SkillUpvote {
-  skill_key: string
-  display_name: string
-  count: number
-  job_ids: string[]
-}
-
-export interface SkillUpvotesResponse {
-  skills: SkillUpvote[]
-  total: number
-}
-
-export interface SkillUpvoteToggleResponse {
-  skill_key: string
-  upvoted: boolean
-  count: number
 }
 
 /** One live opening on a company's public jobs page. */
@@ -765,16 +745,6 @@ export const users = {
     request<void>(`/users/me/following/companies/${encodeURIComponent(companyName)}`, {
       method: "DELETE",
       headers: { Authorization: `Bearer ${token}` },
-    }),
-  skillUpvotes: (token: string) =>
-    request<SkillUpvotesResponse>("/users/me/skill-upvotes", {
-      headers: { Authorization: `Bearer ${token}` },
-    }),
-  toggleSkillUpvote: (token: string, body: { skill_key: string; display_name?: string; job_id: string }) =>
-    request<SkillUpvoteToggleResponse>("/users/me/skill-upvotes/toggle", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-      body: JSON.stringify(body),
     }),
   updateNinjaName: (token: string, ninjaName: string) =>
     request<{ ninja_name: string }>("/profile/ninja-name", {
@@ -1158,7 +1128,6 @@ export interface PublicProfile {
   mirror_score: number | null
   domain_scores: Record<string, number> | null
   tier_label: string | null
-  diary_count: number
   tracker_count: number
 }
 
@@ -1193,15 +1162,6 @@ export type CVUploadStatusResponse = CVUploadPolledStatus
 export type CVUploadResult = CVUploadResultShape
 export const CVUploadFailure = CVUploadFailureBase
 
-export interface CVEvidenceSummary {
-  evidence_count: number
-  diary_entries_count: number
-  skill_upgrades_count: number
-  score_delta: number | null
-  current_score: number | null
-  last_cv_score: number | null
-  next_version_number: number
-}
 
 export interface CVEducationItem {
   institution: string
@@ -1832,10 +1792,6 @@ export interface PersonaResponse {
 }
 
 export const cv = {
-  evidence: (token: string) =>
-    request<CVEvidenceSummary>("/cv/evidence", {
-      headers: { Authorization: `Bearer ${token}` },
-    }),
   structured: (token: string) =>
     request<CVStructured>("/cv/structured", {
       headers: { Authorization: `Bearer ${token}` },
@@ -4978,83 +4934,6 @@ export const jobs = {
     ),
 }
 
-// ── Diary ────────────────────────────────────────────────────────────────────
-
-export interface SkillDeltaItem {
-  taxonomy_key: string
-  xp_added: number
-  evidence: string
-}
-
-export interface DiaryEntry {
-  id: string
-  log_date: string
-  entry_text: string
-  skills_delta: SkillDeltaItem[]
-  score_before: number | null
-  score_after: number | null
-  created_at: string
-  updated_at: string
-}
-
-export interface DiaryHistoryResponse {
-  entries: DiaryEntry[]
-  total: number
-}
-
-export interface Milestone {
-  id: string
-  job_id: string | null
-  milestone_date: string
-  skill: string | null
-  task: string
-  proof: string | null
-  impact: string | null
-  confidence: number
-  completed_at: string | null
-  created_at: string
-  updated_at: string
-  source_type: "personal" | "job"
-}
-
-export interface MilestoneListResponse {
-  milestones: Milestone[]
-  total: number
-}
-
-export interface MilestonePayload {
-  milestone_date: string
-  skill?: string | null
-  task: string
-  proof?: string | null
-  impact?: string | null
-  confidence?: number
-  completed?: boolean
-}
-
-export const diary = {
-  createEntry: (token: string, entryText: string, logDate?: string, cartSkills?: Record<string, unknown>[]) =>
-    request<DiaryEntry>("/diary/entry", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ entry_text: entryText, log_date: logDate, cart_skills: cartSkills ?? [] }),
-    }),
-  history: (token: string, limit = 30) =>
-    request<DiaryHistoryResponse>(`/diary/history?limit=${limit}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    }),
-  milestones: (token: string, limit = 30) =>
-    request<MilestoneListResponse>(`/diary/milestones?limit=${limit}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    }),
-  saveMilestone: (token: string, data: MilestonePayload) =>
-    request<Milestone>("/diary/milestones", {
-      method: "PUT",
-      headers: { Authorization: `Bearer ${token}` },
-      body: JSON.stringify(data),
-    }),
-}
-
 // ── Skills ────────────────────────────────────────────────────────────────────
 
 export interface Skill {
@@ -6005,10 +5884,8 @@ export interface HomeBootstrapResponse {
   profile: UserProfile
   score: ScoreResponse | null
   applications: ApplicationResponse[]
-  evidence: CVEvidenceSummary
   cv_versions: { versions: CVVersion[] }
   practice_activity: { dates: string[] }
-  diary: DiaryHistoryResponse
 }
 
 export const home = {

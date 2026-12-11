@@ -12,11 +12,9 @@ import "./mobile-banner.css"
  */
 export function MobileBanner({
   score,
-  scoreDelta,
   next,
 }: {
   score: number
-  scoreDelta: number
   next?: NextBestStep
 }) {
   return (
@@ -24,11 +22,10 @@ export function MobileBanner({
       <Link
         href={prepHref({ step: 1 })}
         className="mb-score tm-control-focus"
-        aria-label={`Myro Score ${score} of 100${scoreDelta > 0 ? `, up ${scoreDelta}` : ""}`}
+        aria-label={`Myro Score ${score} of 100`}
       >
         <span className="mb-lab">Score</span>
         <span className="mb-val">{score}</span>
-        {scoreDelta > 0 ? <span className="mb-up" aria-hidden>+{scoreDelta}</span> : null}
       </Link>
       {next ? (
         <Link href={next.href} className="mb-next tm-control-focus" aria-label={`${next.short}. ${next.cta}.`}>

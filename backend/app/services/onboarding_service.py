@@ -66,9 +66,7 @@ def context_key(profile: dict[str, Any]) -> str | None:
 
 
 def _key_title(profile: dict[str, Any]) -> str:
-    """The primary title both keys hash — the list's first. It was the stored
-    `target_role_title` on every row (0 of 1,080 differed, 2026-10-27), so reading
-    the list moved no key and re-rated nothing."""
+    """The primary title both keys hash — the list's first."""
     return direction.of(profile).primary_title or ""
 
 

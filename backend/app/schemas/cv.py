@@ -88,13 +88,3 @@ class CVUploadStatusResponse(BaseModel):
     # Job-creation timestamp (ISO), retained for upload lifecycle observability.
     started_at: str | None = None
     redirect_to: str | None = None
-
-
-class CVEvidenceSummaryResponse(BaseModel):
-    evidence_count: int
-    diary_entries_count: int
-    skill_upgrades_count: int
-    score_delta: float | None
-    current_score: float | None
-    last_cv_score: float | None
-    next_version_number: int

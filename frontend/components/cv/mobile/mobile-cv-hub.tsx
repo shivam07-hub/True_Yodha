@@ -17,7 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { timeAgo } from "@/lib/cv/version-format"
+import { formatRelativeAge } from "@/lib/format"
 import { MobileDocumentPreview } from "./mobile-document-preview"
 import { MobileMainEditor } from "./mobile-main-editor"
 import { MobileCVHistory } from "./mobile-cv-history"
@@ -133,7 +133,7 @@ export function MobileCVHub({
       <section className="tm-mcv-main" aria-labelledby="tm-mcv-main-title">
         <header>
           <h2 id="tm-mcv-main-title"><Icon name="file" size={18} /> {openJob ? (openJob.title || "CV") : "Main CV"}</h2>
-          {openJob ? null : currentBaseline && <span>Updated {timeAgo(currentBaseline.created_at)}</span>}
+          {openJob ? null : currentBaseline && <span>Updated {formatRelativeAge(Math.min(new Date(currentBaseline.created_at).getTime(), Date.now()))}</span>}
         </header>
         <button type="button" className="tm-mcv-preview-button" onClick={() => setMode("export")} aria-label="Open Main CV preview and export">
           <MobileDocumentPreview cv={cv} contact={contact} />

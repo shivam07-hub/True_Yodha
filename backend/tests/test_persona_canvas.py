@@ -64,12 +64,10 @@ def test_signal_lines_address_the_reader_directly() -> None:
                 "user_dismissed_job_cards": [{"job_id": "j2", "dismissed_at": "2026-01-01"}],
                 "cv_versions": [{"id": "c1", "job_id": "j1"}],
                 "search_queries": [{"query": "product manager bengaluru"}],
-                "skill_upvotes": [{"display_name": "Network Science", "skill_key": "net"}],
                 "career_roles": [{"company": "Acme", "title": "Analyst", "date_label": "2024",
                                   "started_on": "2024-01-01", "kind": "work"}],
                 "career_stories": [{"id": "s1"}],
-                "user_profiles": {"target_role_titles": ["Forward Deployed Engineer"],
-                                  "target_location": "Bengaluru"},
+                "user_profiles": {"target_role_titles": ["Forward Deployed Engineer"]},
             }.get(self._name, [])
             return type("R", (), {"data": rows})()
 

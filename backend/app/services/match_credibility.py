@@ -109,7 +109,7 @@ def _target_matches(target: str, countries: list[str], job: dict[str, Any]) -> b
 def location_compatible(profile: dict[str, Any], job: dict[str, Any]) -> bool:
     """True when the job sits in ANY location the user named.
 
-    This gate used to read `target_location` alone. A user targeting Mumbai and
+    This gate used to read the first city alone. A user targeting Mumbai and
     Bengaluru had every Bengaluru job judged against Mumbai and marked
     incompatible — the second city was accepted at every input surface and then
     filtered back out here, one job at a time.

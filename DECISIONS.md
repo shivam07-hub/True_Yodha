@@ -14,7 +14,7 @@ disagree, code wins and this line gets fixed in the same commit.
 - **Welcome grant: 1,000 Myro Coins** (3,000 until 2026-12-03, #68 Q3), once, when the profile row is created —
   at signup, not on the first CV (`public.welcome_coins()`, idempotent; corrected 2026-10-19).
   Granted by a DB trigger, never by app code — see XP-DB1 below.
-- **Diary entry: +30 coins** (`routers/diary.py`, live).
+- **Diary is RETIRED** (no entry since 2026-05-25; its tables and endpoints went 2026-12-11).
 - **Timed Forge session earning is RETIRED.** Nothing awards coins per session
   any more. Its table and counters were dropped 2026-12-10 — see ARCHIVE.md #11.
 - **Skill levels advance on quiz clears**, not time. Thresholds
@@ -37,7 +37,6 @@ disagree, code wins and this line gets fixed in the same commit.
 | NU1 | Profile auto-provisioned from JWT email + user_metadata.full_name on first authenticated request. Admin client (bypass RLS). |
 | NU2 | `update_profile` UPSERTs (defensive). |
 | XP1 | **Myro Coins are permanent** — never reset. Wallet the user owns forever. (Renamed from "XP" end-to-end 2026-06-22, closed, see [ARCHIVE.md](ARCHIVE.md) 2026-09-15 — DB, RPCs, wire and UI all say coins. `XP*` row IDs kept only because other docs cite them.) |
-| XP7 | Cart is ephemeral Zustand state until diary submit → snapshot as `daily_logs.cart_skills JSONB`. |
 | XP9 | Company tab selection reconfigures the WHOLE Mission Control page. |
 | XP10 | XP pricing modal is deferred. Pick it up only after XP fairness fixes and the single "How XP Works" modal are shipped. |
 | PV1 | **Privacy-first identity.** Myro collects minimum data — an email and a sign-in method (ADR-0006). Any email works (throwaway, alias, anything). No real name required. No forced identity. The share token IS the user's public identity, not their name/email. |
@@ -49,7 +48,7 @@ disagree, code wins and this line gets fixed in the same commit.
 | IH6 | **Following a company is explicit user intent.** Saving a job, a listing closing, matching, or any background engine action may suggest a company, but MUST NOT create a Followed Company or consume a compare slot. The legacy Collections auto-follow rule is superseded as of 2026-08-11 and must be removed by the Followed Companies deepening. |
 | SH1 | **Ninja Name = vanity slug** as the public profile ID. `user_profiles.ninja_name TEXT UNIQUE NOT NULL`. Charset `^[a-z0-9-]{3,32}$`. The codename IS the share URL: `/profile/{ninja_name}`. Aligns with PV1 — user controls disclosure, no real-name leakage. |
 | SH2 | **Ninja name = claimed public identity, not an auto-provisioned default.** Supersedes the old skippable `silent-fox-9k2` onboarding step (476/481 users kept the random slug). A DB placeholder may exist for `UNIQUE NOT NULL` / referrals, but that is not the name Myro shows as *them* on public surfaces until they claim one (`ninja_name_claimed_at`). Suggestion is name-derived, not the random signup slug. Editable later via Settings. |
-| SH3 | **Domain Map is the share artifact — fully public, never blurred.** The 12-domain radar from `/skills`, the Myro Score number, the tier label, and aggregate activity counters (diary/tracker counts) are public. Skill names, skill levels, CV, tracker rows, and email NEVER leak through the public surface. |
+| SH3 | **Domain Map is the share artifact — fully public, never blurred.** The 12-domain radar from `/skills`, the Myro Score number, the tier label, and the tracker count are public. Skill names, skill levels, CV, tracker rows, and email NEVER leak through the public surface. |
 | SH4 | **Ghost radar is the conversion mechanic.** Logged-out viewer sees an outline-only radar beside (desktop) / below (mobile) the ninja's, with a single `+` icon center and tiny `unlock` label. Whole shape is a single clickable target → `/signup?ref={ninja_name}`. Logged-in viewer with own radar sees their radar overlaid instead of the ghost. |
 | SH5 | **Job overlap rows are the logged-in-only accountability surface.** Compact rows of jobs both users have saved (`job_applications.status IN saved/applied/screening/interviewing/final_round`). Max 3 rows, sorted by viewer's own match%. Hide section silently when no overlap. Symmetric — owner doesn't see viewers. |
 | SH6 | **Web Share API + auto-OG image** is the share affordance. Single `↗` icon on `/skills` top-right. One tap → native share sheet (WhatsApp first on India mobile). Link unfurls with PNG of the ninja's radar shape + score via `app/profile/[ninja]/opengraph-image.tsx`. Desktop fallback = copy-to-clipboard. No custom share modal. |
@@ -65,7 +64,7 @@ disagree, code wins and this line gets fixed in the same commit.
 | SE9 | **Tailored versions stay parented to OLD baseline.** No auto-migrate on new baseline. |
 | SE10 | **Skill cards stack one-per-row in the expanded domain panel.** No more 200px grid; full width, single column. |
 | SE11 | **Card content (top → bottom):** name + L·{Gap/Building/Strong} pill → progress bar → `HOW TO REACH {NEXT_TITLE} (L{n+1})` descriptor → CV pointer as boxed mono `<pre>` → 3 action buttons. |
-| SE12 | **3 equal-weight full-label buttons.** Edit CV pointer · Polish with AI · Track in diary. |
+| SE12 | **Equal-weight full-label buttons.** Edit CV pointer · Polish with AI. |
 | SE13 | **No tap-toggle.** Descriptor + CV pointer always rendered (CV pointer has its own dedicated panel). |
 | SE14 | **Mobile (<480px) = icons only.** Labels hidden via `.tm-skill-card-action-label { display: none }`. Buttons keep `aria-label` + `title`. |
 | SE15 | **Editable sections = bullets, summary, skills_line, certs.** Education routes to `/cv` (disabled fallback). |
@@ -116,8 +115,7 @@ disagree, code wins and this line gets fixed in the same commit.
 ## DB SCHEMA (key tables)
 
 - `user_profiles`: `coin_balance INTEGER`, `welcome_coins_granted BOOLEAN`, `linkedin_coins_granted BOOLEAN` — **the `xp_*` columns are DROPPED** (contract migration `20260622_coins_rename_contract`, verified live 2026-08-04). Mutate only via `charge_coins` / `refund_coins` / `reward_coins`; ledger is `coin_ledger`. Never write `xp_balance`.
-- `user_profiles`: `target_locations TEXT[]`, `target_location_countries TEXT[]` (multi-location targeting, live) + legacy scalars `target_location` / `target_location_country` (unread and unwritten, approved to drop)
-- `daily_logs`: `cart_skills JSONB NOT NULL DEFAULT '[]'`
+- `user_profiles`: `target_locations TEXT[]`, `target_location_countries TEXT[]` (multi-location targeting, live). The singular copies were dropped 2026-12-11.
 - Practice progression lives in `skill_assessed_level` (Upskilling quiz clears). `forge_sessions`, the `user_skills` forge counters and `practice_saves` were dropped 2026-12-10.
 - `job_skills (job_id FK→jobs, skill_id FK→skills, is_primary BOOLEAN)` — canonical skill source
 - `followed_companies (user_id, company_id, company_name, UNIQUE(user_id, company_id))` — RLS-protected canonical Followed Company identity; `company_name` is display/audit data

@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-DIARY_ENTRY_XP = 30
 LINKEDIN_PROFILE_XP = 50
 
 # The welcome gift is not here: the database grants it when a profile row is

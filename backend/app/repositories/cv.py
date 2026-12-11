@@ -1056,37 +1056,6 @@ class CVVersionsRepository:
 
     # ── evidence summary reads (unchanged) ────────────────────────────────────
 
-    def list_milestones(self, user_id: str, limit: int = 120) -> list[dict[str, Any]]:
-        result = (
-            self._db.table("user_milestones")
-            .select("*")
-            .eq("user_id", user_id)
-            .order("milestone_date", desc=True)
-            .limit(limit)
-            .execute()
-        )
-        return result.data or []
-
-    def list_diary_log_dates(self, user_id: str, limit: int = 120) -> list[dict[str, Any]]:
-        result = (
-            self._db.table("daily_logs")
-            .select("id, log_date")
-            .eq("user_id", user_id)
-            .order("log_date", desc=True)
-            .limit(limit)
-            .execute()
-        )
-        return result.data or []
-
-    def list_user_skill_sources(self, user_id: str) -> list[dict[str, Any]]:
-        result = (
-            self._db.table("user_skills")
-            .select("id, source, last_updated")
-            .eq("user_id", user_id)
-            .execute()
-        )
-        return result.data or []
-
     def count_user_skills(self, user_id: str) -> int:
         result = (
             self._db.table("user_skills")

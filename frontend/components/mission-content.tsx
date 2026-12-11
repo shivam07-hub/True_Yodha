@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { ArrowRight, BookOpen, Brain, ChevronRight, Compass, Flame, Globe, ShieldCheck, Target, TrendingUp } from "lucide-react"
+import { ArrowRight, BookOpen, Brain, ChevronRight, Compass, Globe, ShieldCheck, Target, TrendingUp } from "lucide-react"
 import { getAccessToken } from "@/lib/session"
 import { MyroLogo } from "@/components/myro-logo"
 import { SkillGraphPreview } from "@/components/skill-graph-preview"
@@ -19,8 +19,7 @@ const HOW_IT_WORKS = [
   { icon: BookOpen,    step: "01", title: "Upload your CV",       body: "We extract every skill you've built across your career." },
   { icon: Globe,       step: "02", title: "We scan the market",   body: "Thousands of live job postings, parsed daily for what companies actually need." },
   { icon: Target,      step: "03", title: "See your skill intelligence", body: "Where your skills sit against live market demand, scored out of 100." },
-  { icon: Flame,       step: "04", title: "Log daily progress",   body: "The Career Diary captures what you learn each day and credits your skills." },
-  { icon: TrendingUp,  step: "05", title: "Watch your score rise", body: "Your Myro Score grows as you close the gap. Every entry counts." },
+  { icon: TrendingUp,  step: "04", title: "Watch your score rise", body: "Your Myro Score grows as you close the gap." },
 ]
 
 const VALUES = [
@@ -37,7 +36,7 @@ const VALUES = [
   {
     icon: Compass,
     title: "Daily progress compounds",
-    body: "One diary entry. One skill tagged. One job studied. The platform tracks it all so nothing you learn is invisible.",
+    body: "One skill practiced. One job studied. Myro keeps the record so nothing you learn is invisible.",
   },
 ]
 

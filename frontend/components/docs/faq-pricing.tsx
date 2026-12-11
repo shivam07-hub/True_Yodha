@@ -6,7 +6,7 @@ const FREE_FEATURES = [
   "Full 10-domain analysis",
   "Live job matches",
   "Skill practice",
-  "Diary & CV versions",
+  "CV versions",
 ]
 
 const COIN_FEATURES = [

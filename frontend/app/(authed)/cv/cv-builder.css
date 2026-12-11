@@ -1124,7 +1124,7 @@ mark.cvb-kw {
 .cvb-preview .role-line { color: var(--tm-text); font-weight: 500; }
 .cvb-preview .role-line .dates { color: var(--tm-text-faint); }
 
-/* ─── Intel strip + score gauge ─────────────────────────────── */
+/* ─── Intel strip ─────────────────────────────── */
 .cvb-intel-strip {
   display: grid;
   grid-template-columns: auto 1fr auto;
@@ -1169,50 +1169,6 @@ mark.cvb-kw {
 .cvb-kw-chip.miss { color: var(--tm-warning); border-color: rgba(245, 158, 11, 0.3); background: var(--tm-warning-wash); }
 .cvb-kw-chip.miss .dot { background: var(--tm-warning); }
 
-.cvb-score-gauge {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  margin: 0 auto;
-}
-.cvb-score-gauge .score-ring { position: relative; }
-.cvb-score-gauge .score-center {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  pointer-events: none;
-}
-.cvb-score-gauge .score-val {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  font-family: var(--cvb-font-mono);
-  font-size: var(--tm-fs-display);
-  line-height: 0.95;
-  font-weight: 500;
-  color: var(--tm-interactive);
-  text-shadow: 0 0 12px var(--tm-int-bg-hover);
-  letter-spacing: -0.02em;
-}
-.cvb-score-gauge .score-val span {
-  margin-left: 3px;
-  font-size: var(--tm-fs-body);
-  line-height: 1;
-  opacity: 0.62;
-}
-.cvb-score-gauge .score-label {
-  text-align: center;
-  font-size: var(--tm-fs-caption);
-  line-height: 1;
-  color: var(--tm-text-faint);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
 
 /* ─── Save bar ──────────────────────────────────────────────── */
 .cvb-save-bar {

@@ -121,10 +121,6 @@ def collect(db: Any, user_id: str) -> dict[str, Any]:
     if searches:
         _line(lines, "What you searched, in your words: " + "; ".join(searches))
 
-    upvoted = _upvoted_skills(db, user_id)
-    if upvoted:
-        _line(lines, "Skills you upvoted on job cards (want to build): " + ", ".join(upvoted))
-
     timeline = collect_timeline(db, user_id)
     stories = _story_count(db, user_id)
     if timeline:
@@ -213,21 +209,6 @@ def _searches(db: Any, user_id: str) -> list[str]:
         if len(seen) >= _SEARCH_CAP:
             break
     return seen
-
-
-def _upvoted_skills(db: Any, user_id: str) -> list[str]:
-    try:
-        rows = (
-            db.table("skill_upvotes")
-            .select("display_name, skill_key")
-            .eq("user_id", user_id)
-            .limit(_ROW_CAP)
-            .execute()
-        ).data or []
-    except Exception as exc:  # noqa: BLE001
-        logger.info("persona_signals: upvotes read failed reason=%s", exc.__class__.__name__)
-        return []
-    return _top([((r.get("display_name") or r.get("skill_key")) or "").strip() for r in rows], n=5)
 
 
 def collect_timeline(db: Any, user_id: str) -> list[dict[str, Any]]:

@@ -8,7 +8,6 @@ const bullets = readFileSync(new URL("../components/cv/mobile/mobile-bullet-list
 const exportLayout = readFileSync(new URL("../components/cv/mobile/mobile-cv-export-layout.tsx", import.meta.url), "utf8")
 const editorCss = readFileSync(new URL("../components/cv/mobile/mobile-cv-editor.css", import.meta.url), "utf8")
 const nav = readFileSync(new URL("../mobile/shell.tsx", import.meta.url), "utf8")
-const versionFormat = readFileSync(new URL("../lib/cv/version-format.ts", import.meta.url), "utf8")
 const autosave = readFileSync(new URL("../lib/hooks/use-master-autosave.ts", import.meta.url), "utf8")
 
 // Mobile nav became the fixed 4-tab bar in the Apple-standards redesign, and
@@ -51,8 +50,7 @@ test("mobile export uses visual templates, actionable ATS review, and explicit m
 })
 
 test("fresh and future timestamps cannot render negative relative time", () => {
-  assert.match(versionFormat, /Math\.max\(0, Date\.now\(\) - t\)/)
-  assert.match(versionFormat, /return "just now"/)
+  assert.match(hub, /formatRelativeAge\(Math\.min\(new Date\(currentBaseline\.created_at\)\.getTime\(\), Date\.now\(\)\)\)/)
 })
 
 test("autosave updates Hub and preview query state immediately", () => {

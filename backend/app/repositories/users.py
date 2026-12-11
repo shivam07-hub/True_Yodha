@@ -255,39 +255,6 @@ class UsersRepository:
             "p_company_name": company_name,
         }).execute()
 
-    # ── Skill upvotes: per-(skill, job) learning intent ──
-
-    def list_skill_upvotes(self, user_id: str) -> list[dict]:
-        result = (
-            self._db.table("skill_upvotes")
-            .select("skill_key, display_name, job_id, created_at")
-            .eq("user_id", user_id)
-            .order("created_at", desc=True)
-            .execute()
-        )
-        return result.data or []
-
-    def add_skill_upvote(self, user_id: str, skill_key: str, display_name: str, job_id: str) -> None:
-        self._db.table("skill_upvotes").upsert(
-            {
-                "user_id": user_id,
-                "skill_key": skill_key,
-                "display_name": display_name,
-                "job_id": job_id,
-            },
-            on_conflict="user_id,skill_key,job_id",
-            ignore_duplicates=True,
-        ).execute()
-
-    def remove_skill_upvote(self, user_id: str, skill_key: str, job_id: str) -> None:
-        (
-            self._db.table("skill_upvotes")
-            .delete()
-            .eq("user_id", user_id)
-            .eq("skill_key", skill_key)
-            .eq("job_id", job_id)
-            .execute()
-        )
 
 
 def get_admin_users_repository(db: Client = Depends(get_supabase_admin)) -> UsersRepository:

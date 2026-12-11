@@ -4,7 +4,6 @@ from .apply_snapshot import router as apply_snapshot_router
 from .career import router as career_router
 from .completion import router as completion_router
 from .connections import router as connections_router
-from .evidence import router as evidence_router
 from .export import router as export_router
 from .gap_plan import router as gap_plan_router
 from .phrasings import router as phrasings_router
@@ -22,7 +21,6 @@ router = APIRouter(prefix="/cv", tags=["cv"])
 router.include_router(upload_router)
 router.include_router(structured_router)
 router.include_router(versions_router)
-router.include_router(evidence_router)
 router.include_router(export_router)
 router.include_router(skill_edit_router)
 router.include_router(skills_refresh_router)

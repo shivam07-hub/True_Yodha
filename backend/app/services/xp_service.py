@@ -116,9 +116,7 @@ async def spend_xp_to_floor(user_id: str, amount: int, action: str, floor: int =
 
 class InsufficientXPError(HTTPException):
     """Raised when a charge would breach the floor. Callers add the
-    user-facing CTA (diary, follow upsell, etc) since the right recovery
-    depends on the action — diary is wrong for cosmetic actions like
-    follow company (floor=-30, recovery is unfollow not earn-more)."""
+    user-facing CTA since the right recovery depends on the action."""
     def __init__(self, *, amount: int, balance: int, action: str) -> None:
         self.amount = amount
         self.balance = balance

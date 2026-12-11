@@ -2,7 +2,7 @@
 
 There were five answers. The frontend reconstructed the target from raw columns
 in nine places and no two chains agreed: Settings and the role chips fell back
-to `target_roles`, Practice stopped at `target_role_title`, `/market` and
+to `target_roles`, Practice stopped at the single stored title, `/market` and
 `/intel` read `target_roles` alone, the CV page and the setup nudge answered
 "does this person need a target?" from `target_roles` being non-empty, and
 Career Path answered it from the snapshot. The Career Ops run read the raw
@@ -143,8 +143,7 @@ def of(profile: dict[str, Any] | None) -> Direction:
     profile, so the one answer costs nothing to add and a second endpoint would
     have cost a round trip on nine surfaces.
 
-    titles[0] is the primary. The stored `target_role_title` copy is neither read
-    nor written; its column goes in BACKLOG's drop.
+    titles[0] is the primary.
     """
     profile = profile or {}
     level = canonical_source_seniority(profile.get("target_seniority"))
@@ -166,8 +165,7 @@ def _places(value: Any) -> list[str]:
 def locations(profile: dict[str, Any] | None) -> list[str]:
     """The places this person is searching, as they named them.
 
-    `target_locations` only. The stored `target_location` copy is neither read nor
-    written; seven readers once fell back to it, and it fired for no row.
+    `target_locations` only.
     """
     return _places((profile or {}).get("target_locations"))
 

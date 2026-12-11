@@ -12,22 +12,11 @@ from app.schemas.auth import (
     SignupRequest as SignupRequest,
 )
 from app.schemas.cv import (
-    CVEvidenceSummaryResponse,
     CVUploadAcceptedResponse,
     CVUploadDoneResponse,
     CVUploadFailedResponse,
     CVUploadResponse,
     CVUploadStatusResponse,
-)
-from app.schemas.diary import (
-    CartSkillSnapshot,
-    DiaryEntryRequest,
-    DiaryEntryResponse,
-    DiaryHistoryResponse,
-    MilestoneListResponse,
-    MilestoneRequest,
-    MilestoneResponse,
-    SkillDeltaItem,
 )
 from app.schemas.xp import (
     XPBalanceResponse,
@@ -117,10 +106,6 @@ from app.schemas.users import (
     FollowedCompany,
     SkillCorrectionRequest,
     SkillCorrectionResponse,
-    SkillUpvoteItem,
-    SkillUpvotesResponse,
-    SkillUpvoteToggleRequest,
-    SkillUpvoteToggleResponse,
     UpdateProfileRequest,
     UpdateProfileResponse,
     UserProfileResponse,
@@ -141,9 +126,7 @@ __all__ = [
     "SignupRequest", "LoginRequest", "AuthResponse", "RefreshRequest", "RefreshResponse",
     "ExtensionSessionResponse",
     "CVUploadResponse", "CVUploadAcceptedResponse", "CVUploadDoneResponse", "CVUploadFailedResponse",
-    "CVUploadStatusResponse", "CVEvidenceSummaryResponse",
-    "CartSkillSnapshot", "DiaryEntryRequest", "DiaryEntryResponse", "DiaryHistoryResponse",
-    "MilestoneRequest", "MilestoneResponse", "MilestoneListResponse", "SkillDeltaItem",
+    "CVUploadStatusResponse",
     "XPBalanceResponse",
     "APPLICATION_STAGES", "APPLICATION_OUTCOMES", "APPLICATION_STATUSES",
     "STAGE_FOUND", "STAGE_SAVED", "STAGE_TAILORED", "STAGE_APPLIED", "STAGE_CLOSED",
@@ -172,8 +155,6 @@ __all__ = [
     "UpdateProfileRequest", "UpdateProfileResponse", "UserProfileResponse",
     "UserSkillItem", "UserSkillsByDomainResponse",
     "FollowCompanyRequest", "FollowedCompany", "FollowedCompaniesResponse",
-    "SkillUpvoteToggleRequest", "SkillUpvoteItem", "SkillUpvotesResponse",
-    "SkillUpvoteToggleResponse",
     "SkillCorrectionRequest", "SkillCorrectionResponse",
     "PublicProfile", "JobOverlapRow", "JobOverlapResponse",
     "UpdateNinjaNameRequest", "UpdateNinjaNameResponse", "SuggestNinjaNameResponse",

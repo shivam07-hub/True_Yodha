@@ -13,7 +13,6 @@ from app.routers import (
     career_skill_path,
     companies,
     cv,
-    diary,
     email_prefs,
     feedback,
     filing_intake,
@@ -101,7 +100,6 @@ app.include_router(scores.router)
 app.include_router(sector_panel.router)
 app.include_router(jobs.router)
 app.include_router(home.router)
-app.include_router(diary.router)
 app.include_router(user_memory.router)
 app.include_router(career_profile.router)
 app.include_router(career_skill_path.router)

@@ -45,9 +45,7 @@ export function useHomeBootstrap(token: string | null | undefined) {
       queryClient.setQueryData(dataKeys.profile(), data.profile)
       if (data.score) queryClient.setQueryData(dataKeys.scores(), data.score)
       queryClient.setQueryData(dataKeys.applications(), data.applications)
-      queryClient.setQueryData(dataKeys.cvEvidence(), data.evidence)
       queryClient.setQueryData(dataKeys.cvVersions(null), data.cv_versions)
-      queryClient.setQueryData(dataKeys.diary(), data.diary)
       queryClient.setQueryData(["practice-activity-dates", token], data.practice_activity)
 
       return data

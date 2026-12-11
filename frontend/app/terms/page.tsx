@@ -175,7 +175,7 @@ export default function TermsPage() {
             </Section>
 
             <Section id="content" n="05" title="Your Content">
-              <P>You retain ownership of content you upload (CVs, diary entries). By uploading, you grant Myro a limited licence to process that content solely to provide the Service to you. We do not use your content to train AI models.</P>
+              <P>You retain ownership of content you upload (CVs). By uploading, you grant Myro a limited licence to process that content solely to provide the Service to you. We do not use your content to train AI models.</P>
             </Section>
 
             <Section id="ip" n="06" title="Intellectual Property">

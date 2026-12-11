@@ -55,7 +55,6 @@ SCENARIOS = {
         name="cv_library",
         routes=(
             "/cv/versions",
-            "/cv/evidence",
             # The CV workspace's score read. /scores/map (the retired Score
             # map's bundle) was this slot until ONE_PREP P7 removed it.
             "/scores/me",

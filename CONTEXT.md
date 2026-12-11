@@ -199,8 +199,8 @@ The authenticated identity behind a request. One row in `auth.users`, surfaced i
 
 **Surfaces**
 
-- ~50 router endpoints across `users`, `diary`, `payments`, `telemetry`, `scores`, `xp`, `profile`, `cv/*`, `jobs/*`.
-- 5 repository factories (`get_token_users_repository`, `get_token_cv_repository`, `get_token_jobs_repository`, `get_token_diary_repository`, `get_token_scores_repository`) — all consume `get_user_db`, none touch `Principal`.
+- ~50 router endpoints across `users`, `payments`, `telemetry`, `scores`, `xp`, `profile`, `cv/*`, `jobs/*`.
+- 5 repository factories (`get_token_users_repository`, `get_token_cv_repository`, `get_token_jobs_repository`, `get_token_scores_repository`) — all consume `get_user_db`, none touch `Principal`.
 
 ---
 
@@ -532,10 +532,9 @@ Career Path once ran its own rule — on the CV only with a quoted line, and the
 the CV level even when practice proved higher — and disagreed with Role Standing
 for 16 people; it reads `level_of` like every other surface. The level's name
 (Scout … Legend) is derived from the level when it is read, never stored:
-`user_skills.proficiency_title` had drifted on 16 rows and never once held
-"Legend". It, `mirror_scores.skill_scores` (`{}` on all 467 rows, read by
-nothing) and the three singular direction columns are neither read nor written,
-and are approved to be dropped (BACKLOG).
+the stored title had drifted on 16 rows and never once held "Legend", so its
+column was dropped 2026-12-11 (`20261211100000`), with the unused per-skill
+score map and the three singular direction columns.
 
 **Role Standing** is where a user stands against the core skills of their target
 roles: `cleared / total`, a COUNT and never a percentage. `total` is the twelve
@@ -880,7 +879,7 @@ There used to be two answers. `user_onboarding_state.status` and `.current_stage
 **Invariants**
 - **One rule for finished: `journey_finished`.** `completed_at` plus a whole direction or a job they chose at the door. The redirect and the result page both call it. `completed_at` alone is an event, not the fact: 27 people carry it from a leaky window with no whole direction.
 - **`/onboarding` is the door for "Pick a role".** Someone who finished on a job is `direction`, and the door opens `/onboarding/result?step=2`; plain `/onboarding/result` is their tailor receipt. A whole direction beats the receipt, so a picker save lands on Market and stays there.
-- **`patch_state` REJECTS `status`, `current_stage` and every column nothing reads.** The copy is not merely unused; the write seam refuses it, so a future caller reaching for the old shape gets a loud error instead of a second answer.
+- **`patch_state` writes only its allowlist.** The stored copy and the seven columns nothing read were dropped 2026-12-11 (`20261211100000`).
 - The facts that are NOT derivable stay columns and earn their place: `upload_job_id` (a job with no baseline yet), generator working state, `entry_mode` (ADR-0006 L7 cohort), `completed_at`, `credible_job_saved_at`, `checklist_dismissed_at`.
 - **Client-only "which screen am I on" is client state**, not server state — the guided generator opens from a URL param. Persisting screen intent is how the second model grew.
 - A user with **no row at all** falls out of the same derivation; there is no separate default shape to keep in sync.
@@ -1927,7 +1926,6 @@ Domain glossary for Mirror, the Intelligence-as-a-Service platform for job seeke
 | **Assessed Level** | Integer 0-5 proven by a Learning assessment and stored in `skill_assessed_level`. It does not silently alter CV evidence, matching, or the Mirror Score. | CV level, matched level |
 | **Single-Step Rule** | A user can only target one Proficiency Level above their current level for any Skill. | level skip, jump-grade |
 | **Days-to-Close** | The fixed time budget to move a single Skill from level N to N+1. | level cost, upgrade time |
-| **Session** | One bounded deep-work block in the Diary's DeepFocusTimer. | pomodoro |
 
 ### Scoring
 

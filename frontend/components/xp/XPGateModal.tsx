@@ -11,9 +11,8 @@ import "./xp-gate-modal.css"
 
 /**
  * Singleton insufficient-tokens modal. Mounted once in AppShell — never per
- * call site. Driven by useXPGateStore. The use-xp-gate hook pushes intent
- * to the store; this component renders the canonical "Not enough tokens"
- * dialog.
+ * call site. Driven by useXPGateStore; this component renders the canonical
+ * "Not enough tokens" dialog.
  *
  * The fuel door (#56, ENG2): the primary action is the Apply Pack, priced from
  * the catalogue. How coins work stays one quiet link away.

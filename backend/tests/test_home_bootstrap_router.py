@@ -28,13 +28,10 @@ from app.main import app
 from app.routers import home as home_module
 from app.routers.home import CVVersionListResponse
 from app.repositories.cv import get_token_cv_repository
-from app.repositories.diary import get_token_diary_repository
 from app.repositories.jobs import get_token_jobs_repository
 from app.repositories.scores import get_token_scores_repository
 from app.repositories.users import get_token_users_repository
 from app.schemas import (
-    CVEvidenceSummaryResponse,
-    DiaryHistoryResponse,
     MirrorScoreResponse,
     UserProfileResponse,
 )
@@ -45,7 +42,6 @@ _PROFILE = {
     "full_name": "Test Ninja",
     "linkedin_url": None,
     "target_roles": [],
-    "target_location": None,
     "cv_url": None,
     "created_at": datetime.now(timezone.utc),
     "last_active_at": datetime.now(timezone.utc),
@@ -88,21 +84,8 @@ def _stub_all(monkeypatch, *, score_exc: HTTPException | None = None) -> None:
 
     _stub(monkeypatch, "get_my_score", _score)
     _stub(monkeypatch, "get_applications", lambda **_: [])
-    _stub(
-        monkeypatch, "get_cv_evidence",
-        lambda **_: CVEvidenceSummaryResponse(
-            evidence_count=0,
-            diary_entries_count=0,
-            skill_upgrades_count=0,
-            score_delta=0,
-            current_score=0,
-            last_cv_score=0,
-            next_version_number=1,
-        ),
-    )
     _stub(monkeypatch, "list_cv_versions", lambda **_: CVVersionListResponse(versions=[]))
     monkeypatch.setattr(home_module.upskilling_service, "list_activity_dates", lambda _: [])
-    _stub(monkeypatch, "get_diary_history", lambda **_: DiaryHistoryResponse(entries=[], total=0))
 
 
 @pytest.fixture
@@ -113,7 +96,6 @@ def client():
         get_token_scores_repository,
         get_token_jobs_repository,
         get_token_cv_repository,
-        get_token_diary_repository,
     ):
         app.dependency_overrides[dep] = lambda: object()
     yield TestClient(app)
@@ -129,8 +111,7 @@ def test_bootstrap_returns_full_bundle(client, monkeypatch):
     # loads, up to 12.4s, and held every other section hostage. The client
     # reads /jobs/matches on its own clock.
     assert set(body) == {
-        "profile", "score", "applications",
-        "evidence", "cv_versions", "practice_activity", "diary",
+        "profile", "score", "applications", "cv_versions", "practice_activity",
     }
     assert body["profile"]["full_name"] == "Test Ninja"
     assert body["score"]["total_score"] == 42

@@ -76,7 +76,6 @@ def get_public_profile(ninja_name: str) -> PublicProfile:
         mirror_score=row.get("mirror_score"),
         domain_scores=row.get("domain_scores"),
         tier_label=row.get("tier_label"),
-        diary_count=int(row.get("diary_count") or 0),
         tracker_count=int(row.get("tracker_count") or 0),
     )
 

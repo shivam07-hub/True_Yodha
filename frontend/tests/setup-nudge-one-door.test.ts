@@ -53,16 +53,6 @@ test("no first-upload call-to-action points at the workstation", () => {
   }
 })
 
-test("RequiresCV moves only the missing case; retry stays where the job lives", () => {
-  const src = read("components/empty/RequiresCV.tsx")
-  // `processing` and `failed` mean a job EXISTS. /cv owns its status and retry.
-  assert.match(src, /ctaLabel: "Check CV status",\s*\n\s*ctaHref: "\/cv"/)
-  assert.match(src, /ctaLabel: "Retry CV upload",\s*\n\s*ctaHref: "\/cv\?upload=1"/)
-  // `missing` means no job at all — that is the start of the spine.
-  assert.match(src, /ctaLabel: "Upload CV to unlock Skills",[\s\S]{0,400}?ctaHref: "\/onboarding"/)
-  assert.match(src, /ctaLabel: "Upload your CV",\s*\n\s*ctaHref: "\/onboarding"/)
-})
-
 test("every post-auth landing that needs a baseline carries the nudge", () => {
   // postAuthDestination lands a no-intent user on /market, an anonymous job-saver
   // on /collections, and an anonymous CV-dropper on /cv. Mobile /market used to

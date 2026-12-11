@@ -4,7 +4,6 @@
 export const MYRO_COINS_POLICY = {
   welcomeBaseline: 1000,
   linkedInProfile: 50,
-  diaryEntry: 30,
   // Following a company is FREE — the 10 compare-slot cap is the only limit.
   followedCompanyLimit: 10,
   // One job's pass: tailoring, rewrites, outreach, filing answers, prep and
@@ -30,13 +29,6 @@ export const XP_EARN_ACTIONS = [
     detail: "Pass an upskilling set (8/10 or better) to bank Myro Coins and raise your level.",
     amount: "+20 / +30 / +50 Myro Coins",
     meta: "first clear per level",
-    status: "live",
-  },
-  {
-    title: "Complete your diary",
-    detail: "Log what you practiced or shipped so your skill evidence keeps improving.",
-    amount: `+${MYRO_COINS_POLICY.diaryEntry} Myro Coins`,
-    meta: "per entry",
     status: "live",
   },
   {
