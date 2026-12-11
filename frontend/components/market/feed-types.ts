@@ -10,7 +10,7 @@ import { isInternRole, listingVenueOf } from "@/lib/jobs/card-logistics"
  *
  * **Every filter here is a VIEW filter now**, applied to cards already in hand.
  * That is not a downgrade, it is what a finite list makes true: retrieval returns
- * up to forty jobs chosen for this person, so narrowing them is instant and needs
+ * about fifteen jobs chosen for this person, so narrowing them is instant and needs
  * no round trip. It also removes the thing that made the old sheet dishonest —
  * server filters implied corpus-wide counts while the feed underneath them was a
  * 500-row sample of one shared date.
@@ -24,14 +24,14 @@ import { isInternRole, listingVenueOf } from "@/lib/jobs/card-logistics"
  *   * `minSkillMatches` — every card already shares a skill or a direction.
  *   * `includeStretch` — level is a range-overlap rule in SQL, not a toggle.
  *   * `followingOnly` — a card does not know whether you follow its company, and
- *     inventing a second read to narrow forty cards is the wrong trade. If it
+ *     inventing a second read to narrow fifteen cards is the wrong trade. If it
  *     comes back it comes back as a field on the card.
  *
  * Location (city/country) is NOT here either — it is fixed-from-settings, scoped
  * inside retrieval, surfaced read-only in the sheet, never a per-session filter.
  */
 export type LocationMode = "onsite" | "hybrid" | "remote"
-/** Jobs = the chosen forty. Internships = the intern lane. Hosted = Myro Supported. */
+/** Jobs = the chosen list. Internships = the intern lane. Hosted = Myro Supported. */
 export type FeedLane = "jobs" | "internships" | "hosted"
 
 export interface FeedFilters {
@@ -133,10 +133,10 @@ export function followKey(name: string | null | undefined): string {
  * implying a corpus-wide count. `hideLowConfidence` reads `legitimacy_tier` from
  * the cached brain eval joined onto the cards AFTER retrieval, plus `is_stale`
  * derived from the listing marker at read time — neither exists in the corpus to
- * filter on. The rest could be SQL predicates, but narrowing forty cards the
+ * filter on. The rest could be SQL predicates, but narrowing fifteen cards the
  * browser already holds does not deserve a round trip.
  *
- * `q` searches the list, not the corpus: "find the Google one among my forty".
+ * `q` searches the list, not the corpus: "find the Google one among my fifteen".
  * Corpus-wide search is a different act and it is ⌘K (`/jobs/search/global`,
  * trigram over title + company). Sending this `q` to retrieval would have meant
  * filtering a chosen list by title and calling the remainder a shortlist.

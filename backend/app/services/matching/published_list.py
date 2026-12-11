@@ -18,7 +18,10 @@ WORTH = frozenset({"Apply", "Negotiate"})
 # A full list: what the drain reads until (List Reading, ADR-0027) and what
 # decides which sentence the notice leads with. Never a pad and never a display
 # cap — every card that clears is shown, and Read more raises the reading target.
-LIST_FULL = 40
+# 15 since 2026-12-11 (Shivam: "10-15 really good jobs that they save and apply
+# to is a win"), down from 40: past 15 the drain was paying to judge jobs a
+# person does not get to, the way career-ops stops at the few worth applying to.
+LIST_FULL = 15
 
 
 def worth_showing(overall: Any, recommendation: Any) -> bool:

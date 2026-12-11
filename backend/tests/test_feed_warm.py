@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 
 from app.services import llm_ranker, presence
-from app.services.matching import feed_warm
+from app.services.matching import feed_warm, published_list
 from app.services.onboarding_service import eval_context_key
 
 
@@ -328,7 +328,7 @@ def test_the_drain_finishes_on_the_cv_it_started_with(monkeypatch: Any) -> None:
             return {}
 
         def get_user_match_stack(self, _user_id: str) -> list[dict[str, Any]]:
-            return []  # nothing judged yet: the list is short of 40
+            return []  # nothing judged yet: the list is short of full
 
     async def _warm(_repo: Any, _provider: Any, _user_id: str, ids: list[str], **kw: Any) -> int:
         seen["ids"] = ids
@@ -632,8 +632,8 @@ def test_a_full_list_does_not_read_the_pile(monkeypatch: Any, _local_target: Non
     assert rated == [] and enqueued == []
 
 
-def test_a_list_short_of_forty_reads_the_pile(monkeypatch: Any, _local_target: None) -> None:
-    repo, _ = _list_reading_repo(cleared=39, pile=["p1", "p2", "p3", "p4"])
+def test_a_list_short_of_full_reads_the_pile(monkeypatch: Any, _local_target: None) -> None:
+    repo, _ = _list_reading_repo(cleared=published_list.LIST_FULL - 1, pile=["p1", "p2", "p3", "p4"])
     rated, enqueued = _drain(monkeypatch, repo)
     assert rated == [["p1", "p2", "p3"]] and len(enqueued) == 1
 
@@ -747,7 +747,7 @@ def test_read_more_raises_the_target_and_starts_a_drain(monkeypatch: Any, _local
     monkeypatch.setattr(feed_warm.background, "claim", lambda _key, _seconds: True)
     monkeypatch.setattr(feed_warm.background, "enqueue", lambda _l, job, **kw: enqueued.append({"job": job, **kw["payload"]}))
     assert feed_warm.read_more(repo, "u1") is True
-    assert list_reading.read_target("u1", ctx) == 80
+    assert list_reading.read_target("u1", ctx) == 40 + published_list.LIST_FULL
     assert enqueued == [{"job": "feed_warm", "user_id": "u1", "announce": False}]
 
 

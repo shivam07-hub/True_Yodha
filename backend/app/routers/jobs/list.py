@@ -510,7 +510,7 @@ def read_more(
 ) -> FeedWarmResponse:
     """Read past a full list (List Reading, ADR-0027). This request does not rank.
 
-    The drain reads a person's pile until the list holds 40 good jobs, then
+    The drain reads a person's pile until the list holds 15 good jobs, then
     stops and GET /jobs/feed says `can_read_more`. This raises the target by
     one list and starts the drain; the rows land on the next feed reads, the
     same way a warm's do. `pending` is whether a drain is in flight.

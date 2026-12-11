@@ -31,7 +31,7 @@ def test_the_list_is_the_judge_s_order() -> None:
 
 
 def test_eight_from_a_small_pool_names_the_aspirations() -> None:
-    assert larger_cut(pool=12, cleared=8) == "aspirations"
+    assert larger_cut(pool=10, cleared=8) == "aspirations"
 
 
 def test_eight_from_a_large_pool_names_the_skills() -> None:

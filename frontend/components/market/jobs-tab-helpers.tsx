@@ -21,7 +21,7 @@ export function LocationScopePill({ scope, onOpen }: { scope: FeedScope; onOpen:
  * The foot of a finite list.
  *
  * It replaces "End of feed", which existed because an infinite scroll running out
- * of pages looks like a bug unless you label it. A list of forty does not run out;
+ * of pages looks like a bug unless you label it. A list of fifteen does not run out;
  * it ends, and saying how many of how many were shown is the honest close.
  *
  * `shown < of` means the view filters are hiding cards, which the user chose and

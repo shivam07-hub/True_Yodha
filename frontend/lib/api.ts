@@ -3937,7 +3937,7 @@ export interface MatchBrainResult {
 /** Where the career-ops read of this person's aspirations stands. */
 export interface MarketJudgment {
   reading: boolean
-  /** The list holds its target (40 good jobs) and the pile still has unread
+  /** The list holds its target (15 good jobs) and the pile still has unread
    *  jobs — offer Read more, which POSTs /jobs/feed/read-more (ADR-0027). */
   can_read_more?: boolean
   read: number

@@ -2,7 +2,7 @@
 
 Shivam, 2026-12-02: live jobs at companies a person follows, inside their role
 families, country and level, lead the pile and are read even when the list
-already holds its 40. Same judge, same 3.5 bar. Each company contributes at most
+is already full. Same judge, same 3.5 bar. Each company contributes at most
 `FOLLOWED_PER_COMPANY` (2026-12-03: three followed names in two families
 returned 493 live jobs).
 """
@@ -111,7 +111,7 @@ class _DrainRepo:
 
 @pytest.fixture
 def _full_list(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
-    """The list already holds its 40; record what the drain judges."""
+    """The list is already full; record what the drain judges."""
     rated: list[list[str]] = []
 
     async def _warm(_repo: Any, _provider: Any, _user_id: str, ids: list[str], **_kw: Any) -> int:

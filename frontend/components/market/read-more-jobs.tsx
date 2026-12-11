@@ -3,7 +3,7 @@
 import { useState } from "react"
 import type { MarketJudgment } from "@/lib/api"
 
-/** The foot of a full list: the drain stopped at 40 good jobs and the pile
+/** The foot of a full list: the drain stopped at 15 good jobs and the pile
  *  still has unread ones (ADR-0027). The person pulls the next read. Styled by
  *  `.tm-feed-readmore` in market.css, which the market page already loads. */
 export function ReadMoreJobs({

@@ -383,7 +383,7 @@ async def run_feed_warm(
         ]
 
     # List Reading (ADR-0027): the pile is read only while the list is short of
-    # its target — 40 good jobs, or more after Read more. The cards already on
+    # its target — 15 good jobs, or more after Read more. The cards already on
     # the list are re-read either way, and so is the followed-company block.
     cleared = published_list.cleared_current(repo, user_id, profile)
     full = cleared >= list_reading.read_target(user_id, eval_ctx)

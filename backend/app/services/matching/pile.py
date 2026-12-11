@@ -7,7 +7,7 @@ itself, so a change to one would have let the list and the drain disagree.
 
 **Followed companies first (Shivam, 2026-12-02).** Live jobs at companies the
 person follows, inside their role families, country and level, lead the pile and
-are read even when the list already holds its 40. The same judge and the same
+are read even when the list is already full. The same judge and the same
 3.5 bar decide whether they reach the list.
 
 They are read for those companies before the ordinary page cut, so a followed

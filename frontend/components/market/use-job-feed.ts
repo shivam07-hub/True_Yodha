@@ -140,7 +140,7 @@ export function useJobFeed({
     (job: JobFeedItem, kind: TriageKind) => {
       // Any still-pending triage commits immediately (single undo slot).
       clearUndoTimer()
-      // Optimistic drain. Intern lanes read a different cache than the forty.
+      // Optimistic drain. Intern lanes read a different cache than the list.
       if (internLane) {
         qc.setQueryData<InternshipsResponse>(internKey, prev => removeJobFromInternships(prev, job.job_id))
       } else {

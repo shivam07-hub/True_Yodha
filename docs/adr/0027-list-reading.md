@@ -1,6 +1,6 @@
 # The /market List Is Read Until It Is Full, Through One Career-Ops Triage
 
-**Status:** Accepted — built on the no-triage fallback (2026-10-20, `3e4ccc57`, `05341540`): freshest first, stop at 40, Read more. The triage failed its gate in four replays and is not live
+**Status:** Accepted — built on the no-triage fallback (2026-10-20, `3e4ccc57`, `05341540`): freshest first, stop at 40, Read more. **Amended 2026-12-11 (Shivam):** a full list is 15, not 40 — 10–15 really good jobs a person saves and applies to is the win; the pile is ordered by the person's own words, not freshness (#74). The triage failed its gate in four replays and is not live
 **Date:** 2026-10-20
 **Related:** ADR-0022 (closeness, not buckets), ADR-0024 (one career-ops evaluation per job), CONTEXT.md §List Reading, §Verdict Currency, §CandidatePool, §Match Run
 
