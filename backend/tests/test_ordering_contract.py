@@ -54,7 +54,8 @@ def _src(rel: str) -> str:
 DECLARED_ORDERINGS = {
     "match_verdict": (
         "MatchEval.match_score — THE fit answer. Brain-spined, overlap-gated, "
-        "derived server-side in to_job_match and applied by _rank_feed_rows."
+        "derived server-side in to_job_match and attached to every card; /market "
+        "orders by the judge's overall_score (published_list.order_by_score)."
     ),
     "retrieval_score": (
         "candidates_for_user's score — must-have-weighted skill overlap + freshness "
@@ -67,63 +68,24 @@ DECLARED_ORDERINGS = {
 }
 
 
-def test_the_feed_ranks_on_the_match_verdict_and_nothing_else() -> None:
-    """`_rank_feed_rows` orders READ rows before unread, and within each half by
-    `match_score` — never by grade and never by the raw 0-5 `overall_score`.
-    Mixing `overall_score` into a percent is the exact bug the mobile row adapter
-    shipped before Backlog #36.
-
-    Two terms were added for Job Tracks and neither is a second ordering.
-
-    WHICH SEARCH comes first, because cross-search ranking answers a question
-    nobody asked — a consulting job and a marketing job were never competing for
-    one slot. For the 83% with one search that term is constant and this sort is
-    what it was.
-
-    READ-BEFORE-UNREAD comes next, because `match_score` is the brain's score
-    once the brain has run and RAW `overlap_score` before it: one field, two
-    scales. A run keeps 20 rows per search and deep-evals 8, so twelve rows in
-    twenty are permanently unevaluated, and a generous overlap floated them over
-    rows the brain had read. The term tests PRESENCE of an eval, never its value.
-    """
-    src = _src("app/routers/jobs/list.py")
-    start = src.index("def _rank_feed_rows")
-    body = src[start : src.index("\n@router", start)]
-
-    assert "me.match_score," in body, "the fit term is match_score and nothing else"
-    assert "ranked.sort(key=lambda row: (row[0], -row[1], -row[2]))" in body
-    # Neither new term may read how WELL the brain scored a row — only whether
-    # it ran, and which search the row belongs to.
-    # From the append to its closing paren — `me.match_score` also appears above
-    # it, where the verdict is attached to the row.
-    at = body.index("ranked.append((")
-    key = body[at : body.index("))", at)]
-    for forbidden in ("grade", "recommendation", "overall_score / 5", "risk_score", "is_strong"):
-        assert forbidden not in key, f"{forbidden} may not enter the sort key"
-    assert 'ev.get("overall_score") is not None' in key, "presence, not value"
-    # Nothing else may become the sort key.
-    assert "sort(key=lambda" not in body.replace(
-        "ranked.sort(key=lambda row: (row[0], -row[1], -row[2]))", ""
-    ), "a second sort in the ranker is a second ordering"
-
-
-def test_agent_picks_attach_the_same_verdict_the_feed_does() -> None:
-    """A pick is a note on a feed card, not a second body. Attaching MatchEval
-    here by hand (or skipping the attach) is how the band hid the judge while
-    the algorithm tail showed Stretch 56."""
+def test_agent_picks_attach_the_same_verdict_the_list_does() -> None:
+    """A pick is a note on a card, not a second body. Attaching MatchEval here
+    by hand (or skipping the attach) is how the band hid the judge while the
+    algorithm tail showed Stretch 56."""
     src = _src("app/routers/jobs/match.py")
     assert "get_cached_match_evals" in src
-    assert "_rank_feed_rows" in src
-    assert "reorder=False" in src
+    assert "_attach_verdicts(rows, brain_evals)" in src
+    assert "MatchEval.model_validate(ev)" in src
 
 
-def test_the_ranker_still_takes_reorder_as_a_decision() -> None:
-    """Agent Picks still attach badges without reordering. `/market` does not
-    call this ranker: its order is the judge's overall_score."""
+def test_no_router_reorders_the_list() -> None:
+    """/market's order is the judge's overall_score (`published_list`). The feed
+    ranker that could reorder by verdict had no caller and was deleted on
+    2026-12-11; a reorder in a router is a second ordering."""
     src = _src("app/routers/jobs/list.py")
-    assert "def _rank_feed_rows(rows: list[dict], brain_evals: dict[str, dict], *, reorder: bool)" in src
     assert "published_list.assemble" in src
-    assert "reorder=True" not in src
+    assert "_rank_feed_rows" not in src
+    assert "reorder=" not in _src("app/routers/jobs/match.py")
 
 
 def test_the_retired_browse_composite_has_not_grown_back() -> None:

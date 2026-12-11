@@ -19,13 +19,6 @@ def readable_client(repo: Any) -> Any | None:
     return client
 
 
-def requirement_strings(raw: str | None) -> list[str]:
-    hit = jd_coverage.payload_to_result(raw)
-    if hit is None:
-        return []
-    return [item.requirement for item in hit[0].requirements if item.requirement.strip()]
-
-
 def proof_sets(raw: str | None) -> list[list[str]]:
     """Per requirement, the CV lines the panel ruled proving."""
     hit = jd_coverage.payload_to_result(raw)

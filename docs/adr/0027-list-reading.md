@@ -1,6 +1,6 @@
 # The /market List Is Read Until It Is Full, Through One Career-Ops Triage
 
-**Status:** Accepted — built on the no-triage fallback (2026-10-20, `3e4ccc57`, `05341540`): freshest first, stop at 40, Read more. **Amended 2026-12-11 (Shivam):** a full list is 15, not 40 — 10–15 really good jobs a person saves and applies to is the win; the pile is ordered by the person's own words, not freshness (#74). The triage failed its gate in four replays and is not live
+**Status:** Accepted — built on the no-triage fallback (2026-10-20, `3e4ccc57`, `05341540`): freshest first, stop at 40, Read more. **Amended 2026-12-11 (Shivam):** a full list is 15, not 40 — 10–15 really good jobs a person saves and applies to is the win; the pile is ordered by the person's own words, not freshness (#74). The triage round (`list_reading.triage_round`) and its replay script were deleted the same day: it never passed the gate, and every job read gets the full evaluation. The triage failed its gate in four replays and is not live
 **Date:** 2026-10-20
 **Related:** ADR-0022 (closeness, not buckets), ADR-0024 (one career-ops evaluation per job), CONTEXT.md §List Reading, §Verdict Currency, §CandidatePool, §Match Run
 
@@ -14,7 +14,7 @@ A person's /market pile is read in **rounds** until their list is full, and ever
 4. **A job triage passes over is recorded** against (person, job, eval context): read, not a fit. The count of unread jobs then ends, and Read more skips it. A change to the CV, the facts, the direction or the prompt re-opens it, the same way it re-opens a verdict.
 5. **After a change, the cards already on the list are read first** (Verdict Currency), then rounds continue only until the list is full again.
 6. **Every pile reader goes through it:** the /market drain, Match Run, the Return door and Read more. Opening one job (`on_demand.py`, brain-on-open) stays outside: the person asked for that job.
-7. **No real pile is read this way until a replay passes.** `triage_replay.py` runs the triage over piles the full evaluation already judged. It must keep at least 90% of the jobs that cleared 3.5. Below that, the triage changes before anything else does.
+7. **No real pile is read this way until a replay passes.** `triage_replay.py` (deleted 2026-12-11 with the triage round, which never passed) ran the triage over piles the full evaluation already judged. It must keep at least 90% of the jobs that cleared 3.5. Below that, the triage changes before anything else does.
 
 ## Why
 
@@ -28,7 +28,7 @@ Measured on production, 2026-10-20, 24 real people (own accounts excluded), 13,5
 
 ## Replay, 2026-10-20 — fails the gate
 
-`triage_replay.py`, keep at most 15 per round of 50, judgment lane:
+`triage_replay.py` (deleted 2026-12-11), keep at most 15 per round of 50, judgment lane:
 
 | Answer key | People | Good jobs | Recall | Precision | Triage calls |
 |---|---|---|---|---|---|

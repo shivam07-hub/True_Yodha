@@ -81,12 +81,6 @@ def _ranking_profile(repo: Any, user_id: str) -> dict[str, Any]:
     return profile
 
 
-def stored_job_eval(repo: Any, user_id: str, job_id: str) -> dict[str, Any] | None:
-    """Durable Answer for one job. Never a model."""
-    result, _profile, _settled = _stored_job_eval(repo, user_id, job_id)
-    return result
-
-
 def _stored_job_eval(
     repo: Any, user_id: str, job_id: str
 ) -> tuple[dict[str, Any] | None, dict[str, Any], bool]:

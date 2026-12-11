@@ -270,9 +270,8 @@ def test_agent_picks_returns_curated_shortlist_with_comment() -> None:
 
 def test_agent_picks_carry_the_match_verdict() -> None:
     """Picks are gated on a strong brain score, then shaped as bare feed rows —
-    so the card fell back to an overlap pill and hid the judge. Same attach the
-    feed uses (`_rank_feed_rows`, no reorder): editorial order stays, the ring
-    speaks."""
+    so the card fell back to an overlap pill and hid the judge. The verdict is
+    attached (`_attach_verdicts`): editorial order stays, the ring speaks."""
     picks = [
         {
             "job_id": "j1",

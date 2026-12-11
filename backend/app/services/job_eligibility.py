@@ -310,27 +310,6 @@ def seniority_fit(target: str, actual: str) -> SeniorityCompat:
     return "compatible" if actual in _AT_LEVEL[target] else "incompatible"
 
 
-def seniority_is_eligible(target: str, actual: str, *, include_stretch: bool = False) -> bool:
-    """Band-adjacency reading of two seniority tags. Not the match-run gate.
-
-    The match run and `/market` admit by `stated_range_admits`. This function
-    remains because `seniority_fit` — the verdict's grade — is this same set
-    with stretch off, and the two are pinned together in tests. Calling it to
-    decide whether a job enters the pool puts the tag back in front of a
-    stated "2-6 years".
-
-    An unreadable job tag is admitted here. An unreadable target is not.
-    `include_stretch` is the band above, still graded `incompatible`.
-    """
-    fit = seniority_fit(target, actual)
-    if fit == "unknown":
-        # An unreadable TARGET (legacy `any`) still admits nothing: a blank
-        # answer is never silently read as `entry`.
-        return canonical_source_seniority(target) in SOURCE_SENIORITY
-    _below, above = adjacent_source_bands(target)
-    return fit == "compatible" or (include_stretch and canonical_source_seniority(actual) == above)
-
-
 def _seniority(value: Any) -> str:
     text = _text(value)
     return _SENIORITY_ALIASES.get(text, text) if text in _SENIORITY_RANK or text in _SENIORITY_ALIASES else ""

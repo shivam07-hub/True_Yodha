@@ -16,13 +16,12 @@ from app.schemas import (
     RefreshTicketResponse,
     UserSkillDemandResponse,
 )
-from app.schemas.jobs import MatchBrainResult, MatchRetryResponse
+from app.schemas.jobs import MatchBrainResult, MatchEval, MatchRetryResponse
 from app.services import background, jobs_workflow, new_inventory, progress_stream
 from app.services.job_refresh import JobRefresh
 from app.services.concurrent_reads import run_concurrently
 from app.services.matching import admission, match_freshness, on_demand, verdict_currency
 
-from app.routers.jobs.list import _rank_feed_rows
 from app.services.job_projection import last_monday, to_job_match
 
 router = APIRouter()
@@ -205,6 +204,36 @@ def retry_match_vetting(
     return MatchRetryResponse(accepted=True, match_health=health)
 
 
+def _attach_verdicts(rows: list[dict], brain_evals: dict[str, dict]) -> None:
+    """Attach the cached Matching-Brain badges and the Match Verdict to each
+    pick, in place. The order is the editor's (agent_rank) and is not touched;
+    a pick the brain has not read carries no verdict. No LLM here.
+
+    Until 2026-12-11 this was `list._rank_feed_rows`, whose
+    reorder branch had no caller since /market began ordering by the judge's
+    score (`published_list.order_by_score`).
+    """
+    for row in rows:
+        ev = brain_evals.get(str(row.get("job_id")))
+        if not ev:
+            continue
+        row["overall_score"] = ev.get("overall_score")
+        row["grade"] = ev.get("grade")
+        row["recommendation"] = ev.get("recommendation")
+        row["legitimacy_tier"] = ev.get("legitimacy_tier")
+        row["legitimacy_reason"] = ev.get("legitimacy_reason")
+        row["archetype"] = ev.get("archetype")
+        # Which of the user's searches found this. NULL for the 83% with one.
+        row["track_id"] = ev.get("track_id")
+        row["pick_reason"] = ev.get("pick_reason")
+        # The Match Verdict is derived server-side from the eval (never in the
+        # client): the one "how good / what to do" read every surface shares.
+        me = MatchEval.model_validate(ev)
+        row["match_score"] = me.match_score
+        row["verdict"] = me.verdict
+        row["is_strong"] = me.is_strong
+
+
 @router.get("/agent-picks", response_model=AgentPicksResponse)
 def get_agent_picks(
     principal: Principal = Depends(get_principal),
@@ -216,7 +245,7 @@ def get_agent_picks(
     Editorial layer, distinct from `/matches` (the algorithm layer).
 
     Rows are shaped like feed cards; the Match Verdict attaches here the same
-    way `/feed` does (`_rank_feed_rows`, no reorder) so a pick paints the ring
+    way every card does (`_attach_verdicts`) so a pick paints the ring
     instead of falling back to an overlap pill. Editorial order (agent_rank)
     stays; the judge is information, not a second ranking.
     """
@@ -244,7 +273,7 @@ def get_agent_picks(
         row["rereading"] = standing == "stale"
         kept.append(row)
     rows = kept
-    _rank_feed_rows(rows, brain_evals, reorder=False)
+    _attach_verdicts(rows, brain_evals)
     repo.record_recommendation_exposures(
         principal.id, rows, surface="agent_pick"
     )

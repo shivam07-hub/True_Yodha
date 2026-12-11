@@ -6,8 +6,7 @@ The list a person sees is the career-ops judgment already stored on
 aspirations and have not been judged for the CV the run started with, a
 batch at a time, and enqueues the next batch itself — while the person is on
 Myro (`services/presence.py`). When they leave it pauses; what is left is the
-next visit's pile. It does not stop at a silent cap. `direction_first` remains for callers that still ask which of a
-given set to read first; the drain does not use it to decide membership.
+next visit's pile. It does not stop at a silent cap.
 
 This runs ONE batched brain pass (`llm_ranker.evaluate_all`) over the un-warmed
 candidates. The HTTP route does not call it. `enqueue_feed_warm` puts
@@ -35,21 +34,13 @@ from typing import Any
 from app.services import direction
 from app.services import background, llm_ranker, onboarding_service
 from app.services.llm_provider import LLMProvider
-from app.services.matching import direction_fit, list_reading, on_demand, pile, published_list, ranking, targeting
+from app.services.matching import list_reading, on_demand, pile, published_list, ranking, targeting
 
 logger = logging.getLogger(__name__)
 
 # One in-flight warm per user. The run measures ~100s; the window covers that
 # so a client re-read does not enqueue a second one. It is not a request deadline.
 _WARM_CLAIM_SECONDS = 180
-
-# The shortlist depth — how many leading feed cards the brain ranks. Kept tight on
-# purpose (CEO decision): a real "top picks" set, not the whole feed. Everything
-# below stays fast deterministic overlap.
-# Named for the warm, not for the list: `repositories.jobs.SHORTLIST_SIZE` is 40
-# and is `shortlist_jobs`' default depth. Two numbers shared one name until
-# 2026-09-25, which is one grep away from a wrong constant.
-WARM_SHORTLIST_SIZE = 10
 
 # One worker tick. Not a membership cap: the pile is every aspiration-matched
 # job that has not been judged for this CV, and a tick that leaves some
@@ -78,42 +69,6 @@ FIRST_SCREEN = 5
 FIRST_SCREEN_BATCH = 6
 
 
-def direction_first(
-    rows: list[dict[str, Any]],
-    vocabulary: frozenset[str],
-    *,
-    limit: int = WARM_SHORTLIST_SIZE,
-) -> list[str]:
-    """Choose which cards the brain rates: the work the user asked for, first.
-
-    The warm writes 86% of all verdicts (982 of 1,141 measured 2026-09-11) and
-    chose its ten by the feed's fit order, which is led by skill overlap with the
-    CV — so 2% of them landed on the direction the user actually chose. Grading
-    is free here: every feed row already carries `main_skills`, and the direction
-    vocabulary is one indexed snapshot read.
-
-    Within each group the feed's own order is kept — this decides WHICH cards get
-    a verdict, never how the feed is ordered. An empty vocabulary grades
-    everything unknown and returns the feed's order untouched, which is exactly
-    the old behaviour.
-    """
-    graded = direction_fit.grade_all(rows, vocabulary)
-
-    def _rank(pair: tuple[int, dict[str, Any]]) -> tuple[int, int]:
-        position, row = pair
-        fit = graded.get(str(row.get("job_id") or ""))
-        return (0 if fit is not None and fit.is_on_direction else 1, position)
-
-    ids: list[str] = []
-    for _position, row in sorted(enumerate(rows), key=_rank):
-        job_id = str(row.get("job_id") or "")
-        if job_id and job_id not in ids:
-            ids.append(job_id)
-        if len(ids) >= limit:
-            break
-    return ids
-
-
 def _user_skill_map(skill_rows: list[dict[str, Any]]) -> dict[str, int]:
     """taxonomy_key → matched_level for the user's CV skills (matcher input)."""
     return {
@@ -139,16 +94,15 @@ async def warm_feed_shortlist(
     user_id: str,
     candidate_job_ids: list[str],
     *,
-    limit: int = WARM_SHORTLIST_SIZE,
     profile: dict[str, Any] | None = None,
     concurrency: int = llm_ranker._CONCURRENCY,
 ) -> int:
-    """Brain-rank the top `limit` fit-sorted candidates that aren't cached yet.
+    """Judge the given jobs that have no verdict for what Myro believes now.
 
-    `candidate_job_ids` must arrive in the order the feed will show them (fit-sorted,
-    top-of-page first) so the warmed set is exactly the cards the user sees first.
-    Returns how many NEW evals were computed (0 if all cached or nothing to rank)."""
-    ids = [str(j) for j in candidate_job_ids if j][:limit]
+    The drain hands it one round (`DRAIN_BATCH`, or `FIRST_SCREEN_BATCH` on an
+    empty list). Returns how many NEW evals were computed (0 if all cached or
+    nothing to rank)."""
+    ids = [str(j) for j in candidate_job_ids if j]
     if not ids:
         return 0
     from app.services.job_refresh._dispatch import user_has_live_refresh
@@ -402,7 +356,7 @@ async def run_feed_warm(
         judged_at = time.perf_counter()
         written = await warm_feed_shortlist(
             repo, provider, user_id, batch,
-            limit=len(batch), profile=profile, concurrency=len(batch),
+            profile=profile, concurrency=len(batch),
         )
         logger.warning(
             "metric feed_warm.tick user=%s cleared=%d batch=%d written=%d setup_ms=%d judge_ms=%d",

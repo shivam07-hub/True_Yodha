@@ -40,11 +40,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Iterable, Literal, Mapping, Sequence
 
-#: How many of a direction's most-demanded skills form its vocabulary. Stored by
-#: `refresh_direction_core_skills`; restated here only so a caller reading this
-#: module knows the shape it is handed.
-CORE_SKILLS = 12
-
 #: Hits needed before a job counts as the work the user asked for. The measured
 #: knee (#46 S4): one hit is noise on skills like Communication, three loses the
 #: honest neighbours.

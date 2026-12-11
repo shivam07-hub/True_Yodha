@@ -2,7 +2,9 @@
 
 Two modules used to answer "is this job at this person's level":
 
-  - `job_eligibility.seniority_is_eligible` — adjacency sets, returning a bool;
+  - `job_eligibility.seniority_is_eligible` — adjacency sets, returning a bool
+    (deleted 2026-12-11: admission reads `stated_range_admits`, and nothing
+    called it but these tests);
   - `match_credibility.seniority_compatibility` — `actual == target`.
 
 They disagreed on six of the thirty-six target×level pairs, every one the band
@@ -27,7 +29,6 @@ from app.services.job_eligibility import (
     SOURCE_SENIORITY,
     job_is_eligible,
     seniority_fit,
-    seniority_is_eligible,
 )
 from app.services.match_credibility import evaluate_credibility, seniority_compatibility
 
@@ -70,10 +71,10 @@ def test_the_gate_and_the_verdict_never_disagree_about_at_level(target: str, act
     This is the test that did not exist. Both halves were individually tested;
     nothing asserted they agreed, so they didn't.
     """
-    admitted = seniority_is_eligible(target, actual)
+    fit = seniority_fit(target, actual)
     graded = seniority_compatibility(target, {"seniority_level": actual})
-    assert admitted == (graded == "compatible"), (
-        f"{target} candidate × {actual} job: gate says {admitted}, verdict says {graded!r}"
+    assert (fit == "compatible") == (graded == "compatible"), (
+        f"{target} candidate × {actual} job: fit says {fit!r}, verdict says {graded!r}"
     )
 
 
@@ -146,25 +147,9 @@ def test_an_unreadable_level_is_not_graded_compatible_by_the_gate() -> None:
 
 
 @pytest.mark.parametrize("target,above", STRETCH)
-def test_the_stretch_band_is_admitted_only_on_request(target: str, above: str) -> None:
-    assert not seniority_is_eligible(target, above)
-    assert seniority_is_eligible(target, above, include_stretch=True)
-
-
-@pytest.mark.parametrize("target,above", STRETCH)
 def test_the_stretch_band_is_still_graded_off_level(target: str, above: str) -> None:
     # The candidate chose to look up a level; Myro is not recommending it.
     assert seniority_fit(target, above) == "incompatible"
-
-
-def test_stretch_reaches_one_band_and_no_further() -> None:
-    assert not seniority_is_eligible("entry", "senior", include_stretch=True)
-    assert not seniority_is_eligible("intern", "mid", include_stretch=True)
-    # Nothing sits above executive, so stretch adds nothing and a two-band drop
-    # is still refused. (A garbage level like "executive_plus" is not "above" —
-    # it is UNREADABLE, and unreadable is admitted everywhere by design.)
-    assert not seniority_is_eligible("executive", "mid", include_stretch=True)
-    assert seniority_is_eligible("executive", "executive_plus") is True
 
 
 # ── the vocabulary ───────────────────────────────────────────────────────────
