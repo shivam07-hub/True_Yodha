@@ -59,6 +59,15 @@
 -- descriptions is the scraper's Workday and Oracle detail read (it already
 -- reads one for 3,133 of Accenture's 9,664 live jobs).
 --
+-- Corrected 2026-12-11: both of the last two sentences were wrong. Leaving
+-- these jobs out hid them instead of judging them; the full rubric had marked
+-- them down for the missing text (5.9% cleared 3.5 against 15.3%), not for the
+-- fit, while people saved them 2.4x as often. And the scraper's detail read
+-- cannot fix most of them: Kotak's Oracle records carry no description at all.
+-- 20261211120000 puts them back in the pile, the judge reads them on their
+-- title (`llm_ranker.TITLE_ONLY_JD`), and the verdicts made on the placeholder
+-- are re-read on each person's next visit.
+--
 -- `live_jobs_for_families` stays until the code that calls it is deployed,
 -- then a later migration drops it.
 --
