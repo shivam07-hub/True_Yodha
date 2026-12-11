@@ -42,3 +42,12 @@ test("the drawer explains; it does not re-judge", () => {
   assert.match(take, /readerLine\(r\)/)
   assert.doesNotMatch(take, /pick_reason \|\| .*\.summary/)
 })
+
+test("a card read off a title alone says so, in the meta ink", () => {
+  // #74: 15,075 live jobs carry no description (Kotak publishes none). Their
+  // verdict is read off the title, and the card says that once, plainly.
+  const card = read("../components/market/job-card.tsx")
+  assert.match(card, /job\.title_only \? <span className="fc-titleonly"/)
+  const css = read("../components/jobs/feed-card.css")
+  assert.match(css, /\.fc-titleonly \{[^}]*color: var\(--tm-text-muted\)/)
+})

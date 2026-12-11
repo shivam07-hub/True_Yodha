@@ -106,6 +106,22 @@ def test_a_card_says_when_its_pay_band_sits_under_the_floor() -> None:
     assert JobFeedItem(**_card(row, None)).pay_below_floor is None
 
 
+def test_a_card_says_when_the_company_published_only_a_title() -> None:
+    from app.schemas.jobs import JobFeedItem
+    from app.services.matching.published_list import _card
+
+    row = {
+        "job_id": "j1",
+        "overall_score": 4.0,
+        "recommendation": "Apply",
+        "jobs": {"job_title": "Credit Manager", "company_name": "Kotak Mahindra Bank",
+                 "job_description": "No JD provided on the company page.", "is_active": True},
+    }
+    assert JobFeedItem(**_card(row)).title_only is True
+    row["jobs"]["job_description"] = "Underwrite personal loans. " * 20
+    assert JobFeedItem(**_card(row)).title_only is False
+
+
 # ── Verdict Currency (#55 S1): a returning person's list does not vanish ─────
 
 _PROFILE = {

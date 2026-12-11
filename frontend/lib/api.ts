@@ -3830,6 +3830,8 @@ export interface JobFeedItem {
    *  moved, listed after every current card and re-read in place. Shown as a
    *  motion state on the ring, never a word. */
   rereading?: boolean
+  /** The company published only a title, so the verdict was read off it. */
+  title_only?: boolean
   /** The person follows this company: its jobs are read first, even on a full
    *  list (#72 M0). The card says "You follow". */
   followed_company?: boolean

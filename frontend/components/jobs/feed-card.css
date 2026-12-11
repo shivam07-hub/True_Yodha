@@ -88,6 +88,9 @@ a.fc-co:hover { color: var(--tm-interactive); }
 /* #72 M0: a job at a company the person follows. Plain words in the meta ink,
    sentence case, no chip: it is a fact about the person, not a status. */
 .fc-followed { flex-shrink: 0; font-size: var(--tm-fs-caption); color: var(--tm-text-muted); }
+/* #74: the company published only a title, so the verdict was read off it.
+   A fact about the posting, said the same way. */
+.fc-titleonly { flex-shrink: 0; font-size: var(--tm-fs-caption); color: var(--tm-text-muted); }
 .fc-followed::before { content: "· "; }
 .fc-age {
   margin-left: auto; flex-shrink: 0;

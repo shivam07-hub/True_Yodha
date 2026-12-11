@@ -810,3 +810,37 @@ def test_persist_writes_the_pay_band_and_the_broken_lines() -> None:
     row = db.tape["rows"][0]
     assert (row["ctc_low_lpa"], row["ctc_high_lpa"], row["ctc_basis"]) == (36.0, 48.0, "estimated")
     assert row["breaks"] == []
+
+
+# ── Title-only judging (#74, 2026-12-11) ─────────────────────────────────────
+
+def test_a_job_with_only_a_title_is_judged_on_the_title() -> None:
+    """The scraper's placeholder is not a description. The judge is told the
+    company wrote none and not to mark the fit down for it."""
+    stub = "No JD provided on the company page. Matching and skill extraction are limited for this listing."
+    text = llm_ranker.build_job_context({"title": "Relationship Manager", "description": stub})
+    assert llm_ranker.TITLE_ONLY_JD in text
+    assert stub not in text
+    assert "Do not lower any score" in text
+
+
+def test_a_job_with_a_description_is_judged_on_it() -> None:
+    description = "Own the branch book. " * 40
+    text = llm_ranker.build_job_context({"title": "Relationship Manager", "description": description})
+    assert llm_ranker.TITLE_ONLY_JD not in text
+    assert description.strip()[:200] in text
+
+
+def test_the_title_only_rule_is_the_paste_rule() -> None:
+    """One rule for what counts as a description, on every surface."""
+    from app.services.job_link_reader import MIN_LISTING_JD_CHARS
+
+    assert llm_ranker.has_description("x" * MIN_LISTING_JD_CHARS)
+    assert not llm_ranker.has_description("x" * (MIN_LISTING_JD_CHARS - 1))
+    assert not llm_ranker.has_description(None)
+
+
+def test_title_only_judging_leaves_the_system_prompt_alone() -> None:
+    """Every stored verdict on a job with text stays current: the system prompt
+    (and so `PROMPT_VERSION` and the eval key) does not move."""
+    assert "only the title" not in llm_ranker.build_system_prompt({}, "CV")

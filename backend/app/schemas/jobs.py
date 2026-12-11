@@ -725,6 +725,9 @@ class JobFeedItem(BaseModel):
     #: rules or this person's facts last moved; re-read in place by the drain
     #: (`matching/verdict_currency`, stale). Listed after every current card.
     rereading: bool = False
+    #: The company published only a title, so the verdict was read off the title
+    #: (`llm_ranker.TITLE_ONLY_JD`). False once a description lands.
+    title_only: bool = False
     #: The person follows this company. Their jobs are read first (#72 M0,
     #: `matching/pile`); the card says so.
     followed_company: bool = False

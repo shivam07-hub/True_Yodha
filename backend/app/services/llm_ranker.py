@@ -33,6 +33,7 @@ from typing import Any
 from supabase import Client
 
 from app.services import deal_breakers, reader_voice
+from app.services.job_link_reader import MIN_LISTING_JD_CHARS
 from app.services.llm_provider import LLMProvider, LLMProviderError
 from app.services.model_outcome import ModelOutcome
 from app.services import direction
@@ -305,15 +306,45 @@ Respond ONLY with valid JSON, no prose outside it, matching exactly:
 - Two sentences maximum. It sits on a card."""
 
 
+#: What the judge reads in place of a description when the company published
+#: only a title (15,075 of 64,990 live jobs on 2026-12-11: Workday 9,195,
+#: Oracle 5,427; Kotak's Oracle records carry no description at all). Judged
+#: with the full rubric, such a job cleared 3.5 5.9% of the time against 15.3%
+#: with text, while people saved them 2.4x as often (0.71% vs 0.30%): the judge
+#: was marking the company's missing text, not the person's fit. It lives in the
+#: job message, not the system prompt, so jobs with a description are judged
+#: exactly as before and no stored verdict goes out of date.
+TITLE_ONLY_JD = (
+    "None. The company published only the title above. Judge this posting from "
+    "its title, company, location and level against the candidate's CV and "
+    "target roles.\n"
+    "- Do not lower any score because requirements, scope or pay are not "
+    "stated. The company did not write them; that says nothing about the fit.\n"
+    "- A missing description is not a ghost-job signal: judge legitimacy_tier "
+    "from the company and the title.\n"
+    "- Do not name the missing description in `concerns`, `summary` or "
+    "`pick_reason`; say what the title itself tells you."
+)
+
+
+def has_description(text: Any) -> bool:
+    """Whether a listing's description is one the judge can read, by the rule
+    every surface uses (`job_link_reader.MIN_LISTING_JD_CHARS`)."""
+    return len(str(text or "").strip()) >= MIN_LISTING_JD_CHARS
+
+
 def build_job_context(job: dict[str, Any]) -> str:
     """Render one shortlisted job for the evaluator.
 
     `job` is a get_top_matches() result: title/company/location/industry/
-    matched_skills/description/overlap_score.
+    matched_skills/description/overlap_score. A job with no real description
+    is judged on its title (`TITLE_ONLY_JD`).
     """
     matched = ", ".join(job.get("matched_skills") or []) or "n/a"
     reflection = str(job.get("jd_reflection") or "").strip()
     reflection_block = f"\n\n{reflection}" if reflection else ""
+    description = job.get("description")
+    body = str(description)[:6000] if has_description(description) else TITLE_ONLY_JD
     return f"""Job Title: {job.get('title')}
 Company: {job.get('company') or 'n/a'}
 Industry: {job.get('industry') or 'n/a'}
@@ -322,7 +353,7 @@ Skills this candidate already matches: {matched}
 Deterministic skill-overlap score (0–100): {job.get('overlap_score')}
 
 Job Description:
-{(job.get('description') or 'No description available')[:6000]}{reflection_block}"""
+{body}{reflection_block}"""
 
 
 # ── Tier-1 triage (cheap, batched: pool → shortlist) ──────────────────────────

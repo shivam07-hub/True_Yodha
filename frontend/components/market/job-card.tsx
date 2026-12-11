@@ -48,10 +48,17 @@ export function LocationLine({ job }: { job: JobFeedItem }) {
 
 /** Cached Matching-Brain badges on the card header. The judge is the fit ring
  *  (Match Verdict). Grade is a second "how good" and lives in Why, not here.
- *  This slot is only the posting-trust warning (caution / suspicious). */
+ *  This slot holds what the verdict was read from: a title alone, and the
+ *  posting-trust warning (caution / suspicious). */
 export function CardBrainBadges({ job }: { job: JobFeedItem }) {
-  if (job.legitimacy_tier !== "caution" && job.legitimacy_tier !== "suspicious") return null
-  return <LegitimacyBadge tier={job.legitimacy_tier} reason={job.legitimacy_reason} />
+  const warn = job.legitimacy_tier === "caution" || job.legitimacy_tier === "suspicious"
+  if (!warn && !job.title_only) return null
+  return (
+    <>
+      {job.title_only ? <span className="fc-titleonly" title="The company posted no description">Title only</span> : null}
+      {warn ? <LegitimacyBadge tier={job.legitimacy_tier} reason={job.legitimacy_reason} /> : null}
+    </>
+  )
 }
 
 // ── the card (web list) ──────────────────────────────────────────────────────

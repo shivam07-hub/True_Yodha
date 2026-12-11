@@ -225,6 +225,7 @@ def _card(
 ) -> dict[str, Any]:
     from app.schemas.jobs import MatchEval
     from app.services.deal_breakers import below_floor
+    from app.services.llm_ranker import has_description
 
     job = row.get("jobs") or {}
     me = MatchEval.model_validate(row)
@@ -268,6 +269,8 @@ def _card(
         "ctc_basis": me.ctc_basis,
         "pay_below_floor": below_floor(floor, me.ctc_high_lpa),
         "rereading": rereading,
+        # The company published only a title, so the verdict was read off it.
+        "title_only": not has_description(job.get("job_description")),
         "followed_company": (job.get("company_name") or "").strip() in followed,
         **hosted_fields(job),
     }
