@@ -6,6 +6,11 @@
 
 ---
 
+## 2026-12-11 — Signed-in Restructure deleted; career material pricing parked
+
+- `/cv/versions/{id}/restructure` (+ `/apply`): whole-CV Restructure for a signed-in person. No screen, extension or MCP called it; found while moving presses onto the job pass (#68 J1). Shivam approved. The visitor's `/public/restructure` and `cv_restructure` stay.
+- Pricing career material and story answers (#68 P2, `career_ingest`, 50 coins): parked. Both doors queue their AI, so a fair charge needs the worker to settle after the stories are written, once per press. Neither was used in the 60 days to 12-11 (0 dumps, 0 story answers), so nothing leaks while it waits. Build it when someone presses one. The row stays `owed="P2"` in `AI_PRICES`.
+
 ## 2026-12-11 — Retired features cleared out (Diary, skill upvotes, dead tables)
 
 Forge went 12-10. The same sweep took Diary (no way to write an entry since May), skill upvotes (last button gone 12-09), the CV evidence summary built on them, twelve frontend files nothing imported, seven dead tables, five uncalled functions, and the two approved column drops from BACKLOG (five stored copies, twelve onboarding columns). Migration `20261211100000`; rows archived offline in `~/Myro-local/table-archives-2026-12-11/`. `test_retired_remnants.py` holds the line.

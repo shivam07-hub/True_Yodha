@@ -95,7 +95,6 @@ AI_PRICES: dict[str, AIPrice] = {
     # On a job's pass. Counted on delivery and only when it reworks experience; a cached proposal replays free.
     "cv_weave": AIPrice(routes=("POST /cv/weave",), job_pass="press"),
     # On a job's pass. Proposing is free; counted when the person keeps the proposal.
-    "restructure_cv": AIPrice(routes=("POST /cv/versions/{version_id}/restructure",), job_pass="press"),
     # On a job's pass, counted on success; replay free. The search list and extension search stay free.
     "reach_pack": AIPrice(routes=("POST /jobs/{job_id}/reach/pack",), job_pass="press"),
     "prep_brief": AIPrice(routes=("POST /jobs/{job_id}/prep/brief",), job_pass="press"),

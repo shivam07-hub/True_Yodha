@@ -163,7 +163,7 @@ Order is the loop map — broken steps first, nearest the north star first (Shiv
 | 3 | Repeat | Golden-list digest (#59): email only to `golden_list_since`. Blocked until the preview is approved. |
 | 4 | Front door | #57 on `main`: after skills, paste · extension · jobs that fit. Door to Download in 5 clicks (FD1–FD4) on `main` 2026-10-22; U4 passed desktop 10-19 and 375px 10-22. Real phone owed (Shivam). |
 | 5 | Tailor + download | #58 S1–S5 closed. S1–S4 on `main`. S5 (`4b9be63d`) on `main` since 11-08: add a role or project; a phone edit of a tailored CV writes that CV. The two match numbers have two names (MATCH1), on `main` 11-30. **Before 2026-11-18, "tailored" means "opened the page"**: the page wrote the job's CV 1.2 s after it opened (11 of 11 real documents since 09-28). #62 R0 fixed it (`22b9eea1`, on `main` 11-18); rows before it stay as written. #62 R0–R6 on `main`. |
-| 6 | Pay | #56 on `main` since 11-25, 0 real payments. [ARCHITECTURE_PAYMENTS.md](specs/ARCHITECTURE_PAYMENTS.md) §10 on `main` 11-27: a call on every check, ₹199 after the score, the ₹599 pack, the ₹999 Audit retired. Owed by Shivam: reviewer name/email on Railway, Razorpay `payment.failed` event, dev test keys. |
+| 6 | Pay | #56 on `main` since 11-25, 0 real payments. #68 J1 on `main` 12-10: all AI on one job is one 100-coin pass (ENG8); 0 passes yet. [ARCHITECTURE_PAYMENTS.md](specs/ARCHITECTURE_PAYMENTS.md) §10 on `main` 11-27: a call on every check, ₹199 after the score, the ₹599 pack, the ₹999 Audit retired. Owed by Shivam: reviewer name/email on Railway, Razorpay `payment.failed` event, dev test keys. |
 
 Gates on everything: #16 Pro is done, compute stays Micro (Shivam, 2026-10-14, cost).
 

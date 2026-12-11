@@ -4,8 +4,7 @@
  * lines, and proper bullet lists. It NEVER edits the text — it only classifies
  * each line so the preview reads like a CV instead of a wall of monospace.
  *
- * Shared by the authed RestructureProposal and the public PublicPlayground so
- * both restructure surfaces look identical (one product). The Keep/save payload
+ * Used by the public PublicPlayground's restructure. The Keep/save payload
  * stays the raw `text` the caller holds — this is presentation only.
  */
 

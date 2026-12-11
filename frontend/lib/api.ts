@@ -1349,16 +1349,6 @@ export interface RewriteVariantsResponse {
   citations?: string[]
 }
 
-// Whole-CV "Restructure with Mentor" (DESIGN_cv_playground_redesign §6.2, CVJT1).
-export interface RestructureProposalResponse {
-  mode: "proposal" | "error"
-  proposed_text?: string | null
-  changes: string[]
-  rationale?: string | null
-  playbook?: string | null
-  uncertainty?: string | null
-}
-
 // Skills-section refresh — keep the CV SKILLS line current with the living skill
 // graph, primary-first. FREE + stateless; the kept line is applied into the
 // living-master autosave draft (no new baseline, no charge).
@@ -1848,23 +1838,6 @@ export const cv = {
           job_id: jobId, hidden_items: hiddenItems, title,
           section_order: sectionOrder ?? null,
         }),
-      }),
-    // Whole-CV Restructure: propose is FREE + stateless; only a keep charges.
-    restructure: (token: string, versionId: number) =>
-      request<RestructureProposalResponse>(`/cv/versions/${versionId}/restructure`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        timeoutMs: LLM_REQUEST_TIMEOUT_MS,
-      }),
-    restructureApply: (
-      token: string,
-      versionId: number,
-      body: { proposed_text: string; proposal_id: string },
-    ) =>
-      request<CVVersion>(`/cv/versions/${versionId}/restructure/apply`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        body: JSON.stringify(body),
       }),
     edit: (
       token: string,
