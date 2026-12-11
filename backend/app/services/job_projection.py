@@ -12,6 +12,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from app.services.internships import hosted_fields
+from app.services.listing_description import has_description
 from app.services.listing_time import verdict as listing_time
 from app.schemas import ApplicationResponse, CVBadge, JobMatchResponse, MatchEval
 
@@ -86,6 +87,7 @@ def to_job_match(row: dict, batch_week: date) -> JobMatchResponse:
         job_summary=job.get("job_summary"),
         job_description=jd_snippet,
         job_description_truncated=jd_truncated,
+        title_only=not has_description(job.get("job_description")),
         date_posted=job.get("date_posted"),
         seniority_level=job.get("seniority_level"),
         work_mode=job.get("work_mode"),

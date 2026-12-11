@@ -833,11 +833,13 @@ def test_a_job_with_a_description_is_judged_on_it() -> None:
 
 def test_the_title_only_rule_is_the_paste_rule() -> None:
     """One rule for what counts as a description, on every surface."""
-    from app.services.job_link_reader import MIN_LISTING_JD_CHARS
+    from app.services.listing_description import MIN_LISTING_JD_CHARS
 
-    assert llm_ranker.has_description("x" * MIN_LISTING_JD_CHARS)
-    assert not llm_ranker.has_description("x" * (MIN_LISTING_JD_CHARS - 1))
-    assert not llm_ranker.has_description(None)
+    from app.services.listing_description import has_description
+
+    assert has_description("x" * MIN_LISTING_JD_CHARS)
+    assert not has_description("x" * (MIN_LISTING_JD_CHARS - 1))
+    assert not has_description(None)
 
 
 def test_title_only_judging_leaves_the_system_prompt_alone() -> None:

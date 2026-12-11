@@ -33,7 +33,7 @@ from typing import Any
 from supabase import Client
 
 from app.services import deal_breakers, reader_voice
-from app.services.job_link_reader import MIN_LISTING_JD_CHARS
+from app.services.listing_description import has_description
 from app.services.llm_provider import LLMProvider, LLMProviderError
 from app.services.model_outcome import ModelOutcome
 from app.services import direction
@@ -325,12 +325,6 @@ TITLE_ONLY_JD = (
     "- Do not name the missing description in `concerns`, `summary` or "
     "`pick_reason`; say what the title itself tells you."
 )
-
-
-def has_description(text: Any) -> bool:
-    """Whether a listing's description is one the judge can read, by the rule
-    every surface uses (`job_link_reader.MIN_LISTING_JD_CHARS`)."""
-    return len(str(text or "").strip()) >= MIN_LISTING_JD_CHARS
 
 
 def build_job_context(job: dict[str, Any]) -> str:

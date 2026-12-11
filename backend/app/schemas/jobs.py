@@ -211,6 +211,9 @@ class JobMatchResponse(BaseModel):
     # GET /jobs/{job_id}/description.
     job_description: str | None = None
     job_description_truncated: bool = False
+    #: The company published only a title, so the verdict was read off it
+    #: (`llm_ranker.TITLE_ONLY_JD`). False once a description lands.
+    title_only: bool = False
     # Scraper structured chip columns (backlog #22) — NULL when a provider omits them
     date_posted: str | None = None
     seniority_level: str | None = None

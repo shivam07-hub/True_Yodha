@@ -251,7 +251,7 @@ def _card(
 ) -> dict[str, Any]:
     from app.schemas.jobs import MatchEval
     from app.services.deal_breakers import below_floor
-    from app.services.llm_ranker import has_description
+    from app.services.listing_description import has_description
 
     job = row.get("jobs") or {}
     me = MatchEval.model_validate(row)

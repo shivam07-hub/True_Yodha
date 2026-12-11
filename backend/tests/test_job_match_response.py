@@ -257,3 +257,11 @@ def test_snippet_bound_exceeds_every_client_side_truncation() -> None:
     # to — card snippetOf() default is 200, mobile slices at 260. If this ever
     # fails, the snippet stopped being self-sufficient for those surfaces.
     assert MATCH_JD_SNIPPET_CHARS >= 260
+
+
+def test_a_saved_card_says_when_the_company_published_only_a_title() -> None:
+    """#74: the Saved rows read this projection; the verdict on a job with no
+    description was read off its title, and the row says so."""
+    stub = "No JD provided on the company page. Matching and skill extraction are limited."
+    assert _match({"job_title": "Credit Manager", "job_description": stub}).title_only is True
+    assert _match({"job_title": "Credit Manager", "job_description": "Underwrite loans. " * 30}).title_only is False

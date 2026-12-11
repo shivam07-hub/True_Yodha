@@ -3250,6 +3250,8 @@ export interface JobMatch {
    *  the rest with `jobs.jobDescription(token, jobId)`. */
   job_description?: string | null
   job_description_truncated?: boolean
+  /** The company published only a title, so the verdict was read off it. */
+  title_only?: boolean
   // Scraper structured chip columns (backlog #22) — null when a provider omits them
   date_posted?: string | null
   seniority_level?: string | null

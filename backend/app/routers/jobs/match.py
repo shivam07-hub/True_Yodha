@@ -17,6 +17,7 @@ from app.schemas import (
     UserSkillDemandResponse,
 )
 from app.schemas.jobs import MatchBrainResult, MatchEval, MatchRetryResponse
+from app.services.listing_description import has_description
 from app.services import background, jobs_workflow, new_inventory, progress_stream
 from app.services.job_refresh import JobRefresh
 from app.services.concurrent_reads import run_concurrently
@@ -271,6 +272,7 @@ def get_agent_picks(
         if standing == "foreign" or not admission.admit(profile, row).admitted:
             continue
         row["rereading"] = standing == "stale"
+        row["title_only"] = not has_description(row.get("job_description"))
         kept.append(row)
     rows = kept
     _attach_verdicts(rows, brain_evals)

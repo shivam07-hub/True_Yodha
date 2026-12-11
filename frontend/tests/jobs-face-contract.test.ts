@@ -51,3 +51,11 @@ test("a card read off a title alone says so, in the meta ink", () => {
   const css = read("../components/jobs/feed-card.css")
   assert.match(css, /\.fc-titleonly \{[^}]*color: var\(--tm-text-muted\)/)
 })
+
+test("a saved row read off a title alone says so too", () => {
+  const rows = read("../components/collections/collection-rows.tsx")
+  assert.match(rows, /job\.title_only \? <span className="fc-titleonly"/)
+  // Picks are drawn by the same JobCard, so they carry it through CardBrainBadges.
+  const picks = read("../components/jobs/agent-picks-band.tsx")
+  assert.match(picks, /<JobCard/)
+})

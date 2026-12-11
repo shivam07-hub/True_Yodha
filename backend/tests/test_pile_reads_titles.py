@@ -12,7 +12,7 @@ from typing import Any
 
 from app.repositories import live_list
 from app.repositories.jobs import JobsRepository
-from app.services.job_link_reader import MIN_LISTING_JD_CHARS
+from app.services.listing_description import MIN_LISTING_JD_CHARS
 from app.services.matching import pile, targeting
 
 MIGRATION = (
@@ -158,7 +158,7 @@ def _sql() -> str:
 
 def test_a_description_is_what_the_judge_and_the_paste_call_one() -> None:
     """The index marks a job with a real description by the bar the link
-    reader and the judge use (`llm_ranker.has_description`)."""
+    reader and the judge use (`listing_description.has_description`)."""
     assert MIN_LISTING_JD_CHARS == 300
     assert f"length(btrim(coalesce(j.job_description, ''))) >= {MIN_LISTING_JD_CHARS} as has_jd" in _code(INDEX)
 

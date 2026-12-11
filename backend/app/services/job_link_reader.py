@@ -30,6 +30,7 @@ from urllib.parse import parse_qsl, unquote, urlsplit
 from app.services import job_file_parser as jfp
 from app.services.collections.page import same_page
 from app.services.job_extract_backstop import is_valid_company, is_valid_location, is_valid_role
+from app.services.listing_description import MIN_LISTING_JD_CHARS
 from app.services.llm_provider import LLMProvider
 
 logger = logging.getLogger("myro.job_link_reader")
@@ -43,10 +44,6 @@ BOARDS = {"linkedin.com": "LinkedIn", "naukri.com": "Naukri", "indeed.com": "Ind
 
 _READ_NOTHING = "Couldn't read a job posting at that link — paste the text instead."
 
-#: A listing's description shorter than this is not one. 4,279 live listings
-#: carry the scraper's "No JD provided on the company page…" stub (133 chars),
-#: measured 2026-10-20; tailoring against it is tailoring against nothing.
-MIN_LISTING_JD_CHARS = 300
 
 _LD_BLOCK = re.compile(r"<script[^>]+application/ld\+json[^>]*>(.*?)</script>", re.I | re.S)
 _SEGMENT_TAIL_ID = re.compile(r"([A-Za-z]*\d[\w]*)$")

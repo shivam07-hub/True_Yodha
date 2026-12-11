@@ -55,3 +55,11 @@ def test_the_pick_carries_which_search_found_it() -> None:
     rows = [_row("a")]
     _attach_verdicts(rows, {"a": _ev(4.0) | {"track_id": 7}})
     assert rows[0]["track_id"] == 7
+
+
+def test_a_pick_says_when_the_company_published_only_a_title() -> None:
+    """The picks route sets it beside `rereading`; the card draws "Title only"."""
+    from pathlib import Path
+
+    src = (Path(__file__).parents[1] / "app/routers/jobs/match.py").read_text()
+    assert 'row["title_only"] = not has_description(row.get("job_description"))' in src

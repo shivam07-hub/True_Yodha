@@ -103,6 +103,7 @@ export function CollectionRow({
             ) : null}
             {/* Grade is NOT here. It is a second "how good" beside the ring —
                 the same collision the Jobs face locked out. It lives in Why. */}
+            {job.title_only ? <span className="fc-titleonly" title="The company posted no description">Title only</span> : null}
             <LegitimacyBadge tier={job.legitimacy_tier} reason={job.legitimacy_reason} />
           </>
         }
