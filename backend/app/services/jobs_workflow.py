@@ -446,12 +446,13 @@ async def compute_job_matches(
     # `llm_provider` arg is a test-only override; production owns the provider here so
     # no caller can pass gemma into a ranking path (feedback_no_cheap_models_judgment).
     provider = llm_provider or get_judgment_provider()
-    # Role selector: role-right jobs the skill overlap missed still reach the brain.
-    # It selects on `role_family` now, so it takes the RESOLVED families — never
-    # `target_role_titles`, which is free text on the legacy and pre-flight paths
-    # and, since the families were made the visible name, is usually a copy of
-    # this same list anyway.
-    title_roles = list(direction.of(profile).families)
+    # The pile: role-right jobs the skill overlap missed still reach the brain.
+    # It reads the RESOLVED families and the person's words (`targeting.keywords`:
+    # their role titles and saved jobs' titles) against every live title, the
+    # same read /market's drain makes (#74).
+    aim = direction.of(profile)
+    pile_families = list(aim.families)
+    pile_words = targeting.keywords(repo, user_id, profile) if aim.is_set else []
     excluded_set = set(excluded_job_ids or [])
 
     # Two-phase persist. The per-job reasoning below is the 166-220s a user watches
@@ -510,12 +511,13 @@ async def compute_job_matches(
                 for jid, row in repo.get_cached_match_evals(user_id, ids, full=True).items()
                 if onboarding_service.eval_matches_context(row, run_eval_ctx)
             },
-            # CandidatePool: union the title_filter selector onto the overlap pool.
+            # CandidatePool: union the pile onto the overlap pool.
             tracks=_track_specs(repo, user_id, profile),
             pool_augmenter=lambda overlap_jobs: candidate_pool.assemble(
                 repo,
                 overlap_jobs,
-                role_titles=title_roles,
+                families=pile_families,
+                words=pile_words,
                 target_location_countries=target_countries,
                 pool_size=MATCH_TRIAGE_POOL,
                 exclude_ids=excluded_set,

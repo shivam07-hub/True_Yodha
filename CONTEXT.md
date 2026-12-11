@@ -1120,7 +1120,7 @@ How the judge reads a person's /market pile, and when it stops (decided 2026-10-
 - **Read more** (`POST /jobs/feed/read-more` → `feed_warm.read_more`) raises the target by one list and starts the drain. Offered only when the list's judgment says `can_read_more`: full, unread jobs left, nothing being re-read. The target lives in `list_reading.read_target` (Redis like presence, local fallback), keyed to the eval context: a new CV, fact, direction or prompt reads to one list again, and a store that cannot be read reads as one list.
 - **`reading`** is true only while the pile is read toward the target or stale cards are re-read; the client polls the feed while it is.
 - **No triage.** Four replays could not make a career-ops triage keep 90% of the jobs the full evaluation cleared (recall 43%, 66%, 75%, then skipped for everyone tested). The round and its replay script were deleted on 2026-12-11; every job read gets the full evaluation.
-- **Not yet through it:** Match Run keeps its own triage pool (150 → 15); opening one job (`on_demand`) stays outside by design. The Return door starts the drain, so it reads by these rules.
+- **Match Run reads the same pile** (the person's words, then families; 2026-12-11) and unions it onto its overlap pool, then keeps its own triage (150 → 15); opening one job (`on_demand`) stays outside by design. The Return door starts the drain, so it reads by these rules.
 - **Why** (measured 2026-10-20, 24 real people, 13,580 evaluations): scores fall on five values (2.8 / 3.2 / 3.8 / 4.2 / 4.8), with 36–642 jobs tied at the 40th place, so "the best 40 of 1,000" is mostly a tie-break. Stopping at 40, freshest first, would have cut evaluations by 47%.
 
 ---

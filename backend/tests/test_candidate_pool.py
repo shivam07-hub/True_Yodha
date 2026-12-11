@@ -58,8 +58,9 @@ class _FakeRepo:
         self._raise = raise_on_roles
         self.roles_called_with: Any = None
 
-    def get_candidate_job_ids_for_roles(self, role_titles, *, target_location_countries=None):
+    def get_candidate_job_ids_for_roles(self, role_titles, *, titles=None, target_location_countries=None):
         self.roles_called_with = (role_titles, target_location_countries)
+        self.words_called_with = titles
         if self._raise:
             raise RuntimeError("selector down")
         return self._title_ids
@@ -72,7 +73,7 @@ def test_assemble_unions_title_selector_onto_overlap() -> None:
     repo = _FakeRepo(["t1", "t2", "o1"])  # o1 already in overlap → deduped
     overlap = [_overlap("o1", 88)]
     pool = candidate_pool.assemble(
-        repo, overlap, role_titles=["Software Engineer"],
+        repo, overlap, families=["Software Engineer"],
         target_location_countries=["india"], pool_size=10,
     )
     ids = {j["job_id"] for j in pool}
@@ -84,7 +85,7 @@ def test_assemble_no_roles_returns_overlap_only() -> None:
     repo = _FakeRepo(["t1"])
     overlap = [_overlap("o1", 88)]
     pool = candidate_pool.assemble(
-        repo, overlap, role_titles=[], target_location_countries=None, pool_size=10,
+        repo, overlap, families=[], target_location_countries=None, pool_size=10,
     )
     assert [j["job_id"] for j in pool] == ["o1"]
     assert repo.roles_called_with is None  # selector never queried
@@ -95,7 +96,7 @@ def test_assemble_fails_open_when_selector_errors() -> None:
     repo = _FakeRepo([], raise_on_roles=True)
     overlap = [_overlap("o1", 88), _overlap("o2", 70)]
     pool = candidate_pool.assemble(
-        repo, overlap, role_titles=["Software Engineer"],
+        repo, overlap, families=["Software Engineer"],
         target_location_countries=None, pool_size=10,
     )
     assert [j["job_id"] for j in pool] == ["o1", "o2"]
@@ -118,7 +119,7 @@ def test_assemble_never_adds_cross_band_or_senior_title_candidates() -> None:
     pool = candidate_pool.assemble(
         repo,
         [_overlap("policy1", 88)],
-        role_titles=["Policy Researcher"],
+        families=["Policy Researcher"],
         target_location_countries=None,
         pool_size=10,
         eligibility_profile={
@@ -127,3 +128,22 @@ def test_assemble_never_adds_cross_band_or_senior_title_candidates() -> None:
         },
     )
     assert [job["job_id"] for job in pool] == ["policy1"]
+
+
+def test_assemble_reads_the_person_s_words() -> None:
+    """The pile Match Run unions is the one /market reads: words, then families."""
+    repo = _FakeRepo(["t1"])
+    candidate_pool.assemble(
+        repo, [], families=["Sales"], words=["Relationship Manager"],
+        target_location_countries=None, pool_size=10,
+    )
+    assert repo.words_called_with == ["Relationship Manager"]
+
+
+def test_assemble_with_words_and_no_family_still_reads_the_pile() -> None:
+    repo = _FakeRepo(["t1"])
+    pool = candidate_pool.assemble(
+        repo, [], families=[], words=["Relationship Manager"],
+        target_location_countries=None, pool_size=10,
+    )
+    assert [j["job_id"] for j in pool] == ["t1"]

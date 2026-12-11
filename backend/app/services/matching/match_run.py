@@ -1,7 +1,7 @@
 """Match Run — THE standardized match run every surface routes through.
 
 ONE deep module for "run a match for this user": compute (the strong-judgment triage
-+ title_filter pool, `jobs_workflow.compute_job_matches`) → regenerate the Agent Picks
+over the overlap pool ∪ the pile, `jobs_workflow.compute_job_matches`) → regenerate the Agent Picks
 band → fire the fresh-match notification. Before this, only the scrape sweep did picks
 + notify; a paid Refresh and the CV-upload initial match computed but left the picks
 band stale and never notified. Routing every surface here means the OUTPUTS of a match

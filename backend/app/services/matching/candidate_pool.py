@@ -4,7 +4,9 @@ Unions the deterministic selectors so a role-right job reaches the strong-model 
 regardless of how it was found:
 
   * skill-overlap — ``get_candidate_job_ids_for_skills`` + ``get_top_matches`` scoring
-  * title_filter  — ``get_candidate_job_ids_for_roles`` (career-ops role-title selector)
+  * the pile      — ``get_candidate_job_ids_for_roles`` (``live_pile``): the person's
+    words (``targeting.keywords``) against every live title, then their families —
+    career-ops' title filter, the same read /market's drain makes (#74)
 
 Semantic retrieval ([[project_semantic_job_retrieval]] Slice 2) unions in here later —
 same seam, same merge. Overlap is a RANKING signal inside the pool, no longer the gate:
@@ -80,27 +82,29 @@ def assemble(
     repo: Any,
     overlap_jobs: list[dict[str, Any]],
     *,
-    role_titles: list[str],
+    families: list[str],
+    words: list[str] | None = None,
     target_location_countries: list[str] | None,
     pool_size: int,
     exclude_ids: set[str] | None = None,
     eligibility_profile: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
-    """Union the caller's overlap-scored jobs with the title_filter selector.
+    """Union the caller's overlap-scored jobs with the pile.
 
     The caller keeps its own overlap path (get_candidate_job_ids_for_skills →
     get_top_matches, with any novelty exclusions already applied) and hands the ranked
-    ``overlap_jobs`` in. This adds the career-ops title selector on top: jobs whose
-    title matches the target roles but which the overlap selector never surfaced.
+    ``overlap_jobs`` in. This adds the pile on top: jobs whose title carries the
+    person's words, or that sit in their families, which the overlap selector
+    never surfaced.
     ``exclude_ids`` (the caller's novelty-preference set) drops already-matched title
     jobs so they respect the same "prefer unseen" rule the overlap set does. Fails open
     — a title-selector error leaves the overlap pool intact (never breaks a run).
     """
-    if not role_titles:
+    if not families and not words:
         return overlap_jobs[:pool_size]
     try:
         title_ids = repo.get_candidate_job_ids_for_roles(
-            role_titles, target_location_countries=target_location_countries
+            families, titles=words or None, target_location_countries=target_location_countries
         )
     except Exception as exc:  # noqa: BLE001 — the title selector must never break a run
         # Documented degradation: fall back to the overlap-only pool (still a valid
