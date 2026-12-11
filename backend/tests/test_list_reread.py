@@ -52,6 +52,9 @@ class _Repo:
     def get_shown_verdict_keys(self, _uid: str, *, floor: float) -> list[dict[str, Any]]:
         return self._shown
 
+    def get_verdicts_read_without_text(self, _uid: str) -> list[dict[str, Any]]:
+        return list(getattr(self, "owed", []))
+
 
 @pytest.fixture
 def lane(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[Any]]:
@@ -183,3 +186,29 @@ def test_an_apply_click_from_before_a_click_saved_is_filed_saved() -> None:
     assert repo.filed == [("orphan", {"status": "saved", "source": "user_discovery"})]
     # Weekly per person, not on every look.
     assert list_reread.file_apply_clicks(repo, uid, now=NOW) == 0
+
+
+def test_verdicts_read_without_text_are_reread_once_a_day(lane: dict[str, list[Any]]) -> None:
+    """#74: a verdict judged without the job's description is owed a re-read on
+    the person's next visit, on the list or not."""
+    uid = _uid()
+    _, direction_key = _keys(7)
+    repo = _Repo()
+    repo.owed = [_row(overall_score=2.0, recommendation="Skip",  # type: ignore[attr-defined]
+                      eval_context_hash="abc~title-only", target_context_hash=direction_key)]
+    assert list_reread.check(repo, uid, now=NOW) == "text_reread"
+    assert lane["warms"] == [(uid, {"announce": True})]
+    assert list_reread.check(repo, uid, now=NOW) == "claimed"
+
+
+def test_a_verdict_read_without_text_for_another_direction_costs_nothing(lane: dict[str, list[Any]]) -> None:
+    repo = _Repo()
+    repo.owed = [_row(eval_context_hash="abc~title-only",  # type: ignore[attr-defined]
+                      target_context_hash="another-direction")]
+    assert list_reread.check(repo, _uid(), now=NOW) == "current"
+    assert lane["warms"] == []
+
+
+def test_a_direction_with_titles_and_no_family_is_read_again_too(lane: dict[str, list[Any]]) -> None:
+    profile = {"target_role_titles": ["Relationship Manager"], "target_seniority": "mid"}
+    assert list_reread.check(_Repo(profile=profile), _uid(), now=NOW) == "current"

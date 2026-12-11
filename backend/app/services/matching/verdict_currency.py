@@ -33,6 +33,20 @@ from typing import Any, Literal
 
 Currency = Literal["current", "stale", "foreign"]
 
+#: A verdict judged without the job's description carries this on its eval key:
+#: the full-rubric verdicts on placeholder jobs (`~title-only`, migration
+#: 20261211120000) and every verdict on a job whose description lands later
+#: (`~text-landed`, the `jobs` trigger). A marked key is never current, so the
+#: verdict reads stale for its CV and direction, and the Return door and the
+#: drain re-read it on the person's next visit (`read_without_text`).
+READ_WITHOUT_TEXT_MARK = "~"
+
+
+def read_without_text(row: dict[str, Any]) -> bool:
+    """Whether this verdict was judged without the job's description and is
+    owed a re-read."""
+    return READ_WITHOUT_TEXT_MARK in str(row.get("eval_context_hash") or "")
+
 
 @dataclass(frozen=True)
 class VerdictCurrency:

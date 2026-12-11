@@ -771,3 +771,34 @@ def test_the_drain_asks_for_a_pile_within_the_persons_reach(monkeypatch: Any) ->
 
     assert asked["profile"]["years_experience"] == 0
     assert asked["profile"]["target_seniority"] == "intern"
+
+
+# ── #74: verdicts judged without the job's description are re-read next visit ─
+
+def test_verdicts_read_without_text_are_reread_next_even_on_a_full_list(
+    monkeypatch: Any, _local_target: None,
+) -> None:
+    """The 1,464 full-rubric verdicts on placeholder jobs, and any verdict on a
+    job whose text landed since, carry `~` on their eval key. On a full list
+    the pile is not read, but these are: after the cards on the list, before
+    anything else, best first."""
+    repo, _ = _list_reading_repo(cleared=40, pile=["p1"], stale=["s1"])
+    direction = feed_warm.onboarding_service.context_key(
+        {"target_roles": ["Sales"], "cv_markdown": "cv", "baseline_version_id": 1}
+    )
+
+    def owed(_user_id: str) -> list[dict[str, Any]]:
+        return [
+            {"job_id": "low", "overall_score": 2.1, "eval_context_hash": "abc~title-only",
+             "target_context_hash": direction},
+            {"job_id": "high", "overall_score": 3.0, "eval_context_hash": "abc~text-landed",
+             "target_context_hash": direction},
+            # Judged for another direction: not this list's to re-read.
+            {"job_id": "elsewhere", "overall_score": 4.0, "eval_context_hash": "abc~title-only",
+             "target_context_hash": "another-direction"},
+        ]
+
+    repo.get_verdicts_read_without_text = owed  # type: ignore[attr-defined]
+    rated, enqueued = _drain(monkeypatch, repo)
+    assert rated == [["s1", "high", "low"]]
+    assert enqueued == []

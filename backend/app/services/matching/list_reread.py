@@ -18,6 +18,10 @@ Two cases, each finishing work the person started:
   rules or facts that have since moved. → the drain, once per change, which
   re-reads the cards they can already see before anything else
   (`feed_warm.run_feed_warm`).
+- **Verdicts judged without the job's description** (#74): the full-rubric
+  verdicts on placeholder jobs, and any verdict on a job whose text landed
+  since (`verdict_currency.READ_WITHOUT_TEXT_MARK`), on the list or not. → the
+  drain, once a day, which re-reads them next.
 
 A third, smaller one (S5): **an Apply click with no save.** Since 2026-09-28
 (`3ff55125`) a click files the job as saved, so "Did you apply?" has a row to ask
@@ -73,7 +77,7 @@ def check(repo: Any, user_id: str, *, now: datetime | None = None) -> str:
     if not latest:
         return "no_cv"
     profile = targeting.for_currency(repo, user_id).ranking_profile()
-    if not direction.of(profile).families:
+    if not direction.of(profile).is_set:
         return "no_direction"
     baseline_id = int(latest["id"])
 
@@ -101,12 +105,23 @@ def check(repo: Any, user_id: str, *, now: datetime | None = None) -> str:
         if currency.of(row) == "stale"
         and published_list.worth_showing(row.get("overall_score"), row.get("recommendation"))
     ]
-    if not stale:
+    owed = [
+        row for row in (
+            repo.get_verdicts_read_without_text(user_id)
+            if hasattr(repo, "get_verdicts_read_without_text") else []
+        )
+        if currency.of(row) == "stale"
+    ]
+    if not stale and not owed:
         return "current"
-    if not background.claim(f"list_reread:rules:{user_id}:{currency.marker()}", _REREAD_CLAIM_SECONDS):
+    key = (
+        f"list_reread:rules:{user_id}:{currency.marker()}" if stale
+        else f"list_reread:text:{user_id}"
+    )
+    if not background.claim(key, _REREAD_CLAIM_SECONDS):
         return "claimed"
     feed_warm.enqueue_feed_warm(user_id, announce=True)
-    return "reread"
+    return "reread" if stale else "text_reread"
 
 
 def file_apply_clicks(repo: Any, user_id: str, *, now: datetime | None = None) -> int:

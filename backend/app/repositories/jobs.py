@@ -3461,6 +3461,27 @@ class JobsRepository:
         )
         return [row for row in rows if not is_down(row.get("jobs") or {})]
 
+    def get_verdicts_read_without_text(self, user_id: str) -> list[dict[str, Any]]:
+        """Verdicts on a live listing judged without its description
+        (`verdict_currency.READ_WITHOUT_TEXT_MARK`), with the keys Verdict
+        Currency reads. The Return door and the drain re-read them on the
+        person's next visit. 1,100 live across 109 real people on 2026-12-11,
+        median 3 a person, most 128."""
+        from app.services.matching.verdict_currency import READ_WITHOUT_TEXT_MARK
+
+        rows = fetch_all_rows(
+            self._db,
+            table="user_job_matches",
+            columns=(
+                "job_id, overall_score, recommendation, baseline_version_id, "
+                "eval_context_hash, target_context_hash, jobs(is_active, listing_confidence)"
+            ),
+            query_builder=lambda q: q.eq("user_id", user_id).like(
+                "eval_context_hash", f"%{READ_WITHOUT_TEXT_MARK}%"
+            ),
+        )
+        return [row for row in rows if not is_down(row.get("jobs") or {})]
+
     def get_latest_baseline_id(self, user_id: str) -> int | None:
         result = (
             self._db.table("cv_versions")

@@ -269,6 +269,23 @@ def _shown_stale(repo: Any, user_id: str, profile: dict[str, Any]) -> list[str]:
     return [str(row["job_id"]) for row in published_list.order_by_score(rows) if row.get("job_id")]
 
 
+def _owed_text_reads(repo: Any, user_id: str, profile: dict[str, Any]) -> list[str]:
+    """Jobs whose verdict was judged without the job's description, still for
+    this CV and direction, best first. Each is re-read on the person's next
+    visit, full list or not, and only while they are on Myro (#74)."""
+    from app.services.matching import verdict_currency
+
+    if not hasattr(repo, "get_verdicts_read_without_text"):
+        return []
+    currency = verdict_currency.for_profile(profile)
+    rows = [
+        row for row in repo.get_verdicts_read_without_text(user_id)
+        if currency.of(row) == "stale"
+    ]
+    rows.sort(key=lambda row: -float(row.get("overall_score") or 0))
+    return [str(row["job_id"]) for row in rows if row.get("job_id")]
+
+
 def _announce_round(
     repo: Any, user_id: str, profile: dict[str, Any], batch: list[str], eval_ctx: str,
 ) -> None:
@@ -324,10 +341,13 @@ async def run_feed_warm(
     cached = _cached_evals(repo, user_id, the_pile.ids)
     # The cards they can already see first: a stale verdict is on their list now,
     # marked re-reading, and it is what they look at when they come back. Then
-    # the followed-company block (#72 M0), then the rest of the pile in the
-    # pool's order (#55 decision 3).
+    # every verdict judged without the job's description (#74), then the
+    # followed-company block (#72 M0), then the rest of the pile in the pool's
+    # order (#55 decision 3).
     shown_stale = _shown_stale(repo, user_id, profile)
-    first = set(shown_stale)
+    on_list = set(shown_stale)
+    owed = [job_id for job_id in _owed_text_reads(repo, user_id, profile) if job_id not in on_list]
+    first = on_list | set(owed)
 
     def unread(job_ids: list[str]) -> list[str]:
         return [
@@ -345,10 +365,10 @@ async def run_feed_warm(
     rest = [] if full else unread(the_pile.rest)
     if full:
         logger.info(
-            "metric feed_warm.list_full user=%s stale=%d followed=%d",
-            user_id, len(shown_stale), len(followed),
+            "metric feed_warm.list_full user=%s stale=%d owed_text=%d followed=%d",
+            user_id, len(shown_stale), len(owed), len(followed),
         )
-    pending = shown_stale + followed + rest
+    pending = shown_stale + owed + followed + rest
     size = FIRST_SCREEN_BATCH if cleared < FIRST_SCREEN else DRAIN_BATCH
     batch = pending[:size]
     written = 0
@@ -371,7 +391,7 @@ async def run_feed_warm(
             return 0
         if announce:
             # A card that was already on the list is not news when it is re-read.
-            _announce_round(repo, user_id, profile, [j for j in batch if j not in first], eval_ctx)
+            _announce_round(repo, user_id, profile, [j for j in batch if j not in on_list], eval_ctx)
     if len(pending) > len(batch):
         _continue_drain(user_id, locked, announce)
     elif latest is not None and locked != latest:

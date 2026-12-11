@@ -87,3 +87,53 @@ def test_the_lean_read_admits_what_the_ranking_brief_admits() -> None:
     verdicts = [admission.admit(lean, job).barred_by for job in jobs]
     assert verdicts == [admission.admit(full, job).barred_by for job in jobs]
     assert verdicts == [None, "location", "level"]
+
+
+# ── #74: verdicts judged without the job's description ───────────────────────
+
+def test_a_verdict_read_without_text_is_never_current() -> None:
+    from app.services.matching import verdict_currency
+
+    profile = {"target_roles": ["Sales"], "cv_markdown": "cv", "baseline_version_id": 1}
+    from app.services import onboarding_service
+
+    key = onboarding_service.eval_context_key(profile)
+    direction = onboarding_service.context_key(profile)
+    currency = verdict_currency.for_profile(profile)
+    for mark in ("~title-only", "~text-landed"):
+        row = {"eval_context_hash": key + mark, "target_context_hash": direction}
+        assert verdict_currency.read_without_text(row)
+        assert currency.of(row) == "stale"
+    assert not verdict_currency.read_without_text({"eval_context_hash": key})
+
+
+def test_the_repository_reads_only_marked_verdicts_on_live_listings(monkeypatch) -> None:
+    from app.repositories import jobs as jobs_repo
+    from app.services.matching.verdict_currency import READ_WITHOUT_TEXT_MARK
+
+    calls: list[tuple[str, object, object]] = []
+
+    class _Q:
+        def eq(self, col: str, value: object) -> "_Q":
+            calls.append(("eq", col, value))
+            return self
+
+        def like(self, col: str, value: object) -> "_Q":
+            calls.append(("like", col, value))
+            return self
+
+    def fake_fetch(_db, *, table, columns, query_builder=None, **_kw):
+        assert table == "user_job_matches"
+        query_builder(_Q())
+        return [
+            {"job_id": "open", "jobs": {"is_active": True, "listing_confidence": "active"}},
+            {"job_id": "closed", "jobs": {"is_active": False, "listing_confidence": "closed"}},
+        ]
+
+    monkeypatch.setattr(jobs_repo, "fetch_all_rows", fake_fetch)
+    repo = jobs_repo.JobsRepository.__new__(jobs_repo.JobsRepository)
+    repo._db = object()
+    rows = repo.get_verdicts_read_without_text("u1")
+    assert [row["job_id"] for row in rows] == ["open"]
+    assert ("eq", "user_id", "u1") in calls
+    assert ("like", "eval_context_hash", f"%{READ_WITHOUT_TEXT_MARK}%") in calls
