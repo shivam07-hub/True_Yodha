@@ -96,3 +96,25 @@ def test_the_bookkeeping_is_copied_before_the_functions_switch() -> None:
     copy = sql.index("INSERT INTO public.skill_floor_queue")
     assert copy < sql.index("CREATE OR REPLACE FUNCTION")
     assert "ON CONFLICT (job_id) DO NOTHING" in sql[copy:sql.index("CREATE OR REPLACE FUNCTION")]
+
+
+def test_stage_b_is_gone_and_stays_gone() -> None:
+    """Retired 2026-12-11 (last run 2026-08-07). Nothing may call or read what
+    it owned, and the drop migration removes all of it."""
+    gone = (
+        "claim_jobs_for_skill_judgment",
+        "release_skill_judgment_claim",
+        "count_jobs_awaiting_judgment",
+        "skill_judged_at",
+        "skill_judgment",
+    )
+    app = Path(__file__).parents[1] / "app"
+    for path in app.rglob("*.py"):
+        text = path.read_text(encoding="utf-8")
+        for name in gone:
+            assert name not in text, f"{path.relative_to(app)} still names {name}"
+    drop = _code((_MIGRATIONS / "20261211140000_retire_stage_b.sql").read_text())
+    for name in gone[:3]:
+        assert f"drop function if exists public.{name}(" in drop
+    assert "alter table public.skill_floor_queue drop column if exists judged_at;" in drop
+    assert "alter table public.jobs drop column if exists skill_judged_at;" in drop
