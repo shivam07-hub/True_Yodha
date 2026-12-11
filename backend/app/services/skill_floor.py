@@ -208,12 +208,14 @@ def count_awaiting_stage_a(db: Client) -> int:
 
 
 def count_missing_floor(db: Client) -> FloorGap:
-    """The floor gap, split into a stall signal and a known backlog.
+    """The floor gap: the stall (never tried) and the jobs Stage A tried and
+    found no skill in. Nothing drains the second set: Stage B re-reads only
+    jobs that already have a floor (see `skill_floor_heartbeat`).
 
     For the drain CLI's report, never for an alarm: ``total`` and
     ``recommendable`` count every job Stage A tried and found no skill in, and
     that set only grows until listings close (4,827 on 2026-10-03, 14,920 on
-    2026-12-05). Each number reads its own partial index, index-only, so the
+    2026-12-05; 9,355 of 13,970 live on 2026-12-11 had no description). Each number reads its own partial index, index-only, so the
     cost is the backlog's index plus whatever the visibility map has not
     caught up on: 1.3s warm on 2026-12-05. Read in one heap scan, it was 7.1s
     cold and hit the server's 8s statement_timeout (57014) on the closer's call
