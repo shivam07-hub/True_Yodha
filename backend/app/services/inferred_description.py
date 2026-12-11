@@ -16,6 +16,14 @@ tailors for that job. Measured on 300 title-only jobs: 259 found at least one
 such posting (222 at the same company), Kotak 94 of 101. A role with none is
 written from its title alone, and says so (`sources == 0`).
 
+Years of experience are Myro's to state, never the model's. The postings a
+role is read from can sit at another level: Kotak's mid-level "Credit Manager,
+Personal Loan" was read from two lead-level credit postings and came back
+asking for "8-10 years". So the model is told not to state years, any line that
+does is dropped, and one figure goes under "Must have" only when it is known:
+the job's own listing states it, or at least two postings at the job's own
+level state the same one (`years_to_state`).
+
 `working_description` is the one answer every tailoring and prep step asks for
 ("what does this job want, in words"): the posted description when there is
 one, else this. When a description lands, the `jobs` trigger deletes the
@@ -27,6 +35,7 @@ requirement parse finds nothing, caches nothing, and the next open tries again.
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -44,6 +53,14 @@ _MAX_CHARS = 4000
 _MAX_TOKENS = 900
 #: The scraper's stub when it read no description (133 characters).
 _PLACEHOLDER = "no jd provided"
+#: Postings at the job's level that must state the same years before Myro does.
+_YEARS_AGREE = 2
+_NUM = r"(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen)"
+#: A years-of-experience figure: "8-10 years", "5+ yrs", "two to three years".
+_YEARS_FIGURE = re.compile(
+    rf"\b{_NUM}\s*\+?\s*(?:(?:-|\u2013|\u2014|to)\s*{_NUM}\s*\+?\s*)?(?:years?|yrs?)\b",
+    re.IGNORECASE,
+)
 
 _SYSTEM = (
     "You write the requirements a company most likely holds for a role it "
@@ -57,7 +74,8 @@ _FORMAT = (
     "What the role does\n"
     "Must have\n"
     "Good to have\n"
-    "Under each, one item per line starting with '- '."
+    "Under each, one item per line starting with '- '.\n"
+    "Never state years of experience; Myro adds that from the listing."
 )
 
 
@@ -78,12 +96,7 @@ def build_messages(job: dict[str, Any], postings: list[dict[str, Any]]) -> list[
     """The prompt: the role, then the postings it is read from."""
     company = str(job.get("company_name") or "the company").strip()
     title = str(job.get("job_title") or "").strip()
-    level = ", ".join(
-        str(part) for part in (
-            job.get("seniority_level"),
-            _years(job.get("min_years_experience"), job.get("max_years_experience")),
-        ) if part
-    )
+    level = _level(job)
     head = (
         f"Role: {title}\nCompany: {company}\n"
         f"Place: {job.get('location') or job.get('location_city') or 'not stated'}\n"
@@ -107,7 +120,7 @@ def build_messages(job: dict[str, Any], postings: list[dict[str, Any]]) -> list[
             text = " ".join(str(posting.get("job_description") or "").split())[:_SOURCE_CHARS]
             blocks.append(
                 f"--- Posting {i}: {posting.get('company_name') or 'n/a'} · "
-                f"{posting.get('job_title') or 'n/a'} ---\n{text}"
+                f"{posting.get('job_title') or 'n/a'} · level: {_level(posting) or 'not stated'} ---\n{text}"
             )
         body = (
             f"{len(postings)} postings of this role that do carry a description "
@@ -116,7 +129,9 @@ def build_messages(job: dict[str, Any], postings: list[dict[str, Any]]) -> list[
             + f"\n\nWrite what {company} most likely asks for this role. Keep an "
             "ask only if it recurs across these postings or the title plainly "
             f"implies it. Where {company}'s own postings and other employers' "
-            f"differ, follow {company}'s. At most 6 lines under each heading.\n\n"
+            f"differ, follow {company}'s. A posting at another level tells you "
+            "what the role does, not how senior it is. At most 6 lines under each "
+            "heading.\n\n"
         )
     return [
         {"role": "system", "content": _SYSTEM},
@@ -124,16 +139,48 @@ def build_messages(job: dict[str, Any], postings: list[dict[str, Any]]) -> list[
     ]
 
 
-def parse(raw: str | None) -> str | None:
+def years_to_state(job: dict[str, Any], postings: list[dict[str, Any]]) -> str | None:
+    """The one years figure Myro may state for this job, or None.
+
+    The job's own listing, else the figure at least two postings at the job's
+    own level agree on. Postings at another level never set it."""
+    own = _years(job.get("min_years_experience"), job.get("max_years_experience"))
+    if own:
+        return own
+    level = str(job.get("seniority_level") or "").strip().casefold()
+    if not level:
+        return None
+    stated = [
+        (p.get("min_years_experience"), p.get("max_years_experience"))
+        for p in postings
+        if str(p.get("seniority_level") or "").strip().casefold() == level
+        and _years(p.get("min_years_experience"), p.get("max_years_experience"))
+    ]
+    if len(stated) >= _YEARS_AGREE and len(set(stated)) == 1:
+        return _years(*stated[0])
+    return None
+
+
+def parse(raw: str | None, years: str | None = None) -> str | None:
     """The model's text if it has the three headings and is long enough to be a
-    description by the same bar every surface uses; else None."""
+    description by the same bar every surface uses; else None.
+
+    Any line stating years of experience is dropped; `years`, when known, is
+    the one figure written under "Must have"."""
     text = (raw or "").strip()
     if not text:
         return None
     for heading in ("What the role does", "Must have"):
         if heading.lower() not in text.lower():
             return None
-    text = text[:_MAX_CHARS].strip()
+    lines: list[str] = []
+    for line in text.splitlines():
+        if _YEARS_FIGURE.search(line):
+            continue
+        lines.append(line)
+        if years and line.strip().strip(":").casefold() == "must have":
+            lines.append(f"- {years} of experience")
+    text = "\n".join(lines)[:_MAX_CHARS].strip()
     return text if len(text) >= MIN_LISTING_JD_CHARS else None
 
 
@@ -179,7 +226,7 @@ async def working_description(
     except LLMProviderError:
         logger.warning("metric inferred_description.provider_failed job=%s", job_id)
         return WorkingDescription(text="")
-    text = parse(raw)
+    text = parse(raw, years_to_state(job, postings))
     if text is None:
         logger.warning("metric inferred_description.unreadable job=%s", job_id)
         return WorkingDescription(text="")
@@ -191,6 +238,16 @@ async def working_description(
         job_id, len(sources), same,
     )
     return WorkingDescription(text=text, inferred=True, sources=len(sources), same_company=same)
+
+
+def _level(row: dict[str, Any]) -> str:
+    """"mid, 3-5 years": the listing's own level and years, as stated."""
+    return ", ".join(
+        str(part) for part in (
+            row.get("seniority_level"),
+            _years(row.get("min_years_experience"), row.get("max_years_experience")),
+        ) if part
+    )
 
 
 def _years(low: Any, high: Any) -> str | None:

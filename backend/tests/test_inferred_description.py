@@ -17,15 +17,19 @@ STUB = "No JD provided on the company page. Matching and skill extraction are li
 POSTED = "Own the branch book: acquire, deepen and retain deposit relationships. " * 6
 WRITTEN = (
     "What the role does\n- Acquire and grow savings and current account relationships\n"
-    "- Cross-sell loans and investments\nMust have\n- 2+ years in branch banking sales\n"
+    "- Cross-sell loans and investments\nMust have\n- Branch banking sales experience\n"
     "- Knowledge of KYC and branch operations\nGood to have\n- An existing client base in the city\n"
 ) * 2
 
 
 class _Repo:
-    def __init__(self, *, stored: dict[str, Any] | None = None, matches: list[dict[str, Any]] | None = None) -> None:
+    def __init__(
+        self, *, stored: dict[str, Any] | None = None, matches: list[dict[str, Any]] | None = None,
+        levels: dict[str, dict[str, Any]] | None = None,
+    ) -> None:
         self.stored = stored
         self.matches = matches or []
+        self.levels = levels or {}
         self.saved: list[tuple[str, str, list[str], int]] = []
 
     def get_inferred_description(self, _job_id: str) -> dict[str, Any] | None:
@@ -36,7 +40,7 @@ class _Repo:
 
     def get_jobs_by_ids(self, ids: list[str]) -> list[dict[str, Any]]:
         return [{"job_id": i, "job_title": "Relationship Manager", "company_name": "Kotak" if i == "k2" else "Axis Bank",
-                 "job_description": POSTED} for i in ids]
+                 "job_description": POSTED, **self.levels.get(i, {})} for i in ids]
 
     def save_inferred_description(self, job_id: str, text: str, sources: list[str], same: int) -> None:
         self.saved.append((job_id, text, sources, same))
@@ -123,3 +127,57 @@ def test_a_short_posting_is_kept_as_the_company_s_own_words() -> None:
     provider = _Provider(WRITTEN)
     asyncio.run(inferred.working_description(_Repo(), _JOB, provider))
     assert "What the posting itself says" not in provider.messages[0][1]["content"]
+
+
+# Years of experience: Myro's to state, never carried from another level.
+_YEARS_ANSWER = (
+    "What the role does\n- Underwrite personal loan applications against the bank's credit policy\n"
+    "- Review bureau reports, bank statements and income documents\n"
+    "- Track delinquency in the sourced book and flag early warning signs\n"
+    "Must have\n- 8-10 years in retail credit underwriting\n- Knowledge of RBI lending norms\n"
+    "- Graduate or MBA in finance\nGood to have\n- Five years of team leadership\n"
+    "- Experience with loan origination systems and credit scorecards\n"
+)
+
+
+def _kotak(levels: dict[str, dict[str, Any]], **job: Any) -> tuple[_Repo, _Provider, inferred.WorkingDescription]:
+    repo = _Repo(matches=[{"job_id": i, "same_company": True} for i in levels], levels=levels)
+    provider = _Provider(_YEARS_ANSWER)
+    words = asyncio.run(inferred.working_description(repo, {**_JOB, "seniority_level": "mid", **job}, provider))
+    return repo, provider, words
+
+
+def test_years_carried_from_postings_at_another_level_are_dropped() -> None:
+    # The live case: a mid-level Credit Manager read from two lead-level postings.
+    _, provider, words = _kotak({
+        "lead1": {"seniority_level": "lead", "min_years_experience": 10},
+        "lead2": {"seniority_level": "lead", "min_years_experience": 8},
+        "mid1": {"seniority_level": "mid"},
+    })
+    assert words.inferred
+    assert "years" not in words.text.lower()
+    assert "- Knowledge of RBI lending norms" in words.text
+    prompt = provider.messages[0][1]["content"]
+    assert "level: lead, 10+ years" in prompt and "Never state years of experience" in prompt
+
+
+def test_the_job_s_own_years_are_the_one_figure_stated() -> None:
+    _, _, words = _kotak(
+        {"lead1": {"seniority_level": "lead", "min_years_experience": 10}},
+        min_years_experience=3, max_years_experience=5,
+    )
+    assert "Must have\n- 3-5 years of experience\n" in words.text
+    assert words.text.lower().count("years") == 1
+
+
+def test_postings_at_the_job_s_level_set_the_figure_only_when_they_agree() -> None:
+    agree = {"m1": {"seniority_level": "mid", "min_years_experience": 2},
+             "m2": {"seniority_level": "Mid", "min_years_experience": 2}}
+    assert inferred.years_to_state({"seniority_level": "mid"}, list(agree.values())) == "2+ years"
+    _, _, words = _kotak(agree)
+    assert "- 2+ years of experience" in words.text
+    differ = [{"seniority_level": "mid", "min_years_experience": 2}, {"seniority_level": "mid", "min_years_experience": 3}]
+    one = [{"seniority_level": "mid", "min_years_experience": 2}, {"seniority_level": "lead", "min_years_experience": 2}]
+    assert inferred.years_to_state({"seniority_level": "mid"}, differ) is None
+    assert inferred.years_to_state({"seniority_level": "mid"}, one) is None
+    assert inferred.years_to_state({}, list(agree.values())) is None

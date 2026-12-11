@@ -253,6 +253,17 @@ and Paste → review → playground works. Found on the way:
     the company most likely asks, written once per job from the role's
     described postings (`inferred_description`, CONTEXT → Lane C). Closed when
     a real person tailors a title-only job (`metric inferred_description.written`).
+    Years of experience are Myro's to state, not the model's (fixed same day: a
+    mid-level Kotak Credit Manager read from lead-level postings had asked for
+    "8-10 years"): only the job's own listing, or two postings at its level that
+    agree, set the figure (`years_to_state`).
+- **The judge reads the first 800 characters of a description** (known,
+  Shivam 2026-12-11; open, no owner yet). `candidate_pool`, `on_demand` and
+  `job_matcher` cut `job_description` to 800 before `llm_ranker`, whose own cap
+  is 6,000. 49,127 of 49,915 described live jobs are longer (median 2,982), so
+  a verdict often rests on the company's About-us and the opening duties, not
+  the must-haves. Reading more costs more per judgment; decide the length with
+  the cost per verdict in hand before changing it.
 - **FD2 · door to Download — FIXED `8c372968`: 12 clicks → 5.** Paste a job (1)
   → paste the link, it reads itself → Tailor a CV for this (2) → Mentor is
   already open → Weave now · 50 (3) → Take all (4) → Download (5). A job CV that
