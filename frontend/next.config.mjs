@@ -1,4 +1,6 @@
 const production = process.env.NODE_ENV === "production"
+const development = process.env.NODE_ENV === "development"
+const LIVE_API = "https://api.himyro.com"
 
 /**
  * Practice and the Score map retired into the Preparation rooms
@@ -57,7 +59,19 @@ const nextConfig = {
   // `next dev` writes to its own folder. Sharing `.next` let `npm run build`
   // (gate 6) overwrite a running dev server's chunks: "Cannot find module
   // './8948.js'", 404 CSS, a fully unstyled page (2026-12-10).
-  distDir: process.env.NODE_ENV === "development" ? ".next-dev" : ".next",
+  distDir: development ? ".next-dev" : ".next",
+
+  // Local dev without a backend: the live API refuses a localhost origin
+  // (CORS), so the browser calls /api-proxy on its own origin and this dev
+  // server forwards it. Turned on by NEXT_PUBLIC_API_URL=
+  // http://localhost:3000/api-proxy in .env.development.local; production
+  // builds never forward. The proxy's 30 s default would cut calls the client
+  // allows 60 s (lib/api.ts), so it matches them.
+  async rewrites() {
+    if (!development) return []
+    return [{ source: "/api-proxy/:path*", destination: `${LIVE_API}/:path*` }]
+  },
+  experimental: { proxyTimeout: 60_000 },
 
   async headers() {
     return [
