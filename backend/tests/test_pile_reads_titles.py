@@ -107,7 +107,7 @@ def test_both_reads_of_the_pile_carry_the_person_s_words() -> None:
     repo = _PileRepo()
     profile = {"target_role_titles": ["Program Manager"], "target_roles": ["Project Management"]}
 
-    pile.read(repo, "u1", profile, ["Project Management"])
+    pile.read(repo, "u1", profile)
 
     assert [call["titles"] for call in repo.calls] == [["Program Manager", "Project Coordinator"]] * 2
 
@@ -203,3 +203,18 @@ def test_verdicts_read_without_a_description_are_read_again() -> None:
     assert f"length(btrim(coalesce(new.job_description, ''))) >= {MIN_LISTING_JD_CHARS}" in code
     assert "set eval_context_hash = m.eval_context_hash || '~title-only'" in code
     assert "set eval_context_hash = m.eval_context_hash || '~text-landed'" in code
+
+
+def test_a_direction_with_titles_and_no_family_has_a_pile() -> None:
+    """28 people named a role title whose family was later emptied. Their
+    words are the whole way in (`live_pile` widens on every word)."""
+    repo = _PileRepo()
+    pile.read(repo, "u1", {"target_role_titles": ["Relationship Manager"]})
+    assert repo.calls and repo.calls[-1]["roles"] == []
+    assert repo.calls[-1]["titles"][0] == "Relationship Manager"
+
+
+def test_no_direction_has_no_pile() -> None:
+    repo = _PileRepo()
+    assert pile.read(repo, "u1", {}).ids == []
+    assert repo.calls == []

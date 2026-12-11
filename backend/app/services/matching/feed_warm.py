@@ -363,10 +363,9 @@ async def run_feed_warm(
         if text:
             profile["cv_markdown"] = text
 
-    roles = list(direction.of(profile).families)
-    if not roles:
+    if not direction.of(profile).is_set:
         return 0
-    the_pile = pile.read(repo, user_id, profile, roles)
+    the_pile = pile.read(repo, user_id, profile)
     eval_ctx = onboarding_service.eval_context_key(profile)
     cached = _cached_evals(repo, user_id, the_pile.ids)
     # The cards they can already see first: a stale verdict is on their list now,

@@ -30,6 +30,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from app.services import direction
 from app.services.matching import targeting
 
 #: Most jobs any one followed company puts at the front of the pile. The rest of
@@ -55,14 +56,20 @@ class Pile:
         return self.followed + self.rest
 
 
-def read(repo: Any, user_id: str, profile: dict[str, Any], roles: list[str]) -> Pile:
-    """The pile for this person's families and words, followed companies first."""
+def read(repo: Any, user_id: str, profile: dict[str, Any]) -> Pile:
+    """The pile for this person's families and words, followed companies first.
+
+    A direction with role titles and no family is read by its words alone
+    (`live_pile` widens on every word when no family is given); a person with
+    neither has no pile."""
     names = (
         sorted(repo.get_followed_company_names(user_id))
         if hasattr(repo, "get_followed_company_names") else []
     )
-    if not roles:
+    aim = direction.of(profile)
+    if not aim.is_set:
         return Pile(followed=[], rest=[], companies=frozenset(names))
+    roles = list(aim.families)
     words = targeting.keywords(repo, user_id, profile)
     countries = profile.get("target_location_countries") or None
     followed = _ids(repo.get_candidate_job_ids_for_roles(

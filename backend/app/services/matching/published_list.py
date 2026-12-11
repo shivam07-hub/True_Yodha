@@ -165,7 +165,7 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
     drain re-reads them. A returning person sees the list they were judged
     for, not nothing (Verdict Currency, #55 S1).
     """
-    from app.services import deal_breakers, direction, onboarding_service
+    from app.services import deal_breakers, onboarding_service
     from app.services.matching import list_reading, pile, targeting, verdict_currency
 
     profile = targeting.for_ranking(repo, user_id).ranking_profile()
@@ -175,9 +175,8 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
     )
     profile["baseline_version_id"] = latest
     currency = verdict_currency.for_profile(profile)
-    roles = list(direction.of(profile).families)
     the_pile = (
-        pile.read(repo, user_id, profile, roles)
+        pile.read(repo, user_id, profile)
         if hasattr(repo, "get_candidate_job_ids_for_roles")
         else pile.Pile(followed=[], rest=[], companies=frozenset())
     )

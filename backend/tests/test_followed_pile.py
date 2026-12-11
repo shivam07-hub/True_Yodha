@@ -35,7 +35,7 @@ class _PileRepo:
 def test_followed_jobs_lead_the_pile_and_leave_the_rest() -> None:
     repo = _PileRepo(names={"Acme", "Beta"}, followed=["acme-1", "beta-1"],
                      fresh=["fresh-1", "acme-1", "fresh-2"])
-    the_pile = pile.read(repo, "u1", {"target_location_countries": ["India"]}, ["Sales"])
+    the_pile = pile.read(repo, "u1", {"target_roles": ["Sales"], "target_location_countries": ["India"]})
 
     assert the_pile.ids == ["acme-1", "beta-1", "fresh-1", "fresh-2"]
     assert the_pile.companies == frozenset({"Acme", "Beta"})
@@ -48,7 +48,7 @@ def test_followed_jobs_lead_the_pile_and_leave_the_rest() -> None:
 
 def test_a_person_who_follows_no_one_costs_one_read() -> None:
     repo = _PileRepo(names=set(), followed=[], fresh=["fresh-1"])
-    the_pile = pile.read(repo, "u1", {}, ["Sales"])
+    the_pile = pile.read(repo, "u1", {"target_roles": ["Sales"]})
 
     assert the_pile.ids == ["fresh-1"]
     assert len(repo.calls) == 1
