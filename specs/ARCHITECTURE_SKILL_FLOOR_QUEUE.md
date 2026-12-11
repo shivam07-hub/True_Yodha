@@ -120,3 +120,5 @@ real scrape. Rollback is re-adding the columns and copying back from the queue.
   copy covers any gap.
 - **Stage B has not run since 2026-10-27.** Its functions move anyway, so that
   one module owns the lifecycle. They are tested on the same proof run.
+  (Retired 2026-12-11: its three functions, `judged_at`, `jobs.skill_judged_at`
+  and their indexes are dropped; the queue's lifecycle ends at floored.)

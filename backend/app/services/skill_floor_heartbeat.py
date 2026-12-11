@@ -27,9 +27,10 @@ HEARTBEAT_SECONDS = 6 * 60 * 60
 # Alert on the STALL: a job with no floor that has never been ATTEMPTED means
 # the pipeline is not running, which is the absence-of-signal this exists to
 # catch. A job Stage A tried and found no taxonomy skill in is NOT waiting on
-# anything. Stage B re-reads only jobs that already have a floor, and it is a
-# manual run (last 2026-08-07). This comment called that set "waiting on Stage
-# B" from 2026-08 to 2026-12-11, and it was counted three times (4,827 on 10-03,
+# anything. Stage B, the judgment pass this comment said would clear it, only
+# ever re-read jobs that already had a floor, last ran 2026-08-07, and was
+# retired on 2026-12-11. The set was called "waiting on Stage B" from 2026-08
+# to 2026-12-11, and it was counted three times (4,827 on 10-03,
 # 4,279 placeholder descriptions on 10-20, 14,920 on 12-05) and filed each time
 # as a backlog someone would clear. 13,970 live on 2026-12-11: 9,355 carry no
 # description at all, 4,615 have text with no taxonomy skill. What hid them from

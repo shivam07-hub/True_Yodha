@@ -348,11 +348,11 @@ row.
 
 ## Skill Floor Queue
 
-**Where a job stands in skill tagging (Stage A floors it, Stage B judges it), kept apart from the job itself.** The queue owns the bookkeeping: enqueued, leased (`claimed_at`, `claimed_by`), attempted (Stage A's verdict), floored (it has `job_skills` rows), judged (Stage B). The job owns the facts tagging produces: `role_family`, `main_skills`, `role_function`, read by the feed, the matcher and the chips.
+**Where a job stands in skill tagging (Stage A floors it), kept apart from the job itself.** The queue owns the bookkeeping: enqueued, leased (`claimed_at`, `claimed_by`), attempted (Stage A's verdict), floored (it has `job_skills` rows). Stage B, a judgment pass that was to re-level the floor, was retired on 2026-12-11 (last run 2026-08-07). The job owns the facts tagging produces: `role_family`, `main_skills`, `role_function`, read by the feed, the matcher and the chips.
 
 **Avoid:** reading a bookkeeping column to answer a product question ("does this job have skills?" is `job_skills`, not a lease); adding a product read to the queue.
 
-**Where it lives (built 2026-12-09, S1)** ([ARCHITECTURE_SKILL_FLOOR_QUEUE.md](specs/ARCHITECTURE_SKILL_FLOOR_QUEUE.md)). `public.skill_floor_queue` holds one row per job, enqueued by a statement trigger on every `jobs` insert (the scraper included) and removed by `ON DELETE CASCADE`. The seam is 8 SQL functions with unchanged RPC names (`claim_skill_floor_lease`, `settle_skill_floor_claims`, the counts, Stage B's lease and release) plus the `job_skills` trigger, which sets `floored`. `app/services/skill_floor.py` did not change shape. The old `jobs` columns are no longer read and wait for S2 (BACKLOG R14). `tests/test_skill_floor_queue.py` fails the build if a queue function reads `jobs` bookkeeping again.
+**Where it lives (built 2026-12-09, S1)** ([ARCHITECTURE_SKILL_FLOOR_QUEUE.md](specs/ARCHITECTURE_SKILL_FLOOR_QUEUE.md)). `public.skill_floor_queue` holds one row per job, enqueued by a statement trigger on every `jobs` insert (the scraper included) and removed by `ON DELETE CASCADE`. The seam is 5 SQL functions with unchanged RPC names (`claim_skill_floor_lease`, `settle_skill_floor_claims`, the counts) plus the `job_skills` trigger, which sets `floored`. `app/services/skill_floor.py` did not change shape. The old `jobs` columns are no longer read and wait for S2 (BACKLOG R14). `tests/test_skill_floor_queue.py` fails the build if a queue function reads `jobs` bookkeeping again.
 
 ## Company Identity
 

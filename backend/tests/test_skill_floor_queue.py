@@ -1,6 +1,6 @@
 """The Skill Floor Queue holds skill-tagging bookkeeping; `jobs` holds job facts.
 
-Stage A's lease and verdict and Stage B's lease lived on `jobs`, the widest and
+Stage A's lease and verdict lived on `jobs`, the widest and
 most indexed table, so every claim and settle was a `jobs` write and the
 dead-man's count read `jobs` heap pages until it went blind (2026-12-05). Since
 2026-12-09 one narrow row per job holds the lifecycle
@@ -24,16 +24,12 @@ _QUEUE_FUNCTIONS = (
     "count_jobs_awaiting_stage_a",
     "count_jobs_missing_skill_floor",
     "refresh_job_role_family",
-    "claim_jobs_for_skill_judgment",
-    "release_skill_judgment_claim",
-    "count_jobs_awaiting_judgment",
 )
 # The bookkeeping columns S2 drops from jobs. Nothing may write them now.
 _JOBS_BOOKKEEPING = (
     "skill_floor_attempted_at",
     "skill_floor_claimed_at",
     "skill_floor_claimed_by",
-    "skill_judged_at",
 )
 
 
@@ -100,12 +96,3 @@ def test_the_bookkeeping_is_copied_before_the_functions_switch() -> None:
     copy = sql.index("INSERT INTO public.skill_floor_queue")
     assert copy < sql.index("CREATE OR REPLACE FUNCTION")
     assert "ON CONFLICT (job_id) DO NOTHING" in sql[copy:sql.index("CREATE OR REPLACE FUNCTION")]
-
-
-def test_stage_b_reads_stage_a_job_ids_once_not_per_job() -> None:
-    """A per-job EXISTS over job_skills took 23-34 s for 50,424 jobs; one
-    DISTINCT read and a join to live ids took 0.76-1.9 s (2026-12-09)."""
-    body = " ".join(_body(_LIVE.read_text(), "count_jobs_awaiting_judgment").split())
-
-    assert "SELECT DISTINCT skill.job_id FROM public.job_skills AS skill" in body
-    assert "EXISTS" not in body

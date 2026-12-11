@@ -252,9 +252,6 @@ and Paste → review → playground works. Found on the way:
   - *Tailoring a title-only job* — no tailoring against nothing: work out what
     the company wants for that title (the same role's described openings, what
     the family asks), then send the best CV for it. Owner: Claude, next.
-  - *Stage B* (`skill_judgment.py`, `workers/skill_judgment_cli.py`, its queue
-    functions) — unused since 2026-08-07; code with no reason to exist, or
-    superseded, leaves the codebase so later agents are not misled. Owner: Claude.
 - **FD2 · door to Download — FIXED `8c372968`: 12 clicks → 5.** Paste a job (1)
   → paste the link, it reads itself → Tailor a CV for this (2) → Mentor is
   already open → Weave now · 50 (3) → Take all (4) → Download (5). A job CV that
@@ -471,15 +468,16 @@ Agent-owned. Railway keeps deploy logs 7 days (measured 2026-11-02): read inside
   them.
 - **R14 · Skill Floor Queue S2: drop the bookkeeping from `jobs`** (agent, after
   proof; [ARCHITECTURE_SKILL_FLOOR_QUEUE.md](specs/ARCHITECTURE_SKILL_FLOOR_QUEUE.md)).
-  S1 has been live since 2026-12-09: the queue table owns lease, verdict, floored
-  and Stage B lease, and the 8 queue functions read it. Nothing reads
-  `jobs.skill_floor_attempted_at`, `skill_floor_claimed_at`, `skill_floor_claimed_by`,
-  `skill_judged_at` or `has_skill_floor`. Their 4 partial indexes
-  (`idx_jobs_missing_skill_floor`, `idx_jobs_skill_floor_pending`,
-  `idx_jobs_floorless_live`, `idx_jobs_awaiting_judgment`) have no reader.
-  **Shivam said yes 2026-12-09**, gated on proof: once the next scrape's jobs
-  show up in `skill_floor_queue` and get attempted and floored there, drop the 5
-  columns and 4 indexes and stop the trigger's write of `has_skill_floor`. At
+  S1 has been live since 2026-12-09: the queue table owns lease, verdict and
+  floored, and the 5 queue functions read it. Nothing reads
+  `jobs.skill_floor_attempted_at`, `skill_floor_claimed_at`, `skill_floor_claimed_by`
+  or `has_skill_floor`. Their 3 partial indexes (`idx_jobs_missing_skill_floor`,
+  `idx_jobs_skill_floor_pending`, `idx_jobs_floorless_live`) have no reader.
+  (`skill_judged_at` and `idx_jobs_awaiting_judgment` went with Stage B,
+  2026-12-11.) **Shivam said yes 2026-12-09**, gated on proof: once the next
+  scrape's jobs show up in `skill_floor_queue` and get attempted and floored
+  there, drop the 4 columns and 3 indexes and stop the trigger's write of
+  `has_skill_floor`. At
   07:43 UTC 12-09 no scrape had landed since 12-06 23:51, so the proof is owed.
 
 ---

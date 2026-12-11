@@ -6,6 +6,10 @@
 
 ---
 
+## 2026-12-11 — Stage B retired
+
+The LM Studio skill-judgment pass (`skill_judgment.py`, `workers/skill_judgment_cli.py`, the local model lane in `llm_provider`, its three queue functions, `skill_floor_queue.judged_at`, `jobs.skill_judged_at` and two indexes) last ran 2026-08-07 on 23 jobs. It only re-read jobs that already had skills, so the no-description jobs it was said to clear never reached it. Its 101 `job_skills` rows (`evidence_source = 'judgment'`) stay as skills. Shivam: code with no reason to exist leaves the codebase.
+
 ## 2026-12-04 — Parked: rename Myro Coins to Myro Tokens
 
 Shipped 2026-12-03 (`f3f6176c`, every word people read said Myro Tokens, as Suno names its credits) and reverted the next day: Shivam wants people used to Coins first and the rename done once they buy packs. Code and the database say coins either way, so the rename is copy only: the 23 frontend files and the backend messages that commit touched.

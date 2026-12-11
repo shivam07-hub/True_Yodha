@@ -15,18 +15,17 @@ Their descriptions averaged 3,572 characters. The text was always there.
 What this does is deliberately small: match the job's text against the Lightcast
 taxonomy, read WHERE in the document each hit appears, and keep only the hits
 that can say why they exist (#60, ``specs/ARCHITECTURE_SKILL_EVIDENCE.md``). No
-model, no network, ~15ms per job against real prod postings. A judgment model
-(Stage B) still ranks and levels these later and upgrades them in place — but it
-upgrades a floor instead of being the only thing between a job and being
-matchable.
+model, no network, ~15ms per job against real prod postings. These are the
+job's skills: the judgment-model pass that was to rank and level them later
+(Stage B) never ran past 2026-08-07 and was retired on 2026-12-11.
 
 Every hit gets a receipt (:func:`explain_tags`): where it matched, what it
 matched as, and the verdict that kept or dropped it. :func:`extract_skills` is
 the kept receipts and nothing else, so the explanation and the tags can never
 disagree.
 
-What this is NOT for: inventing skills outside the taxonomy, deciding liveness,
-or replacing Stage B's judgment.
+What this is NOT for: inventing skills outside the taxonomy, or deciding
+liveness.
 """
 
 from __future__ import annotations
@@ -82,9 +81,8 @@ _ZONE_BY_KIND: dict[SectionKind, Zone] = {
 }
 
 # Required level by zone. Deliberately coarse: Stage A can see WHERE a skill is
-# named, never how deep the role needs it. Stage B replaces these with a real
-# 1-4 read. These match the levels the import path already used, so the number
-# means one thing across every writer.
+# named, never how deep the role needs it. These match the levels the import
+# path already used, so the number means one thing across every writer.
 _LEVEL_BY_ZONE: dict[str, int] = {"must_have": 4, "preferred": 2, "mentioned": 2}
 _CONFIDENCE_BY_ZONE: dict[str, float] = {"must_have": 0.82, "preferred": 0.72, "mentioned": 0.68}
 _ZONE_RANK = skill_gate.ZONE_RANK

@@ -5,7 +5,7 @@ The invariant this enforces is the whole reason the module exists:
     No code path may create a job without skills.
 
 Every caller that puts skills on a job goes through :func:`write_skill_floor` —
-the extension import path and the queue drain today, ingest and Stage B next.
+the extension import path and the queue drain.
 One writer means one answer to "what skills does this job need", and one place
 to change when that answer's shape changes.
 
@@ -132,11 +132,10 @@ def write_skill_floors(
     ``apply_job_enrichment`` destroyed skills before 20260806b — it deleted
     first and inserted an empty set second.
 
-    ``evidence_source`` is not decoration. A deterministic floor row and a
-    judgment-model row are otherwise identical, which would leave us unable to
-    tell Stage B what to re-do, unable to mark a match provisional to the user,
-    and unable to ever measure this extractor against the model that supersedes
-    it.
+    ``evidence_source`` is not decoration. A deterministic floor row, a
+    scraper row and a person's own row are otherwise identical, which would
+    leave us unable to mark a match provisional to the user or to measure this
+    extractor against anything that would supersede it.
     """
     merged = {job_id: merge_zones(skills) for job_id, skills in floors.items()}
     resolved = _resolve_skills(
@@ -187,8 +186,8 @@ class FloorGap(NamedTuple):
 
     ``awaiting_stage_a`` is the one to alarm on: no floor and never attempted
     means the pipeline is not running. ``total`` also counts jobs Stage A has
-    tried and legitimately found no taxonomy skill in — a backlog for Stage B's
-    judgment pass, not a fault.
+    tried and legitimately found no taxonomy skill in: not a fault, and not a
+    backlog anything drains (most carry no description).
     """
 
     total: int
@@ -209,8 +208,8 @@ def count_awaiting_stage_a(db: Client) -> int:
 
 def count_missing_floor(db: Client) -> FloorGap:
     """The floor gap: the stall (never tried) and the jobs Stage A tried and
-    found no skill in. Nothing drains the second set: Stage B re-reads only
-    jobs that already have a floor (see `skill_floor_heartbeat`).
+    found no skill in. Nothing drains the second set (see
+    `skill_floor_heartbeat`).
 
     For the drain CLI's report, never for an alarm: ``total`` and
     ``recommendable`` count every job Stage A tried and found no skill in, and
@@ -319,9 +318,8 @@ def drain_skill_floor_queue(
         no_industry += sum(1 for job in batch if (job.get("industry") or UNKNOWN_INDUSTRY) == UNKNOWN_INDUSTRY)
         written += sum(1 for count in rows.values() if count)
         # Stage A found nothing in the rest. That is Stage A's answer, not the
-        # corpus's: these are short summary blurbs naming no skill literally,
-        # and a judgment model reading prose may still find one. The settled
-        # verdict leaves them in Stage B's queue untouched.
+        # corpus's: these are short summary blurbs naming no skill literally.
+        # The job is settled, not terminated; the pile reaches it by its title.
         empty += sum(1 for count in rows.values() if not count)
         logger.info("metric skill_floor.drain_progress seen=%d written=%d empty=%d", seen, written, empty)
         if limit is not None and seen >= limit:

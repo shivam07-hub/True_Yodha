@@ -96,8 +96,8 @@ class _ClaimDB(_DB):
 
 def test_write_skill_floor_marks_where_the_skills_came_from() -> None:
     # Without provenance a deterministic floor row is indistinguishable from a
-    # judgment-model row, so Stage B has no work queue and no match can honestly
-    # be labelled provisional.
+    # scraper or a person's own row, and no match can honestly be labelled
+    # provisional.
     db = _db()
     written = skill_floor.write_skill_floor(
         db, "j1", [ExtractedSkill("Python (Programming Language)", "must_have", 4, 0.82)]
@@ -187,19 +187,18 @@ def test_drain_claims_from_the_one_work_queue() -> None:
     assert set(db.rpc_calls) == {"claim_skill_floor_lease", "settle_skill_floor_claims"}
 
 
-def test_a_barren_job_is_left_for_stage_b_not_terminated() -> None:
+def test_a_barren_job_is_settled_not_terminated() -> None:
     # "Stage A found nothing" is not "nothing is findable". These are 380-540
-    # char summary blurbs naming no skill literally; a judgment model reading
-    # prose may still extract one. Terminating them on a weaker method's failure
-    # removed 586 jobs from Stage B's queue in prod before this was corrected.
+    # char summary blurbs naming no skill literally. Terminating them on that
+    # failure once removed 586 jobs from a later stage's queue; the job keeps
+    # its place, and the pile reaches it by its title (#74).
     db = _ClaimDB([[{"job_id": "j2", "job_title": "Ghost", "job_description": "A fine company."}], []])
 
     result = skill_floor.drain_skill_floor_queue(db)
 
     assert result["jobs_empty"] == 1
     assert db.writes == []  # no skills written, and no lifecycle touched
-    # Stage A's own verdict is recorded, so the job leaves Stage A's queue and
-    # stays in Stage B's.
+    # Stage A's own verdict is recorded, so the job leaves Stage A's queue.
     assert db.settled() == [["j2"]]
 
 
@@ -271,9 +270,9 @@ def test_the_drain_claims_under_its_owner_so_a_retry_takes_its_batch_back() -> N
 
 
 def test_count_missing_floor_separates_the_stall_from_the_backlog() -> None:
-    # A job Stage A has already tried and found no taxonomy skill in is waiting
-    # on Stage B — a known number that would fire the dead-man every six hours
-    # until S2 ships. Only never-attempted jobs mean the pipeline is stopped.
+    # A job Stage A has already tried and found no taxonomy skill in is not a
+    # stall: nothing more is coming for it, and it would fire the dead-man every
+    # six hours. Only never-attempted jobs mean the pipeline is stopped.
     db = _db(
         count_jobs_missing_skill_floor=[
             {"total": 967, "recommendable": 213, "awaiting_stage_a": 0}

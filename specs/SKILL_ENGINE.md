@@ -88,6 +88,10 @@ Match JD text against the 35,108-key taxonomy and read position. Produces the
 skill set *and* the must-have/preferred/mentioned zone. No model. **This alone
 would have given all 6,252 jobs skills, including the 2,218 that died waiting.**
 
+> **Retired 2026-12-11.** Stage B last ran 2026-08-07 (23 jobs) and never ran on
+> a schedule; its code, queue functions and columns are deleted (ARCHIVE). Stage
+> A's floor is a job's skills. The Stage B text below is history.
+
 **Stage B — judgment. LM Studio, reframed from generation to classification.**
 Today it is handed 3,600 chars and asked to *emit* skills — free-form output,
 hence 1–2 minutes. Instead hand it Stage A's ~30 candidates and ask it to *mark*
@@ -243,7 +247,7 @@ mismatch between the monitor and claim RPC; migration
 `20260815150608_skill_floor_claim_matches_monitor.sql` made their work sets
 identical and was applied to the shared database.
 
-**S2 — reframe Stage B. DONE, throughput VERIFIED 2026-08-07.**
+**S2 — reframe Stage B. DONE, throughput VERIFIED 2026-08-07.** (Retired 2026-12-11; see Lock 1.)
 25 jobs, `--provider local`, LM Studio `google/gemma-3-4b`:
 `seen=25 upgraded=25 unreachable=0 mean_seconds=12.5` (range 5.3–16.6).
 **1–2 min → 12.5 s/job.** `ruled` equals `offered` on nearly every job (11–12 of
