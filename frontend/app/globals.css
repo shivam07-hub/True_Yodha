@@ -708,6 +708,24 @@
   background: var(--tm-border-soft);
   margin: 4px 0;
 }
+.tm-topbar-menu-balance {
+  justify-content: space-between;
+}
+.tm-topbar-menu-balance-icon {
+  color: var(--tm-interactive);
+  flex: none;
+}
+.tm-topbar-menu-balance-label {
+  flex: 1;
+  font-size: var(--tm-fs-body);
+  color: var(--tm-interactive-rest);
+}
+.tm-topbar-menu-balance-value {
+  font-size: var(--tm-fs-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--tm-text);
+}
 
 @media (max-width: 768px) {
   /* Mobile overrides are SURFACE-AGNOSTIC: type scale + spacing only.

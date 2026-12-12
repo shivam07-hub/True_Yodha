@@ -5115,6 +5115,23 @@ export interface XPBalanceResponse {
   balance: number
 }
 
+export interface CoinHistoryItem {
+  id: number
+  delta: number
+  balance_after: number
+  action: string
+  label: string
+  created_at: string
+  job_id: string | null
+}
+
+export interface CoinHistoryResponse {
+  balance: number
+  items: CoinHistoryItem[]
+  has_more: boolean
+  next_before_id: number | null
+}
+
 /** Read-only. Coins are charged by the surface that did the paid work, after it
  *  landed — there is no client-driven spend. See CONTEXT.md "Coin balance". */
 export const xp = {
@@ -5122,6 +5139,15 @@ export const xp = {
     request<XPBalanceResponse>("/users/me/xp", {
       headers: { Authorization: `Bearer ${token}` },
     }),
+  history: (token: string, opts?: { limit?: number; beforeId?: number }) => {
+    const params = new URLSearchParams()
+    if (opts?.limit) params.set("limit", String(opts.limit))
+    if (opts?.beforeId) params.set("before_id", String(opts.beforeId))
+    const qs = params.toString()
+    return request<CoinHistoryResponse>(`/users/me/xp/history${qs ? `?${qs}` : ""}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+  },
 }
 
 // ── Feedback ─────────────────────────────────────────────────────────────────

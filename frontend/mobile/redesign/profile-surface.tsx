@@ -9,6 +9,7 @@ import { tierForScore } from "@/lib/score-tiers"
 import { useXPStore } from "@/store/xpStore"
 import { useMobileUI } from "./mobile-ui"
 import { useIsAndroidApp } from "@/lib/platform/use-android-app"
+import { formatCount } from "@/lib/format"
 import { prepHref } from "@/lib/prep-href"
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -73,6 +74,7 @@ export function ProfileSurface({ token }: { token: string }) {
     { label: "Ghost Job Index", meta: "Which roles are real", onTap: () => router.push("/ghost-index") },
     { label: "Hiring by Sector", meta: "Live roles by sector", onTap: () => router.push("/hiring") },
     ...(inApp ? [] : [{ label: "Myrology ✦", onTap: () => router.push("/myrology") }]),
+    { label: "Coin history", meta: `${formatCount(coins)} coins`, onTap: () => router.push("/coins") },
     { label: "About us", meta: "How Myro works", onTap: () => router.push("/tokens") },
     { label: "Settings", onTap: () => document.dispatchEvent(new CustomEvent("tm:open-settings")) },
     { label: "Sign out", danger: true, onTap: signOut },

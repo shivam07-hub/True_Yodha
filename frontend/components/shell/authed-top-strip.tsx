@@ -3,7 +3,9 @@
 import { Fragment, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
+import { Coins } from "lucide-react"
 
+import { formatCount } from "@/lib/format"
 import { useNavUnlocks } from "@/lib/hooks/use-nav-unlocks"
 import { useShellModel, type ShellModel } from "@/lib/shell/use-shell-model"
 import { MyroLogo } from "@/components/myro-logo"
@@ -143,6 +145,17 @@ export function AuthedTopStrip({ model, mountFeedbackHub = false }: AuthedTopStr
                     <div style={{ fontSize: "var(--tm-fs-body)", fontWeight: 600, color: "var(--tm-text)" }}>{fullName ?? "My Account"}</div>
                     <div style={{ fontSize: "var(--tm-fs-caption)", color: "var(--tm-text-faint)", marginTop: 2 }}>{profile?.email ?? ""}</div>
                   </div>
+                  <Link
+                    href="/coins"
+                    onClick={() => setMenuOpen(false)}
+                    className="tm-topbar-menu-item tm-topbar-menu-balance"
+                    aria-label={`Myro Coins balance: ${formatCount(model.xpBalance)}. View coin history`}
+                  >
+                    <Coins size={15} strokeWidth={1.5} aria-hidden className="tm-topbar-menu-balance-icon" />
+                    <span className="tm-topbar-menu-balance-label">Myro Coins</span>
+                    <span className="tm-topbar-menu-balance-value">{formatCount(model.xpBalance)}</span>
+                  </Link>
+                  <div className="tm-topbar-menu-divider" />
                   {FEEDBACK_QUICK_ACTIONS.map((a) => (
                     <Fragment key={a.id}>
                       <button

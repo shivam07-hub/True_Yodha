@@ -16,7 +16,8 @@ const whatMyroDoes = [
 ]
 
 const quickActions = [
-  { href: prepHref({ step: 2 }), label: "Practice a skill", detail: "Myro Coins accrue quietly while Practice runs in the background." },
+  { href: "/coins", label: "Coin history", detail: "See every credit and charge on your account, newest first." },
+  { href: prepHref({ step: 2 }), label: "Practice a skill", detail: "Pass an upskilling set (8/10 or better) to bank Myro Coins and raise your level." },
   { href: "/cv", label: "Build your CV", detail: "Keep your baseline evidence current." },
   { href: "/market", label: "Use Live Job Data", detail: "Spend Myro Coins only when heavier analysis completes." },
 ]

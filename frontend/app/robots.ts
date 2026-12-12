@@ -51,6 +51,7 @@ export default function robots(): MetadataRoute.Robots {
           "/onboarding",
           "/profile/",
           "/signup",
+          "/coins",
           "/tokens",
           "/xp",
         ],
