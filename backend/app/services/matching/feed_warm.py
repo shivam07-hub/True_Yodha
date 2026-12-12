@@ -223,7 +223,7 @@ def read_more(repo: Any, user_id: str) -> bool:
     cleared = published_list.cleared_current(repo, user_id, profile)
     target = list_reading.ask_for_more(user_id, eval_ctx, cleared)
     logger.info("metric feed_warm.read_more user=%s cleared=%d target=%d", user_id, cleared, target)
-    if not background.claim(f"feed_read_more:{user_id}", _READ_MORE_CLAIM_SECONDS):
+    if not background.claim(f"feed_read_more:{user_id}:{target}", _READ_MORE_CLAIM_SECONDS):
         return True
     background.enqueue(
         background.LANE_FAST,
@@ -349,7 +349,7 @@ async def run_feed_warm(
     if not judgment_meter.can_judge(user_id):
         logger.warning("metric feed_warm.paused_out_of_coins user=%s stage=run", user_id)
         return 0
-    the_pile = pile.read(repo, user_id, profile)
+    the_pile = await pile.ensure_for_worker(repo, user_id, profile)
     eval_ctx = onboarding_service.eval_context_key(profile)
     cached = _cached_evals(repo, user_id, the_pile.ids)
     # The cards they can already see first: a stale verdict is on their list now,

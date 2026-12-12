@@ -864,8 +864,12 @@ class MarketJudgment(BaseModel):
 
     reading: bool = False
     #: The list holds its target and the pile still has unread jobs (ADR-0027):
-    #: the client offers Read more, which POSTs /jobs/feed/read-more.
+    #: scrolling past the judged cards asks POST /jobs/feed/read-more for the next 15.
     can_read_more: bool = False
+    #: True when the drain is paused at 0 Myro Coins — scroll pauses cleanly.
+    out_of_coins: bool = False
+    #: True once the cached Pile is built and every matching role in it has been checked.
+    pile_exhausted: bool = False
     read: int = 0
     pending: int = 0
     cleared: int = 0

@@ -3104,6 +3104,29 @@ class JobsRepository:
         )
         return [str(r["job_id"]) for r in (result.data or []) if r.get("job_id")]
 
+    @property
+    def admin_db(self) -> Client:
+        """Service-role Supabase client for worker-only reads/writes (e.g. Pile build)."""
+        return self._admin_db
+
+    def get_cached_pile(
+        self, user_id: str, *, track_id: int | None = None
+    ) -> dict[str, Any] | None:
+        """One PK lookup on `public.user_piles` (#75 T4). Zero scans on HTTP read."""
+        from app.repositories.user_piles import UserPilesRepository
+
+        return UserPilesRepository(self._db).get(user_id, track_id=track_id)
+
+    def invalidate_cached_pile(
+        self, user_id: str, *, track_id: int | None = None, all_tracks: bool = False
+    ) -> None:
+        """Drop the cached Pile row(s) after a direction/filter/CV/follow change."""
+        from app.repositories.user_piles import UserPilesRepository
+
+        UserPilesRepository(self._db).delete(
+            user_id, track_id=track_id, all_tracks=all_tracks
+        )
+
     def get_followed_company_names(self, user_id: str) -> set[str]:
         """Company names the user follows, read without crossing into the users
         repository. The /market pile reads these companies first (#72 M0,

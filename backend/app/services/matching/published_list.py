@@ -171,7 +171,7 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
     drain re-reads them. A returning person sees the list they were judged
     for, not nothing (Verdict Currency, #55 S1).
     """
-    from app.services import deal_breakers, onboarding_service
+    from app.services import deal_breakers, direction, onboarding_service
     from app.services.matching import judgment_meter, list_reading, pile, targeting, verdict_currency
 
     profile = targeting.for_ranking(repo, user_id).ranking_profile()
@@ -181,11 +181,25 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
     )
     profile["baseline_version_id"] = latest
     currency = verdict_currency.for_profile(profile)
-    the_pile = (
-        pile.read(repo, user_id, profile)
-        if hasattr(repo, "get_candidate_job_ids_for_roles")
-        else pile.Pile(followed=[], rest=[], companies=frozenset())
-    )
+    aim = direction.of(profile)
+    pile_ready = True
+    if hasattr(repo, "get_cached_pile"):
+        # T4: HTTP read path reads ONLY the cached Pile (one PK lookup, zero scans).
+        cached_row = repo.get_cached_pile(user_id)
+        if cached_row:
+            the_pile: Any = pile.CachedPile.from_row(cached_row)
+        else:
+            pile_ready = not aim.is_set
+            followed_names = (
+                frozenset(repo.get_followed_company_names(user_id))
+                if hasattr(repo, "get_followed_company_names")
+                else frozenset()
+            )
+            the_pile = pile.Pile(followed=[], rest=[], companies=followed_names)
+    elif hasattr(repo, "get_candidate_job_ids_for_roles"):
+        the_pile = pile.read(repo, user_id, profile)
+    else:
+        the_pile = pile.Pile(followed=[], rest=[], companies=frozenset())
     pool = the_pile.ids
 
     stack = [
@@ -217,16 +231,17 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
     pending = max(0, len(pool) - read)
     followed_unread = sum(1 for job_id in the_pile.followed if job_id not in judged)
     # List Reading (ADR-0027): the pile is read until the list holds its target,
-    # then waits for Read more. Stale cards on the list are always re-read, and
-    # so are jobs at followed companies (#72 M0), full list or not.
+    # then waits for scroll to ask for the next 15. Stale cards on the list are
+    # always re-read, and so are jobs at followed companies (#72 M0), full list or not.
     target = list_reading.read_target(user_id, onboarding_service.eval_context_key(profile))
     full = len(kept(profile, current)) >= target
-    would_read = bool(rereading) or followed_unread > 0 or (pending > 0 and not full)
+    would_read = (not pile_ready) or bool(rereading) or followed_unread > 0 or (pending > 0 and not full)
     out_of_coins = would_read and not judgment_meter.can_judge(user_id)
     reading = would_read and not out_of_coins
     can_read_more = (pending > 0 and out_of_coins) or (
         pending > 0 and full and not rereading and followed_unread == 0
     )
+    pile_exhausted = pile_ready and aim.is_set and pending == 0 and not rereading and followed_unread == 0
     cause = None if reading or cv_replaced or out_of_coins else larger_cut(len(pool), len(visible))
     skills = skill_lines(skipped) if cause == "skills" else []
     text = notice(
@@ -243,6 +258,8 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
     return cards, {
         "reading": reading,
         "can_read_more": can_read_more,
+        "out_of_coins": out_of_coins,
+        "pile_exhausted": pile_exhausted,
         "read": read,
         "pending": pending,
         "cleared": len(visible),

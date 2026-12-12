@@ -7,7 +7,7 @@ import { Search, X } from "lucide-react"
 import type { CollectionStage, GlobalJobHit, JobFeedItem, JobPulse, MarketJudgment } from "@/lib/api"
 import { useMatchById } from "@/lib/hooks/use-job-matches"
 import { MarketJudgmentNote, AspirationRead } from "./market-judgment"
-import { ReadMoreJobs } from "./read-more-jobs"
+import { PileScrollFoot } from "./pile-scroll-foot"
 import type { UseFollowCompany } from "@/lib/hooks/use-follow-company"
 import { formatCount } from "@/lib/format"
 import { AgentPicksBand } from "@/components/jobs/agent-picks-band"
@@ -270,16 +270,14 @@ export function MarketJobsColumn({
                 )
               }
             />
-            {/* No sentinel and no "End of feed": the list is finite and the user
-                can see its end. An infinite scroll that ran out used to need a
-                label explaining it had. */}
             <ListEnd shown={visibleJobs.length} of={total} cap={shortlistSize} />
-            {/* List Reading (ADR-0027): while the pile is read the loom says how
-                far; once the list is full, the person can ask for more. */}
+            {/* Cached Pile scroll (#75 T4): while reading, the loom tracks progress;
+                scrolling past judged cards automatically asks the drain for the next 15,
+                pausing cleanly at 0 coins and naming the pile's end. */}
             {internLane ? null : judgment?.reading ? (
               <AspirationRead judgment={judgment} />
             ) : (
-              <ReadMoreJobs judgment={judgment} onReadMore={onReadMore} />
+              <PileScrollFoot judgment={judgment} onLoadMore={onReadMore} />
             )}
           </>
         )}

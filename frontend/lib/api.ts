@@ -3726,8 +3726,12 @@ export interface MatchBrainResult {
 export interface MarketJudgment {
   reading: boolean
   /** The list holds its target (15 good jobs) and the pile still has unread
-   *  jobs — offer Read more, which POSTs /jobs/feed/read-more (ADR-0027). */
+   *  jobs — scrolling past the judged cards POSTs /jobs/feed/read-more (#75 T4). */
   can_read_more?: boolean
+  /** True when judging is paused at 0 Myro Coins — infinite scroll pauses cleanly. */
+  out_of_coins?: boolean
+  /** True once every matching role in the cached Pile has been checked. */
+  pile_exhausted?: boolean
   read: number
   pending: number
   cleared: number

@@ -541,6 +541,9 @@ async def run_draft(
         model=drafted.model,
         track_id=track_id,
     )
+    from app.services.matching import pile
+
+    pile.invalidate(db, user_id, track_id=track_id)
     logger.info(
         "metric title_filter.drafted user=%s track=%s source=%s pos=%d neg=%d boost=%d",
         user_id, track_id or 0, drafted.source,

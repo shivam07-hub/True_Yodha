@@ -485,7 +485,7 @@ async def compute_job_matches(
                 "compute_job_matches: provisional persist failed user=%s: %s", user_id, exc
             )
 
-    from app.services.matching import judgment_meter
+    from app.services.matching import judgment_meter, pile
 
     if not judgment_meter.can_judge(user_id):
         logger.warning("compute_job_matches: paused out of coins user=%s", user_id)
@@ -503,6 +503,14 @@ async def compute_job_matches(
                 "out_of_coins": 1,
             },
         )
+
+    worker_pile_ids: list[str] | None = None
+    if hasattr(repo, "admin_db") or hasattr(repo, "get_cached_pile"):
+        try:
+            worker_pile = await pile.ensure_for_worker(repo, user_id, profile)
+            worker_pile_ids = worker_pile.ids
+        except Exception as exc:  # noqa: BLE001 — fail open to overlap pool
+            logger.warning("metric jobs_workflow.pile_build_failed user=%s reason=%s", user_id, exc.__class__.__name__)
 
     ranked = await ranking.rank(
         profile,
@@ -530,13 +538,14 @@ async def compute_job_matches(
                 for jid, row in repo.get_cached_match_evals(user_id, ids, full=True).items()
                 if onboarding_service.eval_matches_context(row, run_eval_ctx)
             },
-            # CandidatePool: union the pile onto the overlap pool.
+            # CandidatePool: union the Pile onto the overlap pool (#75 §6.5).
             tracks=_track_specs(repo, user_id, profile),
             pool_augmenter=lambda overlap_jobs: candidate_pool.assemble(
                 repo,
                 overlap_jobs,
                 families=pile_families,
                 words=pile_words,
+                pile_ids=worker_pile_ids,
                 target_location_countries=target_countries,
                 pool_size=MATCH_TRIAGE_POOL,
                 exclude_ids=excluded_set,

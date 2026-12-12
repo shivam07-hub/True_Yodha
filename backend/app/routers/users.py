@@ -260,7 +260,11 @@ def follow_company(
     principal: Principal = Depends(get_principal),
     users_repo: UsersRepository = Depends(get_token_users_repository),
 ) -> dict:
-    return followed_companies.follow_company(users_repo, principal.id, body.company_name)
+    from app.services.matching import pile
+
+    outcome = followed_companies.follow_company(users_repo, principal.id, body.company_name)
+    pile.invalidate(getattr(users_repo, "_db", None), principal.id, all_tracks=True)
+    return outcome
 
 
 @router.delete("/me/following/companies/{company_name}", status_code=status.HTTP_204_NO_CONTENT)
@@ -269,7 +273,10 @@ def unfollow_company(
     principal: Principal = Depends(get_principal),
     users_repo: UsersRepository = Depends(get_token_users_repository),
 ) -> None:
+    from app.services.matching import pile
+
     followed_companies.unfollow_company(users_repo, principal.id, company_name)
+    pile.invalidate(getattr(users_repo, "_db", None), principal.id, all_tracks=True)
 
 
 @router.get("/me/title-filter", response_model=TitleFilterResponse)
@@ -342,6 +349,9 @@ def update_title_filter(
         model=None,
         track_id=body.track_id,
     )
+    from app.services.matching import pile
+
+    pile.invalidate(db, principal.id, track_id=body.track_id)
     return TitleFilterResponse(**cleaned.to_dict(status="ready", track_id=body.track_id))
 
 
@@ -366,4 +376,7 @@ def redraft_title_filter(
             detail="Choose a target role first.",
         )
     queued = title_filter.enqueue_draft(principal.id, track_id=track_id, force=True)
+    from app.services.matching import pile
+
+    pile.invalidate(db, principal.id, track_id=track_id)
     return TitleFilterRedraftResponse(queued=queued, track_id=track_id)

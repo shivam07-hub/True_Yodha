@@ -82,35 +82,34 @@ def assemble(
     repo: Any,
     overlap_jobs: list[dict[str, Any]],
     *,
-    families: list[str],
+    families: list[str] = (),
     words: list[str] | None = None,
-    target_location_countries: list[str] | None,
+    pile_ids: list[str] | None = None,
+    target_location_countries: list[str] | None = None,
     pool_size: int,
     exclude_ids: set[str] | None = None,
     eligibility_profile: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
-    """Union the caller's overlap-scored jobs with the pile.
+    """Union the caller's overlap-scored jobs with the Pile.
 
-    The caller keeps its own overlap path (get_candidate_job_ids_for_skills →
-    get_top_matches, with any novelty exclusions already applied) and hands the ranked
-    ``overlap_jobs`` in. This adds the pile on top: jobs whose title carries the
-    person's words, or that sit in their families, which the overlap selector
-    never surfaced.
-    ``exclude_ids`` (the caller's novelty-preference set) drops already-matched title
-    jobs so they respect the same "prefer unseen" rule the overlap set does. Fails open
-    — a title-selector error leaves the overlap pool intact (never breaks a run).
+    When `pile_ids` is supplied (from `pile.ensure_for_worker`), Match Run
+    reads the exact same fused Pile as `/market` (#75 §6.5). Falls back to
+    legacy `get_candidate_job_ids_for_roles` only for older test doubles until
+    T5 retires it. Fails open — an error leaves the overlap pool intact.
     """
-    if not families and not words:
-        return overlap_jobs[:pool_size]
-    try:
-        title_ids = repo.get_candidate_job_ids_for_roles(
-            families, titles=words or None, target_location_countries=target_location_countries
-        )
-    except Exception as exc:  # noqa: BLE001 — the title selector must never break a run
-        # Documented degradation: fall back to the overlap-only pool (still a valid
-        # match set), and emit a metric so a persistently-failing title selector is
-        # visible rather than silently narrowing everyone's matches.
-        logger.warning("metric candidate_pool.title_selector_failed error=%s", exc)
+    if pile_ids is not None:
+        title_ids = list(pile_ids)
+    else:
+        if not families and not words:
+            return overlap_jobs[:pool_size]
+        try:
+            title_ids = repo.get_candidate_job_ids_for_roles(
+                families, titles=words or None, target_location_countries=target_location_countries
+            )
+        except Exception as exc:  # noqa: BLE001 — the title selector must never break a run
+            logger.warning("metric candidate_pool.title_selector_failed error=%s", exc)
+            return overlap_jobs[:pool_size]
+    if not title_ids:
         return overlap_jobs[:pool_size]
     have = {j["job_id"] for j in overlap_jobs}
     if exclude_ids:
