@@ -1,7 +1,7 @@
 # Referral asks: one note to someone inside, with a job attached
 ### Set 2026-12-12. Rules only: no names, no logs.
 
-A referral ask is a one-to-one note ([OUTREACH.md](OUTREACH.md)) that asks a
+A referral ask is Shivam's voice, not Myro's ([SHIVAM_VOICE.md](SHIVAM_VOICE.md)): a one-to-one note that asks a
 person inside a company to refer you for one open role. How it sounds is
 [BRAND.md](BRAND.md) and the write-like-human pass. Every real message sent
 lives offline in `~/Myro-local/marketing/outreach/referrals/`, never here.

@@ -65,20 +65,20 @@ live links and captions as posted.
 | 17 Sep | [Issue 020 carousel](https://www.instagram.com/myrojobs/p/DdYjws7kf86/) |
 | 1 Sep and earlier | Nine more back to 20 Jul in the logged-out view, which stops at 12 posts; not matched to issues |
 
-## Publishing, from the laptop
+## Posting
 
-Open the post's row in [/admin/growth](https://www.himyro.com/admin/growth) and use
-**Publish to Instagram**. Pick every PNG in the post's slide folder; the panel
-sorts them `slide-01` first and turns them into JPEGs. Check the caption and the
-first comment, press Publish, then confirm. The row reads queued, then published
-with its live link, or failed with Meta's reason and a fresh try.
-
-Until @myrojobs is connected, post the same carousel at instagram.com in Chrome:
+Every post goes out from the laptop in Chrome (Shivam, 2026-12-12). At instagram.com:
 Create → Post → add the slides in order → set the crop to 4:5 (it opens at 1:1,
 which cuts the slide's top and bottom) → keep Original → paste
 `caption-laptop.txt` from the slide folder → Share. Share to Facebook is on by
 default for this account. Then add the hashtags as the first comment. Issue 25
 went out this way on 2026-11-03.
+
+The tracker also has a Publish to Instagram panel. It has never run and needs a Meta
+token nobody is getting, so it is unused ([AGENT.md](AGENT.md)). The notes on it and
+on connecting the account stay below until Shivam decides to retire it. Open the post's
+row in [/admin/growth](https://www.himyro.com/admin/growth) to use it: pick every PNG in
+the slide folder, check the caption and first comment, press Publish, then confirm.
 
 Bio links change only in the Instagram app. instagram.com's Edit profile says so
 and shows the field read-only (checked 2026-11-03). That is why the bio holds one
@@ -94,7 +94,7 @@ The panel appears once the backend holds the account's token. A second press
 cannot post twice: the row is claimed before anything is sent, and the media id
 Instagram returns is saved before the post is marked live.
 
-### Connecting @myrojobs (Shivam, once; again every 60 days)
+### Connecting @myrojobs to the panel (unused; every 60 days if it ever is)
 
 On the laptop, signed in to the Facebook account that can manage @myrojobs:
 

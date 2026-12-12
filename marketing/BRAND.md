@@ -44,7 +44,7 @@ Ninja Name.** Myro Score and XP keep their names.
 |---|---|---|
 | Product UI | "you", imperative | present |
 | Newsletter, LinkedIn company page | "we" | past for what happened, present for findings |
-| Shivam's LinkedIn profile | "I" | past for stories, present for opinions |
+| Shivam's LinkedIn profile | "I" | past for stories, present for opinions ([SHIVAM_VOICE.md](SHIVAM_VOICE.md)) |
 | Instagram caption | "you" | present |
 | Deck | "we" | past for traction; any projection labelled as one |
 | Press | "Myro" | present |

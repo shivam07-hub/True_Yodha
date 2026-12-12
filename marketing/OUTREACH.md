@@ -1,15 +1,14 @@
 # Outreach: who we reach, where, and the rules
 ### Set 2026-12-11. Rules only: no names, no emails, no logs.
 
-Every message we send one person, or one community, as Myro. How it sounds is
+Every message we send one person, or one community, as Myro ("we"). What Shivam sends as himself is [SHIVAM_VOICE.md](SHIVAM_VOICE.md). How it sounds is
 [BRAND.md](BRAND.md); what goes out on our own channels and when is
 [MARKETING_SCHEDULE.md](MARKETING_SCHEDULE.md). Logs, partner emails and the
 people themselves stay offline in `~/Myro-local/marketing/outreach/`.
 
-**Shivam approves every message; the Marketing agent sends it** ([AGENT.md](AGENT.md)).
-Each message is a tracker row bound to its exact recipient and copy, and the caps
-below bind the agent. Until the sweep that enforces them exists, nothing is sent
-without Shivam's word on that one message.
+**Shivam approves every message, and nothing is sent without his word on that one
+message** ([AGENT.md](AGENT.md)). The caps below bind the agent. Sending without him
+in the loop waits until he is content with the copy.
 
 ## Who we reach
 
@@ -25,8 +24,8 @@ other senior people, even when they are in Shivam's network (Shivam,
 | LinkedIn page invites | "Invite to follow" for the company page | The invites screen itself |
 | Community answers | Replies to live job-search questions on Reddit and Hacker News | `outreach/seeding/` |
 | Partner briefs | A writer's brief or an email to a partner who writes or carries an issue | `outreach/briefs/` |
-| One-to-one notes | A direct message to one person about a role or about Myro | Shivam's inbox |
-| Referral asks | A note to someone inside a company asking for a referral to one role: [REFERRAL_ASKS.md](REFERRAL_ASKS.md) | `outreach/referrals/` |
+| One-to-one notes | Shivam's voice, not Myro's: [SHIVAM_VOICE.md](SHIVAM_VOICE.md) | Shivam's inbox |
+| Referral asks | Shivam's voice, his own job search: [REFERRAL_ASKS.md](REFERRAL_ASKS.md) | `outreach/referrals/` |
 | WhatsApp | An auto-reply agent, built in May 2026, parked | `outreach/whatsapp-mcp-agent/` |
 
 ## LinkedIn page invites
@@ -57,16 +56,6 @@ voice rules. **They add no number that is not in the brief**; a new figure is
 run and checked by us first. The reference issue and
 [NEWSLETTER_STANDARD.md](NEWSLETTER_STANDARD.md) go with it. The angle, chart
 and heading are agreed with Shivam before the brief goes out, as for any issue.
-
-## One-to-one notes
-
-Four sentences at most: who Shivam is, in one clause; why this person, naming a
-project, post or referral; the one concrete thing on offer; a small ask ("15
-minutes next week?"). First name in the greeting and the sign-off.
-
-Never: "We came across your profile", "exciting opportunity", "Are you open to
-opportunities?", "Hope this finds you well", a mass-merge opener, more than one
-paragraph.
 
 ## WhatsApp
 

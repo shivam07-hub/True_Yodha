@@ -8,7 +8,7 @@
 
 ## 2026-12-12 — Marketing became its own agent
 
-[marketing/AGENT.md](marketing/AGENT.md) is its brief: Shivam approves per row, bound to the exact copy, and the agent posts and sends, outreach included, inside the OUTREACH caps; an issue goes live when approved; the tracker is the only record of a post; the score is attributed signups with partner doors counted, as two lines, and Shivam makes every cut. Removed because it was wrong: the 18–23 Nov day-by-day table and the "one a day until 23 Nov" rule, the Cursor handoff prompt and `Develop` steps in #64 and the MCP pack, and "Shivam posts everything, agents never post" in four docs.
+[marketing/AGENT.md](marketing/AGENT.md) is its brief: Shivam approves per row and the agent posts and sends from his Chrome on his "post it", outreach included, inside the OUTREACH caps; unattended posting is held until he is content with the content; two voices, Myro's and Shivam's, never mixed ([SHIVAM_VOICE.md](marketing/SHIVAM_VOICE.md)); an issue goes live when approved; the tracker is the only record of a post; the score is attributed signups with partner doors counted, as two lines, and Shivam makes every cut. Removed because it was wrong: the 18–23 Nov day-by-day table and the "one a day until 23 Nov" rule, the Cursor handoff prompt and `Develop` steps in #64 and the MCP pack, and "Shivam posts everything, agents never post" in four docs.
 
 ## 2026-12-11 — One home each for marketing, brand and outreach
 

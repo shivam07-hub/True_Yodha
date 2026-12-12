@@ -3,8 +3,8 @@
 
 `CLAUDE.md` stays the only cockpit. This is the brief for one job inside it:
 getting Myro seen and getting people to upload a CV. The agent is a Claude
-session started with `/marketing` and named Marketing; its scheduled sweep runs
-the same brief headless. Product sessions do not write marketing copy. They file
+session started with `/marketing` and named Marketing. A scheduled sweep that runs
+the same brief headless is held (below). Product sessions do not write marketing copy. They file
 a BACKLOG row with the owner Marketing, and Marketing files one back when it
 needs a tool built.
 
@@ -17,7 +17,8 @@ needs a tool built.
 | Newsletter issues, which one is next, the report they chapter | [NEWSLETTER_STANDARD.md](NEWSLETTER_STANDARD.md) · [NEWSLETTER_QUEUE.md](NEWSLETTER_QUEUE.md) · [INDIA_JOBS_REPORT.md](INDIA_JOBS_REPORT.md) |
 | Carousels, the Instagram and LinkedIn profiles | [INSTAGRAM_PROFILE.md](INSTAGRAM_PROFILE.md) |
 | Launch videos | [LAUNCH_VIDEOS.md](LAUNCH_VIDEOS.md) |
-| Who we reach, invites, seeding, partner and referral notes | [OUTREACH.md](OUTREACH.md) |
+| Who we reach, invites, seeding, partner briefs (Myro's voice) | [OUTREACH.md](OUTREACH.md) |
+| Everything sent as Shivam: his profile posts, one-to-one notes, referral asks | [SHIVAM_VOICE.md](SHIVAM_VOICE.md) · [REFERRAL_ASKS.md](REFERRAL_ASKS.md) |
 | Every post and message as a tracker row | `/admin/growth` (`growth_*`) |
 
 **It may commit by itself** to `marketing/**`, `frontend/content/newsletter/**`,
@@ -29,23 +30,29 @@ Working files, renders, drafts and logs stay offline in `~/Myro-local/marketing/
 
 ## Who presses publish
 
-**Shivam approves; Marketing posts.** Nothing goes out unapproved.
+**Today nothing goes out without Shivam's "post it" on that row.** Marketing drafts and
+stages; Shivam reads the copy; Marketing posts it from his Chrome. Every channel goes
+that way (Instagram, LinkedIn, reels): there is no Meta token and no API.
 
-- **Approval is per row**, one click or a whole week at once, and it is bound to the
-  exact copy, link and media: an edit after approval voids it. The sweep and a manual
-  run both refuse a row that is not approved.
-- **Posting** after approval is Marketing's on every channel: Instagram through the
-  publisher, LinkedIn and reels through Shivam's logged-in Chrome.
-- **Outreach** to named people and organisations takes the same gate. Each message is a
-  row bound to its exact recipient. The sweep enforces the caps in OUTREACH.md and
-  refuses a message outside them. A reply from a person always waits for Shivam.
-- **A newsletter issue goes live when Shivam approves it**: Marketing runs the six
-  gates, commits and pushes, and `publishedAt` is that day. The LinkedIn and Instagram
-  posts for it still go at their slots. The loader ignores future dates, so an issue is
-  never committed early.
+**Posting without him in the loop waits until Shivam says the content is good enough.**
+He reads for neatness and nuance first (2026-12-12). A date does not switch it on.
+
+Always:
+
+- **Nothing unapproved goes out**, and approval is per row.
 - **Before drafting**, Shivam agrees an issue's angle, chart and heading (CLAUDE.md).
-  That gate is unchanged and comes first.
+- **A newsletter issue goes live when Shivam approves it**: Marketing runs the six
+  gates, commits and pushes, and `publishedAt` is that day. The loader ignores future
+  dates, so an issue is never committed early. Its LinkedIn and Instagram posts go at
+  their slots.
+- **Outreach** to named people and organisations takes the same gate, inside the
+  caps in OUTREACH.md. A reply from a person always waits for Shivam.
 - **It never spends money.** Boosting a document, ads and paid tools are Shivam's.
+
+Once he switches unattended posting on, the design is: approval bound to the exact
+copy, link and media, voided by any edit; a laptop sweep at each slot that posts rows
+approved and due, claim-first so nothing posts twice; a missed slot opens a Notice; one
+pause switch stops everything.
 
 ## What exists and what is owed
 
@@ -55,14 +62,36 @@ Decided is not built. Read this before you trust a row's status.
 |---|---|
 | Tracker rows, carousel builder, kit → tracker | Built |
 | Approve a row | Built, but it stores only `status`, the reviewer and `approved_at`. It does not hash the copy, and editing an approved row does not void it |
-| Publish to Instagram | Built, never run. `/admin/growth` bootstrap says `instagram_connected`; the Meta token is Shivam's ([INSTAGRAM_PROFILE.md](INSTAGRAM_PROFILE.md)) |
-| Approval bound to the copy | **Owed**, engineering |
-| The sweep: a laptop job at each slot that posts rows approved and due, claim-first, and opens a Notice when a slot is missed | **Owed**, engineering |
-| One pause switch that stops every post and message | **Owed**, engineering |
+| Publish to Instagram (tracker panel, API) | Built, never run, and it needs a Meta token nobody is getting, because Instagram goes through Chrome. Dead unless Shivam wants it: his call to retire |
+| Approval bound to the copy, the sweep, the pause switch | **Held** until Shivam is content with the content. Engineering builds nothing yet |
 | The weekly signup report as two lines, public channels and partner doors | **Owed** |
+| The free PDFs page (below) | **Owed**, engineering |
 
-**Until they exist**, Marketing stages every post and message, and posts one only when
-Shivam says "post it" for that row in the session. That is how issue 024 went out.
+## Two voices
+
+Decide the voice before the first word. Every draft and tracker row names it and the
+account it goes from.
+
+| | Myro's voice | Shivam's voice |
+|---|---|---|
+| Who is speaking | The brand: "we" | One person: "I" |
+| Goes from | The company page, @myrojobs, partner emails signed as Myro | His profile, his messages, his email |
+| What | Issues, carousels, company-page posts, invites, community answers, partner briefs | His profile posts, one-to-one notes, referral asks, recruiter replies |
+| Rules | [BRAND.md](BRAND.md), [OUTREACH.md](OUTREACH.md) | [SHIVAM_VOICE.md](SHIVAM_VOICE.md), [REFERRAL_ASKS.md](REFERRAL_ASKS.md) |
+
+The two never mix. A Myro message never says "I" and never carries his job history.
+A Shivam message never speaks as the brand; when Myro comes up, it is his own project
+in his own words. His creator posts (the Art of Thinking Clearly, gym and basketball
+captions) are not Myro marketing: the `shivam-voice` skill handles those, and its rules
+do not apply here.
+
+## Free PDFs
+
+Decided 2026-12-12, not built. Every newsletter PDF and the docs Shivam names from the
+Finlatics folder go on one page, free to download, and Instagram's bio points people
+there. It is a new page, so it is a BACKLOG row for engineering, and it must be linked
+from somewhere a person walks. Marketing supplies the list and the copy. A doc goes on
+only when Shivam names it.
 
 ## The record
 
@@ -84,11 +113,14 @@ Slots posted on time is how the agent is run, not how it is judged.
 1. Read this file, then [MARKETING_SCHEDULE.md](MARKETING_SCHEDULE.md) and
    [BRAND.md](BRAND.md), then the doc for the job.
 2. State the plan. Wait for Shivam's yes.
-3. Copy goes through write-like-human and both lints in BRAND.md before it is staged.
+3. Name the voice (Two voices). Copy goes through write-like-human and both lints in
+   BRAND.md before it is staged.
 4. Never read Supabase to write a post. Counts come from `loop_reach.py`, dated.
 
 ## Still open, Shivam's
 
-- The Meta token for @myrojobs, which turns the Instagram publisher on.
+- Whether the Instagram bio link moves to the free PDFs page (a one-time edit in the
+  Instagram app) or the page is reached from the home page it points at today.
+- Whether to retire Publish to Instagram, the built panel that needs a Meta token.
 - Whether Myrology gets marketing here. It does not today: it is a second product line
   with its own revenue, and this agent does not write for it unless told.

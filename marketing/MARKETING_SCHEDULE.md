@@ -72,8 +72,8 @@ allows more. Add slots only once these hold for a month.
   post), the OG image or the video. The company page is
   posted from `linkedin.com/company/118214305/admin/` (the `himyro` slug
   redirected to an unavailable page when checked on 2026-06-02).
-- **Instagram:** a carousel is published from the laptop with Publish to
-  Instagram in the tracker (INSTAGRAM_PROFILE.md). Its caption is the slides'
+- **Instagram:** a carousel is posted from the laptop in Chrome
+  (INSTAGRAM_PROFILE.md, "Posting"). Its caption is the slides'
   story, one line per slide and in slide order, folded into one caption. Its last
   slide carries `Upload your CV: himyro.com`; no slide names the newsletter. A reel
   keeps one caption of two lines. Three to five hashtags go in the first comment.
