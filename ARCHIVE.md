@@ -6,6 +6,13 @@
 
 ---
 
+## 2026-12-12 — #68 AI pricing P3, P4 and P5 closed; Mentor on a job parked
+
+- **P3 coin balance + history (`3f0518bf`):** Balance in the desktop account menu (`authed-top-strip.tsx`) and mobile Profile (`profile-surface.tsx`), linked to `/coins` (`GET /users/me/xp/history`, `services/coin_history.py`, batched job + snapshot labels, ready for `judged_jobs`) and from `/tokens` (retired Practice-accrual copy fixed). Closed 2026-12-12 (Shivam: walkthrough runs continuously, no separate hold).
+- **P4 the judging meter (`1a783b18`, migration `20261212120000_meter_judged_jobs.sql` applied + verified 2026-12-12):** `services/matching/judgment_meter.py` + `public.meter_judged_jobs` / `public.judged_job_charges` (service-role only, floor 0, idempotent on `(user_id, job_id, eval_context_hash)`, daily IST `judged_jobs` roll-up in `coin_ledger`) wired at `on_demand._persist` and `llm_ranker.persist_matches`. Drain pauses at 0; user-started judgments (`read-more`, uncached `brain`, `refresh` / `preflight/run`) open the ₹199 Apply Pack door; Match Run's flat 100 charge deleted (`preflight/proposals` rides Mentor press, `judge_jobs = 1`). Live DB (5,365 real verdicts since 10-20, 16.4% pass rate): ~91 coins for a 15-job first list (~244 for 40).
+- **P5 visitor free-try limits (`b66aa4d0`):** Audited pre-P5 per-IP limits (`score` 5/hr·2/min, `rewrite` 6/hr·3/min, `restructure` 2/hr·1/min, `job_search` 12/hr). `security/visitor_gate.py` + `lib/visitor-limit.ts` now grant one delivered free try per visitor per public AI door (`myro_vid` cookie / `X-Myro-Visitor-Id` + IP fallback, 30d Redis TTL), opening `SignupModal` on the second try while keeping the first result rendered. `visitor_doors` loses `owed`. Closed 2026-12-12.
+- **Parked — Mentor on a job (#68):** `/mentor/converse` already accepts `job_id` and counts turns on the job's pass, but no platform-wide Mentor chatbot is mounted on job pages yet (goal: one Mentor chat integrating the whole Myro platform). No separate backlog item exists for that build yet, so parked 2026-12-12 (Shivam) until that chat is scheduled.
+
 ## 2026-12-12 — Publish to Instagram retired
 
 The tracker's Publish to Instagram (`ba1197dd`) never ran: it needed a Meta token and every post goes out from Chrome (Shivam). Deleted: `services/instagram_publisher.py`, `POST /growth/messages/{id}/instagram`, the repository's claim, media-id, live-publication and storage methods, `instagram_connected` on bootstrap, the panel and its caption fold, `INSTAGRAM_*` in config and `.env.example`, their tests, #64 B4 and B5, and the Meta connection steps. Left in the database: the empty `growth-media` bucket (dropping it is destructive, so Shivam's call).
