@@ -123,8 +123,8 @@ def test_judge_draft_receives_saved_examples_and_strips_overlap() -> None:
     provider = _FakeProvider(
         json.dumps(
             {
-                "positive": ["GTM Strategy", "Partner Manager", "Pre-Sales"],
-                "negative": ["Software Engineer", "partner manager", "Intern"],
+                "positive": ["GTM Strategy", "Partner Manager", "Solutions Engineer", "Pre-Sales"],
+                "negative": ["Software Engineer", "partner manager", "engineer", "Intern"],
                 "seniority_boost": ["Senior", "Director"],
             }
         )
@@ -140,9 +140,34 @@ def test_judge_draft_receives_saved_examples_and_strips_overlap() -> None:
     assert "EX-27-Cloud-Alliances-Manager-CityA" in provider.calls[0][1]["content"]
     assert tf.source == "judge"
     assert tf.model == "fake-judge-70b"
-    assert tf.positive == ("GTM Strategy", "Partner Manager", "Pre-Sales")
+    assert tf.positive == ("GTM Strategy", "Partner Manager", "Solutions Engineer", "Pre-Sales")
+    # Both exact overlap ("partner manager") and substring collision ("engineer" inside "Solutions Engineer") dropped.
     assert tf.negative == ("Software Engineer", "Intern")
     assert tf.seniority_boost == ("Senior", "Director")
+
+
+def test_fallback_splits_compound_family_names() -> None:
+    fb = title_filter.fallback_for(
+        {"target_roles": ["Sales & Business Development", "Product / Program Management"], "target_seniority": "mid"}
+    )
+    assert fb.positive == ("Sales", "Business Development", "Product", "Program Management")
+
+
+def test_judge_two_layer_schema_merges_phrases_and_stems_and_drops_generic_stems() -> None:
+    profile = {"target_role_titles": ["Partner Manager"], "target_seniority": "senior"}
+    provider = _FakeProvider(
+        json.dumps(
+            {
+                "positive_phrases": ["Partner Manager", "GTM Strategy"],
+                "positive_stems": ["GTM", "Partnerships", "Manager", "Analyst"],
+                "negative": ["Software Engineer", "Intern"],
+                "seniority_boost": ["Senior", "Director"],
+            }
+        )
+    )
+    tf = asyncio.run(title_filter.draft_with_judge(profile, provider=provider))  # type: ignore[arg-type]
+    assert tf.positive == ("Partner Manager", "GTM Strategy", "GTM", "Partnerships")
+    assert tf.negative == ("Software Engineer", "Intern")
 
 
 def test_judge_failure_falls_back_cleanly_without_raising() -> None:
