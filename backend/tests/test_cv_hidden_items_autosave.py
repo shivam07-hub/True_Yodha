@@ -4,8 +4,6 @@ PATCH /cv/versions/{id}/hidden-items updates a job's deterministic working draft
 without appending a new snapshot row (Option C drops the explicit Save). Covers
 the repo in-place update + the router guard that immutable snapshots are rejected.
 """
-from typing import Any
-
 import pytest
 from fastapi import HTTPException
 
@@ -14,73 +12,26 @@ from app.routers.cv.versions import (
     HiddenItemsRequest,
     update_cv_version_hidden_items,
 )
-
-
-class _Result:
-    def __init__(self, data: Any) -> None:
-        self.data = data
-
-
-class _Query:
-    def __init__(self, table: str, sink: dict) -> None:
-        self._table = table
-        self._sink = sink
-        self._op = "select"
-        self._payload: Any = None
-
-    def select(self, *_a, **_k):
-        self._op = "select"
-        return self
-
-    def update(self, payload):
-        self._op = "update"
-        self._payload = payload
-        return self
-
-    def eq(self, *_a, **_k):
-        return self
-
-    def order(self, *_a, **_k):
-        return self
-
-    def limit(self, *_a, **_k):
-        return self
-
-    def execute(self):
-        if self._op == "update":
-            self._sink["update_payload"] = self._payload
-            if not self._sink.get("match", True):
-                return _Result([])
-            return _Result([{**self._sink["row"], **self._payload}])
-        return _Result([self._sink.get("row")])
-
-
-class _DB:
-    def __init__(self, sink: dict) -> None:
-        self._sink = sink
-
-    def table(self, name: str) -> _Query:
-        return _Query(name, self._sink)
-
-
-def _repo(sink: dict) -> CVVersionsRepository:
-    return CVVersionsRepository(_DB(sink))  # type: ignore[arg-type]
+from tests.supabase_fake import InMemorySupabase
 
 
 def test_update_hidden_items_writes_projection_and_body() -> None:
-    sink = {"row": {"id": 7, "kind": "deterministic", "hidden_items": []}, "match": True}
-    row = _repo(sink).update_hidden_items(7, "u1", ["exp_bullet:1:foo"], "BODY")
-    assert sink["update_payload"] == {
+    db = InMemorySupabase(
+        {"cv_versions": [{"id": 7, "user_id": "u1", "job_id": "j1", "kind": "deterministic", "hidden_items": []}]},
+        strict_filters=False,
+    )
+    row = CVVersionsRepository(db).update_hidden_items(7, "u1", ["exp_bullet:1:foo"], "BODY")  # type: ignore[arg-type]
+    assert db.updated["cv_versions"] == [{
         "hidden_items": ["exp_bullet:1:foo"],
         "body_text": "BODY",
-    }
+    }]
     assert row["hidden_items"] == ["exp_bullet:1:foo"]
 
 
 def test_update_hidden_items_404_when_not_editable_draft() -> None:
-    sink = {"row": None, "match": False}
+    db = InMemorySupabase({"cv_versions": []}, strict_filters=False)
     with pytest.raises(HTTPException) as exc:
-        _repo(sink).update_hidden_items(7, "u1", [], "")
+        CVVersionsRepository(db).update_hidden_items(7, "u1", [], "")  # type: ignore[arg-type]
     assert exc.value.status_code == 404
 
 
@@ -173,18 +124,18 @@ def test_router_400_on_master_baseline() -> None:
 def test_set_master_hidden_items_writes_shape_on_latest_baseline() -> None:
     # latest_baseline select returns the master row; the update stamps only
     # hidden_items — content (body_text/cv_structured) is never touched.
-    master = {"id": 42, "kind": "baseline_upload", "hidden_items": []}
-    sink = {"row": master, "match": True}
-    row = _repo(sink).set_master_hidden_items("u1", ["exp_bullet:3:bb28cbee"])
-    assert sink["update_payload"] == {"hidden_items": ["exp_bullet:3:bb28cbee"]}
-    assert "body_text" not in sink["update_payload"]  # content stays immutable
+    master = {"id": 42, "user_id": "u1", "kind": "baseline_upload", "hidden_items": []}
+    db = InMemorySupabase({"cv_versions": [master]}, strict_filters=False)
+    row = CVVersionsRepository(db).set_master_hidden_items("u1", ["exp_bullet:3:bb28cbee"])  # type: ignore[arg-type]
+    assert db.updated["cv_versions"] == [{"hidden_items": ["exp_bullet:3:bb28cbee"]}]
+    assert "body_text" not in db.updated["cv_versions"][0]  # content stays immutable
     assert row["hidden_items"] == ["exp_bullet:3:bb28cbee"]
 
 
 def test_set_master_hidden_items_404_without_baseline() -> None:
-    sink = {"row": None, "match": True}
+    db = InMemorySupabase({"cv_versions": []}, strict_filters=False)
     with pytest.raises(HTTPException) as exc:
-        _repo(sink).set_master_hidden_items("u1", [])
+        CVVersionsRepository(db).set_master_hidden_items("u1", [])  # type: ignore[arg-type]
     assert exc.value.status_code == 404
 
 
