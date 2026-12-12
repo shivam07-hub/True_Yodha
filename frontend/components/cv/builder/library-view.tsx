@@ -131,13 +131,15 @@ export function LibraryView({
         <div className="tm-lib-main">
           <FlowRibbon
             view={view}
-            actions={view === "cv" && !cv ? (
+            actions={view === "cv" ? (
               <>
-                <Link href="/cv?view=stories" className="tm-lib-btn sm">
-                  <LIcon d={I.plus} size={12}/> Add points
-                </Link>
+                {!cv && (
+                  <Link href="/cv?view=stories" className="tm-lib-btn sm">
+                    <LIcon d={I.plus} size={12}/> Add points
+                  </Link>
+                )}
                 <button type="button" className="tm-lib-btn sm" onClick={onReplaceCV}>
-                  <LIcon d={I.upload} size={12}/> Replace
+                  <LIcon d={I.upload} size={12}/> {cv ? "Replace Main CV" : "Replace"}
                 </button>
               </>
             ) : undefined}
