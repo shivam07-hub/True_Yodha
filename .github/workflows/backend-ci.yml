@@ -32,3 +32,25 @@ jobs:
 
       - name: Run tests
         run: cd backend && pytest tests/ -v
+
+  cv-pdf-golden:
+    name: CV Artifact PDF Golden (ADR-0020)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies + Chromium
+        run: |
+          cd backend
+          pip install --require-hashes -r requirements.lock
+          python -m playwright install --with-deps chromium
+
+      - name: Verify WYSIWYG CV PDF golden suite (non-skipping)
+        env:
+          REQUIRE_CHROMIUM: "1"
+        run: cd backend && pytest tests/test_cv_artifact_golden.py tests/test_cv_pdf_html.py -v
