@@ -226,10 +226,12 @@ def test_score_cv_rate_limited(monkeypatch: pytest.MonkeyPatch) -> None:
     _wire_engine(monkeypatch, raw_text="A" * 400, skills=[{"display_name": "Python"}])
     client = TestClient(app)
     burst = anon_rate_limit.BURST_LIMITS["score"][1]
-    for _ in range(burst):
-        assert client.post("/public/score-cv", files=_pdf_upload()).status_code == 200
+    for idx in range(burst):
+        headers = {"X-Myro-Visitor-Id": f"visitor-score-burst-{idx:04d}"}
+        assert client.post("/public/score-cv", files=_pdf_upload(), headers=headers).status_code == 200
     # one past the burst cap, same client IP (hourly ceiling is higher)
-    assert client.post("/public/score-cv", files=_pdf_upload()).status_code == 429
+    headers = {"X-Myro-Visitor-Id": "visitor-score-burst-overflow"}
+    assert client.post("/public/score-cv", files=_pdf_upload(), headers=headers).status_code == 429
 
 
 def test_job_fit_preview_computes_role_specific_fit(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -395,6 +397,8 @@ def test_rewrite_rate_limited(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(public_router.cv_rewrite, "suggest_rewrite", _fake)
     client = TestClient(app)
     burst = anon_rate_limit.BURST_LIMITS["rewrite"][1]
-    for _ in range(burst):
-        assert client.post("/public/rewrite-bullet", json={"bullet": "b"}).status_code == 200
-    assert client.post("/public/rewrite-bullet", json={"bullet": "b"}).status_code == 429
+    for idx in range(burst):
+        headers = {"X-Myro-Visitor-Id": f"visitor-rewrite-burst-{idx:04d}"}
+        assert client.post("/public/rewrite-bullet", json={"bullet": "b"}, headers=headers).status_code == 200
+    headers = {"X-Myro-Visitor-Id": "visitor-rewrite-burst-overflow"}
+    assert client.post("/public/rewrite-bullet", json={"bullet": "b"}, headers=headers).status_code == 429

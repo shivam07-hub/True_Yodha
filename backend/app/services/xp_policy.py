@@ -133,13 +133,13 @@ AI_PRICES: dict[str, AIPrice] = {
         ),
         owed="P4",
     ),
-    # Visitors have no coins: P5 gives one free try per door.
+    # Visitors have no coins: P5 grants one free try per visitor per door, then sign-up.
     "visitor_doors": AIPrice(
         routes=(
             "POST /public/score-cv", "POST /public/jobs/{job_id}/fit-preview", "POST /public/restructure",
             "POST /public/rewrite-bullet", "POST /public/rewrite-bullet/variants", "POST /public/job-search",
         ),
-        owed="P5",
+        exempt="visitors have no coins: one free try per visitor per door (cookie + IP fallback), then sign-up (#68 P5)",
     ),
     # No price, on purpose.
     "add_job": AIPrice(

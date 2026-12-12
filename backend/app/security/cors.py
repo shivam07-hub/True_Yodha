@@ -25,6 +25,7 @@ _ALLOWED_HEADERS = [
     # list and every admin route still checks the token.
     "X-Myro-Admin-Token",
     "X-Myro-CV-Source",
+    "X-Myro-Visitor-Id",
 ]
 _EXPOSED_HEADERS = [
     "ETag",

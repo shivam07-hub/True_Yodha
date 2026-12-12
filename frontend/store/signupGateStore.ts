@@ -8,6 +8,7 @@ export type SignupGateSurface =
   | "company_jobs_save"
   | "company_jobs_cta"
   | "intel_save"
+  | "visitor_limit"
   | "manual"
 
 /** Which auth view the modal opens in. Returning users → "login". */

@@ -21,7 +21,7 @@ from tests.ai_reach_support import SINK, Graph, endpoint_node
 
 BACKEND = Path(__file__).resolve().parents[1]
 REPO = BACKEND.parent
-CHUNKS_THAT_PRICE = {"P2", "P4", "P5"}
+CHUNKS_THAT_PRICE = {"P2", "P4"}
 
 
 def _routes() -> dict[str, object]:

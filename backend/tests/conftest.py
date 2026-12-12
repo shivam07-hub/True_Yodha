@@ -59,6 +59,16 @@ def _reset_test_account_memo() -> Any:
 
 
 @pytest.fixture(autouse=True)
+def _reset_visitor_gate() -> Any:
+    """Keep one test's visitor free-try state out of the next test."""
+    from app.security import visitor_gate
+
+    visitor_gate.reset()
+    yield
+    visitor_gate.reset()
+
+
+@pytest.fixture(autouse=True)
 def _reset_family_name_memo() -> Any:
     """`role_families.live_family_names` memoises the corpus for 15 minutes; a
     fake set from one test must not decide which families a later one retires."""

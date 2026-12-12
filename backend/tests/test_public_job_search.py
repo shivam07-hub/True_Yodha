@@ -122,7 +122,9 @@ def test_job_search_rate_limited(monkeypatch: pytest.MonkeyPatch):
     )
     client = TestClient(app)
     limit = anon_rate_limit.MAX_PER_WINDOW["job_search"]
-    for _ in range(limit):
-        assert client.post("/public/job-search", json={"query": "software engineer"}).status_code == 200
+    for idx in range(limit):
+        headers = {"X-Myro-Visitor-Id": f"visitor-search-limit-{idx:04d}"}
+        assert client.post("/public/job-search", json={"query": "software engineer"}, headers=headers).status_code == 200
     # (N+1)th call in the window → 429
-    assert client.post("/public/job-search", json={"query": "software engineer"}).status_code == 429
+    headers = {"X-Myro-Visitor-Id": "visitor-search-limit-overflow"}
+    assert client.post("/public/job-search", json={"query": "software engineer"}, headers=headers).status_code == 429

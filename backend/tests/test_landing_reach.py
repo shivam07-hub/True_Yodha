@@ -178,8 +178,14 @@ def _wire(monkeypatch: pytest.MonkeyPatch, repo: _FakeRepo, held: dict[str, int]
     monkeypatch.setattr(landing_reach, "get_public_jobs_repository", lambda: repo)
 
 
-def _post(**form: str) -> Any:
-    return TestClient(app).post("/public/score-cv", files={"file": ("cv.pdf", b"x" * 500, "application/pdf")}, data=form)
+def _post(*, visitor_id: str | None = None, **form: str) -> Any:
+    headers = {"X-Myro-Visitor-Id": visitor_id} if visitor_id else {}
+    return TestClient(app).post(
+        "/public/score-cv",
+        files={"file": ("cv.pdf", b"x" * 500, "application/pdf")},
+        data=form,
+        headers=headers,
+    )
 
 
 def test_score_cv_reads_the_cv_against_the_picked_role(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -203,8 +209,8 @@ def test_score_cv_reads_the_cv_against_the_picked_role(monkeypatch: pytest.Monke
 def test_score_cv_reads_a_family_once_for_every_visitor(monkeypatch: pytest.MonkeyPatch) -> None:
     repo = _FakeRepo([_role(entry=["Excel"])], [_job("entry", "Excel", "SQL")])
     _wire(monkeypatch, repo, {"Excel": 2, "SQL": 2})
-    assert _post(role="Business Analysis", level="entry").status_code == 200
-    assert _post(role="Business Analysis").status_code == 200
+    assert _post(visitor_id="visitor_landing_0001", role="Business Analysis", level="entry").status_code == 200
+    assert _post(visitor_id="visitor_landing_0002", role="Business Analysis").status_code == 200
     assert repo.family_reads == ["Business Analysis"]
 
 

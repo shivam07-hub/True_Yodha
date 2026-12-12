@@ -22,7 +22,7 @@ from app.repositories.search_queries import SearchQueriesRepository
 from app.repositories.job_provenance import read_provenance
 from app.repositories.jobs import get_public_jobs_repository
 from app.repositories.scores import ScoresRepository
-from app.security import ServiceUnavailable, redact_sensitive_text
+from app.security import ServiceUnavailable, redact_sensitive_text, visitor_gate
 from app.security.anon_rate_limit import enforce_anon_rate
 from app.services import cv_parser, cv_restructure, cv_rewrite, job_query_parser, llm_spender
 from app.services.cv_pdf_html import (
@@ -437,8 +437,10 @@ async def _score_anon_cv(
     file: UploadFile | None,
     cf_turnstile_token: str | None,
     text: str | None = None,
+    response: Response | None = None,
 ) -> tuple[dict[str, Any], dict[str, int], AnonScoreResponse]:
     ip = _client_ip(request)
+    visitor_gate.assert_free_try("score", request, ip)
     enforce_anon_rate("score", ip)
     await _verify_turnstile(cf_turnstile_token, ip)
 
@@ -537,6 +539,7 @@ async def _score_anon_cv(
         cv=cv_body,
         contact=contact,
     )
+    visitor_gate.record_free_try("score", request, response, ip)
     return parsed, level_map, preview
 
 
@@ -607,13 +610,14 @@ def _landing_target(role: str | None, level: str | None, level_map: dict[str, in
 @router.post("/score-cv", response_model=AnonScoreResponse)
 async def score_cv_preview(
     request: Request,
+    response: Response,
     file: UploadFile | None = File(default=None),
     text: str | None = Form(default=None),
     cf_turnstile_token: str | None = Form(default=None),
     role: str | None = Form(default=None),
     level: str | None = Form(default=None),
 ) -> AnonScoreResponse:
-    _parsed, level_map, preview = await _score_anon_cv(request, file, cf_turnstile_token, text)
+    _parsed, level_map, preview = await _score_anon_cv(request, file, cf_turnstile_token, text, response)
     # Sync on a cold family (a paged read); off the event loop so it never
     # stalls other requests.
     preview.target = await run_in_threadpool(_landing_target, role, level, level_map)
@@ -624,10 +628,11 @@ async def score_cv_preview(
 async def job_fit_preview(
     job_id: str,
     request: Request,
+    response: Response,
     file: UploadFile = File(...),
     cf_turnstile_token: str | None = Form(default=None),
 ) -> PublicJobFitPreviewResponse:
-    _parsed, level_map, preview = await _score_anon_cv(request, file, cf_turnstile_token)
+    _parsed, level_map, preview = await _score_anon_cv(request, file, cf_turnstile_token, response=response)
     job = get_public_jobs_repository().get_job_skills(job_id)
     if not job or not job.get("skills"):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found or has no skills")
@@ -716,8 +721,10 @@ class AnonRestructureResponse(BaseModel):
 async def rewrite_bullet_preview(
     body: AnonRewriteRequest,
     request: Request,
+    response: Response,
 ) -> AnonRewriteResponse:
     ip = _client_ip(request)
+    visitor_gate.assert_free_try("rewrite", request, ip)
     enforce_anon_rate("rewrite", ip)
     await _verify_turnstile(body.cf_turnstile_token, ip)
 
@@ -728,6 +735,8 @@ async def rewrite_bullet_preview(
         body.metric,
         allow_no_metric=body.allow_no_metric,
     )
+    if result.get("mode") == "rewrite":
+        visitor_gate.record_free_try("rewrite", request, response, ip)
     return AnonRewriteResponse(**result)
 
 
@@ -735,10 +744,12 @@ async def rewrite_bullet_preview(
 async def rewrite_bullet_variants_preview(
     body: AnonRewriteRequest,
     request: Request,
+    response: Response,
 ) -> AnonRewriteVariantsResponse:
     """3-angle rewrite (metric/impact/scope) for the pick-a-version flow. Shares
     the same IP bucket + no-fabrication question branch as the single rewrite."""
     ip = _client_ip(request)
+    visitor_gate.assert_free_try("rewrite", request, ip)
     enforce_anon_rate("rewrite", ip)
     await _verify_turnstile(body.cf_turnstile_token, ip)
 
@@ -751,6 +762,8 @@ async def rewrite_bullet_variants_preview(
         intent=body.intent,
         target_phrases=body.target_phrases,
     )
+    if result.get("mode") == "variants":
+        visitor_gate.record_free_try("rewrite", request, response, ip)
     return AnonRewriteVariantsResponse(
         mode=result["mode"],
         variants=[AnonRewriteVariant(**v) for v in result.get("variants", [])],
@@ -763,8 +776,10 @@ async def rewrite_bullet_variants_preview(
 async def restructure_preview(
     body: AnonRestructureRequest,
     request: Request,
+    response: Response,
 ) -> AnonRestructureResponse:
     ip = _client_ip(request)
+    visitor_gate.assert_free_try("restructure", request, ip)
     enforce_anon_rate("restructure", ip)
     await _verify_turnstile(body.cf_turnstile_token, ip)
 
@@ -774,6 +789,8 @@ async def restructure_preview(
         company=body.company,
         missing_keywords=body.missing_keywords,
     )
+    if result.get("mode") == "proposal":
+        visitor_gate.record_free_try("restructure", request, response, ip)
     # suggest_restructure returns a superset (includes a couple of internal keys);
     # the response_model filters to the public shape.
     return AnonRestructureResponse(
@@ -881,8 +898,10 @@ class JobSearchRequest(BaseModel):
 async def public_job_search(
     body: JobSearchRequest,
     request: Request,
+    response: Response,
 ) -> JobSearchResponse:
     ip = _client_ip(request)
+    visitor_gate.assert_free_try("job_search", request, ip)
     enforce_anon_rate("job_search", ip)
     await _verify_turnstile(body.cf_turnstile_token, ip)
 
@@ -920,6 +939,7 @@ async def public_job_search(
         parsed=filters,
         result_count=int(result["total"]),
     )
+    visitor_gate.record_free_try("job_search", request, response, ip)
     return JobSearchResponse(
         cards=cards,
         total=int(result["total"]),

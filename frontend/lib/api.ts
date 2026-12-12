@@ -35,6 +35,7 @@ import type {
 import { queryClient } from "./query-client"
 import { ApiError, classifyError, readErrorCode, readTraceId } from "./api-error"
 import { openCoinShortfall } from "./coin-shortfall"
+import { openVisitorLimit, visitorHeaders } from "./visitor-limit"
 import { getTurnstileToken } from "./turnstile"
 import type { AcquisitionAttribution } from "./attribution"
 import {
@@ -5642,11 +5643,14 @@ async function postPublicJson<T>(path: string, payload: Record<string, unknown>)
   if (!BASE) throw new Error("API base URL is not configured.")
   const res = await fetch(`${BASE}${path}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...visitorHeaders() },
     body: JSON.stringify(payload),
   })
   const body = await res.json().catch(() => null)
-  if (!res.ok) throw new Error(extractError(body, res.status))
+  if (!res.ok) {
+    openVisitorLimit(body?.detail)
+    throw new Error(extractError(body, res.status))
+  }
   return body as T
 }
 
@@ -5761,9 +5765,16 @@ export const publicCv = {
       if (pick.level) form.append("level", pick.level)
     }
     if (token) form.append("cf_turnstile_token", token)
-    const res = await fetch(`${BASE}/public/score-cv`, { method: "POST", body: form })
+    const res = await fetch(`${BASE}/public/score-cv`, {
+      method: "POST",
+      headers: visitorHeaders(),
+      body: form,
+    })
     const body = await res.json().catch(() => null)
-    if (!res.ok) throw new Error(extractError(body, res.status))
+    if (!res.ok) {
+      openVisitorLimit(body?.detail)
+      throw new Error(extractError(body, res.status))
+    }
     return body as AnonScoreResponse
   },
 
@@ -5779,10 +5790,14 @@ export const publicCv = {
     if (token) form.append("cf_turnstile_token", token)
     const res = await fetch(`${BASE}/public/jobs/${encodeURIComponent(jobId)}/fit-preview`, {
       method: "POST",
+      headers: visitorHeaders(),
       body: form,
     })
     const body = await res.json().catch(() => null)
-    if (!res.ok) throw new Error(extractError(body, res.status))
+    if (!res.ok) {
+      openVisitorLimit(body?.detail)
+      throw new Error(extractError(body, res.status))
+    }
     return body as PublicJobFitPreviewResponse
   },
 
