@@ -190,9 +190,8 @@ class _FakeComputeJobsRepository:
     ) -> list[str]:
         return job_ids
 
-    def get_candidate_job_ids_for_roles(self, _role_titles: list[str], *, titles: list[str] | None = None, target_location_countries: list[str] | None = None) -> list[str]:
-        # CandidatePool's pile — no extra jobs in this fake.
-        return []
+    def get_cached_pile(self, _user_id: str, **_kw: Any) -> dict[str, Any] | None:
+        return None
 
     def get_all_job_skill_rows(self, *, job_ids: list[str] | None = None) -> list[dict[str, Any]]:
         return [

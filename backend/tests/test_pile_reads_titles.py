@@ -1,108 +1,33 @@
-"""The pile reads a job's title (#74, migration 20261210160000).
+"""The Pile reads every live title via `TitleFilter` + `public.title_scan` (#75).
 
-career-ops scans titles before it judges anything. Myro's pile reached a job
-only through its role family, which comes from skills read off the description,
-so a job with a placeholder description and a title naming no skill was in no
-pile. The person's own words (`targeting.keywords`) now reach every live title.
+Retired in T5: `targeting.keywords`, `live_list.pile_page`, and `public.live_pile`.
+Preserves every invariant from #74/#75:
+- fallback phrases come ONLY from the direction (never saved jobs, never CV)
+- real-description bar stays `MIN_LISTING_JD_CHARS == 300`
+- title-only jobs enter the Pile (and real descriptions break ties)
+- one copy per `(company_name, title_words, place_words)`
+- closed listings leave the scan via `public.listing_is_live(j)`
+- placeholder verdict re-read trigger (`~title-only` / `~text-landed`) stays intact
 """
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Any
 
-from app.repositories import live_list
 from app.services.listing_description import MIN_LISTING_JD_CHARS
-from app.services.matching import pile, targeting
+from app.services.matching import pile, title_filter
 
-MIGRATION = (
+INDEX_MIGRATION = (
     Path(__file__).parents[2]
     / "database/migrations/20261210160000_pile_reads_titles_from_the_scan_index.sql"
 )
-
-
-# ── The person's words ─────────────────────────────────────────────────────
-
-
-def test_words_are_only_the_direction_titles_never_saved_jobs() -> None:
-    profile = {
-        "target_role_titles": ["Program Manager", "program manager", "Technical Account Manager"],
-        "target_roles": ["Project Management"],
-    }
-    words = targeting.keywords(profile)
-
-    assert words == ["Program Manager", "Technical Account Manager"]
-
-
-def test_a_person_who_named_no_title_is_read_by_their_families() -> None:
-    profile = {"target_roles": ["Banking Services"]}
-
-    assert targeting.keywords(profile) == ["Banking Services"]
-
-
-def test_the_cv_is_not_where_the_words_come_from() -> None:
-    profile = {"target_role_titles": ["Data Analyst"], "cv_markdown": "Senior Accountant at Acme"}
-
-    assert targeting.keywords(profile) == ["Data Analyst"]
-
-
-# ── The pile asks for them ─────────────────────────────────────────────────
-
-
-class _PileRepo:
-    def __init__(self) -> None:
-        self.calls: list[dict[str, Any]] = []
-
-    def get_followed_company_names(self, _user_id: str) -> set[str]:
-        return {"Acme"}
-
-    def get_saved_job_titles(self, _user_id: str) -> list[str]:
-        raise AssertionError("saved-job titles must not be read for the pile (T0)")
-
-    def get_candidate_job_ids_for_roles(self, roles: list[str], **kw: Any) -> list[str]:
-        self.calls.append({"roles": list(roles), **kw})
-        return []
-
-
-def test_both_reads_of_the_pile_carry_only_the_direction_titles() -> None:
-    repo = _PileRepo()
-    profile = {"target_role_titles": ["Program Manager"], "target_roles": ["Project Management"]}
-
-    pile.read(repo, "u1", profile)
-
-    assert [call["titles"] for call in repo.calls] == [["Program Manager"]] * 2
-
-
-def test_the_sql_is_sent_the_words() -> None:
-    sent: list[tuple[str, dict[str, Any]]] = []
-
-    class _Db:
-        def rpc(self, name: str, params: dict[str, Any]) -> Any:
-            sent.append((name, params))
-            return type("C", (), {"execute": lambda _self: type("R", (), {"data": [{"job_id": "j1"}]})()})()
-
-    out = live_list.pile_page(_Db(), ["Sales"], titles=[" Key Account Manager ", "Key Account Manager"])  # type: ignore[arg-type]
-
-    assert out == ["j1"]
-    [(name, params)] = sent
-    assert name == "live_pile"
-    assert params["p_titles"] == ["Key Account Manager"]
-
-
-def test_nothing_to_look_for_reads_nothing() -> None:
-    class _Db:
-        def rpc(self, *_a: Any) -> Any:
-            raise AssertionError("no read without families or words")
-
-    assert live_list.pile_page(_Db(), [], titles=[]) == []  # type: ignore[arg-type]
-
-
-# ── What the SQL holds to ──────────────────────────────────────────────────
-
-
-INDEX = MIGRATION
-PILE = (
+TITLE_ONLY_TRIGGER_MIGRATION = (
     Path(__file__).parents[2]
     / "database/migrations/20261211120000_pile_reads_title_only_jobs_once.sql"
+)
+TITLE_SCAN_MIGRATION = (
+    Path(__file__).parents[2]
+    / "database/migrations/20261213110000_title_scan_over_job_search_index.sql"
 )
 
 
@@ -111,70 +36,58 @@ def _code(path: Path) -> str:
     return "\n".join(line for line in text.splitlines() if not line.strip().startswith("--"))
 
 
-def _sql() -> str:
-    """The pile function as it stands: the latest migration that defines it."""
-    return _code(PILE)
+# ── Fallback phrases come strictly from the direction ────────────────────────
+
+
+def test_fallback_uses_only_direction_titles_never_saved_jobs_or_cv() -> None:
+    profile = {
+        "target_role_titles": ["Program Manager", "program manager", "Technical Account Manager"],
+        "target_roles": ["Project Management"],
+        "cv_markdown": "Senior Accountant at Acme",
+    }
+    fb = title_filter.fallback_for(profile)
+    assert fb.positive == ("Program Manager", "Technical Account Manager")
+
+
+def test_a_person_who_named_no_title_falls_back_to_their_families() -> None:
+    fb = title_filter.fallback_for({"target_roles": ["Banking Services"]})
+    assert fb.positive == ("Banking Services",)
+
+
+def test_nothing_to_look_for_scans_nothing() -> None:
+    class _Db:
+        def rpc(self, *_a: Any) -> Any:
+            raise AssertionError("no scan without positive phrases")
+
+    empty = title_filter.TitleFilter(positive=())
+    assert pile.scan_titles(_Db(), empty) == []
+
+
+# ── SQL contracts on job_search_index + title_scan ───────────────────────────
 
 
 def test_a_description_is_what_the_judge_and_the_paste_call_one() -> None:
-    """The index marks a job with a real description by the bar the link
-    reader and the judge use (`listing_description.has_description`)."""
     assert MIN_LISTING_JD_CHARS == 300
-    assert f"length(btrim(coalesce(j.job_description, ''))) >= {MIN_LISTING_JD_CHARS} as has_jd" in _code(INDEX)
-
-
-def test_a_job_with_only_a_title_is_in_the_pile() -> None:
-    """The judge reads such a job on its title since f1761804, so the pile no
-    longer hides it; at equal weight the job with a description goes first."""
-    code = _sql()
-    cand = code.split("with cand as", 1)[1].split("), once as", 1)[0]
-    assert "has_jd\n" not in cand.split("where", 1)[1]
-    assert "order by capped.weight desc, capped.has_jd desc, capped.last_verified_live_at desc nulls last" in code
+    assert f"length(btrim(coalesce(j.job_description, ''))) >= {MIN_LISTING_JD_CHARS} as has_jd" in _code(TITLE_SCAN_MIGRATION)
 
 
 def test_one_role_at_one_company_in_one_place_is_read_once() -> None:
-    code = _sql()
-    assert "partition by coalesce(cand.company_name, ''), cand.title_words, cand.place_words" in code
+    code = _code(TITLE_SCAN_MIGRATION)
+    assert "partition by coalesce(matched.company_name, ''), matched.title_words, matched.place_words" in code
     assert "where once.copy = 1" in code
 
 
-def test_a_title_enters_from_any_family_and_orders_the_page() -> None:
-    code = _sql()
-    assert "s.role_family = any(coalesce(p_families, array[]::text[]))\n         or s.title_words && v_recall" in code
-
-
-def test_a_direction_with_no_family_is_read_by_all_its_words() -> None:
-    code = _sql()
-    assert "where u.share <= 0.05\n      or cardinality(coalesce(p_families, array[]::text[])) = 0" in code
-
-
-def test_a_listing_closed_since_the_index_was_built_leaves_the_page() -> None:
-    code = _sql()
-    tail = code.split("page as materialized", 1)[1]
-    assert "public.listing_is_live(j)" in tail
+def test_a_listing_closed_since_the_index_was_built_leaves_the_scan() -> None:
+    code = _code(TITLE_SCAN_MIGRATION)
+    assert "public.listing_is_live(j)" in code
 
 
 def test_verdicts_read_without_a_description_are_read_again() -> None:
     """Old placeholder verdicts, and every verdict on a job whose text lands
     later, stop being current by the same bar."""
-    code = _sql()
+    code = _code(TITLE_ONLY_TRIGGER_MIGRATION)
     assert f"length(btrim(coalesce(j.job_description, ''))) < {MIN_LISTING_JD_CHARS}" in code
     assert f"length(btrim(coalesce(old.job_description, ''))) < {MIN_LISTING_JD_CHARS}" in code
     assert f"length(btrim(coalesce(new.job_description, ''))) >= {MIN_LISTING_JD_CHARS}" in code
     assert "set eval_context_hash = m.eval_context_hash || '~title-only'" in code
     assert "set eval_context_hash = m.eval_context_hash || '~text-landed'" in code
-
-
-def test_a_direction_with_titles_and_no_family_has_a_pile() -> None:
-    """28 people named a role title whose family was later emptied. Their
-    words are the whole way in (`live_pile` widens on every word)."""
-    repo = _PileRepo()
-    pile.read(repo, "u1", {"target_role_titles": ["Relationship Manager"]})
-    assert repo.calls and repo.calls[-1]["roles"] == []
-    assert repo.calls[-1]["titles"][0] == "Relationship Manager"
-
-
-def test_no_direction_has_no_pile() -> None:
-    repo = _PileRepo()
-    assert pile.read(repo, "u1", {}).ids == []
-    assert repo.calls == []

@@ -382,10 +382,14 @@ class _ListRepo:
     def get_user_match_stack(self, _user_id: str) -> list[dict[str, Any]]:
         return [dict(r) for r in self.rows]
 
-    def get_candidate_job_ids_for_roles(self, roles: list[str], **kw: Any) -> list[str]:
-        self.asked["roles"] = roles
-        self.asked["limit"] = kw.get("limit")
-        return []
+    def get_cached_pile(self, user_id: str, **_kw: Any) -> dict[str, Any] | None:
+        self.asked["cached_pile_user_id"] = user_id
+        return {
+            "pile_id": "pid-feed",
+            "followed_ids": [],
+            "rest_ids": [r["job_id"] for r in self.rows],
+            "followed_companies": [],
+        }
 
     def record_recommendation_exposures(self, _u: str, rows: list[dict], *, surface: str) -> int:
         return len(rows)
@@ -457,8 +461,7 @@ def test_the_endpoint_opens_the_aspiration_pile_not_the_overlap_shortlist() -> N
     _get_feed(repo)
 
     assert repo.asked["user_id"] == "u1"
-    assert repo.asked["roles"] == ["Data Engineer"]
-    assert repo.asked["limit"] == 1000
+    assert repo.asked["cached_pile_user_id"] == "u1"
 
 
 def test_the_endpoint_takes_no_filters() -> None:

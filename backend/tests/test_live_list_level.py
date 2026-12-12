@@ -1,13 +1,13 @@
-"""The pile carries the person's year span to the SQL (migrations 20261127120000
-and 20261210160000), and a caller without one sends no level."""
+"""The Pile carries the person's year span to `public.title_scan` (#75 T2/T5),
+and a caller without one sends no level."""
 
 from __future__ import annotations
 
 from typing import Any
 
-from app.repositories import live_list
-from app.repositories.jobs import JobsRepository
 from app.services.job_eligibility import person_year_span
+from app.services.matching import pile
+from app.services.matching.title_filter import TitleFilter
 
 
 class _Rpc:
@@ -23,32 +23,35 @@ class _Rpc:
 
     @property
     def data(self) -> list[dict[str, Any]]:
-        return [{"job_id": "j1"}]
+        return [{"job_id": "j1", "company_name": "Acme", "title_score": 2.5, "hit_count": 1, "boosted": False, "has_jd": True}]
 
 
 def test_a_year_span_becomes_the_top_and_the_centre() -> None:
     db = _Rpc()
-    ids = live_list.pile_page(db, ["Banking Services"], year_span=(-1.0, 1.0), limit=50)  # type: ignore[arg-type]
+    tf = TitleFilter(positive=("credit analyst",))
+    hits = pile.scan_titles(db, tf, year_span=(-1.0, 1.0))
 
-    assert ids == ["j1"]
+    assert [h.job_id for h in hits] == ["j1"]
     [(name, params)] = db.calls
-    assert name == "live_pile"
+    assert name == "title_scan"
     assert (params["p_year_hi"], params["p_centre"]) == (1.0, 0.0)
 
 
 def test_no_span_sends_no_level_parameters() -> None:
     db = _Rpc()
-    live_list.pile_page(db, ["Banking Services"], limit=50)  # type: ignore[arg-type]
+    tf = TitleFilter(positive=("credit analyst",))
+    pile.scan_titles(db, tf)
 
     [(_name, params)] = db.calls
     assert "p_year_hi" not in params and "p_centre" not in params
 
 
-def test_the_repository_turns_a_profile_into_its_year_span() -> None:
+def test_scan_for_profile_turns_a_profile_into_its_year_span() -> None:
     db = _Rpc()
+    tf = TitleFilter(positive=("credit analyst",))
     profile = {"target_seniority": "intern", "years_experience": None}
 
-    JobsRepository(db).get_candidate_job_ids_for_roles(["Banking Services"], profile=profile)  # type: ignore[arg-type]
+    pile.scan_for_profile(db, tf, profile)
 
     lo, hi = person_year_span(profile)
     [(_name, params)] = db.calls

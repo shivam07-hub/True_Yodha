@@ -4,15 +4,8 @@ Unions the deterministic selectors so a role-right job reaches the strong-model 
 regardless of how it was found:
 
   * skill-overlap — ``get_candidate_job_ids_for_skills`` + ``get_top_matches`` scoring
-  * the pile      — ``get_candidate_job_ids_for_roles`` (``live_pile``): the person's
-    words (``targeting.keywords``) against every live title, then their families —
-    career-ops' title filter, the same read /market's drain makes (#74)
-
-Semantic retrieval ([[project_semantic_job_retrieval]] Slice 2) unions in here later —
-same seam, same merge. Overlap is a RANKING signal inside the pool, no longer the gate:
-a title-matched job with zero skill overlap still enters (as a zero-overlap member) and
-the strong-model triage does the real selection over the union. This is the "brain is
-boss, overlap only cost-bounds" shape locked for the standardized matcher.
+  * the Pile      — ``pile_ids`` from ``matching.pile`` (``title_scan`` + RRF fusion,
+    #75 §6.5): the same ordered Pile that `/market`'s drain reads.
 """
 from __future__ import annotations
 
@@ -82,33 +75,17 @@ def assemble(
     repo: Any,
     overlap_jobs: list[dict[str, Any]],
     *,
-    families: list[str] = (),
-    words: list[str] | None = None,
     pile_ids: list[str] | None = None,
-    target_location_countries: list[str] | None = None,
     pool_size: int,
     exclude_ids: set[str] | None = None,
     eligibility_profile: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
-    """Union the caller's overlap-scored jobs with the Pile.
+    """Union the caller's overlap-scored jobs with the Pile (#75 §6.5).
 
-    When `pile_ids` is supplied (from `pile.ensure_for_worker`), Match Run
-    reads the exact same fused Pile as `/market` (#75 §6.5). Falls back to
-    legacy `get_candidate_job_ids_for_roles` only for older test doubles until
-    T5 retires it. Fails open — an error leaves the overlap pool intact.
+    `pile_ids` comes from `pile.ensure_for_worker`, so Match Run reads the exact
+    same fused Pile as `/market`. Fails open if `pile_ids` is empty.
     """
-    if pile_ids is not None:
-        title_ids = list(pile_ids)
-    else:
-        if not families and not words:
-            return overlap_jobs[:pool_size]
-        try:
-            title_ids = repo.get_candidate_job_ids_for_roles(
-                families, titles=words or None, target_location_countries=target_location_countries
-            )
-        except Exception as exc:  # noqa: BLE001 — the title selector must never break a run
-            logger.warning("metric candidate_pool.title_selector_failed error=%s", exc)
-            return overlap_jobs[:pool_size]
+    title_ids = list(pile_ids or [])
     if not title_ids:
         return overlap_jobs[:pool_size]
     have = {j["job_id"] for j in overlap_jobs}

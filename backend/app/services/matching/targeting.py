@@ -115,29 +115,6 @@ def direction_vocabulary(jobs_repo: Any, families: list[str] | None) -> frozense
         return frozenset()
 
 
-def keywords(profile: dict[str, Any]) -> list[str]:
-    """The person's direction titles for the pile (#75 T0).
-
-    Only their named role titles (or families when they named none). Never
-    saved-job titles (whose employer requisition codes and city names flooded
-    the rarity weight, #75 §3) and never the CV's titles (a CV says where a
-    person has been, the direction where they are going).
-    """
-    from app.services.direction import of
-
-    direction = of(profile)
-    named = list(direction.titles or direction.families)
-    out: list[str] = []
-    seen: set[str] = set()
-    for text in named:
-        cleaned = text.strip()
-        key = cleaned.casefold()
-        if key and key not in seen:
-            seen.add(key)
-            out.append(cleaned)
-    return out
-
-
 def for_ranking(jobs_repo: Any, user_id: str) -> TargetingBrief:
     """Brief for the match pipeline. `jobs_repo` keeps owning the targeting
     SELECT + cv_markdown; memory joins from the same client when present

@@ -53,56 +53,30 @@ def test_merge_no_title_candidates_returns_overlap_capped() -> None:
 # ── assemble ────────────────────────────────────────────────────────────────────
 
 class _FakeRepo:
-    def __init__(self, title_ids: list[str], *, raise_on_roles: bool = False) -> None:
-        self._title_ids = title_ids
-        self._raise = raise_on_roles
-        self.roles_called_with: Any = None
-
-    def get_candidate_job_ids_for_roles(self, role_titles, *, titles=None, target_location_countries=None):
-        self.roles_called_with = (role_titles, target_location_countries)
-        self.words_called_with = titles
-        if self._raise:
-            raise RuntimeError("selector down")
-        return self._title_ids
-
     def get_jobs_by_ids(self, job_ids):
         return [_meta(jid) for jid in job_ids]
 
 
-def test_assemble_unions_title_selector_onto_overlap() -> None:
-    repo = _FakeRepo(["t1", "t2", "o1"])  # o1 already in overlap → deduped
+def test_assemble_unions_pile_onto_overlap() -> None:
+    repo = _FakeRepo()
     overlap = [_overlap("o1", 88)]
     pool = candidate_pool.assemble(
-        repo, overlap, families=["Software Engineer"],
-        target_location_countries=["india"], pool_size=10,
+        repo, overlap, pile_ids=["t1", "t2", "o1"], pool_size=10,
     )
     ids = {j["job_id"] for j in pool}
     assert ids == {"o1", "t1", "t2"}
-    assert repo.roles_called_with == (["Software Engineer"], ["india"])
 
 
-def test_assemble_no_roles_returns_overlap_only() -> None:
-    repo = _FakeRepo(["t1"])
+def test_assemble_empty_pile_returns_overlap_only() -> None:
+    repo = _FakeRepo()
     overlap = [_overlap("o1", 88)]
     pool = candidate_pool.assemble(
-        repo, overlap, families=[], target_location_countries=None, pool_size=10,
+        repo, overlap, pile_ids=[], pool_size=10,
     )
     assert [j["job_id"] for j in pool] == ["o1"]
-    assert repo.roles_called_with is None  # selector never queried
 
 
-def test_assemble_fails_open_when_selector_errors() -> None:
-    # A title-selector failure must never break a run — fall back to the overlap pool.
-    repo = _FakeRepo([], raise_on_roles=True)
-    overlap = [_overlap("o1", 88), _overlap("o2", 70)]
-    pool = candidate_pool.assemble(
-        repo, overlap, families=["Software Engineer"],
-        target_location_countries=None, pool_size=10,
-    )
-    assert [j["job_id"] for j in pool] == ["o1", "o2"]
-
-
-def test_assemble_never_adds_cross_band_or_senior_title_candidates() -> None:
+def test_assemble_respects_exclude_ids_and_eligibility_filter() -> None:
     class _EligibilityRepo(_FakeRepo):
         def get_jobs_by_ids(self, job_ids):
             return [
@@ -115,12 +89,12 @@ def test_assemble_never_adds_cross_band_or_senior_title_candidates() -> None:
                 for job_id in job_ids
             ]
 
-    repo = _EligibilityRepo(["vp1"])
+    repo = _EligibilityRepo()
     pool = candidate_pool.assemble(
         repo,
         [_overlap("policy1", 88)],
-        families=["Policy Researcher"],
-        target_location_countries=None,
+        pile_ids=["vp1", "excluded1"],
+        exclude_ids={"excluded1"},
         pool_size=10,
         eligibility_profile={
             "target_career_band": "research_people_public_impact",
@@ -130,20 +104,9 @@ def test_assemble_never_adds_cross_band_or_senior_title_candidates() -> None:
     assert [job["job_id"] for job in pool] == ["policy1"]
 
 
-def test_assemble_reads_the_person_s_words() -> None:
-    """The pile Match Run unions is the one /market reads: words, then families."""
-    repo = _FakeRepo(["t1"])
-    candidate_pool.assemble(
-        repo, [], families=["Sales"], words=["Relationship Manager"],
-        target_location_countries=None, pool_size=10,
-    )
-    assert repo.words_called_with == ["Relationship Manager"]
-
-
-def test_assemble_with_words_and_no_family_still_reads_the_pile() -> None:
-    repo = _FakeRepo(["t1"])
+def test_assemble_uses_pile_ids_even_with_empty_overlap() -> None:
+    repo = _FakeRepo()
     pool = candidate_pool.assemble(
-        repo, [], families=[], words=["Relationship Manager"],
-        target_location_countries=None, pool_size=10,
+        repo, [], pile_ids=["t1", "t2"], pool_size=10,
     )
-    assert [j["job_id"] for j in pool] == ["t1"]
+    assert [j["job_id"] for j in pool] == ["t1", "t2"]

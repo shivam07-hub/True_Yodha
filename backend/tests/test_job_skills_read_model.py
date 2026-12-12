@@ -124,8 +124,6 @@ class _FakeDB:
             )
         if name == "candidate_jobs_for_user":
             return _FakeRpcCall(_fake_candidate_jobs(self._tables, params))
-        if name == "live_pile":
-            return _FakeRpcCall(_fake_live_pile(self._tables, params))
         raise NotImplementedError(name)
 
 
@@ -184,31 +182,6 @@ def _fake_candidate_jobs(
         if len(out) >= limit:
             break
     return out
-
-
-def _fake_live_pile(
-    tables: dict[str, list[dict[str, Any]]],
-    params: dict[str, Any],
-) -> list[dict[str, Any]]:
-    families = set(params.get("p_families") or [])
-    countries = [str(c).strip().lower() for c in (params.get("p_countries") or []) if str(c).strip()]
-    limit = int(params.get("p_limit") or 400)
-    rows = [
-        job for job in tables.get("jobs", [])
-        if job.get("role_family") in families
-        and job.get("is_active") is True
-        and job.get("listing_confidence") == "active"
-    ]
-    if countries:
-        kept = []
-        for job in rows:
-            country = (job.get("location_country") or "").strip().lower()
-            mode = (job.get("location_mode") or "").strip().lower()
-            if (country and country in countries) or (not country and mode in ("remote", "hybrid")):
-                kept.append(job)
-        rows = kept
-    rows.sort(key=lambda job: job.get("last_verified_live_at") or "", reverse=True)
-    return [{"job_id": job["job_id"]} for job in rows[:limit] if job.get("job_id")]
 
 
 def test_fetch_job_skill_rows_respects_primary_filter_across_pages() -> None:
@@ -679,88 +652,6 @@ def test_get_candidate_job_ids_for_skills_filters_by_location() -> None:
     )
 
     assert set(result) == {"india-onsite", "remote-blank"}
-
-
-# ---------------------------------------------------------------------------
-# get_candidate_job_ids_for_roles — the pile (families or the person's words)
-# ---------------------------------------------------------------------------
-
-def _roles_jobs_db(jobs: list[dict[str, Any]]) -> "_FakeDB":
-    return _FakeDB({"jobs": jobs})
-
-
-def test_get_candidate_job_ids_for_roles_selects_the_family_not_the_title() -> None:
-    # The selector reads `role_family` — the column the user's target was resolved
-    # from — not the words of the target's name against the title. j3's title looks
-    # like a match and is not one; j2's title looks like nothing and IS one. A
-    # family name is not a search query: measured 2026-09-09, "Artificial
-    # Intelligence and Machine Learning (AI/ML)" matched 0 titles against the 2,152
-    # jobs actually in it.
-    db = _roles_jobs_db([
-        {"job_id": "j1", "job_title": "Software Engineer II", "role_family": "Software Development",
-         "is_active": True, "listing_confidence": "active", "last_seen": _fresh_marker(1)},
-        {"job_id": "j2", "job_title": "Custom Application Developer", "role_family": "Software Development",
-         "is_active": True, "listing_confidence": "active", "last_seen": _fresh_marker(2)},
-        {"job_id": "j3", "job_title": "Software Sales Engineer", "role_family": "General Sales Practices",
-         "is_active": True, "listing_confidence": "active", "last_seen": _fresh_marker(1)},
-        {"job_id": "j4", "job_title": "Data Analyst", "role_family": "Data Analysis",
-         "is_active": True, "listing_confidence": "active", "last_seen": _fresh_marker(1)},
-    ])
-    result = JobsRepository(db).get_candidate_job_ids_for_roles(["Software Development"])
-    assert set(result) == {"j1", "j2"}
-
-
-def test_get_candidate_job_ids_for_roles_drops_untrusted_not_old_listings() -> None:
-    db = _roles_jobs_db([
-        {"job_id": "j1", "job_title": "Software Engineer", "role_family": "Software Development",
-         "is_active": True, "listing_confidence": "active", "last_seen": _fresh_marker(1)},
-        {"job_id": "j2", "job_title": "Software Engineer", "role_family": "Software Development",
-         "is_active": True, "listing_confidence": "active", "last_seen": _fresh_marker(90)},
-        {"job_id": "j3", "job_title": "Software Engineer", "role_family": "Software Development",
-         "is_active": False, "listing_confidence": "closed", "last_seen": _fresh_marker(1)},
-        {"job_id": "j4", "job_title": "Software Engineer", "role_family": "Software Development",
-         "is_active": True, "listing_confidence": "uncertain", "last_seen": _fresh_marker(1)},
-    ])
-    result = JobsRepository(db).get_candidate_job_ids_for_roles(["Software Development"])
-    assert result == ["j1", "j2"]
-
-
-def test_get_candidate_job_ids_for_roles_trusts_verifier_over_scraper_age() -> None:
-    db = _roles_jobs_db([{
-        "job_id": "j1",
-        "job_title": "Software Engineer",
-        "role_family": "Software Development",
-        "is_active": True,
-        "listing_confidence": "active",
-        "last_seen": _fresh_marker(90),
-    }])
-
-    result = JobsRepository(db).get_candidate_job_ids_for_roles(["Software Development"])
-
-    assert result == ["j1"]
-
-
-def test_get_candidate_job_ids_for_roles_no_roles_returns_empty() -> None:
-    db = _roles_jobs_db([
-        {"job_id": "j1", "job_title": "Software Engineer", "role_domain": "",
-         "is_active": True, "listing_confidence": "active", "last_seen": _fresh_marker(1)},
-    ])
-    assert JobsRepository(db).get_candidate_job_ids_for_roles([]) == []
-
-
-def test_get_candidate_job_ids_for_roles_filters_by_location() -> None:
-    db = _roles_jobs_db([
-        {"job_id": "j1", "job_title": "Software Engineer", "role_family": "Software Development",
-         "is_active": True, "listing_confidence": "active", "last_seen": _fresh_marker(1),
-         "location_country": "india", "location_mode": "onsite"},
-        {"job_id": "j2", "job_title": "Software Engineer", "role_family": "Software Development",
-         "is_active": True, "listing_confidence": "active", "last_seen": _fresh_marker(1),
-         "location_country": "usa", "location_mode": "onsite"},
-    ])
-    result = JobsRepository(db).get_candidate_job_ids_for_roles(
-        ["Software Development"], target_location_countries=["india"]
-    )
-    assert result == ["j1"]
 
 
 # ---------------------------------------------------------------------------

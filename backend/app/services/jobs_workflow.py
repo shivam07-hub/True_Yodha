@@ -446,13 +446,6 @@ async def compute_job_matches(
     # `llm_provider` arg is a test-only override; production owns the provider here so
     # no caller can pass gemma into a ranking path (feedback_no_cheap_models_judgment).
     provider = llm_provider or get_judgment_provider()
-    # The pile: role-right jobs the skill overlap missed still reach the brain.
-    # It reads the RESOLVED families and the direction's titles
-    # (`targeting.keywords`, #75 T0) against every live title, the same read
-    # /market's drain makes.
-    aim = direction.of(profile)
-    pile_families = list(aim.families)
-    pile_words = targeting.keywords(profile) if aim.is_set else []
     excluded_set = set(excluded_job_ids or [])
 
     # Two-phase persist. The per-job reasoning below is the 166-220s a user watches
@@ -543,10 +536,7 @@ async def compute_job_matches(
             pool_augmenter=lambda overlap_jobs: candidate_pool.assemble(
                 repo,
                 overlap_jobs,
-                families=pile_families,
-                words=pile_words,
                 pile_ids=worker_pile_ids,
-                target_location_countries=target_countries,
                 pool_size=MATCH_TRIAGE_POOL,
                 exclude_ids=excluded_set,
                 eligibility_profile=profile,

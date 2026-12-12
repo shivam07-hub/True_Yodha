@@ -1,13 +1,16 @@
-"""T3 Offline Replay Harness (#75) — the permanent gate for Pile ordering.
+"""Pile Order Offline Replay Harness (#75 T3/T5) — the permanent gate for Pile ordering.
 
-Races four orderings head-to-head on stored verdicts of 10+ real directions
+Races three orderings head-to-head on stored verdicts of 10+ real directions
 (zero extra judge calls; strictly anonymized — never prints any person's name,
 email, saved jobs, or user ID):
 
-  1. `live_pile`    — today's SQL baseline
-  2. `title_only`   — Title Filter phrase + seniority boost rank
-  3. `meaning_only` — Meaning Adapter cosine similarity rank
-  4. `fused`        — Reciprocal-Rank Fusion of Title Rank + Meaning Rank
+  1. `title_only`   — Title Filter phrase + seniority boost rank
+  2. `meaning_only` — Meaning Adapter cosine similarity rank
+  3. `fused`        — Reciprocal-Rank Fusion of Title Rank + Meaning Rank
+
+(The historical `live_pile` SQL baseline was retired in T5 after T3 proved
+`fused` beat `live_pile`, `title_only`, and `meaning_only` across 15 real
+directions on 2026-12-13.)
 
 Metrics reported per direction and macro-averaged across all directions:
   - P@15       share of the first 15 judged roles in the pile that clear 3.5
@@ -32,7 +35,6 @@ from typing import Any
 
 from app.config import settings
 from app.database import get_supabase_admin
-from app.repositories import live_list
 from app.repositories.jobs import JobsRepository
 from app.services import direction, onboarding_service
 from app.services.job_eligibility import person_year_span
@@ -62,7 +64,6 @@ class DirectionCase:
     profile: dict[str, Any]
     judged_all: set[str]
     judged_good: set[str]
-    live_pile_ids: list[str]
     title_hits: list[TitleScanHit]
     meaning_ranks: dict[str, int]
     scan_ms: float
@@ -221,7 +222,6 @@ def _score_cases(
     scale_unvectorized: bool,
 ) -> dict[str, tuple[float, float, float]]:
     totals: dict[str, list[tuple[float, float, float]]] = {
-        "live_pile": [],
         "title_only": [],
         "meaning_only": [],
         "fused": [],
@@ -248,7 +248,6 @@ def _score_cases(
         )
         fused_ids = [h.job_id for h in fused_hits]
 
-        totals["live_pile"].append(_evaluate_order(case.live_pile_ids, case.judged_good, case.judged_all))
         totals["title_only"].append(_evaluate_order(title_ids, case.judged_good, case.judged_all))
         totals["meaning_only"].append(_evaluate_order(meaning_ids, case.judged_good, case.judged_all))
         totals["fused"].append(_evaluate_order(fused_ids, case.judged_good, case.judged_all))
@@ -301,17 +300,8 @@ def main() -> int:
 
     cases: list[DirectionCase] = []
     for idx, (_uid, prof, judged_all, judged_good) in enumerate(raw_cases, start=1):
-        aim = direction.of(prof)
         countries = prof.get("target_location_countries") or None
         span = person_year_span(prof)
-        lp_ids = live_list.pile_page(
-            db,
-            list(aim.families),
-            titles=targeting.keywords(prof),
-            countries=countries,
-            year_span=span,
-            limit=1000,
-        )
         tf = _load_or_draft_filter(
             prof,
             cache_path=args.cache,
@@ -326,7 +316,6 @@ def main() -> int:
         meaning_ms = (time.perf_counter() - t1) * 1000.0
         hit_ids = {h.job_id for h in hits}
         good_in_scan = len(judged_good & hit_ids)
-        good_in_lp = len(judged_good & set(lp_ids))
 
         cases.append(
             DirectionCase(
@@ -334,7 +323,6 @@ def main() -> int:
                 profile=prof,
                 judged_all=judged_all,
                 judged_good=judged_good,
-                live_pile_ids=lp_ids,
                 title_hits=hits,
                 meaning_ranks=meaning_ranks,
                 scan_ms=scan_ms,
@@ -343,9 +331,9 @@ def main() -> int:
         )
         print(
             f"  dir-{idx:02d}: judged={len(judged_all)} good={len(judged_good)} "
-            f"(in_lp={good_in_lp} in_scan={good_in_scan}) "
+            f"(in_scan={good_in_scan}) "
             f"tf={tf.source}({len(tf.positive)}+/{len(tf.negative)}-) "
-            f"live_pile={len(lp_ids)} title_scan={len(hits)} vec={len(meaning_ranks)} "
+            f"title_scan={len(hits)} vec={len(meaning_ranks)} "
             f"scan={scan_ms:.0f}ms meaning={meaning_ms:.0f}ms"
         )
 
@@ -370,7 +358,7 @@ def main() -> int:
     )
     print("\n=== Macro-Average Across Real Directions ===")
     print(f"{'Order':14s} {'P@15':>8s} {'P@50':>8s} {'Recall@100':>12s}")
-    for name in ("live_pile", "title_only", "meaning_only", "fused"):
+    for name in ("title_only", "meaning_only", "fused"):
         p15, p50, r100 = summary[name]
         print(f"{name:14s} {p15:8.1%} {p50:8.1%} {r100:12.1%}")
 
@@ -378,9 +366,9 @@ def main() -> int:
     beats_all = all(
         (fused[0] >= summary[base][0] and fused[1] >= summary[base][1] and fused[2] >= summary[base][2])
         and (fused[0] > summary[base][0] or fused[1] > summary[base][1] or fused[2] > summary[base][2])
-        for base in ("live_pile", "title_only", "meaning_only")
+        for base in ("title_only", "meaning_only")
     )
-    print(f"\nGate (fused beats live_pile, title_only, meaning_only): {'PASS' if beats_all else 'FAIL'}")
+    print(f"\nGate (fused beats title_only, meaning_only): {'PASS' if beats_all else 'FAIL'}")
     return 0 if beats_all else 2
 
 

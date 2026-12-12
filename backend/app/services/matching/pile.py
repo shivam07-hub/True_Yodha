@@ -1,29 +1,20 @@
-"""The /market pile in the order List Reading reads it (ADR-0027, #72 M0).
+"""The One Deep Pile module (#75 §6, ADR-0027, #72 M0).
 
-One place answers "which jobs, in what order" for both readers of the pile: the
-drain that judges it (`feed_warm.run_feed_warm`) and the list that reports how
-much of it is read (`published_list.assemble`). Before this each built the pile
-itself, so a change to one would have let the list and the drain disagree.
+One place answers "which jobs, in what order" for every reader of the Pile:
+the drain (`feed_warm.run_feed_warm`), the list (`published_list.assemble`),
+the Return door (`list_reread`), and Match Run (`jobs_workflow` +
+`candidate_pool`).
 
-**Followed companies first (Shivam, 2026-12-02).** Live jobs at companies the
-person follows, inside their role families, country and level, lead the pile and
-are read even when the list is already full. The same judge and the same
-3.5 bar decide whether they reach the list.
-
-They are read for those companies before the ordinary page cut, so a followed
-company's role is found however deep it sits in the family; and each company
-contributes at most `FOLLOWED_PER_COMPANY`, newest first, so one employer with
-hundreds of openings cannot flood the list or the judge (measured 2026-12-03:
-three followed names in two families returned 493 live jobs).
-
-**The person's words come first after that (#74, 2026-12-10).** career-ops scans
-a listing's title before it judges it. Until now the pile reached a job only
-through its family, computed from skills read off the description, so a job with
-a placeholder description and a title naming no skill was in no pile, and a job
-filed under another family was never read whatever its title said. The pile now
-reads the person's words (`targeting.keywords`) against every live title:
-strongest wording first, family jobs after, and a title with a rare word enters
-from any family.
+- **Followed companies first (#72 M0, Decision 6):** live jobs at followed
+  companies matching the direction's Title Filter lead the Pile (capped per
+  company by `FOLLOWED_PER_COMPANY`) and are judged even when the list is full.
+- **Title Filter + Title Scan (#75 T1–T2):** every live title in country/level
+  scope is read against the direction's `TitleFilter` (`positive`, `negative`,
+  `seniority_boost`) via `public.title_scan(...)` in a worker — never on an
+  HTTP read path.
+- **Reciprocal-Rank Fusion (#75 T3, Decision 5):** `rest` combines Title rank
+  and `MeaningAdapter` rank (`pile_order.fuse_ranks`), cached in
+  `public.user_piles` (#75 T4) for instant `/market` reads (~1 ms).
 """
 from __future__ import annotations
 
@@ -36,7 +27,7 @@ from typing import Any
 
 from app.services import direction, onboarding_service
 from app.services.job_eligibility import person_year_span
-from app.services.matching import targeting, title_filter
+from app.services.matching import title_filter
 from app.services.matching.title_filter import TitleFilter
 
 logger = logging.getLogger(__name__)
@@ -45,18 +36,15 @@ logger = logging.getLogger(__name__)
 PILE_CACHE_TTL_SECONDS = 3600
 
 #: Most jobs any one followed company puts at the front of the pile. The rest of
-#: its jobs stay in the ordinary pile at their place by freshness.
+#: its jobs stay in the ordinary pile at their fused rank.
 FOLLOWED_PER_COMPANY = 10
-
-#: The ordinary pile: this many, the person's wording first (ADR-0027).
-ASPIRATION_READ = 1000
 
 
 @dataclass(frozen=True)
 class Pile:
     #: At followed companies; read first, and even when the list is full.
     followed: list[str]
-    #: The ordinary pile, the person's wording first, without the followed block.
+    #: The ordinary pile, ordered by fused Title + Meaning rank, without followed.
     rest: list[str]
     #: The company names the person follows, as stored. A card at one of them
     #: says so (`published_list._card`).
@@ -65,45 +53,6 @@ class Pile:
     @property
     def ids(self) -> list[str]:
         return self.followed + self.rest
-
-
-def read(repo: Any, user_id: str, profile: dict[str, Any]) -> Pile:
-    """The pile for this person's families and words, followed companies first.
-
-    A direction with role titles and no family is read by its words alone
-    (`live_pile` widens on every word when no family is given); a person with
-    neither has no pile."""
-    names = (
-        sorted(repo.get_followed_company_names(user_id))
-        if hasattr(repo, "get_followed_company_names") else []
-    )
-    aim = direction.of(profile)
-    if not aim.is_set:
-        return Pile(followed=[], rest=[], companies=frozenset(names))
-    roles = list(aim.families)
-    words = targeting.keywords(profile)
-    countries = profile.get("target_location_countries") or None
-    followed = _ids(repo.get_candidate_job_ids_for_roles(
-        roles,
-        titles=words,
-        target_location_countries=countries,
-        profile=profile,
-        limit=FOLLOWED_PER_COMPANY * len(names),
-        companies=names,
-        per_company=FOLLOWED_PER_COMPANY,
-    )) if names else []
-    lead = set(followed)
-    rest = [
-        job_id for job_id in _ids(repo.get_candidate_job_ids_for_roles(
-            roles,
-            titles=words,
-            target_location_countries=countries,
-            profile=profile,
-            limit=ASPIRATION_READ,
-        ))
-        if job_id not in lead
-    ]
-    return Pile(followed=followed, rest=rest, companies=frozenset(names))
 
 
 def _ids(raw: list[Any] | None) -> list[str]:
@@ -558,13 +507,11 @@ async def ensure_for_worker(
 
     admin_db = getattr(repo, "admin_db", None)
     if admin_db is None or not hasattr(admin_db, "rpc"):
-        # Unit-test fake repo without a Supabase client: prefer cached pile fake
-        # if provided, otherwise fall back cleanly to legacy `read`.
         if hasattr(repo, "get_cached_pile"):
             row = repo.get_cached_pile(user_id, track_id=track_id)
             if row:
                 return CachedPile.from_row(row)
-        return read(repo, user_id, profile)
+        return CachedPile(pile_id="", followed=[], rest=[], companies=frozenset(names))
 
     from app.repositories.title_filters import TitleFiltersRepository
 

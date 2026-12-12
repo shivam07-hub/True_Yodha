@@ -207,10 +207,8 @@ def test_a_shortlist_cached_under_the_current_context_still_costs_nothing(monkey
     assert repo.persisted == []
 
 
-def test_one_batch_is_not_the_pile() -> None:
-    from app.services.matching.pile import ASPIRATION_READ
-
-    assert feed_warm.DRAIN_BATCH < ASPIRATION_READ
+def test_one_batch_is_smaller_than_one_full_list() -> None:
+    assert feed_warm.DRAIN_BATCH < published_list.LIST_FULL
 
 
 def test_enqueue_feed_warm_queues_the_job_and_does_not_rank(monkeypatch: Any) -> None:
@@ -269,9 +267,13 @@ def test_the_drain_finishes_on_the_cv_it_started_with(monkeypatch: Any) -> None:
             assert baseline_id == 1
             return "the cv this read started with"
 
-        def get_candidate_job_ids_for_roles(self, roles: list[str], **_kw: Any) -> list[str]:
-            assert roles == ["Data Engineer"]
-            return [f"j{i}" for i in range(20)]
+        def get_cached_pile(self, _user_id: str, **_kw: Any) -> dict[str, Any]:
+            return {
+                "pile_id": "pid-cv",
+                "followed_ids": [],
+                "rest_ids": [f"j{i}" for i in range(20)],
+                "followed_companies": [],
+            }
 
         def get_shown_verdict_keys(self, _user_id: str, *, floor: float) -> list[dict[str, Any]]:
             return []
@@ -322,8 +324,13 @@ def test_an_unwatched_drain_tells_the_bell_only_what_the_list_will_show(monkeypa
         def get_latest_baseline_id(self, _user_id: str) -> int:
             return 1
 
-        def get_candidate_job_ids_for_roles(self, _roles: list[str], **_kw: Any) -> list[str]:
-            return ["keep", "skip", "chennai"]
+        def get_cached_pile(self, _user_id: str, **_kw: Any) -> dict[str, Any]:
+            return {
+                "pile_id": "pid-bell",
+                "followed_ids": [],
+                "rest_ids": ["keep", "skip", "chennai"],
+                "followed_companies": [],
+            }
 
         def get_shown_verdict_keys(self, _user_id: str, *, floor: float) -> list[dict[str, Any]]:
             return []
@@ -382,8 +389,13 @@ def test_a_drain_someone_is_watching_does_not_ring_the_bell(monkeypatch: Any) ->
         def get_latest_baseline_id(self, _user_id: str) -> int:
             return 1
 
-        def get_candidate_job_ids_for_roles(self, _roles: list[str], **_kw: Any) -> list[str]:
-            return ["a"]
+        def get_cached_pile(self, _user_id: str, **_kw: Any) -> dict[str, Any]:
+            return {
+                "pile_id": "pid-watched",
+                "followed_ids": [],
+                "rest_ids": ["a"],
+                "followed_companies": [],
+            }
 
         def get_shown_verdict_keys(self, _user_id: str, *, floor: float) -> list[dict[str, Any]]:
             return []
@@ -477,8 +489,13 @@ def test_a_returning_drain_rereads_the_cards_on_the_list_first(monkeypatch: Any)
         def get_latest_baseline_id(self, _user_id: str) -> int:
             return 1
 
-        def get_candidate_job_ids_for_roles(self, _roles: list[str], **_kw: Any) -> list[str]:
-            return ["pool-a", "pool-b", "on-list-low"]
+        def get_cached_pile(self, _user_id: str, **_kw: Any) -> dict[str, Any]:
+            return {
+                "pile_id": "pid-stale",
+                "followed_ids": [],
+                "rest_ids": ["pool-a", "pool-b", "on-list-low"],
+                "followed_companies": [],
+            }
 
         def get_shown_verdict_keys(self, _user_id: str, *, floor: float) -> list[dict[str, Any]]:
             # "outside-pool" is on their list and no longer in the pool window.
@@ -537,8 +554,13 @@ def _list_reading_repo(cleared: int, pile: list[str], stale: list[str] | None = 
         def get_latest_baseline_id(self, _user_id: str) -> int:
             return 1
 
-        def get_candidate_job_ids_for_roles(self, _roles: list[str], **_kw: Any) -> list[str]:
-            return [f"good-{i}" for i in range(cleared)] + list(pile)
+        def get_cached_pile(self, _user_id: str, **_kw: Any) -> dict[str, Any]:
+            return {
+                "pile_id": "pid-lr",
+                "followed_ids": [],
+                "rest_ids": [f"good-{i}" for i in range(cleared)] + list(pile),
+                "followed_companies": [],
+            }
 
         def get_shown_verdict_keys(self, _user_id: str, *, floor: float) -> list[dict[str, Any]]:
             return [{"job_id": j, "overall_score": 4.0, "recommendation": "Apply",
@@ -735,10 +757,8 @@ def test_the_read_more_route_starts_the_drain_and_does_not_rank(monkeypatch: Any
 
 
 def test_the_drain_asks_for_a_pile_within_the_persons_reach(monkeypatch: Any) -> None:
-    """The judge reads only roles the list could show: the pile request carries
-    the profile, so the repository admits by the person's year span
-    (migration 20261127120000). A 0-year student's pile used to be mostly roles
-    asking 5+ years, judged and then hidden."""
+    """The judge reads only roles the list could show: `ensure_for_worker`
+    receives the full profile so `title_scan` admits by the person's year span."""
     asked: dict[str, Any] = {}
 
     class _Repo:
@@ -747,10 +767,6 @@ def test_the_drain_asks_for_a_pile_within_the_persons_reach(monkeypatch: Any) ->
 
         def get_latest_baseline_id(self, _user_id: str) -> int:
             return 1
-
-        def get_candidate_job_ids_for_roles(self, roles: list[str], **kw: Any) -> list[str]:
-            asked.update(kw)
-            return ["j1"]
 
         def get_shown_verdict_keys(self, _user_id: str, *, floor: float) -> list[dict[str, Any]]:
             return []
@@ -761,9 +777,16 @@ def test_the_drain_asks_for_a_pile_within_the_persons_reach(monkeypatch: Any) ->
         def get_user_match_stack(self, _user_id: str) -> list[dict[str, Any]]:
             return []
 
+    async def _ensure(_repo: Any, _uid: str, profile: dict[str, Any], **_kw: Any) -> Any:
+        asked["profile"] = dict(profile)
+        return feed_warm.pile.CachedPile(
+            pile_id="pid-reach", followed=[], rest=["j1"], companies=frozenset()
+        )
+
     async def _warm(_repo: Any, _provider: Any, _user_id: str, ids: list[str], **_kw: Any) -> int:
         return len(ids)
 
+    monkeypatch.setattr(feed_warm.pile, "ensure_for_worker", _ensure)
     monkeypatch.setattr(feed_warm, "warm_feed_shortlist", _warm)
     monkeypatch.setattr(feed_warm.background, "enqueue", lambda *_a, **_kw: None)
 

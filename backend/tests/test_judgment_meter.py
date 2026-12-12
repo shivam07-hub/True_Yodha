@@ -222,25 +222,23 @@ def test_published_list_pauses_reading_at_zero_and_keeps_read_more_open(
     monkeypatch: pytest.MonkeyPatch,
     judgment_wallet: Any,
 ) -> None:
-    from app.services.matching import pile as pile_mod
-
     judgment_wallet.balance = 0
     monkeypatch.setattr(
         "app.services.matching.targeting.for_ranking",
         lambda _r, _u: type("T", (), {"ranking_profile": lambda self: _sample_profile()})(),
-    )
-    monkeypatch.setattr(
-        pile_mod,
-        "read",
-        lambda _r, _u, _p: pile_mod.Pile(followed=[], rest=["j1", "j2", "j3"], companies=frozenset()),
     )
 
     class _Repo:
         def get_latest_baseline_id(self, _uid: str) -> int:
             return 1
 
-        def get_candidate_job_ids_for_roles(self, *_a: Any, **_kw: Any) -> list[str]:
-            return ["j1", "j2", "j3"]
+        def get_cached_pile(self, _uid: str, **_kw: Any) -> dict[str, Any]:
+            return {
+                "pile_id": "pid-zero",
+                "followed_ids": [],
+                "rest_ids": ["j1", "j2", "j3"],
+                "followed_companies": [],
+            }
 
         def get_user_match_stack(self, _uid: str) -> list[dict[str, Any]]:
             return []
@@ -248,6 +246,7 @@ def test_published_list_pauses_reading_at_zero_and_keeps_read_more_open(
     _cards, judgment = published_list.assemble(_Repo(), "u-zero")
     assert judgment["reading"] is False
     assert judgment["can_read_more"] is True
+    assert judgment["out_of_coins"] is True
     assert "out of Myro Coins" in (judgment["notice"] or "")
 
 

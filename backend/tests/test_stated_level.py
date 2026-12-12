@@ -208,24 +208,24 @@ def test_the_pool_keeps_a_senior_tag_whose_stated_range_fits() -> None:
 
 
 
-def _latest_live_pile() -> str:
+def _latest_title_scan() -> str:
     bodies = [
         path
         for path in sorted(MIGRATIONS.glob("*.sql"))
-        if "create or replace function public.live_pile("
+        if "create or replace function public.title_scan("
         in path.read_text(encoding="utf-8").lower()
     ]
-    assert bodies, "no migration defines live_pile"
+    assert bodies, "no migration defines title_scan"
     sql = bodies[-1].read_text(encoding="utf-8")
     return "\n".join(line for line in sql.splitlines() if not line.strip().startswith("--")).lower()
 
 
 def test_the_market_pile_admits_by_the_same_level_rule() -> None:
-    """/market's pile (List Reading) and the list it fills read level one way:
+    """/market's Pile (`title_scan`) and the list it fills read level one way:
     the employer's stated minimum at most the top of the span, an unstated
     minimum as 0, and a senior-side tag refused only when both bounds are null
     and the span centre is under 5. Null parameters admit every level."""
-    code = _latest_live_pile()
+    code = _latest_title_scan()
     tags = ",".join(f"'{tag}'" for tag in SENIOR_LEVEL_TAGS)
     assert f"array[{tags}]" in code.replace(" ", "").replace("\n", "")
     assert "p_year_hi is null" in code

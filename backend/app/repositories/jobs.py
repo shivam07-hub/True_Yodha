@@ -34,7 +34,6 @@ from app.services.job_eligibility import (
     career_band_for_job,
     career_band_for_profile,
     job_is_eligible,
-    person_year_span,
     seniority_for_job,
     target_seniority_for_profile,
 )
@@ -2488,47 +2487,6 @@ class JobsRepository:
             )
             if row.get("job_id")
         ]
-
-    def get_candidate_job_ids_for_roles(
-        self,
-        role_families: list[str],
-        *,
-        titles: list[str] | None = None,
-        target_location_countries: list[str] | None = None,
-        profile: dict[str, Any] | None = None,
-        limit: int = 400,
-        companies: list[str] | None = None,
-        per_company: int | None = None,
-    ) -> list[str]:
-        """The pile: live jobs in the person's families or carrying their words.
-
-        career-ops' scan reads a listing's title before anything else; this is
-        that step (#74, `live_list.pile_page`). `titles` are the person's own
-        words (`targeting.keywords`). A title carrying a rare one enters from any
-        family, and every word orders the page. A FAMILY NAME is not one of
-        them: measured 2026-09-09, "Artificial Intelligence and Machine Learning
-        (AI/ML)" matched 0 titles against the 2,152 jobs actually in it. That is
-        why `role_family` stays the other way in.
-
-        With `profile`, the page also admits by level, the person's year span
-        `/market` shows by, so List Reading never spends a judgment on a role
-        the list would hide.
-
-        `companies` / `per_company` read the followed-company block of the pile
-        (#72 M0, `matching.pile`).
-        """
-        from app.repositories.live_list import pile_page
-
-        return pile_page(
-            self._db,
-            role_families,
-            titles=titles,
-            countries=target_location_countries,
-            year_span=person_year_span(profile) if profile is not None else None,
-            limit=limit,
-            companies=companies,
-            per_company=per_company,
-        )
 
     def filter_job_ids_for_eligibility(
         self,

@@ -1,10 +1,8 @@
-"""Followed companies first (#72 M0) — services/matching/pile.py and the drain.
+"""Followed companies first (#72 M0, #75 Decision 6) — pile.py and the drain.
 
-Shivam, 2026-12-02: live jobs at companies a person follows, inside their role
-families, country and level, lead the pile and are read even when the list
-is already full. Same judge, same 3.5 bar. Each company contributes at most
-`FOLLOWED_PER_COMPANY` (2026-12-03: three followed names in two families
-returned 493 live jobs).
+Live jobs at companies a person follows, matching their Title Filter, country,
+and level, lead the Pile (capped per company by `FOLLOWED_PER_COMPANY`) and are
+judged even when the list is already full.
 """
 from __future__ import annotations
 
@@ -13,70 +11,62 @@ from typing import Any
 
 import pytest
 
-from app.repositories import live_list
 from app.services.matching import feed_warm, list_reading, pile, published_list
+from app.services.matching.title_filter import TitleFilter
 from tests.supabase_fake import InMemorySupabase
 
 
-class _PileRepo:
-    def __init__(self, *, names: set[str], followed: list[str], fresh: list[str]) -> None:
-        self._names = names
-        self._followed = followed
-        self._fresh = fresh
-        self.calls: list[dict[str, Any]] = []
+def test_followed_jobs_lead_the_scan_and_leave_the_rest() -> None:
+    tf = TitleFilter(positive=("account executive",), negative=("intern",))
+    calls: list[dict[str, Any]] = []
 
-    def get_followed_company_names(self, _user_id: str) -> set[str]:
-        return set(self._names)
+    class _Db:
+        def rpc(self, name: str, params: dict[str, Any]) -> Any:
+            assert name == "title_scan"
+            calls.append(dict(params))
+            if params.get("p_companies"):
+                rows = [
+                    {"job_id": "acme-1", "company_name": "Acme", "title_score": 2.5, "hit_count": 1, "boosted": False, "has_jd": True},
+                    {"job_id": "beta-1", "company_name": "Beta", "title_score": 2.5, "hit_count": 1, "boosted": False, "has_jd": True},
+                ]
+            else:
+                rows = [
+                    {"job_id": "fresh-1", "company_name": "Gamma", "title_score": 2.5, "hit_count": 1, "boosted": False, "has_jd": True},
+                    {"job_id": "acme-1", "company_name": "Acme", "title_score": 2.5, "hit_count": 1, "boosted": False, "has_jd": True},
+                    {"job_id": "fresh-2", "company_name": "Delta", "title_score": 2.5, "hit_count": 1, "boosted": False, "has_jd": True},
+                ]
+            return type("C", (), {"execute": lambda _s: type("R", (), {"data": rows})()})()
 
-    def get_candidate_job_ids_for_roles(self, roles: list[str], **kw: Any) -> list[str]:
-        self.calls.append({"roles": list(roles), **kw})
-        return list(self._followed) if kw.get("companies") else list(self._fresh)
-
-
-def test_followed_jobs_lead_the_pile_and_leave_the_rest() -> None:
-    repo = _PileRepo(names={"Acme", "Beta"}, followed=["acme-1", "beta-1"],
-                     fresh=["fresh-1", "acme-1", "fresh-2"])
-    the_pile = pile.read(repo, "u1", {"target_roles": ["Sales"], "target_location_countries": ["India"]})
-
-    assert the_pile.ids == ["acme-1", "beta-1", "fresh-1", "fresh-2"]
-    assert the_pile.companies == frozenset({"Acme", "Beta"})
-    followed_call = repo.calls[0]
-    assert followed_call["companies"] == ["Acme", "Beta"]
-    assert followed_call["per_company"] == pile.FOLLOWED_PER_COMPANY
-    assert followed_call["limit"] == pile.FOLLOWED_PER_COMPANY * 2
-    assert repo.calls[1]["limit"] == pile.ASPIRATION_READ
-
-
-def test_a_person_who_follows_no_one_costs_one_read() -> None:
-    repo = _PileRepo(names=set(), followed=[], fresh=["fresh-1"])
-    the_pile = pile.read(repo, "u1", {"target_roles": ["Sales"]})
-
-    assert the_pile.ids == ["fresh-1"]
-    assert len(repo.calls) == 1
-    assert "companies" not in repo.calls[0]
+    followed, rest = pile.scan_for_profile(
+        _Db(), tf, {"target_location_countries": ["India"]}, followed_companies=["Beta", "Acme"]
+    )
+    assert [h.job_id for h in followed] == ["acme-1", "beta-1"]
+    assert [h.job_id for h in rest] == ["fresh-1", "fresh-2"]
+    assert calls[0]["p_companies"] == ["Acme", "Beta"]
+    assert calls[0]["p_per_company"] == pile.FOLLOWED_PER_COMPANY
+    assert "p_companies" not in calls[1]
 
 
-def test_saved_employer_code_titles_do_not_enter_the_pile_words() -> None:
-    """T0 (#75): saved-job titles (often carrying employer requisition codes or
-    city names) never enter the pile's search words."""
-    class _RepoWithSaved(_PileRepo):
-        def get_saved_job_titles(self, _user_id: str) -> list[str]:
-            return ["EX-27-Knowledge-Services-Publishing-Analyst-CityA"]
+def test_a_person_who_follows_no_one_costs_one_scan() -> None:
+    tf = TitleFilter(positive=("account executive",))
+    db = InMemorySupabase(rpcs={"title_scan": [{"job_id": "fresh-1", "company_name": "Gamma", "title_score": 2.5, "hit_count": 1, "boosted": False, "has_jd": True}]})
+    followed, rest = pile.scan_for_profile(db, tf, {}, followed_companies=[])
 
-    repo = _RepoWithSaved(names=set(), followed=[], fresh=["fresh-1"])
-    pile.read(repo, "u1", {"target_role_titles": ["GTM Strategy Manager"], "target_roles": ["Sales"]})
-
-    assert repo.calls[0]["titles"] == ["GTM Strategy Manager"]
+    assert followed == []
+    assert [h.job_id for h in rest] == ["fresh-1"]
+    assert len(db.rpc_calls) == 1
+    assert "p_companies" not in db.rpc_calls[0][1]
 
 
 def test_the_sql_is_asked_for_the_companies_and_the_cap() -> None:
-    db = InMemorySupabase(rpcs={"live_pile": [{"job_id": "acme-1"}]})
-
-    out = live_list.pile_page(
-        db, ["Sales"], countries=["India"], limit=20, companies=[" Acme ", "Acme"], per_company=10,  # type: ignore[arg-type]
+    db = InMemorySupabase(
+        rpcs={"title_scan": [{"job_id": "acme-1", "company_name": "Acme", "title_score": 2.5, "hit_count": 1, "boosted": False, "has_jd": True}]}
     )
-    assert out == ["acme-1"]
-    _rpc_name, params = db.rpc_calls[0]
+    tf = TitleFilter(positive=("account executive",))
+    out = pile.scan_titles(db, tf, countries=["India"], companies=[" Acme ", "Acme"], per_company=10)
+    assert [h.job_id for h in out] == ["acme-1"]
+    rpc_name, params = db.rpc_calls[0]
+    assert rpc_name == "title_scan"
     assert params["p_companies"] == ["Acme"]
     assert params["p_per_company"] == 10
 
@@ -99,8 +89,13 @@ class _DrainRepo:
     def get_followed_company_names(self, _user_id: str) -> set[str]:
         return {"Acme"}
 
-    def get_candidate_job_ids_for_roles(self, _roles: list[str], **kw: Any) -> list[str]:
-        return ["acme-1"] if kw.get("companies") else ["fresh-1", "fresh-2"]
+    def get_cached_pile(self, _user_id: str, **_kw: Any) -> dict[str, Any]:
+        return {
+            "pile_id": "pid-drain",
+            "followed_ids": ["acme-1"],
+            "rest_ids": ["fresh-1", "fresh-2"],
+            "followed_companies": ["Acme"],
+        }
 
     def get_shown_verdict_keys(self, _user_id: str, *, floor: float) -> list[dict[str, Any]]:
         return []

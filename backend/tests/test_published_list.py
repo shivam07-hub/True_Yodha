@@ -250,8 +250,13 @@ class _PileRepo(_Repo):
         super().__init__(stack, profile={**_PROFILE, "target_roles": ["Data Analytics"]})
         self._pool = pool
 
-    def get_candidate_job_ids_for_roles(self, roles, **_kw) -> list[str]:
-        return list(self._pool)
+    def get_cached_pile(self, _user_id: str, **_kw: Any) -> dict[str, Any]:
+        return {
+            "pile_id": "pid-test",
+            "followed_ids": [],
+            "rest_ids": list(self._pool),
+            "followed_companies": [],
+        }
 
 
 def _pile(cleared: int, unread: int) -> _PileRepo:
@@ -311,7 +316,7 @@ def test_nothing_left_to_read_offers_nothing(monkeypatch) -> None:
 # ── Followed companies first (#72 M0) ───────────────────────────────────────
 
 class _FollowedPileRepo(_PileRepo):
-    """A pile whose followed-company block is asked for with `companies=`."""
+    """A cached pile carrying followed-company jobs at the front."""
 
     def __init__(self, stack: list[dict], pool: list[str], followed_pool: list[str]) -> None:
         super().__init__(stack, pool)
@@ -320,8 +325,14 @@ class _FollowedPileRepo(_PileRepo):
     def get_followed_company_names(self, user_id: str) -> set[str]:
         return {"Acme"}
 
-    def get_candidate_job_ids_for_roles(self, roles, **kw) -> list[str]:
-        return list(self._followed_pool) if kw.get("companies") else list(self._pool)
+    def get_cached_pile(self, _user_id: str, **_kw: Any) -> dict[str, Any]:
+        lead = set(self._followed_pool)
+        return {
+            "pile_id": "pid-followed",
+            "followed_ids": list(self._followed_pool),
+            "rest_ids": [jid for jid in self._pool if jid not in lead],
+            "followed_companies": ["Acme"],
+        }
 
 
 def _full_list_with_followed(followed_pool: list[str]) -> _FollowedPileRepo:

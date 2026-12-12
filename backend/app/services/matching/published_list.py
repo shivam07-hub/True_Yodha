@@ -57,10 +57,9 @@ def kept(profile: dict[str, Any], rows: list[dict[str, Any]]) -> list[dict[str, 
 def _once(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """One card per role at a company in a place, the best-scored copy.
 
-    The pile reads each role once (`live_pile`, 2026-12-11), but verdicts
-    stored on copies before that stay: two identical Accenture "Program &
-    Project Mgmt Manager" cards in Bengaluru, one description, two
-    requisition ids."""
+    The Pile reads each role once (`title_scan`, #75), but verdicts stored on
+    copies before that stay: two identical listings at one company in one city
+    with two requisition ids."""
     seen: set[tuple[str, str, str]] = set()
     out: list[dict[str, Any]] = []
     for row in rows:
@@ -184,7 +183,7 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
     aim = direction.of(profile)
     pile_ready = True
     if hasattr(repo, "get_cached_pile"):
-        # T4: HTTP read path reads ONLY the cached Pile (one PK lookup, zero scans).
+        # HTTP read path reads ONLY the cached Pile (one PK lookup, zero scans).
         cached_row = repo.get_cached_pile(user_id)
         if cached_row:
             the_pile: Any = pile.CachedPile.from_row(cached_row)
@@ -196,8 +195,6 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
                 else frozenset()
             )
             the_pile = pile.Pile(followed=[], rest=[], companies=followed_names)
-    elif hasattr(repo, "get_candidate_job_ids_for_roles"):
-        the_pile = pile.read(repo, user_id, profile)
     else:
         the_pile = pile.Pile(followed=[], rest=[], companies=frozenset())
     pool = the_pile.ids
