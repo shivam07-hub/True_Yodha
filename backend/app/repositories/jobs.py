@@ -3104,22 +3104,6 @@ class JobsRepository:
         )
         return [str(r["job_id"]) for r in (result.data or []) if r.get("job_id")]
 
-    def get_saved_job_titles(self, user_id: str) -> list[str]:
-        """Titles of the jobs this person saved, by any door: pasted, the
-        extension, or the list. Half of their words (`targeting.keywords`). A
-        job unloaded since names nothing. 200 ids keeps the URL short; the most
-        anyone had saved on 2026-12-10 was 90."""
-        ids = self.get_saved_job_ids(user_id)
-        if not ids:
-            return []
-        rows = (
-            self._db.table("jobs")
-            .select("job_title")
-            .in_("job_id", ids[:200])
-            .execute()
-        ).data or []
-        return [str(r["job_title"]) for r in rows if (r.get("job_title") or "").strip()]
-
     def get_followed_company_names(self, user_id: str) -> set[str]:
         """Company names the user follows, read without crossing into the users
         repository. The /market pile reads these companies first (#72 M0,

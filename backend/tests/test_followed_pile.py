@@ -56,6 +56,19 @@ def test_a_person_who_follows_no_one_costs_one_read() -> None:
     assert "companies" not in repo.calls[0]
 
 
+def test_saved_employer_code_titles_do_not_enter_the_pile_words() -> None:
+    """T0 (#75): saved-job titles (often carrying employer requisition codes or
+    city names) never enter the pile's search words."""
+    class _RepoWithSaved(_PileRepo):
+        def get_saved_job_titles(self, _user_id: str) -> list[str]:
+            return ["EX-27-Knowledge-Services-Publishing-Analyst-CityA"]
+
+    repo = _RepoWithSaved(names=set(), followed=[], fresh=["fresh-1"])
+    pile.read(repo, "u1", {"target_role_titles": ["GTM Strategy Manager"], "target_roles": ["Sales"]})
+
+    assert repo.calls[0]["titles"] == ["GTM Strategy Manager"]
+
+
 def test_the_sql_is_asked_for_the_companies_and_the_cap() -> None:
     db = InMemorySupabase(rpcs={"live_pile": [{"job_id": "acme-1"}]})
 

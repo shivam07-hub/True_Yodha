@@ -115,34 +115,26 @@ def direction_vocabulary(jobs_repo: Any, families: list[str] | None) -> frozense
         return frozenset()
 
 
-def keywords(jobs_repo: Any, user_id: str, profile: dict[str, Any]) -> list[str]:
-    """The person's own words for the jobs they want: career-ops' title filter.
+def keywords(profile: dict[str, Any]) -> list[str]:
+    """The person's direction titles for the pile (#75 T0).
 
-    Their role titles (their families when they named none) and the title of
-    every job they saved. Never the CV's titles: a CV says where a person has
-    been, the direction where they are going.
-
-    The pile reads them (`pile.read`). Replayed 2026-12-10 over the stored
-    verdicts of the 24 real people active in the last week or following a
-    company (1,534 verdicts): a title carrying a rare one of these words cleared
-    the 3.5 bar 40.5% of the time, the rest 16.6%. They keep only 61% of the
-    good jobs as a filter, so they order and widen the pile and shut nothing out.
+    Only their named role titles (or families when they named none). Never
+    saved-job titles (whose employer requisition codes and city names flooded
+    the rarity weight, #75 §3) and never the CV's titles (a CV says where a
+    person has been, the direction where they are going).
     """
     from app.services.direction import of
 
     direction = of(profile)
     named = list(direction.titles or direction.families)
-    saved = (
-        jobs_repo.get_saved_job_titles(user_id)
-        if hasattr(jobs_repo, "get_saved_job_titles") else []
-    )
     out: list[str] = []
     seen: set[str] = set()
-    for text in named + saved:
-        key = text.strip().casefold()
+    for text in named:
+        cleaned = text.strip()
+        key = cleaned.casefold()
         if key and key not in seen:
             seen.add(key)
-            out.append(text.strip())
+            out.append(cleaned)
     return out
 
 

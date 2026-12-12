@@ -105,23 +105,26 @@ Why today fails, worst first:
 2. The best titles lead, and the list scrolls: judging follows the order, 15 at
    a time, as far as the person scrolls.
 
-**Proposed by Claude, for Shivam's sign-off before T1:**
+**Signed off by Shivam, 2026-12-13:**
 
-3. The filter is career-ops' `title_filter` per direction: `positive`,
+3. **YES.** The filter is career-ops' `title_filter` per direction: `positive`,
    `negative`, `seniority_boost` phrases. One judge call writes it when the
    direction is set or changes; the person sees it and can edit it as chips on
    the direction.
-4. Saved-job titles stop being search words. They may inform the call in 3.
-5. Order: reciprocal-rank fusion of the title rank and the meaning rank, k = 60
-   (section 3); a job with no vector takes its title rank alone. Ties: a real
-   description, then freshness. The replay in T3 may tune k or the weights;
+4. **YES.** Saved-job titles stop being search words. They may inform the call in 3
+   as examples (ignoring employer codes, cities, and outliers).
+5. **YES.** Order: reciprocal-rank fusion of the title rank and the meaning rank,
+   k = 60 (section 3); a job with no vector takes its title rank alone. Ties: a
+   real description, then freshness. The replay in T3 may tune k or the weights;
    nothing else may change the rule.
-6. Followed companies stay first (#72 M0). The judge, the 3.5 bar and one
-   evaluation per (person, job) are unchanged (ADR-0024).
-7. The person's current employer is a default negative on the title filter,
-   shown as a chip they can remove (someone may want an internal move).
-8. A multi-word phrase outweighs a single word: "partner manager" says more than
-   "manager". The filter stores phrases; the scan counts hits per phrase.
+6. **YES.** Followed companies stay first (#72 M0). The judge, the 3.5 bar and one
+   evaluation per (person, job) are unchanged (ADR-0024). True infinite scroll
+   replaces Read more, auto-triggering the next 15 and pausing cleanly at 0 coins.
+7. **NO (decided 2026-12-13).** Do **not** auto-exclude the person's current
+   employer by default — show their current employer's roles by default, and let
+   them manually add it as an exclude chip if they want.
+8. **YES.** A multi-word phrase outweighs a single word: "partner manager" says
+   more than "manager". The filter stores phrases; the scan counts hits per phrase.
 
 ## 5 · Build, in order
 
@@ -131,7 +134,7 @@ person's next visit (`forward_pass.PASSES`).
 
 | | What | Done when |
 |---|---|---|
-| **T0** | Stopgap. `targeting.keywords` keeps only the direction's titles; saved titles leave the pile's words. | The measured direction's top 25 holds no employer-code title; test in `test_followed_pile.py` or a new pile test |
+| **T0** | Stopgap. `targeting.keywords` keeps only the direction's titles; saved titles leave the pile's words. **Built 2026-12-13** (`targeting.keywords(profile)` pure; unreachable `get_saved_job_titles` deleted). | Measured 2026-12-12/13 on the same direction: top-25 on-direction roles 1 → 16, top-100 employer-code titles 42 → 15, top-1,000 engineer/python 105 → 53, `live_pile` 812 ms → 333 ms (4 employer-code titles remain at #8–#11 from `live_pile`'s stem-sum weight — cleared in T2); tests in `test_pile_reads_titles.py` and `test_followed_pile.py` |
 | **T1** | The title filter per direction (decision 3): stored with the direction (check `user_job_matches.track_id` for more than one search per person), written by one judge call, edited as chips. A forward pass writes it for a returning direction that has none. | One test per rule; cost stated per direction change |
 | **T2** | `public.title_scan(...)` over `job_search_index`: every live title, the positive and negative phrases, the same country, years, copy and `listing_is_live` rules as `live_pile`; returns every passing id with its hit count. Measured: 23 phrases by `LIKE` took 10.2 s over 55,034 titles; one combined pattern 1.2 s. Add a lowercased title column with a `pg_trgm` index if the drain needs it faster. | Runs in the drain, never on a read path; `/read-path-perf` before touching `published_list.assemble` |
 | **T3** | The order (decision 5), proven by replay before anyone sees it (#69): stored verdicts of real directions; the share of the first 15 and first 50 judged that clear 3.5, and how many known 3.5+ jobs sit in the first 100. Baseline to beat besides `live_pile`: title rank alone and meaning rank alone. The harness stays in the repo as the order's test. | Fusion beats `live_pile`, title alone and meaning alone on 10 or more real directions |
@@ -173,9 +176,11 @@ Deepening opportunities, in CONTEXT.md's words:
    judge; its overlap union and own triage are measured against the Pile by
    the same replay before either is kept.
 
-**Before T1, the builder proposes the Pile's interface to Shivam** (its
-operations, what a cursor holds, what a caller may assume) and records the
-names in CONTEXT.md. Nothing is built until he agrees.
+**Interface agreed with Shivam on 2026-12-13** and recorded in `CONTEXT.md`
+(§Pile, §Title Filter): `build` (worker-only full scan + fusion + cache),
+`page(cursor, size)` (cached read), `summary` (counts + end-of-pile status), and
+`invalidate` (on direction/filter/CV/follows change); cursor holds
+`(pile_id, offset)`; meaning sits behind a swappable adapter.
 
 ## 7 · Out of scope
 

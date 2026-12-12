@@ -70,7 +70,7 @@ def read(repo: Any, user_id: str, profile: dict[str, Any]) -> Pile:
     if not aim.is_set:
         return Pile(followed=[], rest=[], companies=frozenset(names))
     roles = list(aim.families)
-    words = targeting.keywords(repo, user_id, profile)
+    words = targeting.keywords(profile)
     countries = profile.get("target_location_countries") or None
     followed = _ids(repo.get_candidate_job_ids_for_roles(
         roles,

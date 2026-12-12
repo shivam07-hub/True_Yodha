@@ -11,10 +11,8 @@ from pathlib import Path
 from typing import Any
 
 from app.repositories import live_list
-from app.repositories.jobs import JobsRepository
 from app.services.listing_description import MIN_LISTING_JD_CHARS
 from app.services.matching import pile, targeting
-from tests.supabase_fake import InMemorySupabase
 
 MIGRATION = (
     Path(__file__).parents[2]
@@ -22,76 +20,56 @@ MIGRATION = (
 )
 
 
-class _Saved:
-    def __init__(self, titles: list[str]) -> None:
-        self._titles = titles
-
-    def get_saved_job_titles(self, _user_id: str) -> list[str]:
-        return list(self._titles)
-
-
 # ── The person's words ─────────────────────────────────────────────────────
 
 
-def test_words_are_the_role_titles_then_the_saved_jobs() -> None:
-    profile = {"target_role_titles": ["Program Manager"], "target_roles": ["Project Management"]}
-    words = targeting.keywords(_Saved(["Project Coordinator", "program manager"]), "u1", profile)
+def test_words_are_only_the_direction_titles_never_saved_jobs() -> None:
+    profile = {
+        "target_role_titles": ["Program Manager", "program manager", "Technical Account Manager"],
+        "target_roles": ["Project Management"],
+    }
+    words = targeting.keywords(profile)
 
-    assert words == ["Program Manager", "Project Coordinator"]
+    assert words == ["Program Manager", "Technical Account Manager"]
 
 
 def test_a_person_who_named_no_title_is_read_by_their_families() -> None:
     profile = {"target_roles": ["Banking Services"]}
 
-    assert targeting.keywords(_Saved([]), "u1", profile) == ["Banking Services"]
+    assert targeting.keywords(profile) == ["Banking Services"]
 
 
 def test_the_cv_is_not_where_the_words_come_from() -> None:
     profile = {"target_role_titles": ["Data Analyst"], "cv_markdown": "Senior Accountant at Acme"}
 
-    assert targeting.keywords(object(), "u1", profile) == ["Data Analyst"]
-
-
-def test_saved_titles_are_read_from_the_jobs_the_person_saved() -> None:
-    db = InMemorySupabase(
-        {
-            "job_applications": [{"user_id": "u1", "job_id": "j1"}, {"user_id": "u1", "job_id": "j2"}],
-            "jobs": [
-                {"job_id": "j1", "job_title": "Project Coordinator"},
-                {"job_id": "j2", "job_title": "  "},
-            ],
-        }
-    )
-    assert JobsRepository(db).get_saved_job_titles("u1") == ["Project Coordinator"]  # type: ignore[arg-type]
-    assert [(q.table, q.filter_map()) for q in db.queries] == [
-        ("job_applications", {"user_id": "u1"}),
-        ("jobs", {"job_id__in": ["j1", "j2"]}),
-    ]
+    assert targeting.keywords(profile) == ["Data Analyst"]
 
 
 # ── The pile asks for them ─────────────────────────────────────────────────
 
 
-class _PileRepo(_Saved):
+class _PileRepo:
     def __init__(self) -> None:
-        super().__init__(["Project Coordinator"])
         self.calls: list[dict[str, Any]] = []
 
     def get_followed_company_names(self, _user_id: str) -> set[str]:
         return {"Acme"}
+
+    def get_saved_job_titles(self, _user_id: str) -> list[str]:
+        raise AssertionError("saved-job titles must not be read for the pile (T0)")
 
     def get_candidate_job_ids_for_roles(self, roles: list[str], **kw: Any) -> list[str]:
         self.calls.append({"roles": list(roles), **kw})
         return []
 
 
-def test_both_reads_of_the_pile_carry_the_person_s_words() -> None:
+def test_both_reads_of_the_pile_carry_only_the_direction_titles() -> None:
     repo = _PileRepo()
     profile = {"target_role_titles": ["Program Manager"], "target_roles": ["Project Management"]}
 
     pile.read(repo, "u1", profile)
 
-    assert [call["titles"] for call in repo.calls] == [["Program Manager", "Project Coordinator"]] * 2
+    assert [call["titles"] for call in repo.calls] == [["Program Manager"]] * 2
 
 
 def test_the_sql_is_sent_the_words() -> None:
