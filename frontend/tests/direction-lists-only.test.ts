@@ -1,7 +1,5 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { readFileSync, readdirSync, statSync } from "node:fs"
-import { join, resolve } from "node:path"
 
 import { primaryLocation } from "../lib/career-target"
 

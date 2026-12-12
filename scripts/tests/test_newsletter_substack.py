@@ -69,6 +69,11 @@ def _tiny_png() -> bytes:
     )
 
 
+@pytest.fixture(autouse=True)
+def _isolate_myro_local(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("MYRO_LOCAL_DIR", str(tmp_path))
+
+
 def _types(node: dict) -> set[str]:
     found = {node["type"]}
     for child in node.get("content") or []:
