@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState, Suspense } from "react"
+import { useCallback, useEffect, useMemo, Suspense } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useQuery, useQueries, useQueryClient } from "@tanstack/react-query"
 import { jobs, users } from "@/lib/api"
@@ -18,6 +18,7 @@ import { MarketTailorCoach } from "@/components/market/market-tailor-coach"
 import { useAuth } from "@/lib/hooks/use-auth"
 import { useViewport } from "@/mobile"
 import { useFeedState } from "@/lib/hooks/use-feed-state"
+import { useMarketReadOrder } from "@/lib/market/use-read-order"
 import { useFollowCompany } from "@/lib/hooks/use-follow-company"
 import { parseFeedLane, parseLocationMode, type FeedFilters } from "@/components/market/feed-types"
 import { RequiresCareerTarget } from "@/components/career-path/requires-career-target"
@@ -33,15 +34,6 @@ function IntelPageInner() {
   const { token } = useAuth()
   const queryClient = useQueryClient()
   const { isDesktop } = useViewport()
-  const [feedSettledToken, setFeedSettledToken] = useState<string | null>(null)
-  const [heroSettledToken, setHeroSettledToken] = useState<string | null>(null)
-  const [demandSettledToken, setDemandSettledToken] = useState<string | null>(null)
-  const [marketIntelSettledToken, setMarketIntelSettledToken] = useState<string | null>(null)
-
-  const onFeedSettled = useCallback(() => setFeedSettledToken(token ?? null), [token])
-  const onHeroSettled = useCallback(() => setHeroSettledToken(token ?? null), [token])
-  const onDemandSettled = useCallback(() => setDemandSettledToken(token ?? null), [token])
-  const onAnalyticsSettled = useCallback(() => setMarketIntelSettledToken(token ?? null), [token])
 
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -78,22 +70,22 @@ function IntelPageInner() {
     enabled: !!token,
     staleTime: 5 * 60 * 1000,
   })
-  // Product-locked cascade: every visible Jobs item is mandatory, but later
-  // rails do not compete with the decision-critical identity + first feed.
-  // Each gate opens from the preceding query's real settled state — never from
-  // a timer, browser idle, or an unrelated click.
-  const feedSettled = !!token && feedSettledToken === token
-  const heroSettled = !!token && heroSettledToken === token
-  const demandSettled = !!token && demandSettledToken === token
-  const marketIntelSettled = !!token && marketIntelSettledToken === token
-  const j0Settled = !!token && profileSettled && feedSettled
-  const heroEnabled = j0Settled
-  const demandEnabled = heroSettled
-  const analyticsEnabled = demandSettled
-  const chipCountsEnabled = marketIntelSettled
+  // Product-locked cascade & Match Run lane yield owned by one deep module.
+  const {
+    j0Settled,
+    heroEnabled,
+    demandEnabled,
+    analyticsEnabled,
+    chipCountsEnabled,
+    feedStateEnabled,
+    onFeedSettled,
+    onHeroSettled,
+    onDemandSettled,
+    onAnalyticsSettled,
+  } = useMarketReadOrder(token, profileSettled)
 
-  // Feed publication sensing is J1: it starts automatically after J0 settles.
-  useFeedState(j0Settled)
+  // Feed publication sensing is J1: starts after J0 settles and yields during a Match Run.
+  useFeedState(feedStateEnabled)
   const targetRoles: string[] = useMemo(
     () => profileData?.direction?.families ?? [],
     [profileData?.direction?.families]
