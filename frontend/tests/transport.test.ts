@@ -202,3 +202,16 @@ test("requestConditional forwards If-None-Match and distinguishes 304 from 200",
   assert.equal(sentIfNoneMatch, '"v1"')
   assert.deepEqual(res, { status: 304, etag: '"v2"', json: null })
 })
+
+test("requestConditional preserves backend error codes on non-2xx responses", async () => {
+  const { adapter } = makeSession()
+  const fetchFn: typeof fetch = async () =>
+    jsonResponse({ detail: { code: "feed_stale", message: "Retry feed" } }, 503)
+
+  const transport = createHttpTransport({ baseUrl: "https://api.test", fetchFn, session: adapter })
+
+  await assert.rejects(
+    () => transport.requestConditional("/jobs/feed/state", "tok", null),
+    (err: unknown) => err instanceof ApiError && err.status === 503 && err.code === "feed_stale",
+  )
+})
