@@ -7,13 +7,12 @@
 import { getAnonSessionId } from "@/lib/anon-cv-stash"
 import { appShell } from "@/lib/platform/app-shell"
 import {
-  acquireRefreshLock,
-  clearSessionTokens,
-  getRefreshToken,
-  releaseRefreshLock,
-  setSessionTokens,
-  waitForAccessTokenChange,
-} from "./session"
+  LLM_REQUEST_TIMEOUT_MS,
+  REQUEST_TIMEOUT_MS,
+  defaultTransport,
+  extractError,
+  type ApiRequestInit,
+} from "./transport"
 import {
   type CVUploadInitial,
   type CVUploadPolledStatus,
@@ -32,9 +31,7 @@ import type {
   OrderRunResult,
   OrderState,
 } from "./preflight/types"
-import { queryClient } from "./query-client"
-import { ApiError, classifyError, readErrorCode, readTraceId } from "./api-error"
-import { openCoinShortfall } from "./coin-shortfall"
+import { ApiError } from "./api-error"
 import { openVisitorLimit, visitorHeaders } from "./visitor-limit"
 import { getTurnstileToken } from "./turnstile"
 import type { AcquisitionAttribution } from "./attribution"
@@ -57,202 +54,14 @@ import {
   uploadCVToStorage,
 } from "./cv-resumable-upload"
 
-/**
- * Hard ceiling on a single request. Without this a server that accepts the
- * connection but never responds leaves the promise pending forever — which is
- * exactly what wedges the dashboard on its skeleton. On fire → AbortError →
- * classifyError → ApiError{kind:"timeout"} → the failure UI can react.
- */
-const REQUEST_TIMEOUT_MS = 15_000
-/**
- * LLM-backed endpoints (whole-CV restructure, bullet rewrite, polish) run a
- * provider chain with fallbacks and routinely take 20–30s. The 15s default
- * aborts them mid-flight → the user sees a spurious "unavailable" while the
- * server keeps working and 200s into the void. These opt into a longer ceiling.
- */
-const LLM_REQUEST_TIMEOUT_MS = 60_000
-
-/** request() init plus our own per-call timeout override. */
-type ApiRequestInit = RequestInit & { timeoutMs?: number }
-
-/** Combine the caller's AbortSignal (if any) with a timeout into one signal. */
-function withTimeout(
-  signal: AbortSignal | null | undefined,
-  timeoutMs: number = REQUEST_TIMEOUT_MS,
-): {
-  signal: AbortSignal
-  done: () => void
-} {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(new DOMException("Timeout", "AbortError")), timeoutMs)
-  if (signal) {
-    if (signal.aborted) controller.abort(signal.reason)
-    else signal.addEventListener("abort", () => controller.abort(signal.reason), { once: true })
-  }
-  return { signal: controller.signal, done: () => clearTimeout(timer) }
-}
-
 const BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL ??
   process.env.NEXT_PUBLIC_API_URL ??
   ""
 
-function extractError(body: unknown, status: number): string {
-  if (typeof body !== "object" || body === null) return `HTTP ${status}`
-  const detail = (body as Record<string, unknown>).detail
-  if (typeof detail === "string") return detail
-  if (typeof detail === "object" && detail !== null) {
-    const maybeMessage = (detail as Record<string, unknown>).message
-    if (typeof maybeMessage === "string") return maybeMessage
-    return `HTTP ${status}`
-  }
-  if (Array.isArray(detail)) return detail.map((e: { msg?: string }) => e.msg ?? JSON.stringify(e)).join("; ")
-  return `HTTP ${status}`
-}
+const { request, requestConditional, tryRefreshToken, forceLogout } = defaultTransport
 
-function isSessionUnauthorized(body: unknown): boolean {
-  if (typeof body !== "object" || body === null) return true
-  const detail = (body as Record<string, unknown>).detail
-  if (typeof detail !== "string") return false
-  return [
-    "Authentication required",
-    "Invalid token",
-    "Invalid or expired token",
-    "Not authenticated",
-    "Session expired",
-  ].includes(detail)
-}
-
-// Deduplicates concurrent refresh calls within a tab — Supabase rotates refresh
-// tokens on each use, so parallel 401s must share one refresh or the second
-// invalidates the first.
-let _refreshInFlight: Promise<string | null> | null = null
-
-const _LOCK_TTL = 6000 // ms — must exceed worst-case refresh round-trip
-
-async function tryRefreshToken(): Promise<string | null> {
-  if (typeof window === "undefined") return null
-  if (_refreshInFlight) return _refreshInFlight
-  const refreshToken = getRefreshToken()
-  if (!refreshToken) return null
-
-  // Another tab already holds the lock — wait for it to write the new token.
-  if (!acquireRefreshLock(_LOCK_TTL)) return waitForAccessTokenChange(_LOCK_TTL)
-
-  _refreshInFlight = (async () => {
-    try {
-      const res = await fetch(`${BASE}/auth/refresh`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refresh_token: refreshToken }),
-      })
-      if (!res.ok) return null
-      const data = await res.json() as { access_token: string; refresh_token: string | null }
-      setSessionTokens({ accessToken: data.access_token, refreshToken: data.refresh_token })
-      void queryClient.invalidateQueries()
-      return data.access_token
-    } catch {
-      return null
-    } finally {
-      releaseRefreshLock()
-      _refreshInFlight = null
-    }
-  })()
-  return _refreshInFlight
-}
-
-function forceLogout(): never {
-  queryClient.clear()
-  clearSessionTokens()
-  if (typeof window !== "undefined") window.location.href = "/login"
-  throw new Error("Session expired. Please sign in again.")
-}
-
-async function request<T>(path: string, init?: ApiRequestInit, _isRetry = false): Promise<T> {
-  const { headers: extraHeaders, signal: callerSignal, timeoutMs, ...rest } = init ?? {}
-  const { signal, done } = withTimeout(callerSignal, timeoutMs)
-  let res: Response
-  try {
-    res = await fetch(`${BASE}${path}`, {
-      headers: { "Content-Type": "application/json", ...extraHeaders },
-      signal,
-      ...rest,
-    })
-  } catch (e) {
-    // fetch rejected (timeout / offline / network) — the case the old code
-    // dropped silently. Normalize so the failure UI can classify it.
-    throw classifyError(e)
-  } finally {
-    done()
-  }
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({ detail: res.statusText }))
-    if (res.status === 401 && typeof window !== "undefined") {
-      if (!_isRetry) {
-        const newToken = await tryRefreshToken()
-        if (newToken) {
-          // Patch Authorization header with new token and retry once
-          const newHeaders = { ...(extraHeaders as Record<string, string> ?? {}), Authorization: `Bearer ${newToken}` }
-          return request<T>(path, { ...rest, headers: newHeaders }, true)
-        }
-      }
-      if (isSessionUnauthorized(body)) forceLogout()
-    }
-    // Every paid action that runs out lands here: one door to the Apply Pack.
-    openCoinShortfall((body as Record<string, unknown>).detail, path)
-    throw new ApiError(extractError(body, res.status), {
-      status: res.status,
-      kind: "http",
-      traceId: readTraceId(res, body),
-      code: readErrorCode(body),
-    })
-  }
-  if (res.status === 204) return undefined as T
-  return res.json() as Promise<T>
-}
-
-export { request as backendRequest }
-
-/**
- * Conditional GET for the Feed State ETag flow. The generic request<T>() above
- * assumes a JSON body on every success, so it cannot represent a 304 (no body).
- * This helper preserves the ETag round-trip: send If-None-Match, surface 304 as
- * a distinct outcome, and read the ETag header back on a 200.
- */
-async function requestConditional(
-  path: string,
-  token: string,
-  etag: string | null,
-): Promise<{ status: number; etag: string | null; json: unknown }> {
-  const { signal, done } = withTimeout(null)
-  let res: Response
-  try {
-    res = await fetch(`${BASE}${path}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        ...(etag ? { "If-None-Match": etag } : {}),
-      },
-      signal,
-    })
-  } catch (e) {
-    throw classifyError(e)
-  } finally {
-    done()
-  }
-  if (res.status === 304) {
-    return { status: 304, etag: res.headers.get("ETag") ?? etag, json: null }
-  }
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({ detail: res.statusText }))
-    throw new ApiError(extractError(body, res.status), {
-      status: res.status,
-      kind: "http",
-      traceId: readTraceId(res, body),
-      code: readErrorCode(body),
-    })
-  }
-  return { status: res.status, etag: res.headers.get("ETag"), json: await res.json() }
-}
+export { request as backendRequest, REQUEST_TIMEOUT_MS, LLM_REQUEST_TIMEOUT_MS, type ApiRequestInit }
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
 
