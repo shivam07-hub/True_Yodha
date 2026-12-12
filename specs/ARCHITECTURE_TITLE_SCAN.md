@@ -58,6 +58,28 @@ them saved-job titles.
 By meaning alone (`match_jobs_semantic`, the person's titles and goal embedded
 with the scraper's model), **89 of the top 100 never reach today's pile.**
 
+**The two orders fail on different jobs, so they are fused.** Reciprocal-rank
+fusion of the title rank (hits, then a seniority word) and the meaning rank
+(`1/(60 + title rank) + 1/(60 + meaning rank)`) over the same 12,094 titles:
+
+| | Title rank | Meaning rank | **Fused** |
+|---|---|---|---|
+| The cloud territory-manager role | 260 | 15 | **40** |
+| The partner-manager role for system integrators | 15 | 1,951 | **125** |
+
+Fused top 25: India GTM strategy, GTM and sales strategy, new-business BDMs,
+technical account managers (one "Enterprise AI and Data"), strategic partner
+managers, cloud sales consultants, Pre-Sales (Data, Analytics & AI). Two misses:
+one employer-code title (20th) and **the person's own current employer** (21st).
+
+Why the partner-manager role sits deep on meaning: its stored description is a
+975-character summary about ads, business messaging and commerce (the posting's
+qualifications, which name system integrators, are not stored), and the local
+model reads a job's domain before its function. Six separate meaning vectors,
+one per facet of the direction (GTM and sales, pre-sales, strategy, technical
+account management, product marketing, partnerships), each left it outside its
+top 300. Titles carry function; meaning carries domain; neither alone is enough.
+
 Why today fails, worst first:
 
 1. **Rarity rewards noise.** One saved title, "USI-EH27-Knowledge Services-KX
@@ -90,10 +112,16 @@ Why today fails, worst first:
    direction is set or changes; the person sees it and can edit it as chips on
    the direction.
 4. Saved-job titles stop being search words. They may inform the call in 3.
-5. Order: title hits first, then meaning distance, then a real description,
-   then freshness. The replay in T3 may replace this rule; nothing else may.
+5. Order: reciprocal-rank fusion of the title rank and the meaning rank, k = 60
+   (section 3); a job with no vector takes its title rank alone. Ties: a real
+   description, then freshness. The replay in T3 may tune k or the weights;
+   nothing else may change the rule.
 6. Followed companies stay first (#72 M0). The judge, the 3.5 bar and one
    evaluation per (person, job) are unchanged (ADR-0024).
+7. The person's current employer is a default negative on the title filter,
+   shown as a chip they can remove (someone may want an internal move).
+8. A multi-word phrase outweighs a single word: "partner manager" says more than
+   "manager". The filter stores phrases; the scan counts hits per phrase.
 
 ## 5 · Build, in order
 
@@ -106,13 +134,49 @@ person's next visit (`forward_pass.PASSES`).
 | **T0** | Stopgap. `targeting.keywords` keeps only the direction's titles; saved titles leave the pile's words. | The measured direction's top 25 holds no employer-code title; test in `test_followed_pile.py` or a new pile test |
 | **T1** | The title filter per direction (decision 3): stored with the direction (check `user_job_matches.track_id` for more than one search per person), written by one judge call, edited as chips. A forward pass writes it for a returning direction that has none. | One test per rule; cost stated per direction change |
 | **T2** | `public.title_scan(...)` over `job_search_index`: every live title, the positive and negative phrases, the same country, years, copy and `listing_is_live` rules as `live_pile`; returns every passing id with its hit count. Measured: 23 phrases by `LIKE` took 10.2 s over 55,034 titles; one combined pattern 1.2 s. Add a lowercased title column with a `pg_trgm` index if the drain needs it faster. | Runs in the drain, never on a read path; `/read-path-perf` before touching `published_list.assemble` |
-| **T3** | The order (decision 5), proven by replay before anyone sees it (#69): stored verdicts of real directions; the share of the first 15 and first 50 judged that clear 3.5, and how many known 3.5+ jobs sit in the first 100. | Beats `live_pile` on 10 or more real directions |
+| **T3** | The order (decision 5), proven by replay before anyone sees it (#69): stored verdicts of real directions; the share of the first 15 and first 50 judged that clear 3.5, and how many known 3.5+ jobs sit in the first 100. Baseline to beat besides `live_pile`: title rank alone and meaning rank alone. The harness stays in the repo as the order's test. | Fusion beats `live_pile`, title alone and meaning alone on 10 or more real directions |
 | **T4** | The scroll. The ordered pile is cached per (person, eval context); the list reads the cache; scrolling past the judged cards asks the drain for the next 15; the pile's end is shown. Read more goes. | One real person scrolls past 15 and new judged cards arrive |
 | **T5** | Retire `live_pile`'s rarity weight and stem recall, and the saved-title words, once T2–T4 hold. Delete on the way past. | No caller left; grep shows none |
 | **T6** | Scraper repo (Shivam): why Workday listings carry no family (59%) and few vectors (33%). The title scan no longer needs the family to admit a job; order still needs the vector. | Workday null share and vector share measured again |
 
 Reach: every pile read by the 241 real directions (BACKLOG #74, 2026-12-10).
 
-## 6 · Out of scope
+## 6 · Architecture: one deep Pile module
+
+"Which jobs reach the judge, in what order" is spread today across
+`targeting.keywords` (the words), `matching/pile.py` (followed companies, then
+the rest), `JobsRepository.get_candidate_job_ids_for_roles` and
+`live_list.pile_page` (two pass-throughs: delete either and nothing moves),
+`public.live_pile` (recall, weight, copies, the cut), `job_search_index` (hourly
+stems), `feed_warm` (stale first, then the pile), `published_list` (counts, Read
+more) and `matching/candidate_pool.py` (the Match Run's own pool: skill overlap
+plus the pile, then its own triage of 150 → 15). Two definitions of who reaches
+the judge, and the order lives inside SQL weights that nothing can replay: the
+last replay script was deleted on 2026-12-11.
+
+Deepening opportunities, in CONTEXT.md's words:
+
+1. **One Pile module.** The title filter, the scan, the fusion, followed
+   companies first, copies, exclusions and the cursor behind one small
+   interface. The drain, the list, the Return door and the Match Run read it;
+   the two pass-throughs go. Locality: a change to the order is one edit. The
+   test surface: a fixture corpus in, an ordered list out.
+2. **The Title Filter** (CONTEXT term to add): the Targeting Brief in, the
+   phrases out, as a pure module; one judge call writes it, the person edits it.
+3. **The order is replayable.** Fusion is a pure function of two ranks; a
+   replay harness over stored verdicts (T3) is its test, and the gate any later
+   change to the order must pass.
+4. **Meaning behind a seam with two adapters:** the laptop's model today, a
+   stronger hosted model or fuller job documents later, swapped without
+   touching the Pile; the replay decides.
+5. **The Match Run's pool joins the Pile.** One definition of who reaches the
+   judge; its overlap union and own triage are measured against the Pile by
+   the same replay before either is kept.
+
+**Before T1, the builder proposes the Pile's interface to Shivam** (its
+operations, what a cursor holds, what a caller may assume) and records the
+names in CONTEXT.md. Nothing is built until he agrees.
+
+## 7 · Out of scope
 
 The judge's prompt and bar (ADR-0024), pricing, the one-home page (#73).
