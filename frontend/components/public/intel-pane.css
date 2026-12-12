@@ -54,24 +54,6 @@
   50% { opacity: 0.4; }
 }
 
-.tm-intel-display {
-  margin: 0;
-  font-size: var(--tm-fs-hero);
-  font-weight: 600;
-  letter-spacing: 0;
-  line-height: var(--tm-lh-hero);
-  color: var(--tm-text);
-  text-wrap: balance;
-  font-family: var(--tm-font-display, var(--tm-font-sans));
-}
-
-.tm-intel-display em {
-  font-style: normal;
-  color: var(--tm-accent);
-  font-weight: 600;
-  font-family: inherit;
-}
-
 .tm-intel-lede {
   font-size: var(--tm-fs-body);
   color: var(--tm-text-muted);
@@ -914,7 +896,6 @@
 /* ── Mobile polish ─────────────────────────────────────────────── */
 @media (max-width: 720px) {
   .tm-intel-page { padding: var(--tm-page-py) var(--tm-page-px) 64px; }
-  .tm-intel-display { font-size: var(--tm-fs-title); line-height: var(--tm-lh-title); }
   .tm-intel-lede { font-size: var(--tm-fs-body); line-height: var(--tm-lh-body); }
   .tm-intel-co-row { grid-template-columns: 32px 1fr auto; gap: 10px; padding: 12px 14px; }
   .tm-intel-co-spark { display: none; }
@@ -932,8 +913,4 @@
   .tm-intel-fit-secondary {
     width: 100%;
   }
-}
-
-@media (max-width: 380px) {
-  .tm-intel-display { font-size: var(--tm-fs-title); }
 }

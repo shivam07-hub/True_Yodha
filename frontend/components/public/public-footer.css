@@ -233,15 +233,6 @@
   transform: translateX(0);
   width: 14px;
 }
-.pub-footer-link-accent {
-  color: var(--my-amethyst-rest);
-}
-.pub-footer-link-accent:hover {
-  color: var(--my-amethyst);
-}
-.pub-footer-link-accent::before {
-  color: var(--my-amethyst-rest);
-}
 
 /* Bottom row */
 .pub-footer-bottom {

@@ -13,17 +13,6 @@
 
 /* ── Loading / error placeholder ───────────────────────────────────────── */
 
-.tx-placeholder {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  min-height: 60vh;
-  color: var(--tm-text-muted);
-  font-size: var(--tm-fs-meta);
-}
-
 .tx-placeholder-spinner {
   display: block;
   width: 28px;
@@ -35,10 +24,6 @@
 }
 
 @keyframes tx-spin { to { transform: rotate(360deg) } }
-
-.tx-placeholder-text {
-  font-family: var(--tm-font-sans);
-}
 
 /* ── Hero ───────────────────────────────────────────────────────────────── */
 

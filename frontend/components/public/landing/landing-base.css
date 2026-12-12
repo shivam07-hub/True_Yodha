@@ -265,14 +265,6 @@
   color: var(--lp-faint);
 }
 
-.lp-dropzone-error {
-  margin: 10px 0 0;
-  max-width: 560px;
-  font-size: var(--tm-fs-body);
-  line-height: 1.45;
-  color: var(--lp-warning);
-}
-
 /* Paste-text path (#4) — first-class alternative under the dropzone. */
 .lp-dz-wrap {
   width: 100%;

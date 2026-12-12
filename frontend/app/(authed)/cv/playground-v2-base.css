@@ -282,12 +282,6 @@
   border-radius: var(--tm-radius-card); padding: 18px 20px; margin-top: 16px;
 }
 .cvb-v2 .cvb-pgc-contact-card { margin-top: 0; padding: 20px 22px; }
-.cvb-v2 .cvb-pgc-rule { display: none; }
 .cvb-v2 .cvb-pgc-section { margin: 18px 2px 0; }
 .cvb-v2 .cvb-pgc-section + .cvb-pgc-role-block { margin-top: 8px; }
-.cvb-v2 .cvb-pgc-row { border: 1px solid transparent; }
-.cvb-v2 .cvb-pgc-row:hover { border-color: var(--tm-border-soft); }
-@media (prefers-reduced-motion: reduce) {
-  .cvb-v2 .cvb-pgc-row.cvb-v2-pulse { animation: none; }
-}
 

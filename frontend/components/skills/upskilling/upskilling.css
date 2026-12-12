@@ -9,8 +9,6 @@
 
 /* Content below the sticky bar — centered, page-padded. */
 
-.up-label { font-family: var(--tm-font-mono); font-size: var(--tm-fs-caption); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--tm-text-faint); }
-
 /* Buttons on this page now render the canonical <Button> primitive
    (components/ui/button.tsx) — see backlog #32 kit-unification. `.up-btn`
    itself survives only as a bare positioning hook on a couple of instances

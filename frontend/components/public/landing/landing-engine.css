@@ -53,8 +53,6 @@
 /* Cards stay dark consoles: re-pin the Engine-dark scope on the card roots so
    their descendants (titles, meta, icons, readout internals) read dark + azure,
    independent of the now-light section around them. */
-:root[data-surface="light"] .lp-engine .lp-stage,
-:root[data-surface="light"] .lp-engine .lp-stage-cv-live,
 :root[data-surface="light"] .lp-readout .lp-readout-card {
   --lp-surface:       #13141a;
   --lp-text:          #e8e8ea;
@@ -65,99 +63,11 @@
   color-scheme: dark;
 }
 
-.lp-engine {
-  padding: clamp(24px, 3vw, 40px) 0 clamp(32px, 4vw, 56px);
-  overflow: hidden;
-}
-
-.lp-engine .lp-grid-bg {
-  mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 84%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 84%, transparent 100%);
-}
-
 /* pipeline */
-.lp-pipeline {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 44px;
-  margin-top: 8px;
-}
-
-.lp-stage {
-  position: relative;
-  padding: 22px 22px 24px;
-  border-radius: 12px;
-  background: var(--lp-surface);
-  border: 1px solid var(--lp-border-strong);
-  transition: border-color var(--lp-dur) var(--lp-ease), box-shadow var(--lp-dur) var(--lp-ease), transform var(--lp-dur) var(--lp-ease);
-}
-
-.lp-stage:hover {
-  border-color: var(--lp-accent-ring);
-  box-shadow: 0 0 28px var(--lp-accent-glow);
-  transform: translateY(-2px);
-}
-
-.lp-stage-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 14px;
-}
-
-.lp-stage-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 9px;
-  display: grid;
-  place-items: center;
-  color: var(--lp-accent);
-  background: var(--lp-accent-wash);
-  border: 1px solid var(--lp-accent-ring);
-}
-
-.lp-stage-num {
-  font-family: var(--lp-mono);
-  font-size: var(--tm-fs-caption);
-  letter-spacing: 0.12em;
-  color: var(--lp-faint);
-}
-
-.lp-stage-title { font-size: var(--tm-fs-heading); font-weight: 600; line-height: 1.3; color: var(--lp-text); }
-
-.lp-stage-meta {
-  margin: 7px 0 0;
-  font-size: var(--tm-fs-body);
-  line-height: 1.55;
-  color: var(--lp-muted);
-  text-wrap: pretty;
-}
 
 /* horizontal flow connectors in grid gaps */
-.lp-flow-h {
-  position: absolute;
-  top: 42px;
-  height: 1.5px;
-  width: 44px;
-  background: rgba(79, 199, 246, 0.18);
-  overflow: hidden;
-}
-.lp-flow-h::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, var(--lp-accent) 50%, transparent);
-  transform: translateX(-100%);
-}
-.lp-flow-h.f1 { left: calc(25% - 33px); }
-.lp-flow-h.f2 { left: calc(50% - 22px); }
-.lp-flow-h.f3 { left: calc(75% - 11px); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .lp-flow-h::after { animation: lp-flow-h-run 12s var(--lp-ease) infinite; }
-  .lp-flow-h.f2::after { animation-delay: 2s; }
-  .lp-flow-h.f3::after { animation-delay: 4s; }
   @keyframes lp-flow-h-run {
     0%        { transform: translateX(-100%); }
     38%, 100% { transform: translateX(100%); }
@@ -165,72 +75,14 @@
 }
 
 /* stage 4 — Your CV, merging into the pipeline from below */
-.lp-pipeline-merge {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 44px;
-  margin-top: 40px;
-}
-
-.lp-stage-cv {
-  grid-column: 3 / 4;
-  border-color: var(--lp-accent-ring);
-  background: linear-gradient(180deg, var(--lp-surface) 0%, rgba(79, 199, 246, 0.04) 100%);
-}
 
 /* stage 4 is now the LIVE dropzone node: the diagram completes itself when the
    user drops a CV. Widen to two columns so the horizontal dropzone breathes. */
-.lp-stage-cv-live {
-  grid-column: 3 / 5;
-}
-.lp-stage-cv-live .lp-stage-title { margin-bottom: 16px; }
-.lp-stage-cv-live .lp-dropzone { max-width: 100%; }
-.lp-stage-cv-live .lp-dropzone-note { margin-top: 12px; }
-
-.lp-flow-v {
-  position: absolute;
-  left: calc(62.5% - 11px);
-  top: -64px;
-  width: 1.5px;
-  height: 64px;
-  background: rgba(79, 199, 246, 0.22);
-  overflow: hidden;
-}
-.lp-flow-v::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(0deg, transparent, var(--lp-accent) 50%, transparent);
-  transform: translateY(100%);
-}
 @media (prefers-reduced-motion: no-preference) {
-  .lp-flow-v::after { animation: lp-flow-v-run 12s var(--lp-ease) 5.5s infinite; }
   @keyframes lp-flow-v-run {
     0%        { transform: translateY(100%); }
     38%, 100% { transform: translateY(-100%); }
   }
-}
-
-.lp-merge-note {
-  grid-column: 1 / 3;
-  align-self: center;
-  justify-self: end;
-  max-width: 360px;
-  text-align: right;
-  font-size: var(--tm-fs-body);
-  line-height: 1.6;
-  color: var(--lp-faint);
-  padding-right: 8px;
-  margin: 0;
-  text-wrap: pretty;
-}
-.lp-merge-note strong { color: var(--lp-muted); font-weight: 600; }
-
-.lp-roadmap-line {
-  margin: 40px 0 0;
-  font-size: var(--tm-fs-body);
-  color: var(--lp-faint);
 }
 
 /* ── Sample readout — now a standalone section after Proof ──── */
@@ -334,128 +186,16 @@
 .lp-readout-bar span { transition: width 700ms var(--lp-ease); }
 
 /* Gated-actions band — only on the live readout. Sits on the dark console. */
-.lp-readout-unlock {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  flex-wrap: wrap;
-  margin-top: 18px;
-  padding: 20px 24px;
-  border-radius: 14px;
-  border: 1px solid var(--lp-border);
-  background: var(--lp-accent-wash);
-}
-.lp-readout-unlock-copy {
-  margin: 0;
-  flex: 1 1 320px;
-  font-size: var(--tm-fs-body);
-  line-height: 1.55;
-  color: var(--lp-text);
-  text-wrap: pretty;
-}
-.lp-readout-unlock-cta {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  padding: 11px 20px;
-  border-radius: 10px;
-  background: var(--lp-accent);
-  color: var(--lp-accent-fg);
-  font-family: var(--lp-font);
-  font-size: var(--tm-fs-body);
-  font-weight: 600;
-  cursor: pointer;
-  transition: filter var(--lp-dur) var(--lp-ease);
-}
-.lp-readout-unlock-cta:hover { filter: brightness(1.08); }
-.lp-readout-unlock-cta:focus-visible { outline: 2px solid var(--lp-accent-ring); outline-offset: 2px; }
-.lp-readout-unlock-ctas {
-  display: flex;
-  gap: 10px;
-  flex-shrink: 0;
-  flex-wrap: wrap;
-}
-.lp-readout-unlock-cta.ghost {
-  background: transparent;
-  color: var(--lp-accent);
-  border: 1px solid var(--lp-accent);
-}
 
 /* ── Score / Myro-standard-CV tabs ──────────────────────────── */
-.lp-readout-tabs {
-  display: inline-flex;
-  gap: 4px;
-  margin: 26px auto 0;
-  padding: 4px;
-  border-radius: 12px;
-  border: 1px solid var(--lp-border);
-  background: var(--lp-surface);
-}
-.lp-readout-tab {
-  padding: 8px 16px;
-  border-radius: 8px;
-  font-family: var(--lp-font);
-  font-size: var(--tm-fs-body);
-  font-weight: 600;
-  color: var(--lp-muted);
-  cursor: pointer;
-  transition: color var(--lp-dur) var(--lp-ease), background var(--lp-dur) var(--lp-ease);
-}
-.lp-readout-tab.is-active {
-  background: var(--lp-accent);
-  color: var(--lp-accent-fg);
-}
-.lp-readout-tab:focus-visible { outline: 2px solid var(--lp-accent-ring); outline-offset: 2px; }
-.lp-readout-tabs + .lp-readout-card { margin-top: 16px; }
 
 /* ── Myro-standard CV preview (real document, download gated) ── */
-.lp-cv-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 24px;
-  flex-wrap: wrap;
-  padding: 22px 26px 18px;
-  border-bottom: 1px solid var(--lp-border);
-}
-.lp-cv-sub {
-  margin: 8px 0 0;
-  max-width: 520px;
-  font-size: var(--tm-fs-body);
-  line-height: 1.55;
-  color: var(--lp-muted);
-}
-.lp-cv-frame {
-  position: relative;
-  overflow: hidden;
-  background: var(--lp-bg);
-  padding: 24px;
-}
-.lp-cv-scale {
-  width: 816px;
-  transform-origin: top left;
-}
 /* The sheet ships its own dark drop-shadow for the dark app; soften it here so
    it reads as a clean document on the landing surface. */
-.lp-cv-frame .cvb-pdf-page {
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.08);
-  margin: 0 auto;
-}
 
 /* ── Responsive ─────────────────────────────────────────────── */
-@media (max-width: 1060px) {
-  .lp-pipeline { grid-template-columns: repeat(2, 1fr); gap: 24px; }
-  .lp-flow-h { display: none; }
-  .lp-pipeline-merge { grid-template-columns: 1fr; gap: 24px; margin-top: 24px; }
-  .lp-stage-cv,
-  .lp-stage-cv-live { grid-column: 1 / -1; }
-  .lp-flow-v { display: none; }
-  .lp-merge-note { grid-column: 1 / -1; justify-self: start; text-align: left; max-width: 100%; }
-}
 
 @media (max-width: 640px) {
-  .lp-pipeline { grid-template-columns: 1fr; }
   .lp-readout-cols { grid-template-columns: 1fr; }
   .lp-readout-col + .lp-readout-col { border-left: none; border-top: 1px solid var(--lp-border); }
   .lp-readout-head { flex-direction: column; align-items: flex-start; }

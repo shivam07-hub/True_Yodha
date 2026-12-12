@@ -58,4 +58,3 @@
 .rd-st.is-due { color: var(--tm-warning); }
 .rd-note { margin: 0; font-size: var(--tm-fs-body); color: var(--tm-text); white-space: pre-wrap; line-height: 1.45; }
 .rd-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.rd-copy { font-size: var(--tm-fs-caption); }

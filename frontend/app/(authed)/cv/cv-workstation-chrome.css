@@ -159,12 +159,6 @@
   background: var(--tm-surface);
 }
 .cvw-rw .cvw-brief { border-top: 0; background: none; padding: 12px 0 0; }
-
-.cvw-brief-head {
-  margin: 0;
-  font-family: var(--tm-font-sans); font-size: var(--tm-fs-body); font-weight: 600;
-  line-height: 1.45; color: var(--tm-text);
-}
 .cvw-brief-why {
   margin: 10px 0 0; padding: 0; list-style: none;
   display: flex; flex-direction: column; gap: 5px;

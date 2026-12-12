@@ -40,8 +40,7 @@ body:has(.tm-settings-dialog) [data-slot="dialog-overlay"] {
     flex: 1 1 auto !important;
   }
 
-  .tm-settings-profile,
-  .tm-settings-autosave {
+  .tm-settings-profile {
     display: none !important;
   }
 

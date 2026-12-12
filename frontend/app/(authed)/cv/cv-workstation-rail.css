@@ -123,10 +123,6 @@
   border-color: var(--tm-border); background: transparent; color: var(--tm-text-muted);
 }
 .cvw-railfoot-btn.plain:hover { color: var(--tm-text); border-color: var(--tm-int-border); }
-.cvw-railfoot-cost {
-  margin-left: auto; font-family: var(--tm-font-mono); font-size: var(--tm-fs-caption);
-  color: var(--tm-text-faint);
-}
 
 /* ── zero states (2b) ── */
 .cvw-clear {

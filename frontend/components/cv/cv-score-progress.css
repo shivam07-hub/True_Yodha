@@ -141,9 +141,5 @@
 @media (prefers-reduced-motion: reduce) {
   /* Kill the halo and the state transitions; the rail fill, the marker weights
      and the live counter still carry every bit of the state. */
-  .csp-step.is-active .csp-step-dot::after,
   .csp-ring { animation: none; }
-  .csp-step::before,
-  .csp-step-dot,
-  .csp-step-label { transition: none; }
 }

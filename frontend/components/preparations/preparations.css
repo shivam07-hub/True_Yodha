@@ -81,7 +81,6 @@
 /* A note or two above one action. The gap is the spacing; nothing inline. */
 .prp-sec-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .prp-sec-stack > p { margin: 0; }
-.prp-sec-spacer { flex: 1; }
 
 /* coverage rows */
 .prp-cov-bar {
@@ -190,7 +189,6 @@
   margin-top: 8px;
 }
 .prp-gapq-hint { font-size: var(--tm-fs-caption); color: var(--tm-text-faint); flex: 1; }
-
 
 /* rehearse cards */
 .prp-reh-count {
@@ -400,17 +398,6 @@
   padding-bottom: 0;
   border-bottom: 0;
 }
-.prp-stand-more {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  align-self: flex-start;
-  font-size: var(--tm-fs-caption);
-  font-weight: 600;
-  color: var(--tm-interactive-text);
-  text-decoration: none;
-}
-.prp-stand-more:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .prp-workspace-page .prp-empty a { color: var(--tm-interactive-text); font-weight: 600; text-decoration: none; }
 
