@@ -6,6 +6,10 @@
 
 ---
 
+## 2026-12-12 — Marketing became its own agent
+
+[marketing/AGENT.md](marketing/AGENT.md) is its brief: Shivam approves per row, bound to the exact copy, and the agent posts and sends, outreach included, inside the OUTREACH caps; an issue goes live when approved; the tracker is the only record of a post; the score is attributed signups with partner doors counted, as two lines, and Shivam makes every cut. Removed because it was wrong: the 18–23 Nov day-by-day table and the "one a day until 23 Nov" rule, the Cursor handoff prompt and `Develop` steps in #64 and the MCP pack, and "Shivam posts everything, agents never post" in four docs.
+
 ## 2026-12-11 — One home each for marketing, brand and outreach
 
 `Myro Newsletter/` (gitignored, 111 MB inside the repo) is gone. Each issue has one copy, `frontend/content/newsletter/issues/`: the sync and parity scripts, `newsletter:check` in `prebuild` and `NEWSLETTER_SOURCE_DIR` retired with the sync trap; `newsletter-issue-frontmatter.test.ts` keeps the slug and field checks the sync made. Carousel renders go to `~/Myro-local/marketing/carousels/<spec name>/` (specs lost `out`), with `data/`, `scaffolds/`, `queries/` and `drafts/` beside them and seeding logs, partner briefs and the WhatsApp agent in `outreach/`. Rules: `marketing/BRAND.md` (reduced from the brand-guidelines skill, `BRAND_IDENTITY.md` and `docs/BRAND_TYPOGRAPHY_AUDIT.md`), `marketing/OUTREACH.md`, and NEWSLETTER_STANDARD.md "The files" and "Measuring an issue" (from `docs/NEWSLETTER_AUTHORING.md`, `_IMPLEMENTATION_HANDOFF.md`, `_METRICS.md`). The vocab lint is `scripts/lint-vocab.sh`. `import-growth-tracker.ts` retired: the tracker is `/admin/growth`. Nothing was lost: stale exports, the three skill copies, `Logo_branding/`, `frontend/Brand/` and every deleted file sit in `~/Myro-local/marketing/archive-2026-12-11/`. Issue 027 rebuilt byte-identical (its PDF differs only in Chromium's timestamp).

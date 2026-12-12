@@ -1,7 +1,7 @@
 # Marketing schedule — the weekly rhythm and the gates
 
-Set 2026-10-22. Shivam posts everything. Agents write the copy and never post.
-Times are IST.
+Set 2026-10-22. Since 2026-12-12 Shivam approves each post and the Marketing agent
+posts it ([AGENT.md](AGENT.md)). Times are IST.
 
 **Reset on 2026-11-22: [DISTRIBUTION_TEARDOWN.md](DISTRIBUTION_TEARDOWN.md)** (months of
 posts, 0 signups). Shivam's answers: the company page, renamed Myro Career Intelligence,
@@ -41,11 +41,6 @@ is posted by hand. Revisit once LinkedIn and Instagram hold for a month.
 
 This is the floor: two LinkedIn, two Instagram, one issue a week. The brand guide
 allows more. Add slots only once these hold for a month.
-
-**Until the backlog clears on Mon 23 Nov, one post a day on each channel**
-(Shivam, 2026-11-17): LinkedIn at 10:30, Instagram at 19:00, reels and videos at
-10:00. The day-by-day order is in [INSTAGRAM_PROFILE.md](INSTAGRAM_PROFILE.md),
-under Next. After that, the week above.
 
 ## Before anything goes out
 

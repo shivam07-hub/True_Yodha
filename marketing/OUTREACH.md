@@ -6,8 +6,10 @@ Every message we send one person, or one community, as Myro. How it sounds is
 [MARKETING_SCHEDULE.md](MARKETING_SCHEDULE.md). Logs, partner emails and the
 people themselves stay offline in `~/Myro-local/marketing/outreach/`.
 
-**Shivam sends everything.** Agents draft and never send, invite or post from
-his accounts without his word on that message (CLAUDE.md, MARKETING_SCHEDULE.md).
+**Shivam approves every message; the Marketing agent sends it** ([AGENT.md](AGENT.md)).
+Each message is a tracker row bound to its exact recipient and copy, and the caps
+below bind the agent. Until the sweep that enforces them exists, nothing is sent
+without Shivam's word on that one message.
 
 ## Who we reach
 

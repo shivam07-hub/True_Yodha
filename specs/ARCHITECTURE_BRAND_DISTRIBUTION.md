@@ -1,14 +1,13 @@
 # Brand distribution: the weekly posts, built once
 
-**Architecture spec #64. Implementation by Cursor. Written 2026-11-15 by Claude
-from the live @myrojobs grid, prod reads and a code walk.** Claude keeps the
-thinking and the orchestration: it verifies every chunk, and it posts with
-Shivam until the publisher is connected. Cursor builds.
+**Architecture spec #64. Written 2026-11-15 by Claude from the live @myrojobs
+grid, prod reads and a code walk.** Claude builds and verifies every chunk. Who posts
+is in [AGENT.md](../marketing/AGENT.md).
 
 > **VERIFY IN CODE before building.** Line numbers are from `afb222d7`. One chunk
-> = one commit on `Develop`, six gates green, `git add` only your own files.
+> = one commit on `main`, six gates green, `git add` only your own files.
 > Migrations are applied before the code that reads them, then
-> `NOTIFY pgrst, 'reload schema';`. Cursor never posts, comments or edits a
+> `NOTIFY pgrst, 'reload schema';`. A build session never posts, comments or edits a
 > profile on any network, and never sets a Railway variable.
 
 ---
@@ -395,7 +394,7 @@ from the laptop and paste the four states. The tracker backlog was settled on
 
 ---
 
-## 4 · Not Cursor's
+## 4 · Shivam's, and what Claude does
 
 **Shivam, with his login:**
 1. Instagram app: the name, the bio and the one fixed link (INSTAGRAM_PROFILE.md).
@@ -406,11 +405,7 @@ from the laptop and paste the four states. The tracker backlog was settled on
 
 **Claude:**
 - Verifies each chunk: reads the diff against section 2 and the chunk's "Do not",
-  reruns the gates, reads the proof, then writes "Verified {sha}" in section 5 or
-  sends Cursor one fix prompt.
-- Readies each day's posts from the queue in INSTAGRAM_PROFILE.md (Next) until
-  the publisher is connected: one a day on each channel until 23 Nov (Shivam,
-  2026-11-17). Shivam posts them (MARKETING_SCHEDULE.md).
+  reruns the gates, reads the proof, then writes "Verified {sha}" in section 5.
 - Reads the LinkedIn page with Shivam and marks in the tracker what went out.
 - **Settles every slot that passes**: Mark posted in `/admin/growth` with the live
   URL, `paused` if it will never go out, or re-planned to a real date. Done for
@@ -427,8 +422,7 @@ from the laptop and paste the four states. The tracker backlog was settled on
 
 ## 5 · Status
 
-Cursor builds, Claude verifies. Cursor writes "Built {date}"; only the verify
-pass writes "Verified".
+The build writes "Built {date}"; only the verify pass writes "Verified".
 
 | Chunk | State |
 |---|---|
@@ -440,44 +434,3 @@ pass writes "Verified".
 | B6 | Spec only (2026-11-17). Never holds a slot. |
 | B7 | Spec only (2026-11-17). Tracker backlog settled 2026-11-17 (section 4). |
 | Footer link to @myrojobs | Not needed: already in `public-footer.tsx` (checked 2026-11-15). |
-
----
-
-## 6 · Handing a chunk to Cursor
-
-One prompt. Change the chunk id and paste it into a fresh Cursor chat. One chunk
-per chat.
-
-```text
-Read CLAUDE.md, then ARCHITECTURE_BRAND_DISTRIBUTION.md in full. Build chunk B1 only.
-
-1. Before any edit, open every file the chunk cites and check it still says what
-   the spec says. If it does not, stop and tell me what you found.
-2. Section 2 names the one owner of each answer. Reuse it. Add nothing the chunk
-   does not name: no new renderer, client, claim, bucket, table, key shape, cron
-   or alert.
-3. Touch only the files your lane owns (section 3), the tests the chunk names, and
-   BACKLOG.md for the #64 row. If you need any other file, stop and ask.
-4. Write the chunk's tests first and watch them fail. Then write the code.
-5. Never post, comment or edit a profile on Instagram, LinkedIn or X. Never set a
-   Railway variable. Anything marked BLOCKED stays switched off.
-6. A migration is applied before the code that reads it, then
-   NOTIFY pgrst, 'reload schema'. If you cannot apply it, stop there and say so.
-7. Run all six gates from CLAUDE.md. Paste the last lines of each.
-8. git add only the files you changed, never -A or a dot. One commit on Develop,
-   then push. Never touch main.
-9. In that commit, set the chunk's row in section 5 to "Built {today}", and write
-   the same on the #64 row in BACKLOG.md.
-10. Reply with the files changed, the gate output, and the proof the chunk asks
-    for under "Done when". If you could not produce it, say so. Do not write "done".
-```
-
-**Order.** B1 → B3 → B2 → B4 → B5 → B7, one chat at a time. B7 does not wait on
-Shivam's Meta setup, so it may go before B4 and B5. B5 and B7 both edit
-`harvest.py`, `closer.py` and `fingerprint.py`, so one of them rebases on the
-other. B6 runs beside lane B: it holds lanes A and C, so no other chat may touch
-those lanes while it runs. B1 first, because B2 and B3
-read its fields. B3 before B2, so issue 021's row comes from the command. With
-two chats at once: lane A or C in one, lane B in the other, never two in one lane.
-
-**After each push**, Claude verifies (section 4) before the next chunk's prompt.

@@ -10,9 +10,9 @@ Portal: **claude.ai/directory/manage** → Submit new → MCP connector.
 
 ## 0 · Before you open the portal
 
-1. **Merge `Develop` into `main`.** The form's documentation link must be
-   live. Production still lacks the `/ai` page (`763f0754`), the privacy lines,
-   and the title match (`e557379e`). Check: `https://www.himyro.com/ai` opens.
+1. **Check the documentation link is live.** The form needs it, and `main` is
+   production: the `/ai` page (`763f0754`) and the title match (`e557379e`) are on
+   `main`. `https://www.himyro.com/ai` answered 200 on 2026-12-12.
 2. **Use a paid Claude plan** (Pro, Max, Ultra, Team, Enterprise; Free cannot
    submit). On Team or Enterprise, an Owner submits. The listing belongs to
    that account's organization for good, so submit from the one that should

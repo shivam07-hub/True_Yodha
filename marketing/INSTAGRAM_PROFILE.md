@@ -2,7 +2,7 @@
 
 Set 2026-10-23, corrected 2026-11-02: the account is
 [@myrojobs](https://www.instagram.com/myrojobs/). @himyro is a different, empty
-private account. Shivam posts; agents write copy and never post. The weekly slots
+private account. Shivam approves; the Marketing agent posts ([AGENT.md](AGENT.md)). The weekly slots
 are in [MARKETING_SCHEDULE.md](MARKETING_SCHEDULE.md); caption rules are in
 [BRAND.md](BRAND.md).
 
@@ -117,40 +117,16 @@ On the laptop, signed in to the Facebook account that can manage @myrojobs:
 Meta's page says App Review is needed for "live data". If Publish fails with a
 permissions error, that is the step left, and the row will say so.
 
-## Next
+## Where an issue's copy lives
 
-Each carousel below is published from the laptop as above. Hashtags go in the
-first comment. **Before 023 goes, Shivam moves the bio link to the upload** (the
-Links row above, in the app): until then "Link in bio" still opens the newsletter.
-
-One post a day on each channel until the backlog clears (Shivam, 2026-11-17),
-and never within 24 hours of that channel's last post (Shivam, 2026-11-22).
-The tracker rows carry these dates. Issue 024 went out on both channels at 02:15
-on 18 Nov (Shivam chose now over the slots).
-
-| Day | LinkedIn, 10:30 | Instagram, 19:00 | Before it goes |
-|---|---|---|---|
-| Wed 18 Nov | Issue 024, posted | Issue 024 carousel, posted | |
-| Thu 19 Nov | Fill video, 10:00 | Issue 026 carousel, posted 21 Nov, reposted 22 Nov with the hook cover | Video: someone listens to the soundtrack. 026's page is live (checked 18 Nov after the `main` merge, #352) |
-| Fri 20 Nov | Issue 026, as the document `issue-026-linkedin.pdf`, posted 22 Nov | Issue 023 carousel, rebuilt as a story 19 Nov, hook cover 22 Nov | 023 names only AB InBev, Palo Alto Networks and Barclays, the three rates the live Ghost Index still shows (read 19 Nov) |
-| Sat 21 Nov | Issue 021, as the document `issue-021-linkedin.pdf` | Fill reel, 10:00 | |
-| Sun 22 Nov | Issue 025, as the document `issue-025-linkedin.pdf`, rebuilt as a story 22 Nov | Issue 021 carousel, rebuilt as a story 19 Nov, hook cover 22 Nov | |
-| Mon 23 Nov | Match video | Match reel | Soundtrack heard |
-
-Issue N's copy lives in `scripts/newsletter-carousel-specs/issue-0NN-distribution.md`:
+Issue N's copy is in `scripts/newsletter-carousel-specs/issue-0NN-distribution.md`:
 the `## LinkedIn` section, and the Instagram caption in `caption-laptop.txt`
 beside its slides in `~/Myro-local/marketing/carousels/issue-0NN/`. On LinkedIn the
 slides go up as one document, `issue-0NN-linkedin.pdf` from the same folder, and
-the link goes in the first comment, with `utm_campaign=issue-0NN`. The fill video is
-`~/Myro-local/launch-videos/brag-output-2026-10-20-155052/` and the match video `~/Myro-local/launch-videos/brag-output-2026-10-20-134012/`,
-each with its own `linkedin.txt` and `instagram.txt`. On LinkedIn, 022 and 023 are
-paused because they repeat the 25 Sep Ghost Index post.
-
-After 23 Nov, a new issue takes the next Tuesday (LinkedIn) and Wednesday
-(Instagram).
-
-The kits, issue 021's kit, reels through Publish and a dead-token alarm are
-Cursor's: [ARCHITECTURE_BRAND_DISTRIBUTION.md](../specs/ARCHITECTURE_BRAND_DISTRIBUTION.md) (#64).
+the link goes in the first comment, with `utm_campaign=issue-0NN`. Hashtags go in
+Instagram's first comment. What is queued and posted is in the tracker, not here.
+A launch video's copy sits beside it in `~/Myro-local/launch-videos/brag-output*/`,
+as `linkedin.txt` and `instagram.txt`.
 
 ## Before each post
 
