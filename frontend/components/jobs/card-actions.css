@@ -10,7 +10,13 @@
   transition: all var(--tm-dur-fast) var(--tm-ease);
 }
 .tm-triage-skip { color: var(--tm-interactive-rest); }
-.tm-triage-skip:hover { border-color: var(--tm-border); color: var(--tm-text); }
+.tm-triage-skip:hover { border-color: var(--tm-int-border); color: var(--tm-interactive); }
+.tm-triage-btn[aria-expanded="true"],
+.tm-triage-btn[aria-pressed="true"] {
+  border-color: var(--tm-interactive);
+  background: var(--tm-interactive);
+  color: var(--tm-interactive-fg);
+}
 .tm-triage-share { color: var(--tm-text-muted); }
 .tm-triage-share:hover { border-color: var(--tm-border); color: var(--tm-text); }
 .tm-triage-tailor {

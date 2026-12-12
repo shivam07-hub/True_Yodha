@@ -78,22 +78,29 @@ export function ProvenanceCard({ token, enabled = true }: { token: string; enabl
   }
 
   const { total, agent, community, verified_live: verifiedLive, mine } = data
+  const showRecentVerified = verifiedLive >= 100
   const verifiedPct = Math.min((verifiedLive / total) * 100, 100)
   const agentPct = (agent / total) * 100
 
   return (
     <PeekCard icon={<Radar size={15} />} title="Where these jobs come from">
       <div className="mc-prov-hero">
-        <span className="mc-prov-num">{formatCount(verifiedLive)}</span>
-        <span className="mc-prov-cap">Verified live · {data.verified_window_days}d</span>
+        <span className="mc-prov-num">{formatCount(showRecentVerified ? verifiedLive : total)}</span>
+        <span className="mc-prov-cap">
+          {showRecentVerified ? `Verified live · ${data.verified_window_days}d` : "Live tracked openings"}
+        </span>
       </div>
 
-      {/* Checked vs unchecked. The empty remainder is the honest part — a
-          listing we have not opened recently is not counted as alive. */}
-      <div className="mc-prov-bar" role="img" aria-label={`${verifiedLive} of ${total} listings verified live in the last ${data.verified_window_days} days`}>
-        <span className="mc-prov-fill" style={{ width: `${verifiedPct}%` }} />
-      </div>
-      <p className="mc-prov-sub">of {formatCount(total)} tracked</p>
+      {/* Checked vs unchecked. Hide the micro-bar when only a handful were re-checked
+          in the 7d window so the full live tracked pool doesn't read as empty. */}
+      {showRecentVerified ? (
+        <>
+          <div className="mc-prov-bar" role="img" aria-label={`${verifiedLive} of ${total} listings verified live in the last ${data.verified_window_days} days`}>
+            <span className="mc-prov-fill" style={{ width: `${verifiedPct}%` }} />
+          </div>
+          <p className="mc-prov-sub">of {formatCount(total)} tracked</p>
+        </>
+      ) : null}
 
       {/* Same denominator, cut by who put the job here. */}
       <div className="mc-prov-bar" role="img" aria-label={`${agent} listings from the Myro agent, ${community} from people using Myro`}>

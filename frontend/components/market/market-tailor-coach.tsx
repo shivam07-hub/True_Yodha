@@ -29,22 +29,20 @@ export function MarketTailorCoach({ enabled }: { enabled: boolean }) {
 
   return (
     <aside
-      className="mb-4 flex items-start gap-3 rounded-md border border-[var(--tm-border-soft)] bg-[var(--tm-surface)] px-4 py-3"
+      className="mb-2 flex items-center gap-2.5 rounded-md border border-[var(--tm-border-soft)] bg-[var(--tm-surface)] px-3 py-1.5"
       aria-label="Tip"
     >
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-[var(--tm-text)]">Open a role, then tailor your CV</p>
-        <p className="mt-1 text-pretty text-sm leading-5 text-[var(--tm-text-muted)]">
-          Your matches land here. Pick one that fits, then tailor your CV to that opening.
-        </p>
-      </div>
+      <p className="min-w-0 flex-1 text-pretty text-[var(--tm-fs-caption)] leading-snug text-[var(--tm-text-muted)]">
+        <strong className="font-semibold text-[var(--tm-text)]">Open a role, then tailor your CV.</strong>{" "}
+        Pick a match that fits, then tailor your CV to that opening.
+      </p>
       <button
         type="button"
         onClick={dismiss}
-        className="tm-control-focus -mr-1 -mt-1 grid size-9 shrink-0 place-items-center rounded text-[var(--tm-text-muted)] hover:text-[var(--tm-text)]"
+        className="tm-control-focus -mr-1 grid size-7 shrink-0 place-items-center rounded text-[var(--tm-text-muted)] hover:text-[var(--tm-text)]"
         aria-label="Dismiss tip"
       >
-        <X className="size-4" />
+        <X className="size-3.5" />
       </button>
     </aside>
   )

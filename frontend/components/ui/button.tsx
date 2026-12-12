@@ -58,13 +58,17 @@ const buttonVariants = cva(
           "bg-transparent text-[var(--tm-interactive)] border-[var(--tm-int-border)]",
           "hover:bg-[var(--tm-int-bg-wash)] hover:border-[var(--tm-interactive)]",
           "active:bg-[var(--tm-int-bg-wash)] active:border-[var(--tm-interactive-press)] active:text-[var(--tm-interactive-press)]",
+          "aria-expanded:bg-[var(--tm-interactive)] aria-expanded:text-[var(--tm-interactive-fg)] aria-expanded:border-[var(--tm-interactive)]",
+          "aria-pressed:bg-[var(--tm-interactive)] aria-pressed:text-[var(--tm-interactive-fg)] aria-pressed:border-[var(--tm-interactive)]",
           "focus-visible:outline-2 focus-visible:outline-[var(--tm-int-border)] focus-visible:outline-offset-2",
         ),
         // ── neutral · the grey/secondary button ─────────────────────────────
         neutral: cn(
           "bg-[var(--tm-surface)] text-[var(--tm-interactive-rest)] border-[var(--tm-border)]",
-          "hover:bg-[var(--tm-hover)] hover:border-[var(--tm-border)]",
-          "active:bg-[var(--tm-hover)]",
+          "hover:bg-[var(--tm-hover)] hover:border-[var(--tm-int-border)] hover:text-[var(--tm-interactive)]",
+          "active:bg-[var(--tm-int-bg-wash)] active:border-[var(--tm-interactive)] active:text-[var(--tm-interactive)]",
+          "aria-expanded:bg-[var(--tm-interactive)] aria-expanded:text-[var(--tm-interactive-fg)] aria-expanded:border-[var(--tm-interactive)]",
+          "aria-pressed:bg-[var(--tm-interactive)] aria-pressed:text-[var(--tm-interactive-fg)] aria-pressed:border-[var(--tm-interactive)]",
           "focus-visible:outline-2 focus-visible:outline-[var(--tm-int-border)] focus-visible:outline-offset-2",
         ),
         // ── dismiss · reversible negative intent (neutral until interaction) ─
@@ -84,7 +88,8 @@ const buttonVariants = cva(
           // Clickable at rest → bright (never dull). Hover/active carried by bg.
           "bg-transparent text-[var(--tm-interactive-rest)] border-transparent",
           "hover:bg-[var(--tm-hover)]",
-          "active:bg-[var(--tm-hover)]",
+          "active:bg-[var(--tm-int-bg-wash)] active:text-[var(--tm-interactive)]",
+          "aria-expanded:bg-[var(--tm-int-bg-wash)] aria-expanded:text-[var(--tm-interactive)] aria-expanded:border-[var(--tm-int-border)]",
           "aria-pressed:bg-[var(--tm-int-bg-wash)] aria-pressed:text-[var(--tm-interactive)] aria-pressed:border-[var(--tm-int-border)]",
           "focus-visible:outline-2 focus-visible:outline-[var(--tm-int-border)] focus-visible:outline-offset-2",
         ),

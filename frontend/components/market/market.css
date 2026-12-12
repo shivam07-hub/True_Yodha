@@ -12,7 +12,7 @@
 .tm-feed-bar {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   position: sticky; top: 0; z-index: 4;
-  padding: 8px 0 10px;
+  padding: 2px 0 6px;
   background: var(--tm-bg);
 }
 .tm-feed-lanes {
@@ -24,20 +24,29 @@
   border: 1px solid var(--tm-border-soft); background: transparent;
   color: var(--tm-text-muted); font-size: var(--tm-fs-caption); font-weight: 500;
   font-family: inherit; cursor: pointer; border-radius: var(--tm-button-radius);
+  transition: border-color var(--tm-dur-fast) var(--tm-ease), background var(--tm-dur-fast) var(--tm-ease), color var(--tm-dur-fast) var(--tm-ease);
 }
-.tm-feed-lane.is-on {
-  border-color: var(--tm-text); color: var(--tm-text); background: var(--tm-surface);
+.tm-feed-lane:hover {
+  border-color: var(--tm-int-border); color: var(--tm-interactive);
+}
+.tm-feed-lane.is-on,
+.tm-feed-lane[aria-pressed="true"],
+.tm-feed-lane[aria-selected="true"] {
+  border-color: var(--tm-interactive);
+  background: var(--tm-interactive);
+  color: var(--tm-interactive-fg);
+  font-weight: 600;
 }
 /* One search box (#73 H3): always open, icon inside, clear when it has words. */
 .tm-feed-searchbox {
   display: flex; align-items: center; gap: var(--tm-space-xs);
-  flex: 1 1 220px; min-width: 0; min-height: 44px; padding: 0 var(--tm-space-sm);
+  flex: 1 1 220px; min-width: 0; min-height: 38px; padding: 0 var(--tm-space-sm);
   border-radius: var(--tm-button-radius); border: 1px solid var(--tm-border-soft);
   background: var(--tm-surface); color: var(--tm-text-muted); cursor: text;
 }
 .tm-feed-searchbox:focus-within { border-color: var(--tm-int-border); }
 .tm-feed-search {
-  flex: 1 1 auto; min-width: 0; height: 42px; padding: 0;
+  flex: 1 1 auto; min-width: 0; height: 36px; padding: 0;
   border: 0; background: transparent; color: var(--tm-text);
   font-size: var(--tm-fs-body); outline: none;
 }
@@ -51,7 +60,7 @@
 /* The filters row (#73 H3): lanes · Filters · Companies you follow · Hidden. */
 .tm-feed-filters {
   display: flex; align-items: center; flex-wrap: wrap; gap: var(--tm-space-xs);
-  margin-top: var(--tm-space-sm);
+  margin-top: 6px;
 }
 .tm-feed-filters .tm-feed-ctl { min-height: 32px; font-size: var(--tm-fs-caption); }
 
@@ -64,12 +73,17 @@
   color: var(--tm-interactive-rest); font-family: inherit; transition: all 120ms ease;
 }
 .tm-feed-ctl:hover { border-color: var(--tm-int-border); color: var(--tm-interactive); }
-/* Filter-count badge — neutral, NOT accent. Orange is rationed to the score +
-   the card's fit-signal/primary action only (market-feed redesign 2026-06-18). */
+.tm-feed-ctl[aria-expanded="true"],
+.tm-feed-ctl[aria-pressed="true"],
+.tm-feed-ctl.is-on {
+  border-color: var(--tm-interactive);
+  background: var(--tm-interactive);
+  color: var(--tm-interactive-fg);
+}
 .tm-feed-ctl-badge {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--tm-button-radius);
-  background: var(--tm-text-muted); color: var(--tm-bg);
+  background: var(--tm-interactive); color: var(--tm-interactive-fg);
   font-size: var(--tm-fs-caption); font-weight: 600; font-variant-numeric: tabular-nums;
 }
 
@@ -81,16 +95,14 @@
   background: transparent; color: var(--tm-text-muted); transition: all 120ms ease;
 }
 .tm-feed-seg:hover { color: var(--tm-text); }
-/* Active rank = neutral inverted fill (NOT accent orange). Selection stays
-   unmistakable via fill+contrast; orange is reserved for score + card. */
-.tm-feed-seg.is-on { background: var(--tm-text); color: var(--tm-bg); }
+.tm-feed-seg.is-on { background: var(--tm-interactive); color: var(--tm-interactive-fg); }
 
 /* ── merged chip row: count · location · active cluster + filter chips ─────── */
 /* One horizontal-scroll line on mobile (no wrap → chips never stack into bands).
    Children never shrink; the row scrolls under the thumb instead. */
 .tm-feed-summary {
   display: flex; flex-wrap: nowrap; align-items: center; gap: 8px;
-  margin: 16px 0 12px; overflow-x: auto; scrollbar-width: none;
+  margin: 8px 0 8px; overflow-x: auto; scrollbar-width: none;
   -webkit-overflow-scrolling: touch; padding-bottom: 2px;
 }
 .tm-feed-summary::-webkit-scrollbar { display: none; }
@@ -113,11 +125,11 @@
    carries "removable"; orange is rationed away from chrome (redesign 2026-06-18). */
 .tm-feed-activechip {
   display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--tm-button-radius); cursor: pointer;
-  font-size: var(--tm-fs-caption); font-weight: 500; color: var(--tm-text);
-  background: var(--tm-surface-2, var(--tm-surface)); border: 1px solid var(--tm-border);
+  font-size: var(--tm-fs-caption); font-weight: 600; color: var(--tm-interactive);
+  background: var(--tm-int-bg-wash); border: 1px solid var(--tm-int-border);
   font-family: inherit; transition: all 120ms ease;
 }
-.tm-feed-activechip:hover { border-color: var(--tm-int-border); color: var(--tm-interactive); }
+.tm-feed-activechip:hover { border-color: var(--tm-interactive); background: var(--tm-interactive); color: var(--tm-interactive-fg); }
 
 /* Inactive target-role chip — one tap loads that role's feed (active one uses
    .tm-feed-activechip = accent, both surfaces). */

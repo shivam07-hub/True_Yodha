@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 
 import { jobs, type ApplicationStatus } from "@/lib/api"
+import { dataKeys } from "@/lib/domain-data"
 import { useXPStore } from "@/store/xpStore"
 
 /**
@@ -105,7 +107,7 @@ export interface JobImportController {
 
 export function createJobImport(
   client: JobImportClient,
-  opts?: { sourcePlatform?: string; onBalance?: (balance: number) => void },
+  opts?: { sourcePlatform?: string; onBalance?: (balance: number) => void; onImported?: (jobId: string) => void },
 ): JobImportController {
   let state: JobImportState = { step: "idle" }
   let draft: Draft = { ...EMPTY_DRAFT }
@@ -215,6 +217,7 @@ export function createJobImport(
         })
         if (mine !== ticket) return null
         if (typeof app.coin_balance === "number") opts?.onBalance?.(app.coin_balance)
+        opts?.onImported?.(app.job_id)
         const imported = {
           jobId: app.job_id,
           tailorHref: `/cv?jobId=${encodeURIComponent(app.job_id)}`,
@@ -244,6 +247,7 @@ export function createJobImport(
  *  `sourcePlatform` names the surface — the onboarding door says "onboarding",
  *  which is how a listing it saves becomes the first role. */
 export function useJobImport(token: string, sourcePlatform?: string) {
+  const queryClient = useQueryClient()
   const setBalance = useXPStore((s) => s.setBalance)
   const controller = useMemo(
     () =>
@@ -254,9 +258,18 @@ export function useJobImport(token: string, sourcePlatform?: string) {
           extractText: (text) => jobs.extractText(token, text),
           importJob: (body) => jobs.importJob(token, body),
         },
-        { onBalance: setBalance, sourcePlatform },
+        {
+          onBalance: setBalance,
+          sourcePlatform,
+          // FD3: keep the Saved tab count and worklist fresh right after Add a job.
+          onImported: () => {
+            void queryClient.invalidateQueries({ queryKey: dataKeys.collection() })
+            void queryClient.invalidateQueries({ queryKey: dataKeys.applications() })
+            void queryClient.invalidateQueries({ queryKey: dataKeys.jobs() })
+          },
+        },
       ),
-    [token, setBalance, sourcePlatform],
+    [token, setBalance, sourcePlatform, queryClient],
   )
   const [state, setState] = useState<JobImportState>(controller.getState)
   useEffect(() => {

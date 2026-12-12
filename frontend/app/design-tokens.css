@@ -813,7 +813,7 @@ body::after {
    its width. Below 1180 the "you" rail joins the market rail on the right;
    below 980 everything stacks, you first. The skeleton uses the same class. */
 .tm-feed-page {
-  padding: var(--tm-page-py) var(--tm-page-px) var(--tm-space-xl);
+  padding: var(--tm-space-md) var(--tm-page-px) var(--tm-space-xl);
   margin: 0 auto;
 }
 .oh-home {
@@ -846,6 +846,7 @@ body::after {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "you" "main" "market";
     grid-template-rows: none;
+    gap: var(--tm-space-sm);
     max-width: none;
   }
 }

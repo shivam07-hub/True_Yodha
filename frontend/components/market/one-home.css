@@ -3,7 +3,7 @@
 .oh-ribbon {
   display: flex;
   gap: var(--tm-space-lg);
-  margin-bottom: var(--tm-space-md);
+  margin-bottom: var(--tm-space-sm);
   border-bottom: 1px solid var(--tm-border);
   overflow-x: auto;
   scrollbar-width: none;
@@ -15,7 +15,7 @@
   align-items: center;
   gap: var(--tm-space-xs);
   margin-bottom: -1px;
-  padding: var(--tm-space-sm) 0;
+  padding: 6px 0 var(--tm-space-xs);
   border-bottom: 2px solid transparent;
   color: var(--tm-text-muted);
   font-size: var(--tm-fs-body);

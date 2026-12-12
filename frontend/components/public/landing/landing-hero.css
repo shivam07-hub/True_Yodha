@@ -314,6 +314,9 @@
   .lp-roles {
     margin-top: 18px;
     gap: 10px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 
   /* Single-row horizontal pill strip keeps the CV dropzone above the fold on 375px. */
@@ -321,12 +324,18 @@
     flex-direction: column;
     align-items: stretch;
     gap: 10px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .lp-role-chip-row {
     display: flex;
     flex-wrap: nowrap;
     gap: 8px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     overflow-x: auto;
     scrollbar-width: none;
     padding-bottom: 2px;
@@ -346,14 +355,21 @@
     display: flex;
     align-items: center;
     gap: 10px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .lp-role-search {
     flex: 1 1 auto;
     min-width: 0;
+    max-width: 100%;
   }
 
   .lp-role-search-input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     min-height: 40px;
   }
 

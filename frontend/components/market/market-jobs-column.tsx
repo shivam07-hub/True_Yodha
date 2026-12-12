@@ -155,7 +155,6 @@ export function MarketJobsColumn({
         </label>
         <PasteJobEntry token={token} />
       </div>
-      <NewRolesLine token={token} />
 
       <div className="tm-feed-filters">
         <LaneChips filters={filters} onChange={onChangeFilters} showHosted={hosted.total > 0} />
@@ -174,7 +173,7 @@ export function MarketJobsColumn({
         <AgentPicksBand token={token} hasCv={hasCv} onSave={onSave} onSkip={onSkip} openTailor={j => openTailor(j, "agent_pick")} />
       ) : null}
 
-      <div style={{ marginTop: 8 }}>
+      <div style={{ marginTop: 4 }}>
         {loading ? (
           <FeedSkeleton summary />
         ) : readingEmpty ? (
@@ -229,6 +228,7 @@ export function MarketJobsColumn({
                 </button>
               ) : null}
               <FilterChips filters={filters} onChange={onChangeFilters} />
+              <NewRolesLine token={token} />
             </div>
             {weakShortlist && !internLane && !judgment?.notice ? (
               <div className="tm-feed-weak-note">

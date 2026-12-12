@@ -21,15 +21,15 @@ export function NewRolesLine({ token }: { token: string | null }) {
   })
   const count = data?.new_jobs_count ?? 0
   return (
-    <p className="tm-newroles-line">
+    <span className="tm-newroles-line">
       {count > 0 ? (
         <span>
-          <span className="tm-newroles-n">{formatCount(count)}</span> new role{count === 1 ? "" : "s"} since your last search
+          <span className="tm-newroles-n">{formatCount(count)}</span> new
         </span>
       ) : null}
       <button type="button" className="tm-newroles-run tm-control-focus" onClick={() => openRefreshGate()}>
         Run Myro Search{count > 0 ? " · Free" : ""}
       </button>
-    </p>
+    </span>
   )
 }

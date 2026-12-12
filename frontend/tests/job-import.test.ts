@@ -253,10 +253,12 @@ test("a link that is a listing Myro holds is that listing, read-only, saved by i
 
 test("a link Myro does not hold reviews and imports as before", async () => {
   const api = client()
-  const importer = createJobImport(api)
+  const importedIds: string[] = []
+  const importer = createJobImport(api, { onImported: (jobId) => importedIds.push(jobId) })
   await importer.submitLink("https://jobs.example/pm")
   const review = importer.getState()
   assert.equal(review.step === "review" && review.listing, false)
   await importer.confirm()
   assert.equal(api.imported[0].listing_job_id, null)
+  assert.deepEqual(importedIds, ["ext_1"])
 })

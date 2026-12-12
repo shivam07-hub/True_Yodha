@@ -249,10 +249,13 @@ a.fc-chip.is-gap:hover { border-color: var(--tm-int-border); color: var(--tm-int
   font-family: inherit; cursor: pointer; white-space: nowrap;
   transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
 }
-.fc-rail-tab:hover { border-color: var(--tm-border); color: var(--tm-text); }
-.fc-rail-tab.is-on {
-  border-color: var(--tm-border); color: var(--tm-text);
-  background: var(--tm-surface-2, var(--tm-surface));
+.fc-rail-tab:hover { border-color: var(--tm-int-border); color: var(--tm-interactive); }
+.fc-rail-tab.is-on,
+.fc-rail-tab[aria-expanded="true"] {
+  border-color: var(--tm-interactive);
+  background: var(--tm-interactive);
+  color: var(--tm-interactive-fg);
+  font-weight: 600;
 }
 .fc-rail-tab svg { flex: 0 0 auto; }
 .fc-rail-panel {
@@ -312,8 +315,10 @@ a.fc-chip.is-gap:hover { border-color: var(--tm-int-border); color: var(--tm-int
    stops growing; the freed width + tighter pill padding keep the two text buttons
    on one line down to a 320px viewport without clipping. */
 @media (max-width: 600px) {
-  .fc-actions { gap: 8px; }
+  .fc-actions { flex-wrap: wrap; gap: 8px; }
+  .fc-actions > * { flex: 1 1 auto; min-width: 0; justify-content: center; }
   .fc-actions .tm-triage-btn { padding: 0 12px; }
+  .fc-actions .tm-triage-tailor { flex: 1 0 auto; }
   .fc-actions .tm-triage-share { flex: 0 0 auto; }
   .fc-actions .tm-triage-share .tm-share-label { display: none; }
 }

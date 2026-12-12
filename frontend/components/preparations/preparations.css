@@ -674,9 +674,11 @@
   border-radius: var(--tm-radius-card);
   border: 1px solid var(--tm-border-soft);
   background: var(--tm-surface);
+  transition: border-color var(--tm-dur-fast) var(--tm-ease);
 }
-/* Accent is spent on ONE card: the step the room is actually on. */
-.prp-step.is-current {
+/* Current step and any step the user expands carry Myro blue accent. */
+.prp-step.is-current,
+.prp-step.is-open {
   border-color: var(--tm-int-border);
   background:
     linear-gradient(120deg, var(--tm-int-bg-wash) 0%, transparent 60%),
@@ -729,8 +731,16 @@
   color: var(--tm-text-muted);
   font-size: var(--tm-fs-body);
   font-weight: 600;
+  transition: background var(--tm-dur-fast) var(--tm-ease), border-color var(--tm-dur-fast) var(--tm-ease), color var(--tm-dur-fast) var(--tm-ease);
 }
-.prp-step.is-current .prp-step-cta {
+.prp-step-head:hover .prp-step-cta {
+  border-color: var(--tm-int-border);
+  background: var(--tm-int-bg-wash);
+  color: var(--tm-interactive);
+}
+.prp-step.is-current .prp-step-cta,
+.prp-step.is-open .prp-step-cta,
+.prp-step-head[aria-expanded="true"] .prp-step-cta {
   border-color: transparent;
   background: var(--tm-interactive);
   color: var(--tm-interactive-fg);

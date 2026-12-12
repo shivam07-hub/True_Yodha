@@ -147,7 +147,12 @@ export function CollectionRow({
             extra={
               <>
                 {entry.stage === "saved" || entry.stage === "tailored" ? (
-                  <button type="button" className="tm-triage-btn tm-triage-skip" onClick={() => setNoteOpen((v) => !v)}>
+                  <button
+                    type="button"
+                    className="tm-triage-btn tm-triage-skip"
+                    aria-expanded={noteOpen}
+                    onClick={() => setNoteOpen((v) => !v)}
+                  >
                     Note
                   </button>
                 ) : null}

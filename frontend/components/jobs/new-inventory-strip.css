@@ -1,12 +1,13 @@
-/* One Home's line under the search box (#73 H3): quiet text, one link. */
+/* One Home's inline new-roles action (#73 H3): one quiet segment inside the summary row. */
 .tm-newroles-line {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--tm-space-xs);
-  margin: 6px 0 0;
+  display: inline-flex; flex-wrap: nowrap; align-items: baseline; gap: 6px;
+  margin: 0 0 0 auto;
+  white-space: nowrap;
   font-size: var(--tm-fs-caption); color: var(--tm-text-muted);
 }
-.tm-newroles-n { color: var(--tm-text); font-variant-numeric: tabular-nums; }
+.tm-newroles-n { color: var(--tm-text); font-variant-numeric: tabular-nums; font-weight: 600; }
 .tm-newroles-run {
-  padding: 0; border: 0; background: none; font: inherit; cursor: pointer;
+  padding: 0; border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer;
   color: var(--tm-interactive);
 }
 .tm-newroles-run:hover { text-decoration: underline; }
