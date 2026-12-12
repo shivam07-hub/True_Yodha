@@ -162,8 +162,7 @@ export function XpFairnessNote({ compact = false }: { compact?: boolean }) {
         lineHeight: 1.5,
       }}
     >
-      Fairness rule: Myro should only spend Myro Coins when the action completes. Skill advice is charged after advice exists,
-      and match refresh spends {MYRO_COINS_POLICY.matchRefreshCost} Myro Coins only when it writes new matches.
+      Fairness rule: Myro only spends Myro Coins when the work lands. Job judging meters {MYRO_COINS_POLICY.judgeJobCost} Myro Coin per job read and pauses at 0.
     </div>
   )
 }

@@ -12,7 +12,7 @@ import { useMatchRunStore } from "@/store/matchRunStore"
 import { useXPGateStore } from "@/store/xpGateStore"
 import { useXPStore } from "@/store/xpStore"
 
-export const REFRESH_XP_COST = MYRO_COINS_POLICY.matchRefreshCost
+export const REFRESH_XP_COST = MYRO_COINS_POLICY.judgeJobCost
 
 export type RefreshState =
   | "idle"

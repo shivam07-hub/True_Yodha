@@ -160,7 +160,10 @@ export function MatchingSection() {
 // ── Section 5: Myro Coins ─────────────────────────────────────────────────────────
 
 const EARN_ROWS = [["Welcome bonus", `+${formatCount(MYRO_COINS_POLICY.welcomeBaseline)} Myro Coins`], ["Clear an upskilling set", "+20–50 Myro Coins"]]
-const SPEND_ROWS = [["Myro Search", `${MYRO_COINS_POLICY.matchRefreshCost} Myro Coins`]]
+const SPEND_ROWS = [
+  ["Work on a job (pass)", `${MYRO_COINS_POLICY.jobPassCost} Myro Coins`],
+  ["Judge a job", `${MYRO_COINS_POLICY.judgeJobCost} Myro Coin`],
+]
 
 export function XPSection() {
   return (

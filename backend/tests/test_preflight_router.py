@@ -85,14 +85,13 @@ def test_the_price_is_its_own_read_and_states_the_waiver():
     assert body == {"run_cost": 0, "new_jobs_count": 42}
 
 
-def test_no_new_inventory_prices_the_run_at_the_flat_cost():
-    from app.services.xp_policy import price
-
+def test_no_new_inventory_prices_the_run_at_zero_upfront_under_the_meter():
+    """#68 P4: Match Run's flat charge is gone; every judged job meters 1 coin."""
     repo = _CountingJobsRepo(new_jobs=0)
     client = _client(orders=_FakeOrders(_bundle()), repo=repo)
 
     assert client.get("/preflight/price").json() == {
-        "run_cost": price("match_run"),
+        "run_cost": 0,
         "new_jobs_count": 0,
     }
 

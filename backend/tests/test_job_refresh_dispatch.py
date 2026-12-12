@@ -93,19 +93,16 @@ def test_dispatch_refuses_when_redis_has_no_worker(monkeypatch: pytest.MonkeyPat
     assert writes == []
 
 
-def test_start_does_not_charge_when_the_runner_is_down(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_start_does_not_charge_when_the_runner_is_down(monkeypatch: pytest.MonkeyPatch, judgment_wallet) -> None:
     monkeypatch.setattr(_dispatch, "cannot_run", lambda: True)
-
-    async def fake_charge(_user_id: str, _amount: int) -> int:
-        raise AssertionError("do not debit a search that cannot start")
-
-    monkeypatch.setattr("app.services.job_refresh._xp_charge.charge", fake_charge)
+    before = judgment_wallet.balance
 
     repo = _RefreshRepo(new_jobs=0)
     with pytest.raises(ServiceUnavailable) as ei:
         asyncio.run(JobRefresh.start("user-1", repo, date(2026, 6, 1)))  # type: ignore[arg-type]
     assert ei.value.status_code == 503
     assert ei.value.detail == SEARCH_UNAVAILABLE
+    assert judgment_wallet.balance == before
 
 
 def _queued(**kw: Any) -> RefreshState:
@@ -218,18 +215,14 @@ def _fake_ticket(**kwargs: Any):
 
 
 def test_refresh_excludes_all_prior_match_jobs_for_novelty(monkeypatch: pytest.MonkeyPatch) -> None:
-    repo = _RefreshRepo(new_jobs=0)  # no new inventory → the paid path
+    repo = _RefreshRepo(new_jobs=0)
     captured: dict[str, Any] = {}
-
-    async def fake_charge(*_args: Any, **_kwargs: Any) -> int:
-        return 450
 
     async def fake_dispatch(**kwargs: Any):
         captured.update(kwargs)
         return _fake_ticket(**kwargs)
 
     monkeypatch.setattr(_dispatch, "cannot_run", lambda: False)
-    monkeypatch.setattr("app.services.job_refresh._xp_charge.charge", fake_charge)
     monkeypatch.setattr("app.services.job_refresh._dispatch.dispatch", fake_dispatch)
 
     ticket = asyncio.run(JobRefresh.start("user-1", repo, date(2026, 6, 1)))  # type: ignore[arg-type]
@@ -237,33 +230,28 @@ def test_refresh_excludes_all_prior_match_jobs_for_novelty(monkeypatch: pytest.M
     assert ticket.id == "ticket-1"
     assert repo.batch_week_arg is None
     assert captured["excluded_job_ids"] == ["old-job", "older-job"]
-    assert captured["xp_charged"] == 100  # the match_run price — flat, every run
+    assert captured["xp_charged"] == 0  # #68 P4: metered per job judged, no flat charge
 
 
-def test_refresh_is_free_when_myro_landed_new_inventory(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Value first (2026-07-28): Myro ingested roles this user has never been
-    matched against and told them so — they don't pay to look at inventory they
-    didn't ask for. The wallet is not touched at all on this path."""
+def test_refresh_has_no_upfront_wallet_debit(monkeypatch: pytest.MonkeyPatch, judgment_wallet) -> None:
+    """#68 P4: Match Run takes no upfront flat debit; verdicts meter 1 coin each."""
     repo = _RefreshRepo(new_jobs=12)
     captured: dict[str, Any] = {}
-
-    async def fake_charge(*_args: Any, **_kwargs: Any) -> int:
-        raise AssertionError("a Myro-initiated run must never touch the wallet")
+    before = judgment_wallet.balance
 
     async def fake_dispatch(**kwargs: Any):
         captured.update(kwargs)
         return _fake_ticket(**kwargs)
 
     monkeypatch.setattr(_dispatch, "cannot_run", lambda: False)
-    monkeypatch.setattr("app.services.job_refresh._xp_charge.charge", fake_charge)
     monkeypatch.setattr("app.services.job_refresh._dispatch.dispatch", fake_dispatch)
 
     ticket = asyncio.run(JobRefresh.start("user-1", repo, date(2026, 6, 1)))  # type: ignore[arg-type]
 
     assert ticket.xp_charged == 0
     assert captured["xp_charged"] == 0
-    # None = "wallet untouched"; the client only reconciles a non-null balance.
     assert captured["new_coin_balance"] is None
+    assert judgment_wallet.balance == before
 
 
 def test_a_failed_run_does_not_surface_the_exception(monkeypatch: pytest.MonkeyPatch) -> None:

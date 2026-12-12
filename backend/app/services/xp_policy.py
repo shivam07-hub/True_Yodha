@@ -60,8 +60,7 @@ def upskilling_award_for(score: int) -> int:
 #   exempt    why it carries no price
 #
 # Every charge has floor 0: the person holds the full price or the press is
-# refused (#68 Q6, nothing goes negative). Owed charges land in P2 (presses),
-# P4 (every judged job, 1 coin) and P5 (visitors).
+# refused (#68 Q6, nothing goes negative). Owed charges land in P2 (parked).
 
 
 # One job, one pass (DECISIONS ENG8): all AI on a job for one charge.
@@ -90,8 +89,6 @@ AI_PRICES: dict[str, AIPrice] = {
                 "POST /onboarding/baseline/approve"),
         coins=200,
     ),
-    # Flat per Myro Search run (CONTEXT.md "Match Run"); P4 replaces it with 1 coin per job judged.
-    "match_run": AIPrice(routes=("POST /preflight/run", "POST /jobs/refresh"), coins=100),
     # On a job's pass. Counted on delivery and only when it reworks experience; a cached proposal replays free.
     "cv_weave": AIPrice(routes=("POST /cv/weave",), job_pass="press"),
     # On a job's pass. Proposing is free; counted when the person keeps the proposal.
@@ -100,7 +97,6 @@ AI_PRICES: dict[str, AIPrice] = {
     "prep_brief": AIPrice(routes=("POST /jobs/{job_id}/prep/brief",), job_pass="press"),
     # Steps of a priced action.
     "weave_interview": AIPrice(routes=("POST /cv/weave/interview", "POST /cv/weave/answer"), part_of="cv_weave"),
-    "myro_search_proposals": AIPrice(routes=("POST /preflight/proposals",), part_of="match_run"),
     # Only when a rewrite or variants come back; a question back is free. On a job's CV
     # it counts on the job's pass; on the Main CV it costs 50.
     "rewrite_bullet": AIPrice(
@@ -112,26 +108,28 @@ AI_PRICES: dict[str, AIPrice] = {
     # On a job's pass, only when the writer drafted an answer; profile answers are free.
     "filing_answers": AIPrice(routes=("POST /jobs/{job_id}/filing/answers",), job_pass="press"),
     # Message 1 of a conversation, then every 11th (routers/mentor.charges_turn): on a job one
-    # press on its pass, off a job 50 per 10 messages.
-    "mentor_chat": AIPrice(routes=("POST /mentor/converse",), coins=50, job_pass="press"),
+    # press on its pass, off a job 50 per 10 messages. Myro Search's free-text utterance
+    # (`/preflight/proposals`) rides the same Mentor price once the flat Match Run charge is gone (#68 P4).
+    "mentor_chat": AIPrice(routes=("POST /mentor/converse", "POST /preflight/proposals"), coins=50, job_pass="press"),
     # Charged only when a new canvas is written; a skipped refresh is free.
     "persona_refresh": AIPrice(routes=("POST /memory/persona/refresh",), coins=50),
     # Run by themselves when a job's CV page or Preparation room opens: inside the pass, never charged.
     "gap_plan": AIPrice(routes=("POST /cv/{job_id}/gap-plan",), job_pass="free"),
     "jd_coverage": AIPrice(routes=("POST /cv/jd-coverage", "POST /cv/jd-coverage/answer"), job_pass="free"),
-    # Runs AI, charged by nobody yet: P2 prices the press.
+    # Runs AI, charged by nobody yet: parked (ARCHIVE 2026-12-11, 0 presses in 60 days).
     "career_ingest": AIPrice(
         routes=("POST /cv/reservoir/ingest", "POST /cv/reservoir/stories/{story_id}/answer"), owed="P2",
     ),
-    # Every route that judges a job: P4 meters 1 coin per job judged.
+    # Every route that judges a job: metered at 1 coin per written verdict, silent, floor 0 (#68 P4).
     "judge_jobs": AIPrice(
         routes=(
             "POST /jobs/feed/warm", "POST /jobs/feed/read-more", "POST /jobs/{job_id}/brain",
+            "POST /preflight/run", "POST /jobs/refresh",
             "POST /jobs/import", "PUT /jobs/applications/{job_id}", "POST /jobs/internships/{job_id}/apply",
             "POST /jobs/{job_id}/filing/receipt", "POST /jobs/matches/retry", "PUT /onboarding/target",
             "POST /onboarding/baseline/{baseline_id}/confirm-skills", "GET /users/me",
         ),
-        owed="P4",
+        coins=1,
     ),
     # Visitors have no coins: P5 grants one free try per visitor per door, then sign-up.
     "visitor_doors": AIPrice(

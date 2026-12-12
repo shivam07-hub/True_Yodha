@@ -823,6 +823,11 @@ def persist_matches(
         db.table("user_job_matches").upsert(
             rows, on_conflict="user_id,job_id"
         ).execute()
+        verdict_ids = [r["job_id"] for r in rows if r.get("overall_score") is not None]
+        if verdict_ids:
+            from app.services.matching import judgment_meter
+
+            judgment_meter.record(user_id, verdict_ids, eval_ctx)
 
     return len(rows)
 

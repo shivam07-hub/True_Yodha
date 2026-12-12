@@ -420,23 +420,13 @@ def test_refresh_free_run_reports_a_null_balance(monkeypatch) -> None:
     assert seen == [{"xp_charged": 0, "new_coin_balance": None}]
 
 
-def test_refresh_paid_run_reports_the_balance_it_charged(monkeypatch) -> None:
-    # No new inventory → the user asked for another pass → the flat match_run price,
-    # and the balance the charge returned is what the client reconciles against.
-    from app.services.job_refresh import _xp_charge
-    from app.services.xp_policy import price
-
+def test_refresh_run_has_no_flat_charge_and_refuses_at_zero_coins(monkeypatch, judgment_wallet) -> None:
+    """#68 P4: Match Run's flat charge is gone; judging meters 1 coin per job
+    and refuses upfront at 0 coins so the ₹199 door opens."""
     repo = _FakeJobsRepo(
         stack=[{"job_id": "j1", "computed_at": "2026-06-04T09:00:00+00:00"}],
         new_jobs=0,
     )
-    charges: list = []
-
-    async def _fake_charge(user_id: str, amount: int) -> int:
-        charges.append((user_id, amount))
-        return 900
-
-    monkeypatch.setattr(_xp_charge, "charge", _fake_charge)
     seen: list = []
     _stub_dispatch(monkeypatch, seen)
     app.dependency_overrides[get_principal] = lambda: Principal(id="u1")
@@ -444,14 +434,18 @@ def test_refresh_paid_run_reports_the_balance_it_charged(monkeypatch) -> None:
     try:
         with TestClient(app) as client:
             response = client.post("/jobs/refresh")
+            assert response.status_code == 202
+            body = response.json()
+            assert body["xp_charged"] == 0
+            assert body["new_coin_balance"] is None
+
+            judgment_wallet.balance = 0
+            short = client.post("/jobs/refresh")
+            assert short.status_code == 400
+            assert short.headers.get("X-Myro-Error-Code") == "insufficient_xp"
+            assert short.json()["detail"]["code"] == "insufficient_xp"
     finally:
         app.dependency_overrides.clear()
-
-    assert response.status_code == 202
-    body = response.json()
-    assert body["xp_charged"] == price("match_run")
-    assert body["new_coin_balance"] == 900
-    assert charges == [("u1", price("match_run"))]
 
 
 def test_the_band_names_the_directions_it_stopped_picking() -> None:

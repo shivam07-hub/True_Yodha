@@ -8,10 +8,9 @@ from fastapi import HTTPException, status
 
 from app.repositories.jobs import JobsRepository
 from app.security import ServiceUnavailable
-from app.services import new_inventory
-from app.services.job_refresh import _dispatch, _xp_charge
+from app.services.job_refresh import _dispatch
 from app.services.job_refresh.types import SEARCH_UNAVAILABLE, RefreshState, RefreshTicket
-from app.services.xp_policy import price as coin_price
+from app.services.matching import judgment_meter
 
 
 class JobRefresh:
@@ -25,40 +24,25 @@ class JobRefresh:
         repo: JobsRepository,
         batch_week: date,
     ) -> RefreshTicket:
-        """Kick off compute and return a ticket. Raises 400 on insufficient coins.
+        """Kick off compute and return a ticket. Raises 400 on 0 coins (#68 P4).
 
-        Pricing follows who created the reason to run (Shivam, 2026-07-28 — value
-        first, monetise at the right point in the journey):
+        Match Run no longer takes a flat upfront charge — every verdict written
+        during the run is metered at 1 coin through `judgment_meter` (floor 0).
+        If the person has 0 coins, refuse upfront so the ₹199 door opens.
 
-        - **Myro-initiated → free.** We ingested jobs this user has never been
-          matched against and told them so. Billing them to look at inventory they
-          didn't ask for taxes the exact pull we want, and at 100 coins it prices
-          out the newest users hardest.
-        - **User-initiated → the flat `match_run` price (`xp_policy.AI_PRICES`).** No new inventory, they just
-          want another pass. That is a genuine ask for compute.
-
-        Server decides — `count_new_jobs_for_user` — because a client-supplied
-        "free" flag is a free-refresh exploit. Fairness backstop stays at
-        `_dispatch`: a run producing nothing chargeable is refunded anyway.
-
-        An UNKNOWN count waives (`new_inventory.waives_charge`). The query
-        read-timed-out four times in one hour of prod logs on 2026-08-21 and
-        the old code read that as zero, which is the value that charges.
-
-        If Redis is configured and no Job Runner is alive, refuse before the
-        debit — a search that cannot start must not touch the wallet.
+        If Redis is configured and no Job Runner is alive, refuse before touching
+        anything — a search that cannot start must not start a ticket.
         """
         if _dispatch.cannot_run():
             raise ServiceUnavailable(SEARCH_UNAVAILABLE)
+        judgment_meter.assert_can_judge(user_id)
         excluded_job_ids = repo.get_existing_match_job_ids(user_id)
-        price = 0 if new_inventory.waives_charge(new_inventory.count_for_user(repo, user_id)) else coin_price("match_run")
-        new_balance = await _xp_charge.charge(user_id, price) if price else None
         return await _dispatch.dispatch(
             user_id=user_id,
             batch_week=batch_week,
             excluded_job_ids=excluded_job_ids,
-            xp_charged=price,
-            new_coin_balance=new_balance,
+            xp_charged=0,
+            new_coin_balance=None,
         )
 
     @staticmethod

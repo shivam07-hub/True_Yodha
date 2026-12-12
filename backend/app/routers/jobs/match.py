@@ -323,7 +323,7 @@ async def ensure_job_brain(
     Opening a job anywhere warms the cache. This request never waits on a model.
     `available=False` means the card keeps showing overlap until the worker lands.
     """
-    result = on_demand.open_job_eval(repo, principal.id, job_id)
+    result = on_demand.open_job_eval(repo, principal.id, job_id, require_coins=True)
     if result is None:
         return MatchBrainResult(job_id=job_id, available=False)
     return MatchBrainResult(job_id=job_id, **result)

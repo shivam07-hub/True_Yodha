@@ -12,8 +12,8 @@ export const MYRO_COINS_POLICY = {
   // Coins in the ₹199 Apply Pack, and three times that in the ₹599 pack.
   packCoins: 1500,
   fullPackCoins: 4500,
-  // Myro Search — flat, every run. Charged on confirm; refund only on system failure.
-  matchRefreshCost: 100,
+  // Metered silently per job judged (#68 P4, floor 0).
+  judgeJobCost: 1,
   verifiedInviteReward: 100,
   addJobReward: 20,
 } as const
@@ -68,8 +68,8 @@ export const XP_SPEND_ACTIONS = [
     amount: `-${MYRO_COINS_POLICY.jobPassCost} Myro Coins per job`,
   },
   {
-    title: "Myro Search",
-    detail: "Run the brain over the live market against your CV — the matches that clear the bar fill your Myro Ops folder.",
-    amount: `-${MYRO_COINS_POLICY.matchRefreshCost} Myro Coins per search`,
+    title: "Judge a job",
+    detail: "Reading a role against your CV — in your feed, on open, or in Myro Search. Pauses at 0.",
+    amount: `-${MYRO_COINS_POLICY.judgeJobCost} Myro Coin per job`,
   },
 ] as const

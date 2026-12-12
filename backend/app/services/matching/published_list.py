@@ -134,6 +134,7 @@ def notice(
     cause: str | None,
     skills: list[str],
     cv_replaced: bool,
+    out_of_coins: bool = False,
 ) -> str | None:
     """The one sentence, once the read has something to say.
 
@@ -145,7 +146,9 @@ def notice(
     parts: list[str] = []
     if cv_replaced:
         parts.append("These matches are for the CV you replaced. Reading the one you saved.")
-    if not reading and cause and not cv_replaced:
+    if out_of_coins:
+        parts.append("Paused — you're out of Myro Coins. Add coins to keep reading new roles.")
+    if not reading and cause and not cv_replaced and not out_of_coins:
         parts.append(cause_line(cause, skills))
     text = " ".join(parts).strip()
     return text or None
@@ -169,7 +172,7 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
     for, not nothing (Verdict Currency, #55 S1).
     """
     from app.services import deal_breakers, onboarding_service
-    from app.services.matching import list_reading, pile, targeting, verdict_currency
+    from app.services.matching import judgment_meter, list_reading, pile, targeting, verdict_currency
 
     profile = targeting.for_ranking(repo, user_id).ranking_profile()
     latest = (
@@ -218,15 +221,20 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
     # so are jobs at followed companies (#72 M0), full list or not.
     target = list_reading.read_target(user_id, onboarding_service.eval_context_key(profile))
     full = len(kept(profile, current)) >= target
-    reading = bool(rereading) or followed_unread > 0 or (pending > 0 and not full)
-    can_read_more = pending > 0 and full and not rereading and followed_unread == 0
-    cause = None if reading or cv_replaced else larger_cut(len(pool), len(visible))
+    would_read = bool(rereading) or followed_unread > 0 or (pending > 0 and not full)
+    out_of_coins = would_read and not judgment_meter.can_judge(user_id)
+    reading = would_read and not out_of_coins
+    can_read_more = (pending > 0 and out_of_coins) or (
+        pending > 0 and full and not rereading and followed_unread == 0
+    )
+    cause = None if reading or cv_replaced or out_of_coins else larger_cut(len(pool), len(visible))
     skills = skill_lines(skipped) if cause == "skills" else []
     text = notice(
         reading=reading,
         cause=cause,
         skills=skills,
         cv_replaced=cv_replaced,
+        out_of_coins=out_of_coins,
     )
     floor = deal_breakers.read(profile).pay_floor_lpa
     cards = [_card(row, floor, followed=the_pile.companies) for row in shown] + [

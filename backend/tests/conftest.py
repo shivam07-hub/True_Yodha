@@ -58,6 +58,54 @@ def _reset_test_account_memo() -> Any:
     test_accounts.reset_cache()
 
 
+class InMemoryJudgmentMeter:
+    """In-memory replacement for Postgres `meter_judged_jobs` during pytest."""
+
+    def __init__(self, balance: int = 1000) -> None:
+        self.balance = balance
+        self.charged_keys: set[tuple[str, str, str]] = set()
+        self.ledger: dict[tuple[str, str], dict[str, int]] = {}
+        self.day = "2026-12-12"
+
+    def balance_of(self, user_id: str) -> int:  # noqa: ARG002
+        return self.balance
+
+    def record(
+        self,
+        user_id: str,
+        job_ids: list[str],
+        eval_ctx: str,
+        *,
+        unit_price: int,
+    ) -> dict[str, int]:
+        fresh = 0
+        for jid in dict.fromkeys(job_ids):
+            key = (user_id, jid, eval_ctx)
+            if key not in self.charged_keys:
+                self.charged_keys.add(key)
+                fresh += 1
+        if fresh == 0:
+            return {"charged_jobs": 0, "debited": 0, "balance": self.balance}
+        debit = min(max(self.balance, 0), fresh * max(unit_price, 1))
+        if debit == 0:
+            return {"charged_jobs": 0, "debited": 0, "balance": self.balance}
+        self.balance -= debit
+        row = self.ledger.setdefault((user_id, self.day), {"delta": 0, "balance_after": self.balance})
+        row["delta"] -= debit
+        row["balance_after"] = self.balance
+        return {"charged_jobs": fresh, "debited": debit, "balance": self.balance}
+
+
+@pytest.fixture(autouse=True)
+def judgment_wallet(monkeypatch: pytest.MonkeyPatch) -> InMemoryJudgmentMeter:
+    """Swap in the in-memory judging meter for every test (#68 P4)."""
+    from app.services.matching import judgment_meter
+
+    meter = InMemoryJudgmentMeter(balance=1000)
+    monkeypatch.setattr(judgment_meter, "backend", meter)
+    return meter
+
+
 @pytest.fixture(autouse=True)
 def _reset_visitor_gate() -> Any:
     """Keep one test's visitor free-try state out of the next test."""

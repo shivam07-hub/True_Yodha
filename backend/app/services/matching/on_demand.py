@@ -21,7 +21,7 @@ from app.services.job_projection import last_monday
 from app.services import background, job_matcher, llm_ranker, onboarding_service
 from app.services.llm_provider import LLMProvider, get_judgment_provider
 from app.services.match_credibility import evaluate_credibility
-from app.services.matching import ranking, targeting
+from app.services.matching import judgment_meter, ranking, targeting
 from app.services.model_outcome import (
     ModelOutcome,
     is_settled_permanent,
@@ -121,16 +121,25 @@ def enqueue_job_eval(user_id: str, job_id: str) -> None:
     )
 
 
-def open_job_eval(repo: Any, user_id: str, job_id: str) -> dict[str, Any] | None:
+def open_job_eval(
+    repo: Any, user_id: str, job_id: str, *, require_coins: bool = False
+) -> dict[str, Any] | None:
     """Return the stored verdict, or enqueue the write and return None.
 
     Opening a job may start a named write. It must not wait on a model.
     A permanent Model Outcome is not a verdict and does not enqueue again.
+    When `require_coins` is True (a user-started POST /jobs/{id}/brain), a 0
+    balance refuses before enqueuing so the ₹199 door opens (#68 P4).
     """
     stored, _profile, settled = _stored_job_eval(repo, user_id, job_id)
     if stored is not None:
         return stored
     if not settled:
+        if require_coins:
+            judgment_meter.assert_can_judge(user_id)
+        elif not judgment_meter.can_judge(user_id):
+            logger.info("metric on_demand.paused_out_of_coins user=%s job=%s", user_id, job_id)
+            return None
         enqueue_job_eval(user_id, job_id)
     return None
 
@@ -152,6 +161,9 @@ async def ensure_job_eval(
     stored, profile, settled = _stored_job_eval(repo, user_id, job_id)
     if stored is not None or settled:
         return stored
+    if not judgment_meter.can_judge(user_id):
+        logger.info("metric on_demand.paused_out_of_coins user=%s job=%s", user_id, job_id)
+        return None
 
     jid = str(job_id)
     meta_rows = repo.get_jobs_by_ids([jid])
@@ -229,6 +241,8 @@ def _persist(
         "computed_at": datetime.now(timezone.utc).isoformat(),
     }
     repo.upsert_single_match_eval(user_id, row)
+    if row.get("overall_score") is not None:
+        judgment_meter.record(user_id, [shaped["job_id"]], row["eval_context_hash"])
 
 
 def _persist_refusal(

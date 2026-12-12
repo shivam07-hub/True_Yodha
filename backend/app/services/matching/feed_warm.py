@@ -34,7 +34,7 @@ from typing import Any
 from app.services import direction
 from app.services import background, llm_ranker, onboarding_service
 from app.services.llm_provider import LLMProvider
-from app.services.matching import list_reading, on_demand, pile, published_list, ranking, targeting
+from app.services.matching import judgment_meter, list_reading, on_demand, pile, published_list, ranking, targeting
 
 logger = logging.getLogger(__name__)
 
@@ -148,6 +148,13 @@ async def warm_feed_shortlist(
         logger.info("metric feed_warm.yielded user=%s stage=pre_eval", user_id)
         return 0
 
+    budget = judgment_meter.balance_of(user_id) // judgment_meter.unit_price()
+    if budget <= 0:
+        logger.warning("metric feed_warm.paused_out_of_coins user=%s stage=shortlist", user_id)
+        return 0
+    if budget < len(shaped):
+        shaped = shaped[:budget]
+
     evaluations = await llm_ranker.evaluate_all(
         eval_profile, shaped, provider, concurrency=concurrency,
     )
@@ -244,6 +251,9 @@ def _continue_drain(user_id: str, baseline_version_id: int | None, announce: boo
     if not presence.is_present(user_id):
         logger.warning("metric feed_warm.paused_absent user=%s", user_id)
         return
+    if not judgment_meter.can_judge(user_id):
+        logger.warning("metric feed_warm.paused_out_of_coins user=%s stage=continue", user_id)
+        return
     background.enqueue(
         background.LANE_FAST,
         "feed_warm",
@@ -335,6 +345,9 @@ async def run_feed_warm(
             profile["cv_markdown"] = text
 
     if not direction.of(profile).is_set:
+        return 0
+    if not judgment_meter.can_judge(user_id):
+        logger.warning("metric feed_warm.paused_out_of_coins user=%s stage=run", user_id)
         return 0
     the_pile = pile.read(repo, user_id, profile)
     eval_ctx = onboarding_service.eval_context_key(profile)

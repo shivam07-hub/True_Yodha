@@ -26,14 +26,13 @@ from app.repositories.cv import CVVersionsRepository
 from app.repositories.job_tracks import JobTracksRepository
 from app.repositories.jobs import JobsRepository, get_token_jobs_repository
 from app.repositories.users import UsersRepository, get_token_users_repository
-from app.services import job_tracks, mentor, mentor_learn, new_inventory, targeting_write
+from app.services import job_tracks, mentor, mentor_learn, new_inventory, press, targeting_write
 from app.services.job_refresh import JobRefresh
 from app.services.llm_provider import LLMProvider, get_interactive_provider
 from app.services.preflight import lines as line_ops
 from app.services.preflight import payload as ops_payload
 from app.services.preflight import proposals as proposal_engine
 from app.services.preflight.repository import OrderRepository, get_order_repository, now_iso
-from app.services.xp_policy import price as coin_price
 
 from app.services.job_projection import last_monday
 
@@ -311,13 +310,10 @@ def get_price(
     that genuinely must not be pressed before the price is known.
     """
     new_jobs = new_inventory.count_for_user(repo, principal.id)
-    # Same waiver the charge itself uses (JobRefresh.start), expressed once in
-    # `new_inventory` so the modal and the wallet cannot disagree. `None` — the
-    # count timed out — waives: we do not bill for a number we failed to
-    # compute. It also means the button prices as free rather than sitting
-    # disabled, so a slow count never blocks the search.
+    # Match Run's flat charge is retired (#68 P4): every verdict written during
+    # the run is metered silently at 1 coin per job, so there is no upfront fee.
     return PriceOut(
-        run_cost=0 if new_inventory.waives_charge(new_jobs) else coin_price("match_run"),
+        run_cost=0,
         new_jobs_count=new_jobs or 0,
     )
 
@@ -455,11 +451,16 @@ async def make_proposals(
     # One voice, one seam — the mentor reads the free text; it never decides
     # what happens to the order. extract=True: this screen already asked the
     # one question. Interviewing here puts a question in a bubble with no yes/no.
+    # From #68 P4, once Match Run's flat charge is gone, this Mentor turn uses
+    # the shared Mentor press price (charged only when the model answered).
+    ticket = await press.admit(principal.id, "mentor_chat")
     turn = await mentor.converse(
         get_supabase_admin(), principal.id, "job_intent",
         [{"role": "user", "content": body.utterance}], provider,
         extract=True,
     )
+    if turn.answered:
+        await press.settle(ticket)
     # Best-effort, off the reply path: the turn is the user's own words about the
     # work they want, and the distiller feeds it back as memory next time.
     background_tasks.add_task(mentor_learn.learn_from_turn, principal.id, body.utterance, "job_intent")

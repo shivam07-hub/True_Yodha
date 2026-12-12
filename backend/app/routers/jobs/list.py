@@ -17,7 +17,7 @@ from app.repositories.jobs import (
 )
 from app.security import ServiceUnavailable
 from app.services.listing_time import SEED_COLUMN, day
-from app.services.matching import feed_warm, published_list
+from app.services.matching import feed_warm, judgment_meter, published_list
 from app.services.matching.filter_spec import FilterSpec
 from app.services.matching.job_query import JobQuery
 from app.services.job_refresh import user_has_live_refresh
@@ -424,6 +424,7 @@ def read_more(
     one list and starts the drain; the rows land on the next feed reads, the
     same way a warm's do. `pending` is whether a drain is in flight.
     """
+    judgment_meter.assert_can_judge(principal.id)
     return FeedWarmResponse(ready=True, warmed=0, pending=feed_warm.read_more(repo, principal.id))
 
 

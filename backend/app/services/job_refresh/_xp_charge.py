@@ -1,8 +1,8 @@
-"""XP debit-at-start, refund-on-failure helpers for Job Refresh.
+"""Legacy refund helper for any in-flight pre-P4 Job Refresh tickets.
 
-Single seam owns the wallet mutation. Callers don't preflight separately —
-`charge` either succeeds and returns the new balance, or raises 400.
-Refund is symmetric: bump balance back by the original charge amount.
+The upfront flat Match Run charge was removed in #68 P4 (every verdict written
+meters 1 coin through `judgment_meter`); `refund` stays only so any ticket
+already carrying `xp_charged > 0` across a rolling deploy still refunds cleanly.
 """
 
 from __future__ import annotations
@@ -12,11 +12,6 @@ import logging
 from app.services import xp_service
 
 _log = logging.getLogger(__name__)
-
-
-async def charge(user_id: str, amount: int) -> int:
-    """Debit XP. Raises HTTP 400 via xp_service if balance < amount."""
-    return await xp_service.spend_xp(user_id, amount, "refresh_matches")
 
 
 async def refund(user_id: str, amount: int) -> int | None:

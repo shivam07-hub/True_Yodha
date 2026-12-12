@@ -21,7 +21,7 @@ from tests.ai_reach_support import SINK, Graph, endpoint_node
 
 BACKEND = Path(__file__).resolve().parents[1]
 REPO = BACKEND.parent
-CHUNKS_THAT_PRICE = {"P2", "P4"}
+CHUNKS_THAT_PRICE = {"P2"}
 
 
 def _routes() -> dict[str, object]:
@@ -146,7 +146,7 @@ def _welcome_coins() -> int:
 
 
 @pytest.mark.parametrize(("key", "expected"), [
-    ("matchRefreshCost", lambda: price("match_run")),
+    ("judgeJobCost", lambda: price("judge_jobs")),
     ("jobPassCost", lambda: JOB_PASS_COINS),
     ("packCoins", lambda: _pack_coins("apply_pack")),
     ("fullPackCoins", lambda: _pack_coins("filing_intake")),

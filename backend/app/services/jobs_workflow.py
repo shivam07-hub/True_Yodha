@@ -485,6 +485,25 @@ async def compute_job_matches(
                 "compute_job_matches: provisional persist failed user=%s: %s", user_id, exc
             )
 
+    from app.services.matching import judgment_meter
+
+    if not judgment_meter.can_judge(user_id):
+        logger.warning("compute_job_matches: paused out of coins user=%s", user_id)
+        return MatchComputeOutcome(
+            kind="exhausted",
+            matches_written=0,
+            batch_week=batch_week,
+            context_key=onboarding_service.context_key(profile),
+            debug={
+                "user_skills_count": len(user_skill_map),
+                "candidate_jobs_count": len(candidate_job_ids),
+                "top_jobs_count": 0,
+                "target_roles_count": target_roles_count,
+                "exclusion_relaxed": int(exclusion_relaxed),
+                "out_of_coins": 1,
+            },
+        )
+
     ranked = await ranking.rank(
         profile,
         profile.get("cv_markdown") or "",
