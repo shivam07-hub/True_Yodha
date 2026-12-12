@@ -24,6 +24,7 @@ other senior people, even when they are in Shivam's network (Shivam,
 | Community answers | Replies to live job-search questions on Reddit and Hacker News | `outreach/seeding/` |
 | Partner briefs | A writer's brief or an email to a partner who writes or carries an issue | `outreach/briefs/` |
 | One-to-one notes | A direct message to one person about a role or about Myro | Shivam's inbox |
+| Referral asks | A note to someone inside a company asking for a referral to one role: [REFERRAL_ASKS.md](REFERRAL_ASKS.md) | `outreach/referrals/` |
 | WhatsApp | An auto-reply agent, built in May 2026, parked | `outreach/whatsapp-mcp-agent/` |
 
 ## LinkedIn page invites
