@@ -15,20 +15,25 @@ If a chat list disagrees with the repo, the list is stale. Say so, trust the rep
 and do not build from the list. An item the list names that BACKLOG does not: reproduce
 it first, write the numbers into a new BACKLOG row, and let Shivam pick it.
 
-## Where Gemini sessions differ from the cockpit
+## Where Gemini sessions follow the cockpit
 
-- **Commit, then stop. Do not push to `main`.** Show `git show --stat HEAD` and the
-  output of all six gates; Shivam pushes. (`main` is production.)
+- **Push & migrations follow [CLAUDE.md](CLAUDE.md) directly:** on Shivam's account,
+  standing approval applies — when all six gates pass, `git add` only your own files,
+  commit with [BACKLOG.md](BACKLOG.md) updated, and push to `main` (and apply
+  additive, reversible Supabase migrations before pushing code that reads them;
+  destructive migrations still need Shivam). On an intern session, work on
+  `intern/<topic>`, open a PR, never push `main`, and never apply migrations.
 - **BACKLOG.md moves in the same commit as the code.** Update the item's row, and its
   chunk row in the spec. A commit without BACKLOG.md is not done. Closed work also
   leaves `CLAUDE.md` and gets one line in `ARCHIVE.md`. Absolute dates only.
-- **A slice that needs a migration: stop and ask.** Dev and prod share one database;
-  test only with the QA account.
-- **Skills** are plain files at `.claude/skills/<name>/SKILL.md` (gitignored, so they
-  may be missing from your checkout; if so, say so and work from
-  [specs/ANTI_SLOP.md](specs/ANTI_SLOP.md)). Read `frontend-design` before any UI,
-  `tdd` before logic, `read-path-perf` before a backend read path, `grill-me` when a
-  trade-off is unclear. The slash commands named in CLAUDE.md (`/review`,
-  `/security-review`, `/caveman`, `/graphify`) do not exist for you.
-- **Finish every task with:** what changed · the six gate results verbatim · which
-  BACKLOG and spec rows you touched · what is still open and who owns it.
+- **Shared DB:** dev and prod share one database; test only with the QA account.
+- **Skills** live in `.agents/skills/<name>/SKILL.md` (and `~/.agents/skills/` for
+  global skills like `graphify`); Claude-only skills in `.claude/skills/` are
+  gitignored and may be missing from your checkout (if so, work from
+  [specs/ANTI_SLOP.md](specs/ANTI_SLOP.md)). Read `frontend-design` / `baseline-ui`
+  before UI, `tdd` before logic, `read-path-perf` before a backend read path,
+  `grill-me` when a trade-off is unclear. Claude Code slash commands (`/review`,
+  `/security-review`) do not exist for you.
+- **Finish every task with:** what changed · `git show --stat HEAD` · the six gate
+  results verbatim · which BACKLOG and spec rows you touched · what is still open
+  and who owns it.
