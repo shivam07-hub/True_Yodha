@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, EmailStr, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 CareerBand = Literal[
@@ -154,3 +154,27 @@ class SkillCorrectionResponse(BaseModel):
     included: bool
     total_score: float
     skills_assessed: int
+
+
+class TitleFilterResponse(BaseModel):
+    track_id: int | None = None
+    positive: list[str] = Field(default_factory=list)
+    negative: list[str] = Field(default_factory=list)
+    seniority_boost: list[str] = Field(default_factory=list)
+    direction_hash: str = ""
+    filter_hash: str = ""
+    source: Literal["judge", "user", "fallback"] = "fallback"
+    model: str | None = None
+    status: Literal["ready", "drafting", "none"] = "none"
+
+
+class UpdateTitleFilterRequest(BaseModel):
+    track_id: int | None = None
+    positive: list[str] = Field(default_factory=list)
+    negative: list[str] = Field(default_factory=list)
+    seniority_boost: list[str] = Field(default_factory=list)
+
+
+class TitleFilterRedraftResponse(BaseModel):
+    queued: bool
+    track_id: int | None = None

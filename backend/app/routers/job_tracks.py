@@ -115,6 +115,10 @@ def open_track(
         # The unique index refused it — someone opened a track between the read
         # above and this write. Their track exists; re-read rather than retry.
         return _state(db, principal.id)
+    if created.get("id") is not None:
+        from app.services.matching import title_filter
+
+        title_filter.enqueue_draft(principal.id, track_id=int(created["id"]), force=True)
     return _state(db, principal.id)
 
 
@@ -134,6 +138,10 @@ def rename_track(
         patch["role_titles"] = job_tracks.normalise_role_titles(body.role_titles)
     if patch and tracks_repo.update(principal.id, track_id, patch) is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such search.")
+    if "role_titles" in patch:
+        from app.services.matching import title_filter
+
+        title_filter.enqueue_draft(principal.id, track_id=track_id, force=True)
     return _state(db, principal.id)
 
 

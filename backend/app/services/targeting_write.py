@@ -218,6 +218,9 @@ def _scope_direction(users_repo: UsersRepository, updates: dict[str, Any]) -> No
         updates["target_role_titles"] = promoted
 
 
+_TITLE_FILTER_KEYS = frozenset({"target_roles", "target_role_titles", "target_seniority", "deal_breakers"})
+
+
 def commit(users_repo: UsersRepository, user_id: str, patch: dict[str, Any]) -> TargetCommit:
     """The only direction write. Snapshot first-class; profile is the projection."""
     before = users_repo.get_profile(user_id) or {}
@@ -235,4 +238,11 @@ def commit(users_repo: UsersRepository, user_id: str, patch: dict[str, Any]) -> 
         direction_changed = bool(users_repo.update_profile(user_id, updates))
     profile = users_repo.get_profile(user_id)
     record_from_profile(user_id, profile or {})
+    if direction_changed and (_TITLE_FILTER_KEYS & set(updates)):
+        try:
+            from app.services.matching import title_filter
+
+            title_filter.enqueue_draft(user_id, force=True)
+        except Exception as exc:  # noqa: BLE001 — background draft never blocks direction save
+            logger.warning("metric targeting.title_filter_enqueue_failed reason=%s", exc.__class__.__name__)
     return TargetCommit(profile, direction_changed, leans_changed)

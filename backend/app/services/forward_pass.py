@@ -597,6 +597,33 @@ def judge_unrated_yeses(user_id: str) -> int:
         return 0
 
 
+def ensure_title_filter(user_id: str, profile: dict[str, Any]) -> bool:
+    """Draft a Title Filter for a returning direction that has none (#75 T1).
+
+    Never backfilled: runs only when the person arrives on `/users/me`.
+    Zero DB reads on the request path — claims once per (user, direction_hash)
+    in Redis and enqueues `draft_title_filter` on the fast Work Lane, where the
+    worker checks idempotently whether a current or user-edited row already
+    exists.
+    """
+    from app.services import direction
+    from app.services.matching import title_filter
+
+    if not direction.of(profile).is_set:
+        return False
+    dhash = title_filter.direction_hash(profile)
+    if not _claim(f"title_filter:{dhash}", user_id):
+        return False
+    try:
+        return title_filter.enqueue_draft(user_id, dir_hash=dhash)
+    except Exception as exc:  # noqa: BLE001 — a read must never fail on a forward pass
+        logger.warning(
+            "metric forward_pass.failed pass=title_filter user=%s reason=%s",
+            user_id, exc.__class__.__name__,
+        )
+        return False
+
+
 def on_profile_read(user_id: str, profile: dict[str, Any]) -> None:
     """What `/users/me` — the shell on every authed page — can put right.
 
@@ -629,6 +656,7 @@ def on_profile_read(user_id: str, profile: dict[str, Any]) -> None:
     # being re-read would be the one they just left.
     if match_freshness.state(profile) == "running":
         return
+    ensure_title_filter(user_id, profile)
     reread_list(user_id)
 
 

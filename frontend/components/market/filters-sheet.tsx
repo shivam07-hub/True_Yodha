@@ -6,6 +6,7 @@ import type { CareerBand } from "@/lib/api"
 import type { FeedScope } from "@/lib/feed-scope"
 import { BandChoice } from "@/components/target-role/band-choice"
 import { TargetRolesChips } from "@/components/target-role/target-roles-chips"
+import { TitleFilterChips } from "@/components/target-role/title-filter-chips"
 import { useAuth } from "@/lib/hooks/use-auth"
 import { useCareerBandOptions } from "@/lib/hooks/use-career-bands"
 import {
@@ -115,6 +116,7 @@ export function FiltersSheet({
             <div style={{ marginBottom: targetRoles.length ? 10 : 0 }}>
               <TargetRolesChips editable showReadiness />
             </div>
+            <TitleFilterChips />
             {targetRoles.length > 0 && (
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 {targetRoles.map(role => (

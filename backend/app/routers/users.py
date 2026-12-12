@@ -18,8 +18,11 @@ from app.schemas import (
     FollowedCompaniesResponse,
     SkillCorrectionRequest,
     SkillCorrectionResponse,
+    TitleFilterRedraftResponse,
+    TitleFilterResponse,
     UpdateProfileRequest,
     UpdateProfileResponse,
+    UpdateTitleFilterRequest,
     UserProfileResponse,
     UserSkillItem,
     UserSkillsByDomainResponse,
@@ -267,3 +270,100 @@ def unfollow_company(
     users_repo: UsersRepository = Depends(get_token_users_repository),
 ) -> None:
     followed_companies.unfollow_company(users_repo, principal.id, company_name)
+
+
+@router.get("/me/title-filter", response_model=TitleFilterResponse)
+def get_title_filter(
+    track_id: int | None = None,
+    principal: Principal = Depends(get_principal),
+    db: Client = Depends(get_user_db),
+    users_repo: UsersRepository = Depends(get_token_users_repository),
+) -> TitleFilterResponse:
+    """Read the person's per-direction Title Filter (#75 T1). Never calls an LLM."""
+    from app.repositories.job_tracks import JobTracksRepository
+    from app.repositories.title_filters import TitleFiltersRepository
+    from app.services.matching import title_filter
+
+    profile = users_repo.get_profile(principal.id) or {}
+    track_titles: list[str] | None = None
+    if track_id is not None:
+        track = JobTracksRepository(db).get(principal.id, track_id)
+        if track is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such search.")
+        track_titles = list(track.get("role_titles") or [])
+    resolved, tf_status = title_filter.resolve_for_user(
+        TitleFiltersRepository(db),
+        principal.id,
+        profile,
+        track_id=track_id,
+        track_titles=track_titles,
+    )
+    return TitleFilterResponse(**resolved.to_dict(status=tf_status, track_id=track_id))
+
+
+@router.put("/me/title-filter", response_model=TitleFilterResponse)
+def update_title_filter(
+    body: UpdateTitleFilterRequest,
+    principal: Principal = Depends(get_principal),
+    db: Client = Depends(get_user_db),
+    users_repo: UsersRepository = Depends(get_token_users_repository),
+) -> TitleFilterResponse:
+    """Save user-edited Include / Exclude / Seniority chips (`source = 'user'`)."""
+    from app.repositories.job_tracks import JobTracksRepository
+    from app.repositories.title_filters import TitleFiltersRepository
+    from app.services.matching import title_filter
+
+    profile = users_repo.get_profile(principal.id) or {}
+    track_titles: list[str] | None = None
+    if body.track_id is not None:
+        track = JobTracksRepository(db).get(principal.id, body.track_id)
+        if track is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such search.")
+        track_titles = list(track.get("role_titles") or [])
+    cleaned = title_filter.sanitize_user_filter(
+        profile,
+        positive=body.positive,
+        negative=body.negative,
+        seniority_boost=body.seniority_boost,
+        track_titles=track_titles,
+    )
+    if not cleaned.positive:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Keep at least one include title phrase.",
+        )
+    TitleFiltersRepository(db).upsert(
+        principal.id,
+        direction_hash=cleaned.direction_hash,
+        positive=list(cleaned.positive),
+        negative=list(cleaned.negative),
+        seniority_boost=list(cleaned.seniority_boost),
+        source="user",
+        model=None,
+        track_id=body.track_id,
+    )
+    return TitleFilterResponse(**cleaned.to_dict(status="ready", track_id=body.track_id))
+
+
+@router.post("/me/title-filter/redraft", response_model=TitleFilterRedraftResponse)
+def redraft_title_filter(
+    track_id: int | None = None,
+    principal: Principal = Depends(get_principal),
+    db: Client = Depends(get_user_db),
+    users_repo: UsersRepository = Depends(get_token_users_repository),
+) -> TitleFilterRedraftResponse:
+    """Queue a fresh one-call judge draft for this direction's Title Filter."""
+    from app.repositories.job_tracks import JobTracksRepository
+    from app.services.matching import title_filter
+
+    profile = users_repo.get_profile(principal.id) or {}
+    if track_id is not None:
+        if JobTracksRepository(db).get(principal.id, track_id) is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such search.")
+    elif not direction.of(profile).is_set:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Choose a target role first.",
+        )
+    queued = title_filter.enqueue_draft(principal.id, track_id=track_id, force=True)
+    return TitleFilterRedraftResponse(queued=queued, track_id=track_id)

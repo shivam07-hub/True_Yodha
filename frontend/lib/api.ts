@@ -508,6 +508,25 @@ export const tracks = {
     }),
 }
 
+export interface TitleFilter {
+  track_id: number | null
+  positive: string[]
+  negative: string[]
+  seniority_boost: string[]
+  direction_hash: string
+  filter_hash: string
+  source: "judge" | "user" | "fallback"
+  model: string | null
+  status: "ready" | "drafting" | "none"
+}
+
+export interface UpdateTitleFilterPayload {
+  track_id?: number | null
+  positive: string[]
+  negative: string[]
+  seniority_boost: string[]
+}
+
 export const users = {
   me: (token: string) =>
     request<UserProfile>("/users/me", {
@@ -571,6 +590,25 @@ export const users = {
     request<{ ninja_name: string; claimed: boolean }>("/profile/ninja-name/suggest", {
       headers: { Authorization: `Bearer ${token}` },
     }),
+  getTitleFilter: (token: string, trackId?: number | null) => {
+    const qs = trackId != null ? `?track_id=${encodeURIComponent(String(trackId))}` : ""
+    return request<TitleFilter>(`/users/me/title-filter${qs}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+  },
+  updateTitleFilter: (token: string, payload: UpdateTitleFilterPayload) =>
+    request<TitleFilter>("/users/me/title-filter", {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify(payload),
+    }),
+  redraftTitleFilter: (token: string, trackId?: number | null) => {
+    const qs = trackId != null ? `?track_id=${encodeURIComponent(String(trackId))}` : ""
+    return request<{ queued: boolean; track_id: number | null }>(`/users/me/title-filter/redraft${qs}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    })
+  },
 }
 
 // ── Notifications (Backlog #36 Slice 2) ─────────────────────────────────────

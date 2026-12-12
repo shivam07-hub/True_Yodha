@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { AccentControl } from "@/components/ui/accent-control"
 import { BandSettings } from "@/components/target-role/band-settings"
 import { TargetRolesChips } from "@/components/target-role/target-roles-chips"
+import { TitleFilterChips } from "@/components/target-role/title-filter-chips"
 import { CompanyLink } from "@/components/companies/company-link"
 import { FollowCompanyControl } from "@/components/companies/follow-company-control"
 import { jobs, users } from "@/lib/api"
@@ -654,6 +655,7 @@ export function SettingsModal({ open, onClose, profile, profileLoading = false, 
                   <div style={{ marginTop: 10 }}>
                     <TargetRolesChips roles={targetRoleTitles} editable showReadiness />
                   </div>
+                  <TitleFilterChips />
                 </div>
 
                 {/* The fields the person said yes to. Asked once in Direction,

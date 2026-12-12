@@ -29,6 +29,7 @@ import app.services.matching.feed_warm  # noqa: F401  feed_warm
 import app.services.matching.list_reread  # noqa: F401  list_reread
 import app.services.matching.on_demand  # noqa: F401  job_brain_eval
 import app.services.matching.scrape_sweep  # noqa: F401  scrape_match_recompute
+import app.services.matching.title_filter  # noqa: F401  draft_title_filter
 import app.services.onboarding_service  # noqa: F401  onboarding_target_refresh, provisional_baseline_score
 import app.services.partner_broadcast  # noqa: F401  partner_broadcast
 import app.services.partner_webhooks  # noqa: F401  partner_webhook_deliver

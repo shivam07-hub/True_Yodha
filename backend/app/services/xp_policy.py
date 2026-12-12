@@ -167,6 +167,14 @@ AI_PRICES: dict[str, AIPrice] = {
         routes=("GET /jobs/refresh/{ticket_id}", "GET /jobs/refresh/{ticket_id}/stream"),
         exempt="reads a run's progress and starts nothing; the walk reaches the run through JobRefresh",
     ),
+    "title_filter": AIPrice(
+        routes=(
+            "PUT /users/me/profile", "PUT /onboarding/target/level", "PUT /onboarding/target/years",
+            "DELETE /onboarding/target", "GET /career-skill-path", "GET /onboarding/result",
+            "POST /tracks", "PATCH /tracks/{track_id}", "POST /users/me/title-filter/redraft",
+        ),
+        exempt="one judgment-lane call (~$0.0002 fallback, $0 free tier) to draft a direction's title filter when the direction is set or changed (#75 T1)",
+    ),
 }
 
 
