@@ -616,6 +616,10 @@ Tracker (3) · no problem or not actionable (~25).
   proven unused before it goes; design tokens (`--tm-*`) stay. Done: the rules are
   gone, the six gates pass, `/market`, `/cv` and `/` look the same at desktop and
   375px. Branch `intern/dead-css`, PR to Shivam.
+- **`check:ui-drift` failed on Windows (owner: intern, 2026-12-11).** The guard
+  compared `\` paths with its `/` exemptions, so exempt folders were counted and
+  the gate failed on an unchanged `main`. Paths are read with `/` now. Branch
+  `intern/ux-drift-windows`, PR to Shivam.
 
 ## COMPANY OBLIGATIONS — off the working backlog
 
