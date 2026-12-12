@@ -40,16 +40,36 @@ function Momentum({ sector }: { sector: HiringSector }) {
   )
 }
 
-function Chips({ items, label }: { items: { name: string; roles: number }[]; label: string }) {
+function Chips({
+  items,
+  label,
+  linkToRole = false,
+}: {
+  items: { name: string; roles: number }[]
+  label: string
+  linkToRole?: boolean
+}) {
   if (items.length === 0) return null
   return (
     <div className="hp-chips">
       <span className="hp-chips-label">{label}</span>
       <ul>
         {items.map((item) => (
-          <li key={item.name}>
-            {item.name}
-            <span className="hp-chip-n">{formatCount(item.roles)}</span>
+          <li key={item.name} className={linkToRole ? "hp-chip-interactive" : undefined}>
+            {linkToRole ? (
+              <Link
+                href={`/cv-preview?role=${encodeURIComponent(item.name)}`}
+                className="hp-chip-link"
+              >
+                <span>{item.name}</span>
+                <span className="hp-chip-n">{formatCount(item.roles)}</span>
+              </Link>
+            ) : (
+              <>
+                {item.name}
+                <span className="hp-chip-n">{formatCount(item.roles)}</span>
+              </>
+            )}
           </li>
         ))}
       </ul>
@@ -84,7 +104,7 @@ function Sector({ sector }: { sector: HiringSector }) {
 
       <Momentum sector={sector} />
 
-      <Chips items={sector.top_roles.slice(0, 6)} label="Most-hired roles" />
+      <Chips items={sector.top_roles.slice(0, 6)} label="Most-hired roles" linkToRole />
       <Chips items={sector.top_skills.slice(0, 8)} label="Most-asked skills" />
     </article>
   )

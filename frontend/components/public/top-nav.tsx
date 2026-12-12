@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { type ReactNode, useEffect, useState } from "react"
-import { Mail, GraduationCap } from "lucide-react"
+import { Mail, GraduationCap, Activity } from "lucide-react"
 import { MyroLogo } from "@/components/myro-logo"
 import { ThemeControl } from "@/components/ui/theme-control"
 import { useSession } from "@/lib/hooks/use-auth"
@@ -122,7 +122,9 @@ export function PublicTopNav({ active, showSignIn, authSlot }: PublicTopNavProps
           className="tm-public-nav-link tm-public-nav-link-live"
           data-active={active === "intel"}
           title="Live Job Data"
+          aria-label="Live Job Data"
         >
+          <Activity className="tm-public-nav-glyph" size={18} aria-hidden="true" />
           <span className="tm-public-nav-livedot" aria-hidden="true" />
           <span className="tm-public-nav-label">Live Job Data</span>
         </Link>

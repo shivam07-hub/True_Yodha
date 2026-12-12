@@ -87,8 +87,10 @@ export default async function HiringPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <PublicTopNav />
-      {data ? <HiringPanel data={data} /> : <HiringUnavailable />}
+      <PublicTopNav showSignIn />
+      <main>
+        {data ? <HiringPanel data={data} /> : <HiringUnavailable />}
+      </main>
       <PublicFooter />
     </>
   )

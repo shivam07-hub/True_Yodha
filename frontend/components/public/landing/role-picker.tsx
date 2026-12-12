@@ -186,19 +186,23 @@ export function RolePicker({ pick, onPick, onUnsure }: RolePickerProps) {
         The job you want
       </p>
       <div className="lp-role-chips" role="group" aria-labelledby="lp-roles-label">
-        {chips.map((role) => (
-          <RoleChip
-            key={role.family}
-            family={role.family}
-            pressed={role.family === pick?.family}
-            onSelect={() => onPick({ family: role.family, band: keptBand(role) }, "chip")}
-          />
-        ))}
-        {searched ? <RoleChip family={searched} pressed onSelect={() => undefined} /> : null}
-        <RoleSearch pool={pool} onChoose={chooseSearched} />
-        <button type="button" className="lp-role-unsure" onClick={onUnsure}>
-          Not sure? Upload
-        </button>
+        <div className="lp-role-chip-row">
+          {chips.map((role) => (
+            <RoleChip
+              key={role.family}
+              family={role.family}
+              pressed={role.family === pick?.family}
+              onSelect={() => onPick({ family: role.family, band: keptBand(role) }, "chip")}
+            />
+          ))}
+          {searched ? <RoleChip family={searched} pressed onSelect={() => undefined} /> : null}
+        </div>
+        <div className="lp-role-controls">
+          <RoleSearch pool={pool} onChoose={chooseSearched} />
+          <button type="button" className="lp-role-unsure" onClick={onUnsure}>
+            Not sure? Upload
+          </button>
+        </div>
       </div>
 
       {current && (
@@ -213,7 +217,9 @@ export function RolePicker({ pick, onPick, onUnsure }: RolePickerProps) {
               onClick={() => onPick({ family: current.family, band: band.band }, "level")}
             >
               <span className="lp-level-name">{LEVEL_LABEL[band.band]}</span>
-              <span className="lp-level-count">{formatCount(band.jobs)} jobs</span>
+              <span className="lp-level-count">
+                {formatCount(band.jobs)} {band.jobs === 1 ? "job" : "jobs"}
+              </span>
             </button>
           ))}
         </div>

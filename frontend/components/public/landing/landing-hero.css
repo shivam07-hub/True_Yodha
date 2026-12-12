@@ -51,6 +51,14 @@
   gap: 8px;
 }
 
+.lp-role-chip-row {
+  display: contents;
+}
+
+.lp-role-controls {
+  display: contents;
+}
+
 .lp-role-chip {
   appearance: none;
   min-height: 36px;
@@ -299,12 +307,67 @@
 
 @media (max-width: 640px) {
   .lp-hero-inner {
-    padding-top: 20px;
-    padding-bottom: 44px;
+    padding-top: 16px;
+    padding-bottom: 36px;
+  }
+
+  .lp-roles {
+    margin-top: 18px;
+    gap: 10px;
+  }
+
+  /* Single-row horizontal pill strip keeps the CV dropzone above the fold on 375px. */
+  .lp-role-chips {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .lp-role-chip-row {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .lp-role-chip-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .lp-role-chip {
+    flex: 0 0 auto;
+    min-height: 40px;
+    white-space: nowrap;
+  }
+
+  .lp-role-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .lp-role-search {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .lp-role-search-input {
+    min-height: 40px;
+  }
+
+  .lp-role-unsure {
+    flex: 0 0 auto;
+    min-height: 40px;
+    white-space: nowrap;
+  }
+
+  .lp-hero-start {
+    margin-top: 16px;
+    padding: 16px;
+    gap: 12px;
   }
 
   .lp-levels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-
-  /* A phone gives the search its own line, so its options span the screen. */
-  .lp-role-search { flex-basis: 100%; }
 }

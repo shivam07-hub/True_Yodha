@@ -38,7 +38,7 @@ export function LandingOpenJobs({
       <div className="lp-wrap">
         <div className="lp-section-head">
           <SectionTitle>Open right now at top companies</SectionTitle>
-          {verifiedLive ? (
+          {verifiedLive && verifiedLive >= 100 ? (
             <p className="lp-section-sub">{formatCount(verifiedLive)} jobs checked live this week</p>
           ) : null}
         </div>

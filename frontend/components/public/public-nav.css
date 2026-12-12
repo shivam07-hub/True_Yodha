@@ -209,10 +209,9 @@
     justify-content: center;
   }
 
-  /* Live switcher keeps just the pulsing dot — its own glyph. */
+  /* Live switcher shows its Activity icon cleanly on mobile instead of a bare dot. */
   .tm-public-nav-link-live .tm-public-nav-livedot {
-    width: 8px;
-    height: 8px;
+    display: none;
   }
 
   .tm-public-nav-signup {
