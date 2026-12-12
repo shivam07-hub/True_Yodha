@@ -12,10 +12,16 @@ in the loop waits until he is content with the copy.
 
 ## Who we reach
 
-Students, freshers and people with under 5 to 7 years of experience, India
-first: the people who upload a CV and apply. Never founders, VPs, directors or
-other senior people, even when they are in Shivam's network (Shivam,
-2026-11-26). Never enterprise HR buyers or career coaches.
+Two separate lanes — never mix their messages or offers:
+
+1. **B2B Buyers (Revenue Lane — primary priority from 2026-12-13):** Founders, VPs of
+   Sales/GTM, Staffing & RPO agency heads, EdTech curriculum/placement leaders, and
+   campus placement deans in India. Run through [REVENUE_AGENT.md](REVENUE_AGENT.md)
+   in Shivam's voice ([SHIVAM_VOICE.md](SHIVAM_VOICE.md)), leading with live verified
+   hiring, skill-demand, and Ghost Index data to book 15-minute discovery calls.
+2. **B2C Seekers (Distribution Lane):** Students, freshers, and professionals with under
+   5–7 years of experience, India first — driven to the Google Play app and CV upload
+   via public content, LinkedIn company-page invites, and community answers.
 
 ## The channels
 

@@ -123,7 +123,8 @@ Jobs come from the scraper repo (Shivam's); this repo only reads them.
 | **What we sell: the ₹199 Apply Pack and its Human Check (CV or LinkedIn)** | [OFFERING.md](OFFERING.md) |
 | Locked decisions + data model | [DECISIONS.md](DECISIONS.md) |
 | Servers, domains, env, DNS, deploy order | [INFRA.md](INFRA.md) |
-| Open work, in loop order | [BACKLOG.md](BACKLOG.md) |
+| Open work, hard cap ≤5 rows (Revenue, Play Store, P0 only) | [BACKLOG.md](BACKLOG.md) |
+| **Revenue & Backlog Operator: B2B data/AI sales engine, Play Store push, backlog minimalism** | [REVENUE_AGENT.md](marketing/REVENUE_AGENT.md) · skill `revenue-backlog-operator` |
 | **Marketing agent: what it owns, who approves, who posts · the golden thread every issue is a chapter of (our Future of Jobs report) · which newsletter next · what goes out when · how Myro sounds and looks · who we reach** | [AGENT.md](marketing/AGENT.md) · [SHIVAM_VOICE.md](marketing/SHIVAM_VOICE.md) · [INDIA_JOBS_REPORT.md](marketing/INDIA_JOBS_REPORT.md) · [NEWSLETTER_QUEUE.md](marketing/NEWSLETTER_QUEUE.md) · [MARKETING_SCHEDULE.md](marketing/MARKETING_SCHEDULE.md) · [BRAND.md](marketing/BRAND.md) · [OUTREACH.md](marketing/OUTREACH.md) |
 | **Specs built from** (Cursor stopped 2026-11-23; all Claude's) | `specs/ARCHITECTURE_*.md` — RETURN_LOOP #55 · PAYMENTS #56 · FRONT_DOOR #57 · CV_TIER_A #58 · GOLDEN_DIGEST #59 · SKILL_EVIDENCE #60 · APK #61 · RETENTION #62 · MCP #63 · BRAND_DISTRIBUTION #64 · TARGET_PAY #65 · LANDING_STORY #66 · ONE_PREP #67 · AI_PRICING #68 · MEANING_TEST #69 · JOB_VECTORS #70 · PERSON_VECTOR #71 · MEANING_ORDER #72 · ONE_HOME #73 · TITLE_SCAN #75 |
 | **Prep = one ladder, four steps** | [UNIFIED_PREP_V2.md](specs/UNIFIED_PREP_V2.md) |
@@ -147,25 +148,15 @@ a place to keep knowledge.
 
 ## WHAT WE ARE WORKING ON
 
-Detail and owners: [BACKLOG.md](BACKLOG.md). Spine (2026-11-26, own accounts
-excluded): **1,122 signed up → 513 uploaded → 503 scored → 274 matched → 89 collected
-→ 29 tailored → 5 applied · ₹0 paid.** Last 30 days: 52 signups (47 partner SSO); 27
-matched → 6 collected is the live leak. Run `backend/scripts/loop_reach.py`. **One
-direction** (DECISIONS ENG4–6, PREP1): users pay first, ₹199/₹599 with calls after the
-score; partners and institutions are free doors in; the Prep room is the one upskill home.
+Detail and finish lines: [BACKLOG.md](BACKLOG.md) (hard cap: **≤ 5 active rows**, zero orphan owners, feature freeze on new consumer architecture until revenue lands).
 
-Order is the loop map — broken steps first, nearest the north star first (Shivam, 2026-09-30):
+**Live baseline (2026-12-13, own accounts excluded):** 1,160 real users (58 in last 30d) · **₹198 verified revenue ever** (2 payments) · **64,990 live verified jobs across 271 companies**. Everything needed to sell B2B data/AI and launch on Google Play is ALREADY built on `main` (`#75` T0–T5, `#73` One Home, `#68` AI Pricing, `#67` One Prep, `#61` S1–S8, `/ghost-index`, `/hiring`, `/mcp/open`, `GET /partner/v1/roles`).
 
-| # | Step | Now |
-|---|---|---|
-| 1 | Find the job | Scraper publishes daily since 11-23, finishing 02:58–04:37 UTC (checked 11-30). Closed listings unload an hour after each publish, from the laptop agent, archived offline. #55 closed: a return shows the list and re-reads it. |
-| 2 | Apply | 6 real Apply clicks since 2026-09-22, 3 people (last 11-02), 2 answered, 0 Yes. Built work is on `main` (#342); measure click → "Did you submit?" → application. |
-| 3 | Repeat | Golden-list digest (#59): email only to `golden_list_since`. Blocked until the preview is approved. |
-| 4 | Front door | #57 on `main`: after skills, paste · extension · jobs that fit. Door to Download in 5 clicks (FD1–FD4) on `main` 2026-10-22; U4 passed desktop 10-19 and 375px 10-22. Real phone owed (intern, BACKLOG → INTERN). |
-| 5 | Tailor + download | #58 S1–S5 closed. S1–S4 on `main`. S5 (`4b9be63d`) on `main` since 11-08: add a role or project; a phone edit of a tailored CV writes that CV. The two match numbers have two names (MATCH1), on `main` 11-30. **Before 2026-11-18, "tailored" means "opened the page"**: the page wrote the job's CV 1.2 s after it opened (11 of 11 real documents since 09-28). #62 R0 fixed it (`22b9eea1`, on `main` 11-18); rows before it stay as written. #62 R0–R6 on `main`. |
-| 6 | Pay | #56 on `main` since 11-25, 0 real payments. #68 J1 on `main` 12-10: all AI on one job is one 100-coin pass (ENG8); 0 passes yet. [ARCHITECTURE_PAYMENTS.md](specs/ARCHITECTURE_PAYMENTS.md) §10 on `main` 11-27: a call on every check, ₹199 after the score, the ₹599 pack, the ₹999 Audit retired. Owed by Shivam: reviewer name/email on Railway, Razorpay `payment.failed` event, dev test keys. |
-
-Gates on everything: #16 Pro is done, compute stays Micro (Shivam, 2026-10-14, cost).
+Active focus (2026-12-13, Shivam):
+1. **B2B Data & AI Sales Engine (#76)** — [marketing/REVENUE_AGENT.md](marketing/REVENUE_AGENT.md): agent preps daily live-data hooks + outreach + call sheets; Shivam closes B2B retainers, campus/cohort licenses, and AI sprints.
+2. **Google Play Store Launch (#61 S9)** — `S1–S8` live; finish D-U-N-S + upload key → signed `.aab` → Play Store Production.
+3. **Distribution & Live Checkout Flip (#56 · #63)** — prove 1 live ₹199 checkout, submit `/mcp/open`, drive weekly distribution to Play Store + CV upload.
+4. **Maintenance Only** — P0 outages, post-deploy `20261213140000_retire_live_pile.sql`, scraper health. Compute stays Micro (#16).
 
 ---
 
