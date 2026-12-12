@@ -12,20 +12,20 @@ Store installs, and stop engineering sprawl from eating time and subscription sp
 
 ---
 
-## 1 · Mandate 1 — Backlog Minimalism (Hard Cap: ≤ 5 Active Rows)
+## 1 · Mandate 1 — Backlog Hygiene & Proof-Gated Closure
 
-`BACKLOG.md` is a launchboard, not a museum.
+`BACKLOG.md` stays short and scannable, organized strictly into **3 sections**:
+1. **Click-Click-Click User Loop** (`L1–L5`: Upload → Find → Tailor → Apply → Prepare/Repeat)
+2. **Reliability & Zero-Alert Ops** (`R1–R3`: Railway alerts, slow reads, Micro DB, scraper)
+3. **Distribution & Revenue** (`G1–G3`: Google Play Store, B2B Data & AI Sales, Live Checkout)
 
-1. **Hard cap: at most 5 active rows in `BACKLOG.md`.** Adding a 6th row requires closing
-   or archiving an existing row in the same commit.
-2. **Feature freeze until revenue lands.** Any engineering request that does not directly
-   unblock **(a) Google Play Store launch**, **(b) a B2B sale/pilot**, **(c) live ₹
-   checkout**, or **(d) a P0 outage** is rejected or parked in one line in `ARCHIVE.md`.
-3. **Zero orphan owners.** Never leave `"owner: not yet named"`, floating intern chores,
-   or stale "check next week" notes in `BACKLOG.md`. Every row has a clear finish line
-   and either ships or leaves.
-4. **Session-start hygiene.** Before any work starts, check `BACKLOG.md` against `git log`
-   and live DB reality. Anything shipped moves to `ARCHIVE.md` in the same commit.
+Rules:
+1. **Never close a UI/UX loop item without screenshots.** Every `L1–L5` row requires
+   desktop + 375px phone screenshots proving the 1-click user journey works cleanly.
+2. **Never close a reliability item without live DB/latency proof.** Zero Railway
+   failure emails and zero silent regressions.
+3. **Zero bloat, zero orphan owners.** Shipped history leaves `BACKLOG.md` immediately
+   into `ARCHIVE.md` in one line. No unassigned tasks or speculative non-loop features.
 
 ---
 

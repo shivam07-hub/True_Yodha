@@ -148,15 +148,14 @@ a place to keep knowledge.
 
 ## WHAT WE ARE WORKING ON
 
-Detail and finish lines: [BACKLOG.md](BACKLOG.md) (hard cap: **≤ 5 active rows**, zero orphan owners, feature freeze on new consumer architecture until revenue lands).
+Detail and proof gates: [BACKLOG.md](BACKLOG.md) — organized into **Click-Click-Click User Loop (`L1–L5`)**, **Reliability (`R1–R3`)**, and **Distribution & Revenue (`G1–G3`)**. **Never close a UI/UX loop item without desktop + 375px screenshots; never close a reliability item without live DB/latency proof.**
 
-**Live baseline (2026-12-13, own accounts excluded):** 1,160 real users (58 in last 30d) · **₹198 verified revenue ever** (2 payments) · **64,990 live verified jobs across 271 companies**. Everything needed to sell B2B data/AI and launch on Google Play is ALREADY built on `main` (`#75` T0–T5, `#73` One Home, `#68` AI Pricing, `#67` One Prep, `#61` S1–S8, `/ghost-index`, `/hiring`, `/mcp/open`, `GET /partner/v1/roles`).
+**Live baseline (2026-12-13, own accounts excluded):** 1,160 real users (58 in last 30d) · **₹198 verified revenue ever** (2 payments) · **64,990 live verified jobs across 271 companies**.
 
-Active focus (2026-12-13, Shivam):
-1. **B2B Data & AI Sales Engine (#76)** — [marketing/REVENUE_AGENT.md](marketing/REVENUE_AGENT.md): agent preps daily live-data hooks + outreach + call sheets; Shivam closes B2B retainers, campus/cohort licenses, and AI sprints.
-2. **Google Play Store Launch (#61 S9)** — `S1–S8` live; finish D-U-N-S + upload key → signed `.aab` → Play Store Production.
-3. **Distribution & Live Checkout Flip (#56 · #63)** — prove 1 live ₹199 checkout, submit `/mcp/open`, drive weekly distribution to Play Store + CV upload.
-4. **Maintenance Only** — P0 outages, post-deploy `20261213140000_retire_live_pile.sql`, scraper health. Compute stays Micro (#16).
+Three active pillars (2026-12-13, Shivam):
+1. **Click-Click-Click User Loop (`L1–L5`)** — Upload → Find (`/market` above-the-fold, `#75` scroll, Saved bugs) → CV Builder visual overhaul & 1-click Tailor → Apply → Prepare (`#67`), every step closed only with screenshot proof.
+2. **Reliability & Zero-Alert Ops (`R1–R3`)** — clear slow reads on Micro (`#16`), apply `20261213140000_retire_live_pile.sql`, drop `R14` unused columns after scrape proof, keep daily scraper healthy (`T6`).
+3. **Distribution & Revenue (`G1–G3`)** — Google Play Store launch (`#61 S9`), B2B Data & AI Sales Engine ([marketing/REVENUE_AGENT.md](marketing/REVENUE_AGENT.md)), live ₹199 checkout proof (`#56`) + `/mcp/open` directory submit (`#63`).
 
 ---
 

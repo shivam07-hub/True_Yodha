@@ -6,19 +6,14 @@
 
 ---
 
-## 2026-12-13 — Backlog reset: engineering freeze, Play Store + B2B revenue focus
+## 2026-12-13 — Backlog condensed by click-click-click loop + Revenue Operator added
 
-Shivam ordered a ruthless backlog reset (705 lines / 23 open rows → 4 active rows, hard cap ≤5 rows) and created the **Revenue & Backlog Operator** agent ([marketing/REVENUE_AGENT.md](marketing/REVENUE_AGENT.md), skill `.agents/skills/revenue-backlog-operator/SKILL.md`). Live DB baseline on 2026-12-13: 1,160 real users (58 in last 30 days), **₹198 verified revenue ever** (2 payments), 64,990 live verified jobs across 271 companies. Full pre-reset text is preserved at `git show d68423b8:BACKLOG.md`.
+`BACKLOG.md` was condensed from 705 lines of historical narrative into 3 proof-gated sections (**Click-Click-Click User Loop `L1–L5`**, **Reliability `R1–R3`**, **Distribution & Revenue `G1–G3`**) and paired with the **Revenue & Backlog Operator** agent ([marketing/REVENUE_AGENT.md](marketing/REVENUE_AGENT.md)). **Closure rule (Shivam, 2026-12-13):** UI/UX loop items stay open until closed with real desktop + 375px screenshots; reliability items stay open until closed with live DB/latency proof. Live DB baseline on 2026-12-13: 1,160 real users (58 in last 30d), **₹198 verified revenue ever** (2 payments), 64,990 live verified jobs across 271 companies. Full pre-condense text is preserved at `git show d68423b8:BACKLOG.md`.
 
-Closed as shipped on `main` (moved out of `BACKLOG.md`):
-- **#75 Title Scan & Fusion Pile (T0–T5):** `7a9e5043`, `6bb41ef6`, `5d810eb4`, `0eab63c9`, `e6ee6d13`, `d68423b8` — per-direction Title Filter chips, full-corpus `title_scan` (380 ms warm), RRF fusion proven across 15 real directions (P@15 55.6%, R@100 18.1%), cached `public.user_piles` (0.74 ms PK lookup), true infinite scroll (`ReadMoreJobs` retired), `live_pile` callers retired. Reversible drop migration `20261213140000_retire_live_pile.sql` sits in maintenance.
-- **#57 Front Door · #58 CV Tier A · #60 Skill Evidence (S0–S4b/K) · #62 Retention (R0–R6) · #64 Brand Distribution (B1–B3) · #66 Landing Story (L0–L7) · #67 One Prep (P1–P7) · #68 AI Pricing (P0–P5, J1) · #72 M0 Followed Companies · #73 One Home (H0–H5) · #74 Title Intake & Dead Families:** all built and live on `main`; remaining polish/follow-ups parked under the feature freeze.
-- **Dead CSS cleanup:** done 2026-12-12 (633 dead classes removed).
-
-Parked until revenue lands (re-open only when a paying buyer or Play Store review requires it):
-- **Consumer feature follow-ups:** #59 golden-list digest go-live, #65 target pay C1–C3, #69–#72 separate meaning-order rollout (superseded by #75 T3/T4), #73 H4c role-family skill demand & above-the-fold / internship pile polish, #74 800-char JD cap study, #60 S5/S6 & table rows, #67 Saved-tab closed listing badge, Free PDFs page, Myro Supported startup recruiting walk, and all Prepare items.
-- **Non-P0 infra / hygiene chores:** R3/R9/R10/R13/R14 slow-read/queue follow-ups, `company_key` read-surface unification, authed QA checklist walks, and legacy scraper backlog items (Workday T6 / Jobs2Web #9 / folding) except keeping daily scrapes healthy.
-- **Company legal counsel checklist** (Terms §07/§08 CIN, Grievance Officer confirmation, DPDP/GST sign-off) and **Myrology** (₹299 checkout live) remain documented in `OFFERING.md` and git history; re-enter `BACKLOG.md` only when triggered by live sales volume.
+Shipped engineering milestones archived out of `BACKLOG.md` (history only; their open UI/UX/QA verifications remain active in `BACKLOG.md` under `L1–L5` and `R1–R3`):
+- **#75 Title Scan & Fusion Pile (T0–T5):** `7a9e5043`, `6bb41ef6`, `5d810eb4`, `0eab63c9`, `e6ee6d13`, `d68423b8` — per-direction Title Filter chips, full-corpus `title_scan` (380 ms warm), RRF fusion proven across 15 real directions (P@15 55.6%, R@100 18.1%), cached `public.user_piles` (0.74 ms PK lookup), true infinite scroll (`ReadMoreJobs` retired), `live_pile` callers retired.
+- **#57 S0–S5 · #58 S1–S5 · #60 S0–S4b/K · #62 R0–R6 · #64 B1–B3 · #66 L0–L7 · #67 P1–P7 · #68 P0–P5/J1 · #72 M0 · #73 H0–H5 · #74 F1–F2/Title-only/List of 15 · Dead CSS (633 classes deleted 2026-12-12):** code shipped on `main`.
+- **Parked (non-blocking until loop + revenue move):** #65 target pay C1–C3, #69–#72 separate meaning-order rollout (superseded by #75 T3/T4), #73 H4c role-family rail snapshot, #74 800-char JD cap study, #60 S5/S6, `company_key` read-surface unification (0/278 names disagree), Free PDFs page, and Myrology tiers above ₹299.
 
 ## 2026-12-12 — #68 AI pricing P3, P4 and P5 closed; Mentor on a job parked
 
