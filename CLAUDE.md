@@ -175,6 +175,10 @@ Gates on everything: #16 Pro is done, compute stays Micro (Shivam, 2026-10-14, c
 **TypeScript:** strict, no `any`, functional components, API via `lib/api.ts`,
 TanStack Query, Zustand. **Commits:** `feat:` `fix:` `chore:` `docs:` `test:`
 `refactor:` — one scope each. **375px must work.**
+**Architecture & tests (ADR-0028):** prefer deep modules over shallow splits (no
+hard 300-line file cap); test through a module's interface, never with
+`fs.readFileSync` source greps or per-migration SQL text checks; when touching a
+backend test with a bespoke Supabase stub, migrate it onto the shared test adapter.
 
 **Before saying done — all six pass:**
 
@@ -202,4 +206,6 @@ it**; `match_quality.py` that they were the RIGHT jobs. Reach: `loop_reach.py`.
 - **No session summaries here.** Git log holds those.
 - **Never write "OWED: main merge" or "OWED: deploy".** A push to `main` is
   the deploy; Railway builds it automatically.
-- **If you cannot check a claim in seconds, do not write it.** This file stays under 200 lines.
+- **If you cannot check a claim in seconds, do not write it.** Keep this file
+  concise to avoid bloat, without splitting or dropping load-bearing facts to hit
+  an arbitrary line count.

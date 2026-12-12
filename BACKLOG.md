@@ -17,7 +17,7 @@ Broken steps first, nearest the north star (qualified applications sent) first.
 | # | Step | Item | Spec · owner | Next |
 |---|---|---|---|---|
 | 2 | Apply | click → "Did you submit?" → application, measured | `core_loop_events` + `job_apply_intents` | read 11-02: 6 asked, 2 answered, 0 Yes; too few to redesign from |
-| 2 | Apply | **Myro Supported: the first startup openings.** Myro posts real openings for startups that are hiring, from one hiring account; the application lives on Myro | 2 · APPLY → Myro Supported · intern (Shivam: mailbox, clears each post) | 0 posts ever (2026-12-12), so the seeker side has never been walked. Steps: INTERN, task 2. Shivam decides first how a startup gets its applicants |
+| 2 | Apply | **Myro Supported: the first startup openings.** Startups that are hiring post on Myro, each from its own recruiter account; the intern brings them in; the application lives on Myro | 2 · APPLY → Myro Supported · intern (Shivam clears each post) | 0 posts ever (2026-12-12), so the seeker side has never been walked. Steps: INTERN, task 2 |
 | 5 · 3 · 4 | Tailor · Repeat · Front door | **#62** retention: free first tailor (R1–R2), reason + Apply on the card (R3–R4), digest to new signups (R5), measure the upload drop (R6) | [ARCHITECTURE_RETENTION.md](specs/ARCHITECTURE_RETENTION.md) · Claude (Cursor until 2026-11-23) | R0–R5 built, R6 steps 1–2. R0–R6 on `main`. R0 (`22b9eea1`, 11-17, built by Claude while Cursor was down) stops the page writing a job's CV on open, so "tailored" is true from its day on `main`; walked: untouched page writes nothing, one edit writes one row. R2 walked on R0: an empty deck hands over to Tailor with Mentor. Mentor now starts a paid weave only after a press on a button that showed the price (Shivam, 11-17); its start and interview buttons are pinned in view. Open: R4's hosted card lead button; the R6 walk and its read on 2026-11-23. R5 live send waits on #59 S4 preview |
 | 3 | Repeat | **#59** golden-list digest · the next hunt after a listing closes | [ARCHITECTURE_GOLDEN_DIGEST.md](specs/ARCHITECTURE_GOLDEN_DIGEST.md) | Built; `0aafb324` on `main`. **BLOCKED on Shivam**: preview → approve |
 | 4 | Front door | **#57** "Which job do you want?" after upload | [ARCHITECTURE_FRONT_DOOR.md](specs/ARCHITECTURE_FRONT_DOOR.md) · Claude | On `main` 2026-10-17 · link paste fixed `2cc7b264`; 5 clicks to Download `8c372968`; links read from the corpus `515fd697` · phone run owed (intern, task 4) |
@@ -174,10 +174,11 @@ Decided by Shivam, 2026-11-17:
   reads every profile: ~220 ms, debounced 400 ms on the form.
   Walked on 375px 11-17 with the local API: Bengaluru + SQL, from 0 → 5 people;
   from 3 → none; internship → 3. The years ask is unwalked until a job exists.
-- **Myro posts real startup openings itself**, from one Myro hiring account
-  (non-test, an address Shivam owns). **Owner: the intern** (2026-12-12);
-  Shivam creates the mailbox and clears each post. The steps are task 2 under
-  INTERN below.
+- **Real startup openings on Myro.** Each startup posts from its own
+  recruiter account and sees its own applicants (Shivam, 2026-12-12; replaces
+  11-17's one Myro hiring account, whose poster page has no CV download).
+  **Owner: the intern**, who brings the startups in; Shivam clears each post.
+  The steps are task 2 under INTERN below.
 
 **Form fill has never run for anyone (measured 2026-11-02).** 0 rows in
 `job_filing_authorizations`, test accounts included, and `/filing/answers` refuses
@@ -622,28 +623,25 @@ moves to Shivam's lane. **In this order:**
 
 1. **#73 above the fold (1)**: its row in THE ORDER. Branch `intern/above-the-fold`.
 2. **Myro Supported: the first startup openings** (2 · APPLY → Myro Supported).
-   - [ ] **Shivam first:** create the mailbox `hiring@himyro.com` and give him
-     its login; decide how a startup gets its applicants. The poster page shows
-     each CV in the page with no download (`components/internships/applicant-view.tsx`).
-     Either a Download button there (he builds it, frontend only) and he emails
-     the founder the CVs, or each startup gets its own recruiter account
-     (reverses 11-17's one account).
-   - [ ] Sign up at www.himyro.com/recruiters with that address. A real account,
-     not `is_test_account`.
-   - [ ] Find startups that are hiring. For each: the founder's written yes to
-     list the role on Myro and receive applicants through Myro, then what the
-     form asks (title; internship with stipend, or job with years from; city or
-     remote; skills).
-   - [ ] Post one; Shivam clears it at `/admin/internships`.
-   - [ ] Walk the seeker side with a test account (the QA account, or one Claude
-     flags `is_test_account`), desktop and 375px: the Myro Supported band,
-     "CV for this role", the years ask on a job that states years, Apply. Then,
-     as the hiring account, open the applicant and mark Pass. Note which button
-     leads on the hosted card (#62 R4, Shivam's call). Screenshots in the PR; a
-     broken step becomes its own row with evidence.
-   - [ ] Post the rest.
-   Done when one startup opening is live, a test account applied and was marked
-   Pass, and the founder has the CVs the way Shivam chose.
+   Each startup posts from its own recruiter account and reads its own
+   applicants (Shivam, 2026-12-12).
+   - [ ] Find startups that are hiring. For each, the founder's yes to post on
+     Myro and take applications here, and that one test application from Myro
+     will arrive first, to be marked Pass.
+   - [ ] The founder signs up at www.himyro.com/recruiters with their own work
+     address and posts the opening (on a call with him is fine): title;
+     internship with stipend, or job with years from; city or remote; skills.
+   - [ ] Shivam clears it at `/admin/internships` (the review email reaches ops).
+   - [ ] Walk the seeker side on the first one with a test account (the QA
+     account, or one Claude flags `is_test_account`), desktop and 375px: the
+     Myro Supported band, "CV for this role", the years ask on a job that states
+     years, Apply. The founder opens the applicant and marks Pass. Note which
+     button leads on the hosted card (#62 R4, Shivam's call). Screenshots in a
+     PR that writes the result here; a broken step becomes its own row with
+     evidence.
+   - [ ] Bring in the rest.
+   Done when one startup's opening is live, the test application reached the
+   founder and was marked Pass, and the founder has read a real applicant.
 3. **Dead CSS: ~360 classes no code names (from 2026-12-11) — ✅ done 2026-12-12 (PR on `intern/dead-css`).** Re-scanned all 119 CSS files under `frontend/app`, `components`, and `mobile` (666 candidates across 41 files); proved and deleted 633 dead classes (1,152 rules removed, 28 compound selectors trimmed, 0 empty files) across 36 files while keeping 33 dynamic/contracted classes and all `--tm-*` design tokens. All six gates green; `/`, `/market`, and `/cv` verified visually unchanged at desktop (`1440×900`) and `375px`.
 4. **Real-phone walks (were Shivam's):** #73 H5 One Home on a phone; #57 the
    front door, 15 minutes; the AUTHED QA CHECKLIST's phone checks U1–U3. Each

@@ -14,6 +14,7 @@ from app.repositories import live_list
 from app.repositories.jobs import JobsRepository
 from app.services.listing_description import MIN_LISTING_JD_CHARS
 from app.services.matching import pile, targeting
+from tests.supabase_fake import InMemorySupabase
 
 MIGRATION = (
     Path(__file__).parents[2]
@@ -52,39 +53,20 @@ def test_the_cv_is_not_where_the_words_come_from() -> None:
 
 
 def test_saved_titles_are_read_from_the_jobs_the_person_saved() -> None:
-    class _Q:
-        def __init__(self, table: str, log: list[tuple[str, Any]]) -> None:
-            self._table, self._log = table, log
-
-        def select(self, _cols: str) -> "_Q":
-            return self
-
-        def eq(self, col: str, value: Any) -> "_Q":
-            self._log.append((self._table, (col, value)))
-            return self
-
-        def in_(self, col: str, values: list[str]) -> "_Q":
-            self._log.append((self._table, (col, list(values))))
-            return self
-
-        def execute(self) -> Any:
-            data = (
-                [{"job_id": "j1"}, {"job_id": "j2"}]
-                if self._table == "job_applications"
-                else [{"job_title": "Project Coordinator"}, {"job_title": "  "}]
-            )
-            return type("R", (), {"data": data})()
-
-    class _Db:
-        def __init__(self) -> None:
-            self.log: list[tuple[str, Any]] = []
-
-        def table(self, name: str) -> _Q:
-            return _Q(name, self.log)
-
-    db = _Db()
+    db = InMemorySupabase(
+        {
+            "job_applications": [{"user_id": "u1", "job_id": "j1"}, {"user_id": "u1", "job_id": "j2"}],
+            "jobs": [
+                {"job_id": "j1", "job_title": "Project Coordinator"},
+                {"job_id": "j2", "job_title": "  "},
+            ],
+        }
+    )
     assert JobsRepository(db).get_saved_job_titles("u1") == ["Project Coordinator"]  # type: ignore[arg-type]
-    assert db.log == [("job_applications", ("user_id", "u1")), ("jobs", ("job_id", ["j1", "j2"]))]
+    assert [(q.table, q.filter_map()) for q in db.queries] == [
+        ("job_applications", {"user_id": "u1"}),
+        ("jobs", {"job_id__in": ["j1", "j2"]}),
+    ]
 
 
 # ── The pile asks for them ─────────────────────────────────────────────────

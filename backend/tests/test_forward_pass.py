@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 
 from app.services import career_reservoir, forward_pass
+from tests.supabase_fake import InMemorySupabase
 
 
 @pytest.fixture(autouse=True)
@@ -22,50 +23,6 @@ def _no_unrated_yes_pass(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(_fp, "judge_unrated_yeses", lambda _uid: 0)
 
 
-class _Result:
-    def __init__(self, data: list[dict[str, Any]]):
-        self.data = data
-
-
-class _Query:
-    """Enough PostgREST to answer the two existence questions a pass asks."""
-
-    def __init__(self, db: "_Db", table: str):
-        self._db = db
-        self._table = table
-        self._filters: dict[str, Any] = {}
-
-    def select(self, *_a, **_k):
-        return self
-
-    def eq(self, col, val):
-        self._filters[col] = val
-        return self
-
-    def in_(self, col, vals):
-        self._filters[f"{col}__in"] = vals
-        return self
-
-    def order(self, *_a, **_k):
-        return self
-
-    def limit(self, *_a, **_k):
-        return self
-
-    def execute(self):
-        self._db.queries.append((self._table, dict(self._filters)))
-        return _Result(self._db.rows.get(self._table, []))
-
-
-class _Db:
-    def __init__(self, rows: dict[str, list[dict[str, Any]]]):
-        self.rows = rows
-        self.queries: list[tuple[str, dict]] = []
-
-    def table(self, name: str):
-        return _Query(self, name)
-
-
 BASELINE_TEXT = "Ten years of procurement work. " * 20
 
 
@@ -73,10 +30,13 @@ BASELINE_TEXT = "Ten years of procurement work. " * 20
 def wired(monkeypatch):
     """A user with a real baseline and nothing banked, and a won claim."""
     banked: list[dict[str, Any]] = []
-    db = _Db({
-        "cv_dump_entries": [],
-        "cv_versions": [{"id": 41, "body_text": BASELINE_TEXT}],
-    })
+    db = InMemorySupabase(
+        {
+            "cv_dump_entries": [],
+            "cv_versions": [{"id": 41, "body_text": BASELINE_TEXT}],
+        },
+        strict_filters=False,
+    )
     monkeypatch.setattr(forward_pass.debounce, "claim", lambda key, ttl: True)
     import app.database as database_mod
     monkeypatch.setattr(database_mod, "get_supabase_admin", lambda: db)
@@ -100,7 +60,7 @@ def test_a_returning_user_with_an_unbanked_cv_is_brought_forward(wired):
 
 def test_a_user_who_already_banked_is_left_alone(monkeypatch, wired):
     db, banked = wired
-    db.rows["cv_dump_entries"] = [{"id": "already"}]
+    db.tables["cv_dump_entries"] = [{"id": "already"}]
     assert forward_pass.bank_existing_baseline("u1") is False
     assert banked == []
 
@@ -110,7 +70,7 @@ def test_a_hand_dumped_cv_counts_as_already_forward(monkeypatch, wired):
     so someone who dumped their CV themselves is not asked to do it twice."""
     db, _banked = wired
     forward_pass.bank_existing_baseline("u1")
-    ledger_query = next(q for t, q in db.queries if t == "cv_dump_entries")
+    ledger_query = next(q.filter_map() for q in db.queries if q.table == "cv_dump_entries")
     assert "reservoir_dump" in ledger_query["source__in"]
     assert "onboarding_cv" in ledger_query["source__in"]
 
@@ -118,7 +78,7 @@ def test_a_hand_dumped_cv_counts_as_already_forward(monkeypatch, wired):
 def test_the_claim_gates_everything_before_a_single_query(monkeypatch):
     """A polled or repeated read must not become N jobs — and must not become
     N database round trips either."""
-    db = _Db({"cv_dump_entries": [], "cv_versions": []})
+    db = InMemorySupabase({"cv_dump_entries": [], "cv_versions": []}, strict_filters=False)
     import app.database as database_mod
     monkeypatch.setattr(database_mod, "get_supabase_admin", lambda: db)
     monkeypatch.setattr(forward_pass.debounce, "claim", lambda key, ttl: False)
@@ -128,14 +88,14 @@ def test_the_claim_gates_everything_before_a_single_query(monkeypatch):
 
 def test_a_user_with_no_baseline_is_not_invented_one(monkeypatch, wired):
     db, banked = wired
-    db.rows["cv_versions"] = []
+    db.tables["cv_versions"] = []
     assert forward_pass.bank_existing_baseline("u1") is False
     assert banked == []
 
 
 def test_a_failed_parse_is_not_a_career(monkeypatch, wired):
     db, banked = wired
-    db.rows["cv_versions"] = [{"id": 41, "body_text": "Resume"}]
+    db.tables["cv_versions"] = [{"id": 41, "body_text": "Resume"}]
     assert forward_pass.bank_existing_baseline("u1") is False
     assert banked == []
 
@@ -194,9 +154,9 @@ def test_a_gap_answer_does_not_count_as_a_banked_cv(wired):
     answers they typed still beat the CV lines the bridge lifts.
     """
     db, banked = wired
-    db.rows["cv_dump_entries"] = []
+    db.tables["cv_dump_entries"] = []
     forward_pass.bank_existing_baseline("u1")
-    ledger_query = next(q for t, q in db.queries if t == "cv_dump_entries")
+    ledger_query = next(q.filter_map() for q in db.queries if q.table == "cv_dump_entries")
     assert "jd_gap_answer" not in ledger_query["source__in"]
     assert banked, "a gap-answer user is still owed their CV"
 

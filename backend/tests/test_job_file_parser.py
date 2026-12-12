@@ -88,8 +88,12 @@ def test_url_guard_rejects_missing_host():
         _assert_public_http_url("https://")
 
 
-def test_url_guard_allows_public_host():
-    # Resolves to a public IP; should not raise.
+def test_url_guard_allows_public_host(monkeypatch):
+    # Resolves to a public IP; mock DNS so unit tests never require live internet.
+    monkeypatch.setattr(
+        "app.services.job_file_parser.socket.getaddrinfo",
+        lambda host, port, proto=0: [(2, 1, 6, "", ("93.184.216.34", port))],
+    )
     _assert_public_http_url("https://boards.greenhouse.io/acme/jobs/123")
 
 

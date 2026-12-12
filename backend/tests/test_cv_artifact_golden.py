@@ -13,7 +13,9 @@ skills line, an em-dash and an en-dash (also outside WinAnsi-safe habits).
 from __future__ import annotations
 
 import io
+import os
 import zipfile
+from functools import lru_cache
 
 import pytest
 from fastapi.routing import APIRoute
@@ -198,6 +200,7 @@ _SHEET_HTML = (
 )
 
 
+@lru_cache(maxsize=1)
 def _chromium_available() -> bool:
     try:
         from app.services.cv_pdf_html import render_html_to_pdf
@@ -208,8 +211,15 @@ def _chromium_available() -> bool:
         return False
 
 
-@pytest.mark.skipif(not _chromium_available(), reason="Chromium not installed (playwright install)")
+def _require_or_skip_chromium() -> None:
+    if os.environ.get("REQUIRE_CHROMIUM") == "1":
+        return
+    if not _chromium_available():
+        pytest.skip("Chromium not installed locally (CI enforces via REQUIRE_CHROMIUM=1)")
+
+
 def test_wysiwyg_pdf_preserves_rupee_and_skills_line():
+    _require_or_skip_chromium()
     import fitz  # pymupdf — same extractor the CV parser uses
 
     from app.services.cv_pdf_html import render_html_to_pdf
@@ -261,11 +271,11 @@ def _extracted_text(html: str) -> str:
         return "\n".join(page.get_text("text", sort=True) for page in doc)
 
 
-@pytest.mark.skipif(not _chromium_available(), reason="Chromium not installed (playwright install)")
 def test_section_headings_are_not_letter_spaced_into_gibberish():
     """`letter-spacing: 0.16em` made extraction read "E X P E R I E N C E". An ATS
     hunting for a section heading finds nothing, and re-uploading the CV tripped
     Myro's own letter-spaced-name handling."""
+    _require_or_skip_chromium()
     text = _extracted_text(_FIDELITY_HTML)
     # Assert each heading is CONTIGUOUS rather than that one exact spacing is
     # absent: reverting the fix actually yields "E X P E R IE N C E" and
@@ -275,24 +285,24 @@ def test_section_headings_are_not_letter_spaced_into_gibberish():
     assert "EDUCATION" in text, f"heading split by letter-spacing: {text[:300]}"
 
 
-@pytest.mark.skipif(not _chromium_available(), reason="Chromium not installed (playwright install)")
 def test_bullets_carry_a_marker_in_the_text_layer():
     """A `list-style` marker is painted, not typeset, so extraction cannot tell a
     new bullet from a wrapped continuation line."""
+    _require_or_skip_chromium()
     assert _extracted_text(_FIDELITY_HTML).count("•") == 2
 
 
-@pytest.mark.skipif(not _chromium_available(), reason="Chromium not installed (playwright install)")
 def test_a_long_degree_is_never_spliced_by_its_date_column():
     """The `2025 – 2029Application` failure: a flex row let the degree wrap AROUND
     the right-aligned date, so the reading order interleaved them."""
+    _require_or_skip_chromium()
     text = " ".join(_extracted_text(_FIDELITY_HTML).split())
     assert "Bachelor of Science - BS, Data Science and Application" in text, text[-300:]
     assert "2029Application" not in text
 
 
-@pytest.mark.skipif(not _chromium_available(), reason="Chromium not installed (playwright install)")
 def test_role_and_education_locations_reach_the_page():
+    _require_or_skip_chromium()
     text = " ".join(_extracted_text(_FIDELITY_HTML).split())
     assert "Chennai, India" in text
     assert "E-learning" in text
@@ -310,8 +320,8 @@ def test_a_blank_cert_prints_no_heading_in_text_or_docx():
     assert not any("CERTIF" in paragraph.upper() for paragraph in paragraphs)
 
 
-@pytest.mark.skipif(not _chromium_available(), reason="Chromium not installed (playwright install)")
 def test_a_blank_cert_prints_no_heading_in_the_pdf():
+    _require_or_skip_chromium()
     from app.services.cv_compose import render_deterministic
 
     text = render_deterministic({**VISIBLE_CV, "certs": [""]})

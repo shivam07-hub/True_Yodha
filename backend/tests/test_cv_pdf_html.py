@@ -10,9 +10,18 @@ present it proves the HTML→PDF path end-to-end.
 """
 from __future__ import annotations
 
+from functools import lru_cache
+import os
 from pathlib import Path
 
 import pytest
+
+from app.services.cv_pdf_html import (
+    CVPdfError,
+    _font_face_css,
+    build_pdf_document,
+    render_html_to_pdf,
+)
 
 # tests/ → backend/ → repo root
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -48,28 +57,63 @@ _SAMPLE_SHEET = (
 )
 
 
+@lru_cache(maxsize=1)
 def _chromium_available() -> bool:
     try:
-        from app.services.cv_pdf_html import render_html_to_pdf
-
         render_html_to_pdf(_SAMPLE_SHEET)
         return True
     except Exception:
         return False
 
 
-@pytest.mark.skipif(not _chromium_available(), reason="Chromium not installed (playwright install)")
-def test_render_html_to_pdf_smoke():
-    from app.services.cv_pdf_html import render_html_to_pdf
+def _require_or_skip_chromium() -> None:
+    if os.environ.get("REQUIRE_CHROMIUM") == "1":
+        return
+    if not _chromium_available():
+        pytest.skip("Chromium not installed locally (CI enforces via REQUIRE_CHROMIUM=1)")
 
+
+def test_build_pdf_document_embeds_sheet_fonts_and_strips_scripts():
+    dirty = f"{_SAMPLE_SHEET}<script>alert('xss')</script><p>₹30Cr ARR</p>"
+    doc = build_pdf_document(dirty)
+    assert "font-family:'Geist'" in doc
+    assert "data:font/woff;base64," in doc
+    assert ".cvb-pdf-page" in doc
+    assert "₹30Cr ARR" in doc
+    assert "<script" not in doc.lower()
+
+
+def test_build_pdf_document_rejects_oversized_markup():
+    with pytest.raises(CVPdfError, match="too large"):
+        build_pdf_document("x" * (512 * 1024 + 1))
+
+
+def test_render_html_to_pdf_uses_injected_renderer_seam():
+    captured: list[str] = []
+
+    def fake_renderer(document: str) -> bytes:
+        captured.append(document)
+        return b"%PDF-1.7 fake"
+
+    pdf = render_html_to_pdf(_SAMPLE_SHEET, renderer=fake_renderer)
+    assert pdf == b"%PDF-1.7 fake"
+    assert len(captured) == 1
+    assert "Asha Rao" in captured[0]
+
+
+def test_render_html_to_pdf_rejects_empty_renderer_output():
+    with pytest.raises(CVPdfError, match="no output"):
+        render_html_to_pdf(_SAMPLE_SHEET, renderer=lambda _doc: b"")
+
+
+def test_render_html_to_pdf_smoke():
+    _require_or_skip_chromium()
     pdf = render_html_to_pdf(_SAMPLE_SHEET)
     assert pdf[:5] == b"%PDF-", "output is not a PDF"
     assert len(pdf) > 800, "PDF suspiciously small"
 
 
 def test_render_html_to_pdf_rejects_empty():
-    from app.services.cv_pdf_html import CVPdfError, render_html_to_pdf
-
     with pytest.raises(CVPdfError):
         render_html_to_pdf("   ")
 
@@ -94,10 +138,6 @@ def test_geist_woff_in_sync_with_frontend():
 
 
 def test_font_face_css_embeds_geist():
-    try:
-        from app.services.cv_pdf_html import _font_face_css
-    except Exception:
-        pytest.skip("cv_pdf_html not importable (playwright missing)")
     css = _font_face_css()
     assert "font-family:'Geist'" in css
     assert "font-family:'Geist Mono'" in css

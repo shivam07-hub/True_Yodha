@@ -15,6 +15,7 @@ import pytest
 
 from app.repositories import live_list
 from app.services.matching import feed_warm, list_reading, pile, published_list
+from tests.supabase_fake import InMemorySupabase
 
 
 class _PileRepo:
@@ -56,25 +57,15 @@ def test_a_person_who_follows_no_one_costs_one_read() -> None:
 
 
 def test_the_sql_is_asked_for_the_companies_and_the_cap() -> None:
-    sent: list[dict[str, Any]] = []
-
-    class _Rpc:
-        def __init__(self, params: dict[str, Any]) -> None:
-            sent.append(params)
-
-        def execute(self) -> Any:
-            return type("R", (), {"data": [{"job_id": "acme-1"}]})()
-
-    class _Db:
-        def rpc(self, _name: str, params: dict[str, Any]) -> _Rpc:
-            return _Rpc(params)
+    db = InMemorySupabase(rpcs={"live_pile": [{"job_id": "acme-1"}]})
 
     out = live_list.pile_page(
-        _Db(), ["Sales"], countries=["India"], limit=20, companies=[" Acme ", "Acme"], per_company=10,  # type: ignore[arg-type]
+        db, ["Sales"], countries=["India"], limit=20, companies=[" Acme ", "Acme"], per_company=10,  # type: ignore[arg-type]
     )
     assert out == ["acme-1"]
-    assert sent[0]["p_companies"] == ["Acme"]
-    assert sent[0]["p_per_company"] == 10
+    _rpc_name, params = db.rpc_calls[0]
+    assert params["p_companies"] == ["Acme"]
+    assert params["p_per_company"] == 10
 
 
 # ── The drain ──────────────────────────────────────────────────────────────

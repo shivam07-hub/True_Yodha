@@ -76,15 +76,3 @@ test("unconfirmed email is not reported as bad credentials", () => {
   // Recovery is the magic link — the password was never the problem.
   assert.match(form, /setMode\("primary"\)/)
 })
-
-test("backend failure codes survive the transport", () => {
-  const apiError = read("lib/api-error.ts")
-  const api = read("lib/api.ts")
-
-  assert.match(apiError, /readonly code: string \| null/)
-  assert.match(apiError, /export function readErrorCode/)
-  assert.match(apiError, /export function errorCode/)
-  // Both throw sites must attach it, or recovery silently stops working on
-  // whichever path was missed.
-  assert.equal((api.match(/code: readErrorCode\(body\)/g) ?? []).length, 2)
-})
