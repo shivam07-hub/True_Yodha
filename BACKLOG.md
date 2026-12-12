@@ -399,6 +399,11 @@ Chain", QA account):
   again (a card moves on, marked skipped; a claim row goes back to its button).
   Tests pin both. Not yet seen live: one real surface card after `main`.
 
+**Desktop had no way to replace a Main CV (UX-01, owner: intern, 2026-12-11).**
+`/cv` showed Replace only while there was no CV; a phone had "Replace Main CV".
+Desktop now has the same button, on the same file picker. Branch
+`intern/ux-01-replace-cv`, PR to Shivam. Owed: seen with the QA account.
+
 Tier B (#48 user-titled sections · #51 outcome not digits · #53 loss notice and
 restore · #54 nine screens) is parked until front-door numbers exist — ARCHIVE
 2026-10-19.
