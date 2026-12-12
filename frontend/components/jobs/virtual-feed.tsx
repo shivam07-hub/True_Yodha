@@ -88,7 +88,7 @@ export function VirtualFeed<T>({
   })
 
   return (
-    <div ref={parentRef} className={className} style={{ position: "relative", width: "100%", height: virtualizer.getTotalSize() - scrollMargin }}>
+    <div ref={parentRef} className={className} style={{ position: "relative", width: "100%", height: virtualizer.getTotalSize() }}>
       {virtualizer.getVirtualItems().map((vi) => (
         <div
           key={getKey(items[vi.index], vi.index)}

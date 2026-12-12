@@ -34,7 +34,7 @@ export function MarketTailorCoach({ enabled }: { enabled: boolean }) {
     >
       <p className="min-w-0 flex-1 text-pretty text-[var(--tm-fs-caption)] leading-snug text-[var(--tm-text-muted)]">
         <strong className="font-semibold text-[var(--tm-text)]">Open a role, then tailor your CV.</strong>{" "}
-        Pick a match that fits, then tailor your CV to that opening.
+        Pick a match that fits.
       </p>
       <button
         type="button"
