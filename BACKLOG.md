@@ -17,13 +17,14 @@ Broken steps first, nearest the north star (qualified applications sent) first.
 | # | Step | Item | Spec · owner | Next |
 |---|---|---|---|---|
 | 2 | Apply | click → "Did you submit?" → application, measured | `core_loop_events` + `job_apply_intents` | read 11-02: 6 asked, 2 answered, 0 Yes; too few to redesign from |
+| 2 | Apply | **Myro Supported: the first startup openings.** Myro posts real openings for startups that are hiring, from one hiring account; the application lives on Myro | 2 · APPLY → Myro Supported · intern (Shivam: mailbox, clears each post) | 0 posts ever (2026-12-12), so the seeker side has never been walked. Steps: INTERN, task 2. Shivam decides first how a startup gets its applicants |
 | 5 · 3 · 4 | Tailor · Repeat · Front door | **#62** retention: free first tailor (R1–R2), reason + Apply on the card (R3–R4), digest to new signups (R5), measure the upload drop (R6) | [ARCHITECTURE_RETENTION.md](specs/ARCHITECTURE_RETENTION.md) · Claude (Cursor until 2026-11-23) | R0–R5 built, R6 steps 1–2. R0–R6 on `main`. R0 (`22b9eea1`, 11-17, built by Claude while Cursor was down) stops the page writing a job's CV on open, so "tailored" is true from its day on `main`; walked: untouched page writes nothing, one edit writes one row. R2 walked on R0: an empty deck hands over to Tailor with Mentor. Mentor now starts a paid weave only after a press on a button that showed the price (Shivam, 11-17); its start and interview buttons are pinned in view. Open: R4's hosted card lead button; the R6 walk and its read on 2026-11-23. R5 live send waits on #59 S4 preview |
 | 3 | Repeat | **#59** golden-list digest · the next hunt after a listing closes | [ARCHITECTURE_GOLDEN_DIGEST.md](specs/ARCHITECTURE_GOLDEN_DIGEST.md) | Built; `0aafb324` on `main`. **BLOCKED on Shivam**: preview → approve |
-| 4 | Front door | **#57** "Which job do you want?" after upload | [ARCHITECTURE_FRONT_DOOR.md](specs/ARCHITECTURE_FRONT_DOOR.md) · Claude | On `main` 2026-10-17 · link paste fixed `2cc7b264`; 5 clicks to Download `8c372968`; links read from the corpus `515fd697` · phone run owed |
+| 4 | Front door | **#57** "Which job do you want?" after upload | [ARCHITECTURE_FRONT_DOOR.md](specs/ARCHITECTURE_FRONT_DOOR.md) · Claude | On `main` 2026-10-17 · link paste fixed `2cc7b264`; 5 clicks to Download `8c372968`; links read from the corpus `515fd697` · phone run owed (intern, task 4) |
 | 5 | Tailor + download | **#58** CV Tier A | [ARCHITECTURE_CV_TIER_A.md](specs/ARCHITECTURE_CV_TIER_A.md) · Claude | S1–S4 on `main` · S5 closed 2026-11-04 (`4b9be63d`, on `main`) · open: the two match numbers |
 | 1 | Find the job | **#60** a tag must be able to say why it exists | [ARCHITECTURE_SKILL_EVIDENCE.md](specs/ARCHITECTURE_SKILL_EVIDENCE.md) · Claude | S0–S4, S4b and K on `main` 12-05, forward only. One reader per question (Posting Sections, Skill Gate `judge`, Role Function); Career Band from the role function (agrees with the scraper on 90.5% of live jobs, was 58%); every job-fact disagreement is a daily `disagreement:*` Notice. Audit vs pre-#60, 66,351 live jobs: PASS, anchors lose ≤0.17% to the rules, known-bad 91–100% gone. Open: Design & Creative and Policy & Social Impact rows (Shivam); SQL feed reads only the stored band (5,206 jobs); S5 belt; S6. Closed when a real user sees a newly tagged job |
 | 1 | Find the job | **#69–#72** meaning order: read each person's pile closest-in-meaning first, followed companies first and read even on a full list, then close neighbours from other families; proven forward, half and half for two weeks | [MEANING_TEST](specs/ARCHITECTURE_MEANING_TEST.md) #69 · [JOB_VECTORS](specs/ARCHITECTURE_JOB_VECTORS.md) #70 · [PERSON_VECTOR](specs/ARCHITECTURE_PERSON_VECTOR.md) #71 · [MEANING_ORDER](specs/ARCHITECTURE_MEANING_ORDER.md) #72 · Claude | Decided in the 2026-12-03 grill. Today's pile is the 1,000 freshest in the families (2,587 live for one real four-family target; 1,587 never read; 14.6% of judged jobs pass). Job vectors already exist from the scraper (`private.job_embeddings`, LM Studio `nomic-embed-text-v1.5`, 75% of live jobs, none since 11-30); person vectors also on the laptop (cost, Shivam). **#72 M0 built 12-03:** the pile is read through one seam (`matching/pile.py`) by the drain and the list; up to 10 newest jobs per followed company, inside families/country/level, lead it and are read even on a full list (migrations `20261203120000`, `20261203121000`, applied; the plain call returns the same rows, checked by hash); cards say "You follow". Reach: 45 real people follow a company. #71 P2 changes the scraper repo |
-| 1 · 5 | Find · Tailor | **#73** one home: Jobs and Collections as one page, "you" rail left, market rail right, Picked for you · Saved · Tailored · Applied ribbon, open feed, Companies you follow filter, one card | [ARCHITECTURE_ONE_HOME.md](specs/ARCHITECTURE_ONE_HOME.md) · Claude | Decided 2026-12-03 from three mockups and a grill. `/market` is the page. Logos saved by the scraper (scraper-repo change). The light dawn field goes product-wide (ANTI_SLOP 31 amended in H4); the dark starfield stays. **H0 done 12-04:** 84 is the judge and right; "0 of 8" comes from wrong job tags, fixed forward in #60. **H1 on `main` 12-04:** three columns, ribbon, desktop `/collections` forwards to its tab, nav Jobs · CV · Preparation, NEXT pill and top-bar score gone. The phone keeps Collections until H5. **H2 on `main` 12-05:** one card on all four tabs, main button by stage, Desk under Reach. **H3 on `main` 12-05:** one search box + Add a job, new-roles line, filters row with Companies you follow (rail tap applies it). **H4a on `main` 12-07:** one verdict per card, picks without flagged or repeat companies, plain skill names, amber for warnings only, grey logos, no card shadows, honest demand bars. **H4b on `main` 12-07:** One Home one font + sentence case (drift counters at 0, rest ratcheted), light dawn field gone product-wide (ANTI_SLOP 31 removed). **H5 on `main` 12-09:** the phone is One Home too (strip, same card, rail below, nav Jobs · CV · Preparation); swipe and phone Collections retired. Owed: real-phone walk (Shivam). H4c has its own row below |
+| 1 · 5 | Find · Tailor | **#73** one home: Jobs and Collections as one page, "you" rail left, market rail right, Picked for you · Saved · Tailored · Applied ribbon, open feed, Companies you follow filter, one card | [ARCHITECTURE_ONE_HOME.md](specs/ARCHITECTURE_ONE_HOME.md) · Claude | Decided 2026-12-03 from three mockups and a grill. `/market` is the page. Logos saved by the scraper (scraper-repo change). The light dawn field goes product-wide (ANTI_SLOP 31 amended in H4); the dark starfield stays. **H0 done 12-04:** 84 is the judge and right; "0 of 8" comes from wrong job tags, fixed forward in #60. **H1 on `main` 12-04:** three columns, ribbon, desktop `/collections` forwards to its tab, nav Jobs · CV · Preparation, NEXT pill and top-bar score gone. The phone keeps Collections until H5. **H2 on `main` 12-05:** one card on all four tabs, main button by stage, Desk under Reach. **H3 on `main` 12-05:** one search box + Add a job, new-roles line, filters row with Companies you follow (rail tap applies it). **H4a on `main` 12-07:** one verdict per card, picks without flagged or repeat companies, plain skill names, amber for warnings only, grey logos, no card shadows, honest demand bars. **H4b on `main` 12-07:** One Home one font + sentence case (drift counters at 0, rest ratcheted), light dawn field gone product-wide (ANTI_SLOP 31 removed). **H5 on `main` 12-09:** the phone is One Home too (strip, same card, rail below, nav Jobs · CV · Preparation); swipe and phone Collections retired. Owed: real-phone walk (intern, task 4). H4c has its own row below |
 | 1 | Find the job | **#74** a saved role family no live job carries: every pile reads nothing for it and `/market` says 0/0 after a Search. F1 drops it from the scope on the person's next visit, so the gate asks for the role; F2 lets the role picker find a family from the title a person types ("program manager" finds only Industrial Engineering today, while most live program manager roles sit under Project Management) | CONTEXT → Targeting Brief · Claude | F1 on `main`: `forward_pass.retire_dead_families`, no run owed, stamp carried. Reach 2026-12-10: 3 of 241 real directions hold a dead family, 1 with no live family left. Closed when one of them visits (`metric forward_pass.dead_families_retired`). F2 on `main` 2026-12-10: the search reads `role_family_titles` (26,542 live titles, kept by the label refresh); "program manager" now offers Project Management first, "hr" Human Resources, 3–26 ms a search. Closed when a real pick follows a title search. **Title intake** 2026-12-10: the pile reads the person's words (role titles + saved jobs' titles, `targeting.keywords`) against every live title through `public.live_pile` on the hourly scan index; rare-word titles enter from any family and lead the page; placeholder descriptions (15,075 live) were left out of the pile that day, which hid them (corrected 2026-12-11, below). Two-family pile 2.8 s → 0.1–0.4 s warm. Reach: every pile read by the 241 real directions. `live_jobs_for_families` dropped 2026-12-10 after the deploy. **Title-only judging** 2026-12-11: a job with no real description (<300 chars) is judged on its title, company, place and level (`llm_ranker.TITLE_ONLY_JD`), in the job message so no stored verdict goes out of date; its card, its pick and its Saved row say "Title only" (`listing_description.has_description`, one rule for every surface and the SQL). Why: the full rubric passed 5.9% of them vs 15.3% with text while people saved them 2.4x as often; Kotak's Oracle records carry no description at all. **2026-12-11:** placeholder jobs back in the pile (a finance pile holds 250 of 1,000); each role read once (30,968 of 64,990 live jobs were copies) and one card per company, title and city on the list; 1,464 placeholder verdicts marked stale, each re-judged on its title on the person's next visit, on the list or not (the Return door and the drain read `verdict_currency.READ_WITHOUT_TEXT_MARK`; never for the absent); a `jobs` trigger marks a job's verdicts stale when its description lands. Pile 95–232 ms warm. A direction with titles and no family is read by its words (28 people). **List of 15** 2026-12-11 (`LIST_FULL` 40 → 15, ADR-0027 amended): the drain stops judging at 15 good jobs; Read more adds 15. **Cleanup 2026-12-11:** the Stage B decoy is gone (the heartbeat and `count_missing_floor` no longer call the no-description set a backlog Stage B will clear; it never could), Match Run's pile reads the person's words (the "title_filter" label was a family read), and the unreachable code went: `feed_warm.direction_first`, `WARM_SHORTLIST_SIZE`, the feed ranker's reorder branch, `list_reading.triage_round` + `scripts/triage_replay.py`, `on_demand.stored_job_eval`, `paper_facts.requirement_strings`, `direction_fit.CORE_SKILLS`, `job_eligibility.seniority_is_eligible` |
 | 1 | Find the job | **#73 H4c** skill demand for your target roles: the market rail shows what the person's target role families ask for, with employer counts, instead of the city's top skills | [ARCHITECTURE_ONE_HOME.md](specs/ARCHITECTURE_ONE_HOME.md) H4c · Claude | Not started; held 2026-12-09 (Shivam: "not now"). Backend first: `skill_demand_snapshot` keeps only each city's top 12, so it needs a role-family dimension and its own read path. Run `/read-path-perf` before building |
 | 1 · 5 | Find · Tailor | **#73 above the fold and the internship pile**, two things reported 2026-12-09, **checked 2026-12-10**: (1) four bars sit above the first job card at 1536×730 and push it down; (2) 219 live internships are shown to every intern-level student | [ARCHITECTURE_ONE_HOME.md](specs/ARCHITECTURE_ONE_HOME.md) · intern (1), Claude (2) | **(1) Build it: Shivam, 2026-12-11; the intern's task.** Measured 12-11 on the QA account (`main` at `dcbd5b90`, `main article` top): first card at **441px of 730** at 1536×730, under six rows: tabs 47 · first-visit tip 70 · search + Add a job 62 · new-roles line + Run Myro Search 18 · Jobs/Internships/Filters/Hidden 32 · "N roles, chosen for you · Location" 26; **547px of 812** at 375×812. Done when the first card starts at ≤365px at 1536×730 with the tip showing and ≤406px at 375×812, every control above still reachable (nothing hidden behind a new click unless Shivam agrees), drift counters at 0. Plan the merged rows with Shivam before code (`components/market/market-jobs-column.tsx`, `components/market/market.css`); PR carries before/after numbers and screenshots at both sizes. **(2) Waits:** the Internships tab needs the person's skills and level in its read, a backend read path (`/read-path-perf` first). Reported by the intern; no chunk in the spec. Step 1: reproduce on the QA account (1536×730; count the internships a person at intern level is served) and write the numbers here, then Shivam picks whether either is built. (2) is a filtering question as much as a UI one: `/read-path-perf` before touching the feed read. **Checked 2026-12-10 on www.himyro.com, 1536×730.** (2) The Internships tab serves **60**, not 219 (`list_internships` caps at 60, newest first). Two accounts with different skills saw **the same list**: the read takes no skill or level, only the account's dismissed cards. The first card read 0/8 skills, under "Not read yet". The accounts' levels were not recorded. (1) **Seen.** Unscrolled, under the top menu, four rows come before the list: tabs, search + Add a job, the new-roles line, the filter chips. Then an account-dependent heading (Myro Agent Picks on one; count + location and "Only a few matches" on the other). The first card starts about 350px down, nearly half of 730 (estimated from a screenshot, not measured in the page), so its Tailor CV button sits at the bottom edge. Local QA is blocked: `truemirror.up.railway.app` answers "Application not found" |
@@ -36,7 +37,7 @@ Broken steps first, nearest the north star (qualified applications sent) first.
 | 4 | Front door | **#66** landing story: one scroll from "what MNCs hire for" → open jobs → skills → your CV against the job → fill the gap → Meet your reviewer (Shivam, live Human Check slots) → upload; a bridge rail fills as you scroll | [ARCHITECTURE_LANDING_STORY.md](specs/ARCHITECTURE_LANDING_STORY.md) · Claude | Spec 2026-11-26 from a grill with Shivam. L0 built 11-26 on `main`: no GitHub link or open-source claim on any public page; footer adds Founder · Shivam Pathak (LinkedIn). L1 built 11-26 on `main` (`25754735`, `b2cd8d11`): `GET /public/landing-roles` from the market snapshot; dry run on live rows: 8 roles (Banking Services, Software Development, Business Analysis, AI/ML, Project Management, Business Strategy, Business Consulting, Customer Service), compile 824ms, 19 KB. Fills on the first snapshot write by L1 code; a prod-side write drops it until `main` has L1. L2 built 11-26: hero = two-line H1, 8 live chips, level row (thin levels disabled), pick carried as `/cv-preview?role=&level=`; the market snapshot was rewritten by L1 code 11-26 so the chips show. L3 built 11-26: chapter 2 open jobs (pick first, top employers, company rail), chapter 3 skills by role at the picked level, bridge rail sticky under the nav (`overflow-x: clip`; 11-26 phones' global html/body rule moved from `hidden` to `clip` app-wide, so the public nav sticks on every body-scrolled public page at 375; `/signup/institutions` dropped its own `.es-page` `hidden` too). L4 built 11-26: chapter 4 a labelled example (Matched · Rewrite · Missing) with an Upload CV button that carries the pick, chapter 5 the four-step ladder with the Finlatics rail inside it. L5 built 11-26: chapter 6 Meet your reviewer (photo, LinkedIn, agreed credentials) with the live slot count from `GET /public/human-check` and an Apply with your CV upload. L6 built 11-26: chapter 7 "See your gap. Free, no sign-up." with the hero's dropzone and the pick; the four old sections left the landing, and the LLM-runner console (random GPU % and tokens/s, its last mount) was deleted rather than moved to `/intel`. Fixed 11-26: chapters 2–3 counted every `jobs` row as "open right now", closed ads included (Business Analysis 4,807 rows, 2,301 live); the compile now reads live listings only and a version on the payload makes the next refresh rebuild it. L7 built 11-26: after an upload carrying a pick, `/cv-preview` opens on the gap: "N jobs within reach today" (live listings at that level naming 2+ of the CV's skills, of M open), matched / rewrite / missing from this CV, "See N jobs" → sign-up, "Fix my CV" → the playground with rewrites aimed at the role. Fixed on the way (`3e423a7f`, core loop, **wants `main` at once**): since 09-29 the logged-out playground sent every visitor to /login as it opened; no anonymous download since the week of 09-14. L2b built 11-27: "Other role" search past the chips reaches every qualifying family (154 live, 146 beyond the chips) by word root ("data analyst" → Data Analysis); a searched role gets its level row, leads chapters 2–3 and is read against the CV after upload like a chip. Next: L8 apply step. **Shivam:** GitHub repo private or not |
 | 4 | Front door | **#64** brand distribution: one command per issue kit (B1), issue 021's kit (B2), kit → tracker (B3), slides a phone can read with one caption per post (B6), a missed posting slot opens a Notice (B7) | [ARCHITECTURE_BRAND_DISTRIBUTION.md](specs/ARCHITECTURE_BRAND_DISTRIBUTION.md) · Claude | B1, B3 and B2 Built 2026-11-15. B4 and B5 retired 2026-12-12 with Publish to Instagram: every post goes out from Chrome. B6 and B7 spec 2026-11-17; B6 never holds a slot, LinkedIn tracker settled against the live pages 2026-11-17 (nothing posted there since 23 Oct). Carousels are told as a story, and LinkedIn takes them as a boostable PDF document (026 rebuilt 18 Nov, 023 and 021 on 19 Nov; NEWSLETTER_STANDARD.md) |
 | 4 | Front door | **Marketing agent**: brand, distribution and outreach as one agent, in two voices (Myro's, Shivam's) | [AGENT.md](marketing/AGENT.md) · Marketing | Decided 2026-12-12, brief on `main`. Every channel posts from Shivam's Chrome, and nothing goes out without his "post it". **Unattended posting is held until he is content with the content**, so engineering builds none of it yet: approval bound to a hash of the copy (today `approve_message` stores status, reviewer and time only), the sweep with the OUTREACH caps and a missed-slot Notice (#64 B7), a pause switch. Owed: the weekly signup report as two lines (public channels, partner doors). Publish to Instagram retired 2026-12-12 |
-| 4 | Front door | **Free PDFs page**: every newsletter PDF and the Finlatics docs Shivam names, free to download on one page | no spec yet · Marketing supplies the list and copy, engineering builds the page | Decided 2026-12-12, not built. Instagram's bio does not point to it (the bio link stays the CV upload and match pitch, Shivam 2026-12-12). A new page must be linked from somewhere a person walks (`check:reach`): the footer or the Prep room, engineering picks |
+| 4 | Front door | **Free PDFs page**: every newsletter PDF and the Finlatics docs Shivam names, free to download on one page | no spec yet · Marketing supplies the list and copy, the intern builds the page (task 5) | Decided 2026-12-12, not built. Instagram's bio does not point to it (the bio link stays the CV upload and match pitch, Shivam 2026-12-12). A new page must be linked from somewhere a person walks (`check:reach`): the footer or the Prep room, the intern picks in his PR |
 
 **Cursor stopped working on Myro on 2026-11-23 (Shivam); every Cursor item is Claude's. #56 S3–S5 first, then this order (Shivam, 2026-10-14; #61 added 2026-11-03):** #57 → #58 → #61
 Phase 1 → #60 → #56 → #61 Phase 2. The biggest absolute leak first (553 of 1,002
@@ -150,10 +151,10 @@ in a band above their judged Jobs list (Shivam, 2026-11-08: show all while there
 are few), the ones he fits first (`private.hosted_fit`: intern/entry target, city,
 a listed skill — the same rule as her count); a card leaves when he applies or
 skips it. The Myro Supported chip only appears while one is live. 0 hosted posts
-exist (checked 2026-11-17). The jobs constraint
+exist (checked 2026-11-17 and 2026-12-12). The jobs constraint
 (`20261115193000_myro_supported_jobs.sql`) is on prod since 2026-11-17. The
-"CV for this role" gate counts any non-baseline `cv_versions` row, so it holds
-only once #62 R0 is on `main`; before that, opening the page writes one.
+"CV for this role" gate counts any non-baseline `cv_versions` row; it holds
+since #62 R0 reached `main` (11-18), when opening the page stopped writing one.
 The Internships page lists internships only; a Myro job shows on Jobs. The
 review and go-live emails say job or internship.
 
@@ -173,9 +174,9 @@ Decided by Shivam, 2026-11-17:
   Walked on 375px 11-17 with the local API: Bengaluru + SQL, from 0 → 5 people;
   from 3 → none; internship → 3. The years ask is unwalked until a job exists.
 - **Myro posts real startup openings itself**, from one Myro hiring account
-  (non-test, an address Shivam owns). **Owner: Shivam** — create the account,
-  post the first opening, clear it at `/admin/internships`. That post is the
-  first walk of the seeker side: the QA account applies, then is marked Pass.
+  (non-test, an address Shivam owns). **Owner: the intern** (2026-12-12);
+  Shivam creates the mailbox and clears each post. The steps are task 2 under
+  INTERN below.
 
 **Form fill has never run for anyone (measured 2026-11-02).** 0 rows in
 `job_filing_authorizations`, test accounts included, and `/filing/answers` refuses
@@ -512,7 +513,7 @@ Agent-owned. Railway keeps deploy logs 7 days (measured 2026-11-02): read inside
 
 ## AUTHED QA CHECKLIST — the CV machine (from the beta ledger, 2026-09-30)
 
-Agent-owned. U4, #57's acceptance, passed 2026-10-22 (ARCHIVE). A check that fails
+Agent-owned; the phone checks U1–U3 are the intern's (task 4). U4, #57's acceptance, passed 2026-10-22 (ARCHIVE). A check that fails
 becomes a fresh item with evidence; one that passes is struck. Report ids point
 into `docs/beta-testing/closure-ledger/beta-feedback-closure-ledger.jsonl` (git).
 Phone checks: `npm run qa:mobile` logs in, walks 20 surfaces × 2 themes at 375px
@@ -575,7 +576,6 @@ Tracker (3) · no problem or not actionable (~25).
 - **#59 golden digest go-live**: prod carries the first-email rule (`0aafb324`).
   Run the preview SQL in `ARCHITECTURE_GOLDEN_DIGEST.md` (status block), read the
   emails, approve; an agent then adds the schedule.
-- Your own phone, 15 minutes on the front door — #57 is on `main` since 10-17.
 - **Finlatics API key rotation — deferred until real misuse** (Shivam,
   2026-10-14). Why, and the safe order, are in the agent's private memory:
   revoking first cuts the partner SSO door.
@@ -605,6 +605,60 @@ Tracker (3) · no problem or not actionable (~25).
   by a complete run. Which import writes them? Not filled on our side: that would
   put another source's listings inside a trusted run's close step.
 
+## INTERN — his tasks, and what stays with Shivam (split 2026-12-12)
+
+He pulls `main` daily, works on `intern/<topic>`, opens a PR; Shivam merges
+(CLAUDE.md). He never pushes `main` or applies a migration, so his lane is work
+that needs neither: the UI, walks on a real phone, and running Myro Supported.
+If a task turns out to need a migration, a backend read path, an AI price, the
+scraper or a production setting, he stops, writes what he found in the PR, and it
+moves to Shivam's lane. **In this order:**
+
+1. **#73 above the fold (1)**: its row in THE ORDER. Branch `intern/above-the-fold`.
+2. **Myro Supported: the first startup openings** (2 · APPLY → Myro Supported).
+   - [ ] **Shivam first:** create the mailbox `hiring@himyro.com` and give him
+     its login; decide how a startup gets its applicants. The poster page shows
+     each CV in the page with no download (`components/internships/applicant-view.tsx`).
+     Either a Download button there (he builds it, frontend only) and he emails
+     the founder the CVs, or each startup gets its own recruiter account
+     (reverses 11-17's one account).
+   - [ ] Sign up at www.himyro.com/recruiters with that address. A real account,
+     not `is_test_account`.
+   - [ ] Find startups that are hiring. For each: the founder's written yes to
+     list the role on Myro and receive applicants through Myro, then what the
+     form asks (title; internship with stipend, or job with years from; city or
+     remote; skills).
+   - [ ] Post one; Shivam clears it at `/admin/internships`.
+   - [ ] Walk the seeker side with a test account (the QA account, or one Claude
+     flags `is_test_account`), desktop and 375px: the Myro Supported band,
+     "CV for this role", the years ask on a job that states years, Apply. Then,
+     as the hiring account, open the applicant and mark Pass. Note which button
+     leads on the hosted card (#62 R4, Shivam's call). Screenshots in the PR; a
+     broken step becomes its own row with evidence.
+   - [ ] Post the rest.
+   Done when one startup opening is live, a test account applied and was marked
+   Pass, and the founder has the CVs the way Shivam chose.
+3. **Dead CSS: ~360 classes no code names (from 2026-12-11).** A scan on
+   2026-12-11 found them in 32 CSS files, mostly left by retired pages (old /home
+   Mission Control, /dashboard, the Score map, the CV version ledger). Largest:
+   `components/cv/builder/library-view.css` 87, `components/dashboard/dashboard.css`
+   70, `app/globals.css` 29, `components/public/landing/landing-engine.css` 28,
+   `components/collections/collections.css` 15, `app/design-tokens.css` 14. Some
+   may be built at runtime (`` `prefix-${x}` ``, `clsx`, CSS modules), so each
+   class is proven unused before it goes; design tokens (`--tm-*`) stay. Done: the
+   rules are gone, the six gates pass, `/market`, `/cv` and `/` look the same at
+   desktop and 375px. Branch `intern/dead-css`.
+4. **Real-phone walks (were Shivam's):** #73 H5 One Home on a phone; #57 the
+   front door, 15 minutes; the AUTHED QA CHECKLIST's phone checks U1–U3. Each
+   ends in a pass written here or a new row with evidence.
+5. **Free PDFs page**: build it once Marketing hands over the list (THE ORDER row).
+6. **#67: closed listings on the Saved tab read "uncertain"** (found 11-28).
+   Re-check on `/market` Saved; if it still happens, trace it and PR the fix.
+
+**Shivam (Claude builds), everything else:** #60, #69–#72, #74, #73 H4c, the
+internship pile (#73 (2)), #62 R6, #68, #56, #61, #63, #66 L8, #64, the Apply and
+Matches → saved reads, `company_key` (below), and every item under SHIVAM.
+
 ## AGENT CHORES — approved, small
 
 - Run the authed QA checklist.
@@ -615,16 +669,6 @@ Tracker (3) · no problem or not actionable (~25).
   difference yet. When it is built: pulse and directory keys move with
   `company_pulse.sort_key_for` in one release, since prod reads the snapshot keys.
 
-- **Dead CSS: ~360 classes no code names (owner: intern, from 2026-12-11).** A scan
-  on 2026-12-11 found them in 32 CSS files, mostly left by retired pages (old /home
-  Mission Control, /dashboard, the Score map, the CV version ledger). Largest:
-  `components/cv/builder/library-view.css` 87, `components/dashboard/dashboard.css`
-  70, `app/globals.css` 29, `components/public/landing/landing-engine.css` 28,
-  `components/collections/collections.css` 15, `app/design-tokens.css` 14. Some may
-  be built at runtime (`` `prefix-${x}` ``, `clsx`, CSS modules), so each class is
-  proven unused before it goes; design tokens (`--tm-*`) stay. Done: the rules are
-  gone, the six gates pass, `/market`, `/cv` and `/` look the same at desktop and
-  375px. Branch `intern/dead-css`, PR to Shivam.
 
 ## COMPANY OBLIGATIONS — off the working backlog
 
