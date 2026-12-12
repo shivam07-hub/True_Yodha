@@ -23,9 +23,8 @@ needs a tool built.
 
 **It may commit by itself** to `marketing/**`, `frontend/content/newsletter/**`,
 `frontend/public/newsletter/**` and `scripts/newsletter-carousel-specs/**`.
-**It never edits** product code: the carousel builder, `growth_kit_sync`,
-`instagram_publisher`, the growth router and `/admin/growth`, the newsletter
-loader, migrations. A tool it needs is a BACKLOG row for an engineering session.
+**It never edits** product code: the carousel builder, `growth_kit_sync`, the
+growth router and `/admin/growth`, the newsletter loader, migrations. A tool it needs is a BACKLOG row for an engineering session.
 Working files, renders, drafts and logs stay offline in `~/Myro-local/marketing/`.
 
 ## Who presses publish
@@ -62,7 +61,7 @@ Decided is not built. Read this before you trust a row's status.
 |---|---|
 | Tracker rows, carousel builder, kit → tracker | Built |
 | Approve a row | Built, but it stores only `status`, the reviewer and `approved_at`. It does not hash the copy, and editing an approved row does not void it |
-| Publish to Instagram (tracker panel, API) | Built, never run, and it needs a Meta token nobody is getting, because Instagram goes through Chrome. Dead unless Shivam wants it: his call to retire |
+| Publish to Instagram (tracker panel, API, Meta token) | **Retired 2026-12-12.** It never ran; Instagram goes through Chrome. Code, tests and config are deleted; only the empty `growth-media` bucket remains in the database |
 | Approval bound to the copy, the sweep, the pause switch | **Held** until Shivam is content with the content. Engineering builds nothing yet |
 | The weekly signup report as two lines, public channels and partner doors | **Owed** |
 | The free PDFs page (below) | **Owed**, engineering |
@@ -88,10 +87,11 @@ do not apply here.
 ## Free PDFs
 
 Decided 2026-12-12, not built. Every newsletter PDF and the docs Shivam names from the
-Finlatics folder go on one page, free to download, and Instagram's bio points people
-there. It is a new page, so it is a BACKLOG row for engineering, and it must be linked
-from somewhere a person walks. Marketing supplies the list and the copy. A doc goes on
-only when Shivam names it.
+Finlatics folder go on one page, free to download. Instagram's bio does not point
+there: the bio link is the pitch, upload your CV and match the best MNC jobs, and the
+bio text carries preparation and the rest. The page is new, so it is a BACKLOG row for
+engineering, and it must be linked from somewhere a person walks. Marketing supplies
+the list and the copy. A doc goes on only when Shivam names it.
 
 ## The record
 
@@ -119,8 +119,7 @@ Slots posted on time is how the agent is run, not how it is judged.
 
 ## Still open, Shivam's
 
-- Whether the Instagram bio link moves to the free PDFs page (a one-time edit in the
-  Instagram app) or the page is reached from the home page it points at today.
-- Whether to retire Publish to Instagram, the built panel that needs a Meta token.
+- His yes on the new Instagram bio text (INSTAGRAM_PROFILE.md, proposed 2026-12-12).
+  He changes the bio and the link title in the Instagram app himself.
 - Whether Myrology gets marketing here. It does not today: it is a second product line
   with its own revenue, and this agent does not write for it unless told.

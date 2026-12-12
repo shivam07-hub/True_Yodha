@@ -20,9 +20,9 @@ is in [AGENT.md](../marketing/AGENT.md).
 - **The profile still says the old Myro**: name, bio and three links unchanged.
   The agreed text is in [INSTAGRAM_PROFILE.md](../marketing/INSTAGRAM_PROFILE.md). Links can be
   edited only in the phone app.
-- **Publish to Instagram** (`ba1197dd`) is on `main` and has never run: the
-  `growth-media` bucket holds 0 files. The Meta app and token are not set up. It
-  posts carousels only. Reels need the phone or Chrome.
+- **Publish to Instagram** (`ba1197dd`) never ran and was retired on 2026-12-12:
+  every post goes out from Chrome. The empty `growth-media` bucket stays in the
+  database.
 - **Each issue kit is hand-run scripts and SQL**: per-slide captions,
   `captions.txt`, `caption-laptop.txt`, the kit section, the tracker rows. Each new
   issue repeats them.
@@ -40,10 +40,8 @@ is in [AGENT.md](../marketing/AGENT.md).
 |---|---|---|
 | Rendering slides and the OG card | `scripts/build-newsletter-carousel.py` | a second renderer, hand-made PNGs |
 | A slide's caption, the first comment | the issue's spec, `scripts/newsletter-carousel-specs/issue-NNN.json` (after B1) | captions typed into kits or tracker rows by hand |
-| Folding per-slide captions into one | the builder writes it (B1); `frontend/lib/growth/instagram.ts` `singleCaptionFrom` must produce the same text, held by a test | a third fold |
+| Folding per-slide captions into one | the builder writes it (B1) | a second fold |
 | Tracker rows | `growth_*` through `GrowthRepository` (`repositories/growth.py`), keys `asset:issue:<slug>`, `campaign:issue:<slug>`, `message:issue:<slug>:<channel>` | raw SQL, new tables, new key shapes |
-| Instagram API calls | `InstagramClient` in `services/instagram_publisher.py` | a second client, a token in a POST's URL |
-| One publish, never two | `claim_for_instagram` + `metadata.instagram_media_id` + unique `(message_id, external_id)` | another lock or flag |
 | The bio link | fixed, `himyro.com/?utm_source=instagram&utm_medium=social&utm_campaign=ig-bio`, the CV upload ([MARKETING_SCHEDULE.md](../marketing/MARKETING_SCHEDULE.md)) | a per-post bio link, a newsletter link |
 | When things go out | MARKETING_SCHEDULE.md and the rows' `planned_at` | dates in code |
 | Telling Shivam something broke | the Notice board belts: `notice/harvest.py`, `notice/fingerprint.py` `_BELTS` | an email, cron or alert of its own |
@@ -61,12 +59,11 @@ Three lanes. Lanes do not share files, and none touches a #62 lane's files.
 
 | Lane | Chunks | Files it owns |
 |---|---|---|
-| A · kits | B1 → B2 → B6 (B6 also takes lane C's two files) | `scripts/build-newsletter-carousel.py`, `scripts/newsletter-carousel-specs/*`, `backend/tests/test_carousel_kit.py`, `frontend/tests/growth-instagram.test.ts`, the offline `~/Myro-local/marketing/carousels/issue-NNN/` outputs |
-| B · publisher | B4 → B5, and B7 in either order (B7 adds `services/probe.py`, a new `services/posting_health.py` and their tests) | `services/instagram_publisher.py`, `routers/growth.py`, `repositories/growth.py`, `schemas/growth.py`, `components/growth/*`, `lib/growth/instagram.ts`, the growth section of `lib/api.ts`, `notice/harvest.py`, `notice/fingerprint.py`, `notice/closer.py`, one migration, their tests |
+| A · kits | B1 → B2 → B6 (B6 also takes lane C's two files) | `scripts/build-newsletter-carousel.py`, `scripts/newsletter-carousel-specs/*`, `backend/tests/test_carousel_kit.py`, the offline `~/Myro-local/marketing/carousels/issue-NNN/` outputs |
+| B · notices | B7 (adds `services/probe.py`, a new `services/posting_health.py` and their tests) | `notice/harvest.py`, `notice/fingerprint.py`, `notice/closer.py`, one migration, their tests |
 | C · tracker sync | B3 | `backend/scripts/growth_kit_sync.py`, `backend/tests/test_growth_kit_sync.py` |
 
-B3 reads the fields B1 adds, so lane C starts after B1. B4 and #62 R6 both edit
-`lib/api.ts`, in different sections. Rebase before you commit.
+B3 reads the fields B1 adds, so lane C starts after B1.
 
 ### B1 · One spec, one command, the whole kit
 
@@ -108,9 +105,7 @@ them, and a caption edit meant a full re-render.
 **Tests.** `backend/tests/test_carousel_kit.py` (load the hyphenated script with
 `importlib.util`): the three outputs for a two-slide fixture; a figure missing
 from the article fails with its slide number; over 2,200 fails; two or six
-hashtags fail. Extend `frontend/tests/growth-instagram.test.ts`: for each of the
-023, 024 and 025 kits, `singleCaptionFrom` of the `Slide n:` blocks equals the
-`### One caption, for the laptop` block. One fold, two languages, one answer.
+hashtags fail.
 
 **Done when.** `python3 scripts/build-newsletter-carousel.py
 scripts/newsletter-carousel-specs/issue-025.json --captions-only` leaves
@@ -176,62 +171,12 @@ changes nothing.
 run on 024 prints no Instagram change, which proves parity with today's row. A
 real run on 021 creates its Instagram row; read it back in SQL and paste it.
 
-### B4 · Reels through Publish to Instagram
+### B4 and B5 · retired 2026-12-12
 
-**Why.** Half the weekly Instagram slots are reels (Saturdays). The publisher
-takes only carousels: `claim_for_instagram` filters `format = carousel`, and the
-route takes `slides`.
-
-**Do.**
-- Migration: `growth-media` also allows `video/mp4`, and the file limit rises to
-  50 MB (the three reels are 5.7 to 7.5 MB).
-- `InstagramClient.create_reel(video_url, caption)`: `POST /<IG_ID>/media` with
-  `media_type=REELS`, `video_url`, `caption`, `share_to_feed=true`, then the same
-  `wait_until_finished`. Video can take minutes. Keep the five-minute deadline,
-  and read Meta's current guidance on poll spacing before you pick an interval.
-- `run_publish` takes the kind and keeps one path: media id saved before the post
-  is marked live, permalink read after.
-- `claim_for_instagram` takes the format and claims `carousel` or `reel`.
-- The route takes either 2 to 20 JPEG `slides` or exactly one `video` (MP4: bytes
-  4 to 8 read `ftyp`), never both.
-- The panel shows for `format` `carousel` or `reel`. A reel row picks one MP4, sends
-  it without re-encoding, and uses the row's caption as it is.
-- Check the three `brag.mp4` files against Meta's Reels requirements (container,
-  codecs, 9:16, length) on
-  `developers.facebook.com/docs/instagram-platform/content-publishing`, and write
-  what you found in the commit message.
-
-**Do not.** Re-encode video in the browser. Add a second claim, client or bucket.
-
-**Tests.** Client: the reel's container, wait, publish and permalink against a
-fake Meta. Route: one MP4 is accepted, a JPEG as `video` is refused, slides plus
-video are refused. Panel: a reel row renders the video picker and the caption.
-
-**Done when.** Tests and gates pass. The first live reel is **BLOCKED** until
-Shivam connects Meta (section 4).
-
-### B5 · A dead token opens a Notice
-
-**Why.** The dashboard token lasts 60 days. When it lapses, Publish fails at the
-moment Shivam presses it.
-
-**Do.**
-- `instagram_publisher.token_state() -> BeltState | None`: `None` when no token is
-  set or Instagram cannot be reached; `"ok"` when `GET /me?fields=user_id`
-  answers; `"stalled"` when Meta refuses the token.
-- `closer.py`: pass it to `harvest_belts` as `instagram_state`.
-- `harvest.py`: open `Sighting.dead_man(belt="instagram_publish")` on
-  `"stalled"`, close it with a `CloseProof` on `"ok"`, the same pattern as the
-  verifier block.
-- `fingerprint.py`: add `instagram_publish` to `_BELTS`.
-
-**Do not.** Refresh or store the token. It lives in Railway, and replacing it is
-Shivam's, every 60 days, with the steps in INSTAGRAM_PROFILE.md.
-
-**Tests.** Harvest: the three states open, close or do nothing. The fingerprint
-allowlist includes the belt. With no token set, the closer behaves as today.
-
-**Done when.** Tests and gates pass.
+Reels and carousels through Publish to Instagram (B4) and a dead-token Notice (B5)
+were cut when Shivam retired the panel: every post goes out from Chrome, so there
+is no Meta token to go stale. The service, route, panel and their tests are
+deleted; `INSTAGRAM_*` is gone from config.
 
 ### B6 · Slides a phone can read, one caption per post
 
@@ -298,9 +243,8 @@ The rules:
 **Do not.** Hold a slot for this chunk: if a kit's slot comes before the recut
 lands, it posts as it is. Touch a posted kit (025 and earlier, or any row that is
 `published` or `queued`). Their specs are history and are never run again, so
-they need not pass the new checks. Touch the OG card or `lib/growth/instagram.ts`.
-`singleCaptionFrom` already returns a single caption unchanged, and its test says
-so. Write a figure the article does not have.
+they need not pass the new checks. Touch the OG card. Write a figure the article
+does not have.
 
 **Tests.** Write these first.
 - `backend/tests/test_carousel_kit.py`:
@@ -313,10 +257,6 @@ so. Write a figure the article does not have.
   - The two-slide fixture writes `caption.txt` and the kit section.
 - `backend/tests/test_growth_kit_sync.py`: the Instagram draft is the spec's
   caption.
-- `frontend/tests/growth-instagram.test.ts`: replace "the laptop block is the same
-  fold". For each kit this chunk recut, its `## Instagram caption` comes back
-  unchanged from `singleCaptionFrom` and is at most 500 characters. Issue 25's
-  test stays as it is: that kit is posted and does not change.
 
 **Done when.** Gates pass. For each recut kit: the PNGs, `caption.txt`, the kit
 section, and the tracker row's new caption. Claude looks at every recut slide at
@@ -399,9 +339,7 @@ from the laptop and paste the four states. The tracker backlog was settled on
 **Shivam, with his login:**
 1. Instagram app: the name, the bio and the one fixed link (INSTAGRAM_PROFILE.md).
 2. LinkedIn: tagline, About, industry, type and the cover image.
-3. Meta app, token, and the two Railway variables on prod: six steps in
-   INSTAGRAM_PROFILE.md. Then a `main` merge carries B4 and B5.
-4. Listen to the fill and match reels' soundtracks before they go out.
+3. Listen to the fill and match reels' soundtracks before they go out.
 
 **Claude:**
 - Verifies each chunk: reads the diff against section 2 and the chunk's "Do not",
@@ -429,8 +367,7 @@ The build writes "Built {date}"; only the verify pass writes "Verified".
 | B1 | Built 2026-11-15. |
 | B2 | Built 2026-11-15. |
 | B3 | Built 2026-11-15. |
-| B4 | Spec only. Live post BLOCKED on Shivam's Meta setup. |
-| B5 | Spec only. |
+| B4, B5 | Retired 2026-12-12 with Publish to Instagram. |
 | B6 | Spec only (2026-11-17). Never holds a slot. |
 | B7 | Spec only (2026-11-17). Tracker backlog settled 2026-11-17 (section 4). |
 | Footer link to @myrojobs | Not needed: already in `public-footer.tsx` (checked 2026-11-15). |

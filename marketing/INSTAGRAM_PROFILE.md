@@ -14,13 +14,12 @@ followers. Three fields still describe an older Myro.
 | Field | Today | Change to |
 |---|---|---|
 | Name | **Myro Career Intelligence** (changed 2026-11-22 in Accounts Center, Shivam asked; matches the LinkedIn page. Instagram allows two name changes in 14 days) | The earlier proposal `Myro · CV for the job you want` is dropped |
-| Bio | An AI-based Career Intelligence Service that tracks jobs from top MNC websites for you | The block below (130 of 150 characters) |
-| Links | Three: himyro.com/newsletter with no UTM, titled "Offical web page of Himyro"; myrojobs.com, which redirects to himyro.com; the LinkedIn page | One, fixed: `https://www.himyro.com/?utm_source=instagram&utm_medium=social&utm_campaign=ig-bio`, titled `Upload your CV`. It never changes once set. Set 2026-11-02 to the newsletter; moved to the upload on 2026-11-22 (Shivam), in the app |
+| Bio | An AI-based Career Intelligence Service that tracks jobs from top MNC websites for you | The block below: proposed 2026-12-12, waiting on Shivam's yes (108 of 150 characters). It leads with the pitch: upload your CV, get matched to the best MNC jobs; then tailor, apply and prepare |
+| Links | Three: himyro.com/newsletter with no UTM, titled "Offical web page of Himyro"; myrojobs.com, which redirects to himyro.com; the LinkedIn page | One, fixed: `https://www.himyro.com/?utm_source=instagram&utm_medium=social&utm_campaign=ig-bio`, the CV upload and match, titled `Upload your CV, match MNC jobs` (30 characters). It never changes once set. Set 2026-11-02 to the newsletter; moved to the upload on 2026-11-22 (Shivam), in the app. The free PDFs are not in the bio (Shivam, 2026-12-12) |
 
 ```
-Pick the job you want. Myro tailors your CV to it.
-You apply on the company's own page.
-Weekly: what India's MNC openings ask for.
+Upload your CV. Myro matches you to the best MNC jobs.
+Tailor it, apply on their page, prepare for the call.
 ```
 
 ## LinkedIn company page
@@ -74,48 +73,13 @@ which cuts the slide's top and bottom) → keep Original → paste
 default for this account. Then add the hashtags as the first comment. Issue 25
 went out this way on 2026-11-03.
 
-The tracker also has a Publish to Instagram panel. It has never run and needs a Meta
-token nobody is getting, so it is unused ([AGENT.md](AGENT.md)). The notes on it and
-on connecting the account stay below until Shivam decides to retire it. Open the post's
-row in [/admin/growth](https://www.himyro.com/admin/growth) to use it: pick every PNG in
-the slide folder, check the caption and first comment, press Publish, then confirm.
+The tracker's Publish to Instagram panel and its Meta token were retired on
+2026-12-12: nothing posts through an API.
 
 Bio links change only in the Instagram app. instagram.com's Edit profile says so
 and shows the field read-only (checked 2026-11-03). That is why the bio holds one
 fixed link, to the CV upload on the home page: every post's last slide sends
 people there.
-
-Instagram's publishing API takes one caption per carousel, so the panel folds the
-per-slide captions into one, in slide order (issue 25: 1,650 of 2,200 characters).
-The last slide names himyro.com, so nothing depends on the caption. Multiple
-Captions stays an app-only option.
-
-The panel appears once the backend holds the account's token. A second press
-cannot post twice: the row is claimed before anything is sent, and the media id
-Instagram returns is saved before the post is marked live.
-
-### Connecting @myrojobs to the panel (unused; every 60 days if it ever is)
-
-On the laptop, signed in to the Facebook account that can manage @myrojobs:
-
-1. [developers.facebook.com/apps](https://developers.facebook.com/apps) → Create
-   App → use case Other → type Business → name it, e.g. "Myro publisher".
-2. In the app, find Instagram and press Set up. Open API setup with
-   Instagram business login.
-3. Add @myrojobs (it must be a professional account, and public), then sign in to
-   Instagram when asked.
-4. Press **Generate token** next to @myrojobs and copy the token. It lasts 60 days.
-   The app needs `instagram_business_basic`, `instagram_business_content_publish`
-   and, for the first comment, `instagram_business_manage_comments`.
-5. Paste it into your browser, after the
-   question mark: `https://graph.instagram.com/v26.0/me?fields=user_id,username&access_token=`.
-   The `user_id` it shows is the account id.
-6. In Railway, on the prod backend service, set `INSTAGRAM_ACCESS_TOKEN` and
-   `INSTAGRAM_USER_ID`. himyro.com's tracker talks to prod, which builds from
-   `main`, so the panel appears there after the next `main` merge.
-
-Meta's page says App Review is needed for "live data". If Publish fails with a
-permissions error, that is the step left, and the row will say so.
 
 ## Where an issue's copy lives
 

@@ -61,8 +61,7 @@ def instagram_how_to_post(spec: dict[str, Any], spec_path: Path) -> str:
         "On the laptop, at instagram.com: Create, Post, add the "
         f"{count} slides in {folder}/ in order, crop 4:5, keep Original, "
         "paste caption-laptop.txt from that folder, Share. Hashtags in the "
-        "first comment. Once Instagram is connected, Publish to Instagram "
-        "in this row does the same."
+        "first comment."
     )
 
 

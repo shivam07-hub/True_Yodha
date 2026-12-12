@@ -280,8 +280,7 @@ def test_issue_024_laptop_wording_is_the_live_sentence(
         "On the laptop, at instagram.com: Create, Post, add the 7 slides in "
         "~/Myro-local/marketing/carousels/issue-024/ in order, crop 4:5, keep Original, "
         "paste caption-laptop.txt from that folder, Share. Hashtags in the first "
-        "comment. Once Instagram is connected, Publish to Instagram in this row "
-        "does the same."
+        "comment."
     )
     assert mod.instagram_draft(spec).startswith("Slide 1:\nIf you are starting out")
     assert "\n\nSlide 2:\nIf you are starting out, start with" in mod.instagram_draft(spec)

@@ -6,6 +6,10 @@
 
 ---
 
+## 2026-12-12 — Publish to Instagram retired
+
+The tracker's Publish to Instagram (`ba1197dd`) never ran: it needed a Meta token and every post goes out from Chrome (Shivam). Deleted: `services/instagram_publisher.py`, `POST /growth/messages/{id}/instagram`, the repository's claim, media-id, live-publication and storage methods, `instagram_connected` on bootstrap, the panel and its caption fold, `INSTAGRAM_*` in config and `.env.example`, their tests, #64 B4 and B5, and the Meta connection steps. Left in the database: the empty `growth-media` bucket (dropping it is destructive, so Shivam's call).
+
 ## 2026-12-12 — Marketing became its own agent
 
 [marketing/AGENT.md](marketing/AGENT.md) is its brief: Shivam approves per row and the agent posts and sends from his Chrome on his "post it", outreach included, inside the OUTREACH caps; unattended posting is held until he is content with the content; two voices, Myro's and Shivam's, never mixed ([SHIVAM_VOICE.md](marketing/SHIVAM_VOICE.md)); an issue goes live when approved; the tracker is the only record of a post; the score is attributed signups with partner doors counted, as two lines, and Shivam makes every cut. Removed because it was wrong: the 18–23 Nov day-by-day table and the "one a day until 23 Nov" rule, the Cursor handoff prompt and `Develop` steps in #64 and the MCP pack, and "Shivam posts everything, agents never post" in four docs.

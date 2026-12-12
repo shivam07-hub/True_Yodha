@@ -197,7 +197,7 @@ def carousel_dir(spec_path):
 
 
 def fold_captions(captions):
-    """The same fold as frontend/lib/growth/instagram.ts singleCaptionFrom."""
+    """One caption from the slides' captions, in slide order."""
     return "\n\n".join(part.strip() for part in captions if part.strip())
 
 
