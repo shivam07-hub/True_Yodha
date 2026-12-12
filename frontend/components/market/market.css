@@ -6,13 +6,7 @@
 @keyframes tmSheetUp { from { transform: translateY(28px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
 @keyframes tmToastUp { from { transform: translate(-50%, 16px); opacity: 0 } to { transform: translate(-50%, 0); opacity: 1 } }
 
-.tm-job-card { transition: border-color 120ms ease, transform 120ms ease; }
-.tm-job-card:hover { border-color: var(--tm-border) !important; }
-
 /* Listing-confidence dim (D1) — the warn label keeps its own colour. */
-.tm-job-card.tm-conf-uncertain { opacity: 0.88; }
-.tm-job-card.tm-conf-closed { opacity: 0.66; }
-.tm-job-card .tm-pulse { border-top: 1px solid var(--tm-border-soft); }
 
 /* ── the search row: one box · Add a job (#73 H3) ─────────────────────────── */
 .tm-feed-bar {
@@ -125,11 +119,6 @@
   background: transparent; border: 1px solid var(--tm-border-soft); font-family: inherit; transition: all 120ms ease;
 }
 .tm-feed-summary-loc:hover { border-color: var(--tm-int-border); color: var(--tm-interactive); }
-.tm-feed-summary-adjust {
-  margin-left: auto; background: none; border: none; cursor: pointer; padding: 2px 4px;
-  font-size: var(--tm-fs-caption); font-weight: 600; color: var(--tm-interactive); font-family: inherit;
-}
-.tm-feed-summary-adjust:hover { text-decoration: underline; }
 
 /* Active/removable chip (cluster + hard filters) — neutral, not accent. The ✕
    carries "removable"; orange is rationed away from chrome (redesign 2026-06-18). */
@@ -206,11 +195,6 @@
 .tm-sheet-empty { font-size: var(--tm-fs-body); color: var(--tm-text-faint); }
 .tm-filters-editlink { align-self: flex-start; padding: 0; background: none; border: none; cursor: pointer; font-size: var(--tm-fs-body); font-weight: 600; color: var(--tm-interactive); }
 .tm-filters-editlink:hover { text-decoration: underline; }
-
-.tm-stepper { display: inline-flex; align-items: center; gap: 14px; }
-.tm-stepper button { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--tm-border-soft); background: var(--tm-surface); color: var(--tm-text); font-size: var(--tm-fs-heading); cursor: pointer; }
-.tm-stepper button:disabled { opacity: 0.4; cursor: not-allowed; }
-.tm-stepper span { font-size: var(--tm-fs-body); color: var(--tm-text); min-width: 78px; }
 
 .tm-toggle { display: inline-flex; align-items: center; gap: 12px; background: none; border: none; cursor: pointer; font-size: var(--tm-fs-body); color: var(--tm-text); text-align: left; padding: 0; }
 .tm-toggle:disabled { cursor: not-allowed; }

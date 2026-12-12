@@ -638,16 +638,7 @@ moves to Shivam's lane. **In this order:**
    - [ ] Post the rest.
    Done when one startup opening is live, a test account applied and was marked
    Pass, and the founder has the CVs the way Shivam chose.
-3. **Dead CSS: ~360 classes no code names (from 2026-12-11).** A scan on
-   2026-12-11 found them in 32 CSS files, mostly left by retired pages (old /home
-   Mission Control, /dashboard, the Score map, the CV version ledger). Largest:
-   `components/cv/builder/library-view.css` 87, `components/dashboard/dashboard.css`
-   70, `app/globals.css` 29, `components/public/landing/landing-engine.css` 28,
-   `components/collections/collections.css` 15, `app/design-tokens.css` 14. Some
-   may be built at runtime (`` `prefix-${x}` ``, `clsx`, CSS modules), so each
-   class is proven unused before it goes; design tokens (`--tm-*`) stay. Done: the
-   rules are gone, the six gates pass, `/market`, `/cv` and `/` look the same at
-   desktop and 375px. Branch `intern/dead-css`.
+3. **Dead CSS: ~360 classes no code names (from 2026-12-11) — ✅ done 2026-12-12 (PR on `intern/dead-css`).** Re-scanned all 119 CSS files under `frontend/app`, `components`, and `mobile` (666 candidates across 41 files); proved and deleted 633 dead classes (1,152 rules removed, 28 compound selectors trimmed, 0 empty files) across 36 files while keeping 33 dynamic/contracted classes and all `--tm-*` design tokens. All six gates green; `/`, `/market`, and `/cv` verified visually unchanged at desktop (`1440×900`) and `375px`.
 4. **Real-phone walks (were Shivam's):** #73 H5 One Home on a phone; #57 the
    front door, 15 minutes; the AUTHED QA CHECKLIST's phone checks U1–U3. Each
    ends in a pass written here or a new row with evidence.

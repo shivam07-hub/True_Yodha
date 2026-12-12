@@ -307,22 +307,6 @@
 .es-form-sub { font-size: var(--tm-fs-body); line-height: 1.55; color: var(--tm-text-muted); margin: 0 0 22px; }
 
 /* SSO row — institution */
-.es-sso-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
-.es-sso-btn {
-  height: 44px; border-radius: 8px;
-  background: var(--tm-surface-2); border: 1px solid var(--tm-border);
-  color: var(--tm-text); cursor: pointer;
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  font-size: var(--tm-fs-body); font-weight: 500; font-family: inherit;
-  transition: background 120ms var(--tm-ease), border-color 120ms var(--tm-ease);
-}
-.es-sso-btn:hover { background: var(--es-surface-3); border-color: var(--tm-border-soft); }
-.es-sso-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-.es-sso-btn svg { width: 16px; height: 16px; }
-
-.es-divider { display: flex; align-items: center; gap: 10px; margin: 18px 0; }
-.es-divider-line { flex: 1; height: 1px; background: var(--tm-border-soft); }
-.es-divider-text { font-family: var(--tm-font-mono); font-size: var(--tm-fs-caption); letter-spacing: 0.14em; text-transform: uppercase; color: var(--tm-text-faint); }
 
 /* Form fields */
 .es-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -420,7 +404,6 @@
 @media (max-width: 560px) {
   .es-form-grid { grid-template-columns: 1fr; }
   .es-form-card { padding: 24px 20px; }
-  .es-sso-row { grid-template-columns: 1fr; }
   .es-headline { font-size: var(--tm-fs-display); }
   .es-intel-stats { grid-template-columns: 1fr; gap: 14px; }
   .es-stat-num { font-size: var(--tm-fs-title); }

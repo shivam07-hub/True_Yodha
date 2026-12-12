@@ -110,24 +110,6 @@ html:has(.myrology-root) body {
   padding: 18px 0; border-bottom: 1px solid var(--tm-border-soft);
 }
 .myrology-root .topbar-nav { display: flex; gap: 4px; flex: 1; justify-content: center; flex-wrap: wrap; }
-.myrology-root .tn {
-  padding: 7px 14px; border-radius: var(--tm-button-radius); font-size: var(--tm-fs-body); font-weight: 500;
-  color: var(--tm-text-muted); transition: all 120ms var(--tm-ease, ease); border: 1px solid transparent;
-}
-.myrology-root .tn:hover { color: var(--tm-text); background: var(--tm-hover); }
-.myrology-root .tn.active { color: var(--my-amethyst); background: var(--my-amethyst-wash); border-color: var(--my-amethyst-ring); }
-.myrology-root .tn-sub { color: var(--my-amethyst); }
-.myrology-root .topbar-xp {
-  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--tm-button-radius);
-  background: var(--my-amethyst-wash); border: 1px solid var(--my-amethyst-ring); color: var(--my-amethyst); font-size: var(--tm-fs-body);
-}
-.myrology-root .topbar-xp .mono { font-weight: 600; }
-.myrology-root .wm { display: inline-flex; align-items: center; gap: 12px; }
-.myrology-root .wm-stack { display: flex; flex-direction: column; line-height: 1; gap: 4px; }
-.myrology-root .wm-name { font-size: var(--tm-fs-heading); font-weight: 600; letter-spacing: -0.01em; color: var(--tm-text); }
-.myrology-root .wm-dot { margin: 0 8px; color: var(--tm-text-faint); }
-.myrology-root .wm-sub { color: var(--my-amethyst); font-weight: 500; }
-.myrology-root .wm-tag { font-size: var(--tm-fs-caption); letter-spacing: 0.12em; text-transform: uppercase; color: var(--tm-text-muted); }
 
 .myrology-root .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; display: inline-block; }
 .myrology-root .dot.pulse { animation: my-pulse 1.8s var(--tm-ease, ease) infinite; }

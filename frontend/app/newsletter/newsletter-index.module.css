@@ -52,8 +52,7 @@
   text-decoration: underline;
 }
 
-.kicker,
-.panelKicker {
+.kicker {
   margin: 0;
   color: var(--tm-interactive);
   font-size: var(--tm-fs-caption);
@@ -96,7 +95,6 @@
   min-width: 0;
 }
 
-.primaryLink,
 .secondaryLink {
   display: inline-flex;
   align-items: center;
@@ -107,19 +105,6 @@
   font-size: var(--tm-fs-body);
   font-weight: 600;
   text-decoration: none;
-}
-
-.primaryLink {
-  background: var(--tm-interactive);
-  color: var(--tm-interactive-fg);
-  transition:
-    background var(--tm-dur) var(--tm-ease),
-    box-shadow var(--tm-dur) var(--tm-ease);
-}
-
-.primaryLink:hover {
-  background: var(--tm-interactive-hover);
-  box-shadow: var(--tm-shadow-glow);
 }
 
 .secondaryLink {

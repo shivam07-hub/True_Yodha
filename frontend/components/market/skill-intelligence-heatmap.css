@@ -235,7 +235,6 @@
   .si-cockpit-copy h1 { font-size: var(--tm-fs-display); line-height: 1.12; }
   .si-personalise { justify-self: start; width: fit-content; padding: 0 14px; }
   .si-company-rail { padding: 15px; }
-  .si-company-card { flex-basis: 112px; }
   .si-toolbar { align-items: flex-start; flex-direction: column; padding: 16px; }
   .si-toolbar-actions { width: 100%; justify-content: space-between; }
   .si-legend { order: 2; width: 100%; overflow-x: auto; padding-bottom: 2px; }

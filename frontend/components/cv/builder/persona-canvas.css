@@ -61,24 +61,6 @@
 .tm-pc-refresh:disabled { opacity: 0.6; cursor: default; }
 
 /* ── building (loading / synthesizing) ── */
-.tm-pc-building {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--tm-fs-body);
-  color: var(--tm-text-muted);
-  margin: 0 0 20px;
-}
-.tm-pc-building-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--tm-accent);
-  animation: pulse 1.4s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .tm-pc-building-dot { animation: none; }
-}
 /* skeleton claim card — the real card shell, shimmer content, no hover shift */
 .tm-pc-card-skel { pointer-events: none; }
 .tm-pc-card-skel:hover { border-color: var(--tm-border-soft); }
@@ -94,8 +76,6 @@
 
 /* ── pending / error states ── */
 .tm-pc-state { font-size: var(--tm-fs-body); color: var(--tm-text-muted); padding: 18px 0; }
-.tm-pc-hint { font-size: var(--tm-fs-body); color: var(--tm-text-faint); margin-top: 8px; }
-.tm-pc-hint a { color: var(--tm-text-secondary); text-decoration: underline; text-underline-offset: 2px; }
 
 /* ── movements ── */
 .tm-pc-movement { margin-bottom: 24px; }

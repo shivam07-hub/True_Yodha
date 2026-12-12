@@ -95,15 +95,13 @@
 
 .mi-hero { border-color: var(--tm-int-border, var(--tm-border)); }
 
-.mi-mover, .mi-vrow {
+.mi-vrow {
   width: 100%; display: flex; align-items: center; gap: 10px;
   background: none; border: none; border-bottom: 1px solid var(--tm-border-soft);
   padding: 9px 0; cursor: pointer; text-align: left; font: inherit; color: var(--tm-text);
 }
-.mi-mover:last-child, .mi-vrow:last-child { border-bottom: none; }
-.mi-mover:hover .mi-mover-n, .mi-vrow:hover .mi-vrow-nm { color: var(--tm-interactive); }
-.mi-mover-n { flex: 1; font-size: var(--tm-fs-body); font-weight: 600; }
-.mi-mover-up { font-size: var(--tm-fs-body); font-weight: 600; color: var(--tm-success-text, var(--tm-success)); }
+.mi-vrow:last-child { border-bottom: none; }
+.mi-vrow:hover .mi-vrow-nm { color: var(--tm-interactive); }
 
 .mi-company-list {
   max-height: min(420px, 40dvh);

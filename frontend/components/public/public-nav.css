@@ -46,11 +46,6 @@
    the canonical `.tm-topbar-link` class (globals.css), so their look is shared
    with the app, not copied here. The authed content cluster reuses the app's
    own `.tm-nav-content-cluster` directly (no public-side variant). */
-.tm-public-nav-workspace {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
 
 .tm-public-nav-link {
   display: flex;
@@ -183,9 +178,6 @@
      icons, which would leave them blank. Hide the group — the brand logo still
      routes a logged-in user back to /home. (The authed content cluster uses the
      app's `.tm-nav-content-cluster`, already hidden ≤1080px in globals.css.) */
-  .tm-public-nav-workspace {
-    display: none;
-  }
 
   .tm-public-nav {
     gap: 6px;

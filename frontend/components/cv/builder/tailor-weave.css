@@ -251,20 +251,6 @@ button.tw-prov-chip:hover { color: var(--tm-text); border-color: var(--tm-int-bo
 .tw-lineact[aria-pressed="true"] { color: var(--tm-interactive-text); }
 
 /* ── the conspicuous toolbar CTA (L6) ──────────────────────────────────── */
-.tw-cta {
-  display: inline-flex; align-items: center; gap: 7px;
-  border: none; border-radius: 8px; cursor: pointer;
-  background: var(--tm-interactive); color: var(--tm-interactive-fg);
-  font: 600 var(--tm-fs-caption) var(--tm-font-sans); padding: 8px 14px;
-  transition: background var(--tm-dur-fast) var(--tm-ease);
-  white-space: nowrap;
-}
-.tw-cta:hover { background: var(--tm-interactive-hover); }
-.tw-cta-cost {
-  font-family: var(--tm-font-mono); font-size: var(--tm-fs-caption); font-weight: 600;
-  padding: 1px 6px; border-radius: var(--tm-button-radius);
-  background: color-mix(in srgb, var(--tm-interactive-fg) 18%, transparent);
-}
 
 /* ── rail "Job fit" tab (CoveragePanel — moved from mentor-walk.css) ───── */
 .tw-dot {
@@ -286,7 +272,6 @@ button.tw-prov-chip:hover { color: var(--tm-text); border-color: var(--tm-int-bo
 .cvb-cov-stat[data-v="covered"] { background: var(--tm-success-wash); color: var(--tm-success-text); }
 .cvb-cov-stat[data-v="weak"]    { background: var(--tm-warning-wash); color: var(--tm-warning-text); }
 .cvb-cov-stat[data-v="gap"]     { background: var(--tm-danger-wash);  color: var(--tm-danger-text); }
-.cvb-cov-cta { width: 100%; justify-content: center; }
 .cvb-cov-list { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
 .cvb-cov-row {
   width: 100%; text-align: left; cursor: pointer; background: transparent;

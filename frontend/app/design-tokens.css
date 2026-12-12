@@ -759,28 +759,11 @@ body::after {
 ::-webkit-scrollbar-thumb:hover { background: var(--tm-accent-glow); }
 
 /* ── Typography utilities ─────────────────────────────────── */
-.tm-display {
-  font-family: var(--tm-font-display);
-  font-size: var(--tm-fs-display);
-  line-height: var(--tm-lh-display);
-  letter-spacing: var(--tm-tracking-tight);
-  font-weight: 600;
-}
 .tm-title {
   font-size: var(--tm-fs-title);
   line-height: var(--tm-lh-title);
   letter-spacing: var(--tm-tracking-tight);
   font-weight: 600;
-}
-.tm-heading {
-  font-size: var(--tm-fs-heading);
-  line-height: var(--tm-lh-heading);
-  font-weight: 500;
-}
-.tm-body {
-  font-size: var(--tm-fs-body);
-  line-height: var(--tm-lh-body);
-  font-weight: 400;
 }
 .tm-meta {
   font-size: var(--tm-fs-meta);
@@ -801,17 +784,6 @@ body::after {
    fix. Rewrite it, then let this hold the line.
 
    Hand-rolled as four properties in eight files before this. Use the class. */
-.tm-clamp-1,
-.tm-clamp-2,
-.tm-clamp-3 {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-wrap: pretty;
-}
-.tm-clamp-1 { -webkit-line-clamp: 1; line-clamp: 1; }
-.tm-clamp-2 { -webkit-line-clamp: 2; line-clamp: 2; }
-.tm-clamp-3 { -webkit-line-clamp: 3; line-clamp: 3; }
 
 /* ── Interaction primitives ───────────────────────────────── */
 .tm-link {
@@ -835,26 +807,6 @@ body::after {
    with new variants instead. */
 
 /* ── Card ─────────────────────────────────────────────────── */
-.tm-card {
-  background: var(--tm-surface);
-  border: 1px solid var(--tm-border-soft);
-  border-radius: var(--tm-radius);
-  padding: var(--tm-card-pad);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);  /* neutral top-edge lift (was a cool-blue tint, off-brand after the warm rebrand) */
-}
-:root[data-surface="light"] .tm-card {
-  box-shadow: var(--tm-shadow-1);
-}
-.tm-card-interactive {
-  transition: border-color var(--tm-dur) var(--tm-ease),
-              box-shadow var(--tm-dur) var(--tm-ease),
-              transform var(--tm-dur) var(--tm-ease);
-  cursor: pointer;
-}
-.tm-card-interactive:hover {
-  border-color: var(--tm-accent-ring);
-  box-shadow: 0 0 0 1px var(--tm-accent-ring), var(--tm-shadow-2);
-}
 
 /* One Home (#73): three columns, the LinkedIn shape. Left rail = you, centre =
    the feed, right rail = the market. Both rails stay narrow so the feed keeps
@@ -899,20 +851,6 @@ body::after {
 }
 
 /* ── Status pills ─────────────────────────────────────────── */
-.tm-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  height: 1.5rem;
-  padding: 0 0.625rem;
-  border-radius: var(--tm-radius-pill);
-  font-size: var(--tm-fs-meta);
-  font-weight: 500;
-  letter-spacing: var(--tm-tracking-meta);
-}
-.tm-pill-success { color: var(--tm-success); background: var(--tm-success-wash); }
-.tm-pill-warning { color: var(--tm-warning); background: var(--tm-warning-wash); }
-.tm-pill-danger  { color: var(--tm-danger);  background: var(--tm-danger-wash);  }
 
 /* ── Input ────────────────────────────────────────────────── */
 .tm-input {
@@ -935,8 +873,7 @@ body::after {
 }
 
 /* ── Segmented toggles (sidebar footer) ───────────────────── */
-.tm-segment-toggle,
-.tm-accent-toggle {
+.tm-segment-toggle {
   display: inline-flex;
   padding: 2px;
   background: var(--tm-surface-2);
@@ -944,8 +881,7 @@ body::after {
   border-radius: var(--tm-radius-pill);
   gap: 2px;
 }
-.tm-segment-toggle button,
-.tm-accent-toggle button {
+.tm-segment-toggle button {
   padding: 0.375rem 0.875rem;
   border-radius: var(--tm-radius-pill);
   font-size: var(--tm-fs-meta);
@@ -956,8 +892,7 @@ body::after {
   transition: all var(--tm-dur) var(--tm-ease);
 }
 .tm-segment-toggle button[aria-pressed="true"],
-.tm-segment-toggle button[aria-checked="true"],
-.tm-accent-toggle button[aria-pressed="true"] {
+.tm-segment-toggle button[aria-checked="true"] {
   background: var(--tm-accent-wash);
   color: var(--tm-accent);
 }
@@ -1042,5 +977,3 @@ body::after {
 .tm-page-enter { animation: tmPageIn var(--tm-dur-slow) var(--tm-ease) backwards; }
 
 /* ── Utility escape hatches ───────────────────────────────── */
-.no-scrollbar::-webkit-scrollbar { display: none; }
-.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }

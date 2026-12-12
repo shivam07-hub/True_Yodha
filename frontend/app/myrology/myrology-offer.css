@@ -39,7 +39,6 @@
 .myrology-root .cta-error { color: var(--tm-danger, #ff5d5d); }
 .myrology-root .price-cta-terms { margin-top: 8px; font-size: var(--tm-fs-caption); line-height: 1.5; color: var(--tm-text-faint); }
 .myrology-root .price-cta-terms a { color: var(--my-amethyst); text-decoration: none; }
-.myrology-root .cta-ok { color: var(--tm-success, #2ecc71); }
 .myrology-root .price-side { display: flex; flex-direction: column; gap: 14px; }
 .myrology-root .side-card { background: var(--my-card); backdrop-filter: blur(10px) saturate(1.1); -webkit-backdrop-filter: blur(10px) saturate(1.1); border: 1px solid var(--tm-border-soft); border-radius: var(--tm-radius-md, 10px); padding: 18px; }
 .myrology-root .side-eyebrow { font-size: var(--tm-fs-caption); letter-spacing: 0.16em; text-transform: uppercase; color: var(--tm-text-muted); font-weight: 600; margin-bottom: 10px; }
@@ -66,10 +65,6 @@
   background: radial-gradient(ellipse 60% 100% at 0% 50%, var(--my-amethyst-wash), transparent 70%), linear-gradient(180deg, var(--tm-surface-2), var(--tm-surface));
   border: 1px solid var(--my-amethyst); position: relative; overflow: hidden;
 }
-.myrology-root .bridge-mark { width: 64px; height: 64px; border-radius: 50%; background: rgba(176,132,255,0.10); border: 1px solid var(--my-amethyst-ring); display: grid; place-items: center; color: var(--my-amethyst); filter: drop-shadow(0 0 12px var(--my-amethyst-glow)); }
-.myrology-root .bridge-eyebrow { font-size: var(--tm-fs-caption); letter-spacing: 0.16em; text-transform: uppercase; color: var(--my-amethyst); font-weight: 600; }
-.myrology-root .bridge-title { font-size: var(--tm-fs-title); font-weight: 600; letter-spacing: -0.01em; color: var(--tm-text); margin-top: 8px; }
-.myrology-root .bridge-desc { font-size: var(--tm-fs-body); color: var(--tm-text-muted); margin-top: 8px; line-height: 1.55; max-width: 580px; }
 .myrology-root .bridge-cta { text-align: right; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; background: none; border: none; padding: 0; font: inherit; cursor: pointer; }
 .myrology-root .bridge-cta:disabled { cursor: default; opacity: 0.75; }
 .myrology-root .bridge-cta:not(:disabled):hover .bridge-arrow { background: var(--my-amethyst-hover); }
@@ -80,9 +75,6 @@
 
 /* ── Footer ──────────────────────────────────────────────────── */
 .myrology-root .foot { margin-top: 72px; padding: 20px 0; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--tm-border-soft); font-size: var(--tm-fs-body); color: var(--tm-text-muted); }
-.myrology-root .foot-left { display: inline-flex; align-items: center; gap: 10px; }
-.myrology-root .foot-right { font-size: var(--tm-fs-caption); letter-spacing: 0.12em; text-transform: uppercase; }
-.myrology-root .foot-right a { color: var(--my-amethyst); }
 
 /* ── Astrologer block (single, anonymous) ─────────────────────────────────── */
 .myrology-root .my-hero-privacy { display: block; margin-top: 10px; font-size: var(--tm-fs-heading); color: var(--my-amethyst); }

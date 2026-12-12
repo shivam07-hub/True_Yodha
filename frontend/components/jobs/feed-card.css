@@ -48,7 +48,6 @@
 .fc-chead .fc-role { flex: 1 1 auto; min-width: 0; font-size: var(--tm-fs-body); }
 .fc-chead-fit,
 .fc-chead-actions { flex-shrink: 0; display: inline-flex; align-items: center; }
-.fc-compact .fc-loc,
 .fc-compact .fc-logistics { font-size: var(--tm-fs-caption); }
 .fc-loc-age { color: var(--tm-text-faint); }
 
@@ -114,7 +113,6 @@ a.fc-co:hover { color: var(--tm-interactive); }
 
 /* Location leads the meta (it's the load-bearing fact on a saved job) — stronger
    ink than the muted skill chips below. The mode pill keeps its own quiet tone. */
-.fc-loc { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: var(--tm-fs-body); color: var(--tm-text); }
 .fc-logistics {
   display: flex; align-items: center; flex-wrap: wrap; gap: 0 2px;
   font-size: var(--tm-fs-body); color: var(--tm-text-muted); font-variant-numeric: tabular-nums;
@@ -123,19 +121,7 @@ a.fc-co:hover { color: var(--tm-interactive); }
 .fc-log.is-below { color: var(--tm-warning-text, var(--tm-warning)); }
 .fc-log-dot { margin: 0 6px; color: var(--tm-text-faint); }
 
-.fc-meta { display: flex; flex-wrap: wrap; gap: 6px; }
-.fc-metachip {
-  font-size: var(--tm-fs-caption); font-weight: 500;
-  padding: 2px 9px; border-radius: var(--tm-button-radius); border: 1px solid var(--tm-border-soft); color: var(--tm-text-muted);
-}
-.fc-pay { font-variant-numeric: tabular-nums; }
-.fc-pay.is-below { color: var(--tm-warning-text, var(--tm-warning)); border-color: var(--tm-warning-border); }
-
 /* the reading line — clamped on row cards, free on immersive */
-.fc-snip {
-  margin: 2px 0 0; font-size: var(--tm-fs-body); line-height: 1.62; color: var(--tm-text-muted);
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
-}
 
 /* PRODUCT LOCK (2026-06-22): the skill strip is ONE line that scrolls sideways —
    it never wraps to multiple rows. Each chip keeps its natural width; the row
