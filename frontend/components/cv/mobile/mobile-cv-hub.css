@@ -2,7 +2,7 @@
   width: 100%;
   max-width: 720px;
   margin: 0 auto;
-  padding: 20px 16px 36px;
+  padding: 16px 16px calc(36px + var(--tm-mobile-bottomnav-h));
   color: var(--tm-text);
   font-family: var(--tm-font-sans);
 }

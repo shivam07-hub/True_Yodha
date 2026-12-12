@@ -327,7 +327,7 @@ Return JSON only — no prose, no markdown fences. Top-level shape:
   "skills":     [{"taxonomy_key": "...", "signal_type": "...", "evidence": "..."}],
   "structured": {
     "summary":     "string | null",
-    "education":   [{"institution":"...","degree":"...","dates":"...","grade":"...","location":"..."}],
+    "education":   [{"institution":"...","degree":"...","dates":"...","grade":"...","location":"...","bullets":["...", "..."]}],
     "experience":  [{"company":"...","role":"...","dates":"...","location":"...","bullets":["...", "..."]}],
     "projects":    [{"name":"...","dates":"...","bullets":["...", "..."]}],
     "skills_line": "string | null",
@@ -748,7 +748,7 @@ _STRUCTURED_ONLY_PROMPT = """You are an expert CV analyst. Given a candidate's C
 Return JSON only — no prose, no markdown fences. Shape:
 {
   "summary":     "string | null",
-  "education":   [{"institution":"...","degree":"...","dates":"...","grade":"...","location":"..."}],
+  "education":   [{"institution":"...","degree":"...","dates":"...","grade":"...","location":"...","bullets":["...", "..."]}],
   "experience":  [{"company":"...","role":"...","dates":"...","location":"...","bullets":["...", "..."]}],
   "projects":    [{"name":"...","dates":"...","bullets":["...", "..."]}],
   "skills_line": "string | null",
@@ -757,7 +757,7 @@ Return JSON only — no prose, no markdown fences. Shape:
 
 Rules:
   - "summary": opening paragraph / objective if present, else null
-  - "education": every degree row. Use empty string for missing fields.
+  - "education": every degree row with dates, grade/CGPA/percentage, and "bullets" for any achievements, clubs, PORs, scholarships, or academic highlights under that degree (empty list if none). Use empty string for missing text fields.
   - "experience": every role. Preserve order. "bullets" = each "•" / "-" / numbered line under that role, verbatim, ≤300 chars each. No bullet-merging.
   - "projects": only true "Projects" sections — do NOT duplicate role-level work.
   - "skills_line": dedicated skills paragraph verbatim, or null

@@ -162,6 +162,9 @@ def generate_cv_docx(visible: dict[str, Any], contact: dict[str, Any], template:
             grade = (ed.get("grade") or "").strip()
             sub = "".join(f"  ·  {part}" for part in (degree, grade) if part)
             role_line(ed.get("institution") or "", sub, (ed.get("dates") or "").strip())
+            edu_bullets = [b for b in (ed.get("bullets") or []) if not is_blank(b)]
+            if edu_bullets:
+                bullets(edu_bullets)
 
     def emit_skills() -> None:
         skills_line = (visible.get("skills_line") or "").strip()

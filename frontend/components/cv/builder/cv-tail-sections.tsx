@@ -29,8 +29,14 @@ export function CvTailSections({ cv, onPatch, only }: CvTailSectionsProps) {
   const title = useSectionTitle()
   const addEducation = () => onPatch?.(d => ({
     ...d,
-    education: [...d.education, { institution: "", degree: "", dates: "", grade: "", location: "" }],
+    education: [...d.education, { institution: "", degree: "", dates: "", grade: "", location: "", bullets: [] }],
   }))
+  const addEducationBullet = (eduIndex: number) => onPatch?.(d => {
+    const ed = d.education[eduIndex]
+    if (!ed) return d
+    ed.bullets = [...(ed.bullets ?? []), ""]
+    return d
+  })
   const addCert = () => onPatch?.(d => ({ ...d, certs: [...d.certs, ""] }))
   const showEdu = only !== "certs"
   const showCerts = only !== "education"
@@ -43,47 +49,99 @@ export function CvTailSections({ cv, onPatch, only }: CvTailSectionsProps) {
           {!hideHeads && <div className="cvw-sec" id="cvw-sec-education">{title("education")}</div>}
           {cv.education.length === 0 ? (
             <EmptySection
-              copy="Empty — where you studied, one line."
+              copy="Empty — add your college, year, grade/percentage, and what you built or achieved there."
               severity="optional"
               onAdd={onPatch ? addEducation : undefined}
             />
           ) : (
             <div className="cvw-card">
-              {cv.education.map((ed, i) => (
-                <div key={`edu-${i}`} className="cvw-line">
-                  <span className="cvw-gutter" aria-hidden />
-                  <div className="cvw-linebody">
+              {cv.education.map((ed, i) => {
+                const eduBullets = ed.bullets ?? []
+                return (
+                  <div key={`edu-${i}`} className="cvw-line">
+                    <span className="cvw-gutter" aria-hidden />
+                    <div className="cvw-linebody">
+                      {onPatch ? (
+                        <>
+                          <div className="cvw-idgrid">
+                            <input className="cvw-edit" value={ed.institution} placeholder="Institution (e.g. university or B-school)"
+                              aria-label="Institution"
+                              onChange={e => onPatch(d => { d.education[i].institution = e.target.value; return d })} />
+                            <input className="cvw-edit" value={ed.degree} placeholder="Degree & specialization"
+                              aria-label="Degree"
+                              onChange={e => onPatch(d => { d.education[i].degree = e.target.value; return d })} />
+                            <input className="cvw-edit" value={ed.dates} placeholder="Year (e.g. 2022 – 2024)"
+                              aria-label="Dates"
+                              onChange={e => onPatch(d => { d.education[i].dates = e.target.value; return d })} />
+                            <input className="cvw-edit" value={ed.grade} placeholder="Grade / CGPA / %"
+                              aria-label="Grade"
+                              onChange={e => onPatch(d => { d.education[i].grade = e.target.value; return d })} />
+                          </div>
+                          {eduBullets.length > 0 && (
+                            <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 8 }}>
+                              {eduBullets.map((b, bi) => (
+                                <div key={`edu-${i}-b-${bi}`} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                  <input
+                                    className="cvw-edit"
+                                    value={b}
+                                    placeholder="Achievement, club, case competition, or leadership role"
+                                    aria-label={`Education highlight ${bi + 1}`}
+                                    onChange={e => onPatch(d => {
+                                      const next = [...(d.education[i].bullets ?? [])]
+                                      next[bi] = e.target.value
+                                      d.education[i].bullets = next
+                                      return d
+                                    })}
+                                  />
+                                  <button
+                                    type="button"
+                                    className="cvw-verdict"
+                                    aria-label="Remove education highlight"
+                                    onClick={() => onPatch(d => {
+                                      const next = [...(d.education[i].bullets ?? [])]
+                                      next.splice(bi, 1)
+                                      d.education[i].bullets = next
+                                      return d
+                                    })}
+                                  >remove</button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          <div style={{ marginTop: 6 }}>
+                            <button
+                              type="button"
+                              className="cvw-lineact"
+                              onClick={() => addEducationBullet(i)}
+                            >＋ Add achievement / activity</button>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <p className="cvw-linetext">
+                            {[ed.institution, ed.degree, ed.grade, ed.dates].filter(Boolean).join(" · ")}
+                          </p>
+                          {eduBullets.filter(b => b.trim()).length > 0 && (
+                            <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+                              {eduBullets.filter(b => b.trim()).map((b, bi) => (
+                                <li key={`edu-${i}-v-${bi}`} className="cvw-linetext">{b}</li>
+                              ))}
+                            </ul>
+                          )}
+                        </>
+                      )}
+                    </div>
                     {onPatch ? (
-                      <div className="cvw-idgrid">
-                        <input className="cvw-edit" value={ed.institution} placeholder="Institution"
-                          aria-label="Institution"
-                          onChange={e => onPatch(d => { d.education[i].institution = e.target.value; return d })} />
-                        <input className="cvw-edit" value={ed.degree} placeholder="Degree"
-                          aria-label="Degree"
-                          onChange={e => onPatch(d => { d.education[i].degree = e.target.value; return d })} />
-                        <input className="cvw-edit" value={ed.dates} placeholder="Dates"
-                          aria-label="Dates"
-                          onChange={e => onPatch(d => { d.education[i].dates = e.target.value; return d })} />
-                        <input className="cvw-edit" value={ed.grade} placeholder="Grade"
-                          aria-label="Grade"
-                          onChange={e => onPatch(d => { d.education[i].grade = e.target.value; return d })} />
-                      </div>
-                    ) : (
-                      <p className="cvw-linetext">
-                        {[ed.institution, ed.degree, ed.grade, ed.dates].filter(Boolean).join(" · ")}
-                      </p>
-                    )}
+                      <button
+                        type="button"
+                        className="cvw-verdict"
+                        aria-label="Remove this education entry"
+                        onClick={() => onPatch(d => { d.education.splice(i, 1); return d })}
+                      >remove</button>
+                    ) : <span aria-hidden />}
                   </div>
-                  {onPatch ? (
-                    <button
-                      type="button"
-                      className="cvw-verdict"
-                      aria-label="Remove this education entry"
-                      onClick={() => onPatch(d => { d.education.splice(i, 1); return d })}
-                    >remove</button>
-                  ) : <span aria-hidden />}
-                </div>
-              ))}
+                )
+              })}
               {onPatch && <AddRow label="Add another" onAdd={addEducation} />}
             </div>
           )}

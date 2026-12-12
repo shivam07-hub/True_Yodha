@@ -16,6 +16,7 @@ class EducationItem(BaseModel):
     dates:       str
     grade:       str = ""
     location:    str = ""
+    bullets:     list[str] = Field(default_factory=list)
 
 
 class ExperienceItem(BaseModel):

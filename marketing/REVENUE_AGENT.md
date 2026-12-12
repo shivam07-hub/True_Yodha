@@ -35,13 +35,18 @@ Shivam sells data and AI on calls. The agent does **100% of the prep, data pulls
 prospect briefs, outreach drafts, call sheets, and follow-ups** so Shivam spends his time
 only on approving/sending and closing calls.
 
-### Three Offers Ready to Sell TODAY (Zero New Code Required)
+### Three Sides of the Platform & Four Offers Ready to Sell TODAY
+
+1. **Seekers ("looking for a job"):** Free click-click-click loop (CV upload → verified MNC pile → CV tailor → Prep room) + Android Play Store app (`com.himyro.app`).
+2. **Employers ("give a job"):** Post paid internships & full-time roles directly on Myro (`/recruiters`, Myro Supported — Spiderskills-style direct apply).
+3. **Partners (Universities, Colleges & EdTech platforms like Finlatics):**
 
 | Offer | Price | Buyer | What We Deliver Using Existing Assets |
 |---|---|---|---|
-| **A · India Hiring & Skill Intelligence** | **₹25,000–₹75,000 / month** | Staffing / RPO agencies, EdTech curriculum & placement teams, B2B SaaS GTM / sales teams (hiring = buying intent) | Weekly verified hiring-intent & skill-demand drop across 271 MNCs / 64,990 live roles — CSV/briefing + optional metered `GET /partner/v1/roles` API + Ghost Job Index cross-check |
-| **B · Campus / Cohort Partner License** | **₹50,000–₹1,50,000 / quarter** | MBA & engineering placement cells, bootcamps, upskilling platforms (proven: Finlatics SSO alone drove 37% of all users) | Branded Partner SSO seat access so every student gets Myro's verified MNC pile, CV gap score, tailoring, and prep room + dean/admin cohort readiness report |
-| **C · Founder-Led B2B AI & Hiring-Data Sprint** | **₹40,000–₹1,00,000 one-time (2 weeks)** | Founders, VPs of Sales, Recruitment Heads, EdTech Ops leaders | Hands-on 2-week sprint led by Shivam: custom hiring-signal workflow, AI outbound/screening pipeline, and live ATS market benchmark — immediate cashflow |
+| **A · University & College Skill-Intelligence + CV Prep Pack** | **₹25,000 (weekly/quarterly pack) to ₹1,50,000 / quarter (full campus)** | MBA & engineering placement cells, deans, career centres | Weekly/quarterly live India skill-demand & hiring-trend reports for upcoming placement seasons + student CV prep & verified MNC job access on Myro (proven: partner SSO alone drove 37% of all users) |
+| **B · EdTech & Course Partner Integration (Finlatics-style)** | **Revenue-share or ₹25,000–₹75,000 / month** | EdTech platforms & course sellers wanting job-linked demand | Native skill-gap placement inside Myro's Prep room + verified live role links for their learners + cohort job-readiness dashboard |
+| **C · India Hiring & Skill Intelligence (B2B Data)** | **₹25,000–₹75,000 / month** | Staffing / RPO agencies, B2B SaaS GTM teams (hiring = buying intent) | Weekly verified hiring-intent & skill-demand drop across 271 MNCs / 64,990 live roles — CSV/briefing + optional metered `GET /partner/v1/roles` API + Ghost Job Index cross-check |
+| **D · Founder-Led B2B AI & Hiring-Data Sprint** | **₹40,000–₹1,00,000 one-time (2 weeks)** | Founders, VPs of Sales, Recruitment Heads, EdTech Ops leaders | Hands-on 2-week sprint led by Shivam: custom hiring-signal workflow, AI outbound/screening pipeline, and live ATS market benchmark — immediate cashflow |
 
 ### Public Proof Assets Already Live (Lead Every Outreach With Proof, Never a Pitch)
 

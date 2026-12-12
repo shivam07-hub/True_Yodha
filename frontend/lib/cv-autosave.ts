@@ -35,7 +35,7 @@ function normalize(cv: CVStructured): string {
     summary: cv.summary ?? null,
     skills_line: cv.skills_line ?? null,
     certs: cv.certs ?? [],
-    education: (cv.education ?? []).map((e) => [e.institution, e.degree, e.dates, e.grade, e.location]),
+    education: (cv.education ?? []).map((e) => [e.institution, e.degree, e.dates, e.grade, e.location, e.bullets ?? []]),
     experience: (cv.experience ?? []).map((e) => [e.company, e.role, e.dates, e.location, e.bullets]),
     projects: (cv.projects ?? []).map((p) => [p.name, p.dates, p.bullets]),
   })

@@ -139,14 +139,8 @@ export function buildIssues({
   }
 
   if (sectionInvites) {
-    if (!cv.skills_line?.trim()) {
-      issues.push(invite("skills", "Add a skills line", "skills"))
-    }
     if (cv.education.length === 0) {
       issues.push(invite("education", "Add an education section", "education"))
-    }
-    if (cv.certs.length === 0) {
-      issues.push(invite("certs", "Add a certification section", "certs"))
     }
   }
 

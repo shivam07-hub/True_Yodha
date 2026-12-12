@@ -1020,6 +1020,7 @@ export interface CVEducationItem {
   dates: string
   grade: string
   location: string
+  bullets?: string[]
 }
 
 export interface CVExperienceItem {

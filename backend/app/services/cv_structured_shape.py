@@ -158,6 +158,7 @@ def coerce_sections(raw: dict, *, ingest: bool = False) -> dict:
             "dates":       _text(row.get("dates")),
             "grade":       _text(row.get("grade")),
             "location":    _text(row.get("location")),
+            "bullets":     _bullets(row.get("bullets")),
         }
         for row in _dicts(raw.get("education"))
     ]

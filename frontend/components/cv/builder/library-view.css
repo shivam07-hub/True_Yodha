@@ -241,14 +241,21 @@
   max-width: 100%;
   margin: 0 auto;
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.tm-lib-command-id {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 .tm-lib-command-title {
   margin: 0;
   color: var(--tm-text);
   font-size: var(--tm-fs-heading);
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.25;
 }
@@ -260,29 +267,36 @@
 }
 .tm-lib-command-bar {
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 .tm-lib-command .tm-lib-btn.primary {
-  flex: 1;
   justify-content: center;
-  min-height: 48px;
-  border-radius: 6px 0 0 6px;
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: var(--tm-button-radius);
   box-shadow: none;
 }
 .tm-lib-command-download {
   position: relative;
   display: flex;
-  margin-left: -1px;
 }
 .tm-lib-command-download-trigger {
-  min-height: 48px;
-  min-width: 168px;
+  min-height: 40px;
+  min-width: 132px;
   justify-content: center;
-  border-radius: 0 6px 6px 0;
+  border-radius: var(--tm-button-radius);
   background: var(--tm-surface-2);
 }
 .tm-lib-command-download-trigger:hover {
-  background: var(--tm-surface-3);
+  border-color: var(--tm-int-border);
+  color: var(--tm-interactive);
+}
+.tm-lib-command-download-trigger[aria-expanded="true"] {
+  border-color: var(--tm-interactive);
+  background: var(--tm-interactive);
+  color: var(--tm-interactive-fg);
 }
 .tm-lib-command-menu {
   position: absolute;
@@ -329,10 +343,10 @@
   line-height: 1.4;
 }
 @media (max-width: 420px) {
-  .tm-lib-command-bar { flex-direction: column; }
-  .tm-lib-command .tm-lib-btn.primary { border-radius: 6px 6px 0 0; }
-  .tm-lib-command-download { margin-left: 0; margin-top: -1px; }
-  .tm-lib-command-download-trigger { width: 100%; border-radius: 0 0 6px 6px; }
+  .tm-lib-command-bar { width: 100%; }
+  .tm-lib-command .tm-lib-btn.primary { flex: 1; }
+  .tm-lib-command-download { flex: 1; }
+  .tm-lib-command-download-trigger { width: 100%; min-width: 0; }
 }
 .tm-lib-master-panel-head {
   display: flex;

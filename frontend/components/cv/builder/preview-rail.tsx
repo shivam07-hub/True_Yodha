@@ -88,11 +88,18 @@ export function V2Sheet({ cv, hidden, contact, compact }: V2SheetProps) {
             <span className="cvb-v2-sheet-roletitle">{title("education")}</span>
           </div>
           {education.map((ed, i) => (
-            <div key={`ed-${i}`} className="cvb-v2-sheet-rolehead">
-              <span className="cvb-v2-sheet-roleco">
-                {[ed.institution, ed.degree, ed.grade].filter(Boolean).join(" · ")}
-              </span>
-              <span className="cvb-v2-sheet-dates">{ed.dates ?? ""}</span>
+            <div key={`ed-${i}`}>
+              <div className="cvb-v2-sheet-rolehead">
+                <span className="cvb-v2-sheet-roleco">
+                  {[ed.institution, ed.degree, ed.grade].filter(Boolean).join(" · ")}
+                </span>
+                <span className="cvb-v2-sheet-dates">{ed.dates ?? ""}</span>
+              </div>
+              {(ed.bullets ?? []).filter(b => b.trim()).length > 0 && (
+                <ul className="cvb-v2-sheet-bullets">
+                  {(ed.bullets ?? []).filter(b => b.trim()).map((b, j) => <li key={j}>{b}</li>)}
+                </ul>
+              )}
             </div>
           ))}
         </div>

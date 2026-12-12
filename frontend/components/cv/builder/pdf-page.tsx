@@ -182,6 +182,19 @@ export function PdfPage({
                   {(ed.degree || ed.grade) && (
                     <div className="pdf-edu-sub">{[ed.degree, ed.grade].filter(Boolean).join(" · ")}</div>
                   )}
+                  {(ed.bullets ?? []).filter(b => b.trim()).length > 0 && (
+                    <ul>
+                      {(ed.bullets ?? []).filter(b => b.trim()).map((b, bi) => (
+                        <PdfBullet
+                          key={`edu-${i}-${bi}`}
+                          id={itemId("edu", i * 100 + bi + 1, b)}
+                          text={b}
+                          onClick={onBulletClick}
+                          selected={itemId("edu", i * 100 + bi + 1, b) === selectedBulletId}
+                        />
+                      ))}
+                    </ul>
+                  )}
                 </div>
               ))}
             </div>

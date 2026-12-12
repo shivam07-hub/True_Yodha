@@ -88,8 +88,8 @@ function SummaryBody({ bind }: { bind: PaperBind }) {
   }
   return (
     <EmptySection
-      copy="Empty — one paragraph on who you are."
-      severity="blocking"
+      copy="Optional — your work and education pointers already tell your summary. Only add one if a role asks for it."
+      severity="optional"
       onAdd={onPatch ? () => openDraft("summary") : undefined}
     />
   )
@@ -116,7 +116,7 @@ function SkillsBody({ bind }: { bind: PaperBind }) {
   }
   return (
     <EmptySection
-      copy="Empty — the tools and methods you actually use."
+      copy="Optional — strongest CVs prove skills inside work and education pointers rather than listing a keyword dump."
       severity="optional"
       onAdd={onPatch ? () => openDraft("skills") : undefined}
     />

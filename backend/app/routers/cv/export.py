@@ -72,6 +72,7 @@ class VisibleEducation(BaseModel):
     degree: str = ""
     grade: str = ""
     dates: str = ""
+    bullets: list[str] = Field(default_factory=list)
 
 
 class VisibleCV(BaseModel):

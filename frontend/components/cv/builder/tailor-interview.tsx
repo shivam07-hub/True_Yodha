@@ -91,22 +91,46 @@ export function TailorInterview({
       />
       <p className="tw-int-hint mono">Myro shapes your words — it never invents numbers.</p>
       <div className="tw-int-actions">
-        <button
-          type="button" className="tw-btn tw-btn-primary"
-          disabled={(picked.size === 0 && draft.trim().length < 12) || banking}
-          onClick={() => onSubmit(composed(), probe != null)}
-        >
-          {banking ? <MentorThinking size={16} /> : null}
-          {probe ? "That's everything" : "That's it"}
-        </button>
-        <button type="button" className="tw-btn tw-btn-ghost" onClick={onSkip}>
-          {skipLabel}
-        </button>
-        {onWeaveNow && weaveNowLabel && (
-          <button type="button" className="tw-btn tw-btn-ghost" disabled={banking} onClick={onWeaveNow}>
-            {weaveNowLabel}
-          </button>
-        )}
+        {(() => {
+          const hasInput = picked.size > 0 || draft.trim().length >= 12
+          return (
+            <>
+              <button
+                type="button"
+                className={`tw-btn ${hasInput ? "tw-btn-primary" : "tw-btn-ghost"}`}
+                disabled={!hasInput || banking}
+                onClick={() => onSubmit(composed(), probe != null)}
+              >
+                {banking ? <MentorThinking size={16} /> : null}
+                {probe ? "Save & finish" : "Save & continue"}
+              </button>
+              {onWeaveNow && weaveNowLabel ? (
+                <button
+                  type="button"
+                  className={`tw-btn ${hasInput ? "tw-btn-ghost" : "tw-btn-primary"}`}
+                  disabled={banking}
+                  onClick={onWeaveNow}
+                >
+                  {weaveNowLabel}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className={`tw-btn ${hasInput ? "tw-btn-ghost" : "tw-btn-primary"}`}
+                  disabled={banking}
+                  onClick={onSkip}
+                >
+                  {skipLabel}
+                </button>
+              )}
+              {onWeaveNow && weaveNowLabel ? (
+                <button type="button" className="tw-btn tw-btn-ghost" onClick={onSkip}>
+                  {skipLabel}
+                </button>
+              ) : null}
+            </>
+          )
+        })()}
       </div>
     </div>
   )

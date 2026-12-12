@@ -13,7 +13,7 @@ import type { SectionTitles } from "@/lib/cv/section-titles"
 
 export interface VisibleExperience { role: string; company: string; dates: string; bullets: string[] }
 export interface VisibleProject { name: string; dates: string; bullets: string[] }
-export interface VisibleEducation { institution: string; degree: string; grade: string; dates: string }
+export interface VisibleEducation { institution: string; degree: string; grade: string; dates: string; bullets: string[] }
 
 export interface VisibleCV {
   summary: string
@@ -47,7 +47,13 @@ export function selectVisibleCV(
   const education = cv.education.filter((ed, i) => {
     const line = [ed.institution, ed.degree, ed.dates].filter(Boolean).join(" · ")
     return !hidden.has(itemId("edu", i, line))
-  }).map(ed => ({ institution: ed.institution, degree: ed.degree ?? "", grade: ed.grade ?? "", dates: ed.dates ?? "" }))
+  }).map(ed => ({
+    institution: ed.institution,
+    degree: ed.degree ?? "",
+    grade: ed.grade ?? "",
+    dates: ed.dates ?? "",
+    bullets: (ed.bullets ?? []).map(b => b.trim()).filter(Boolean),
+  }))
 
   const summaryHidden = cv.summary ? hidden.has(itemId("summary", 0, cv.summary)) : true
   const skillsHidden = cv.skills_line ? hidden.has(itemId("skills_line", 0, cv.skills_line)) : true

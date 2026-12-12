@@ -218,6 +218,10 @@ def render_deterministic(
             iid = item_id("edu", i, id_line)
             if keep(iid):
                 kept_edu.append(text_of(iid, display))
+                for b in edu.get("bullets") or []:
+                    b_clean = str(b).strip()
+                    if b_clean:
+                        kept_edu.append(f"• {b_clean}")
         if not kept_edu:
             return []
         return ["EDUCATION", *kept_edu, ""]

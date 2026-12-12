@@ -238,7 +238,13 @@ export function renderDeterministic(
     const idLine = [edu.institution, edu.degree, edu.dates].filter(Boolean).join(" · ")
     const content = [edu.institution, edu.degree, edu.grade, edu.dates].filter(Boolean).join(" · ")
     const iid = itemId("edu", i, idLine)
-    if (keep(iid)) keptEdu.push(content)
+    if (keep(iid)) {
+      keptEdu.push(content)
+      for (const b of edu.bullets ?? []) {
+        const clean = b.trim()
+        if (clean) keptEdu.push(`• ${clean}`)
+      }
+    }
   })
   if (keptEdu.length) {
     lines.push("EDUCATION")
