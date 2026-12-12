@@ -19,6 +19,12 @@ import { useRef } from "react"
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
 
 import { preflight } from "@/lib/api"
+import {
+  createLineSequencer,
+  mergeOrderState,
+  optimisticRewordPatch,
+  patchOrderLine,
+} from "./order-controller"
 import type { LineKind, LineStatus, Order, OrderEffect, OrderState } from "./types"
 
 export const preflightKeys = {
@@ -31,17 +37,11 @@ export const preflightKeys = {
  *  answered, so they are not re-read and not overwritten. The price is a
  *  separate query entirely (`usePreflightPrice`). */
 function mergeState(client: QueryClient, next: OrderState) {
-  client.setQueryData<Order>(preflightKeys.order(), (prev) =>
-    prev ? { ...prev, ...next } : undefined,
-  )
+  client.setQueryData<Order>(preflightKeys.order(), (prev) => mergeOrderState(prev, next))
 }
 
 function patchLine(client: QueryClient, lineId: string, patch: Partial<Order["lines"][number]>) {
-  client.setQueryData<Order>(preflightKeys.order(), (order) =>
-    order
-      ? { ...order, lines: order.lines.map((l) => (l.id === lineId ? { ...l, ...patch } : l)) }
-      : undefined,
-  )
+  client.setQueryData<Order>(preflightKeys.order(), (order) => patchOrderLine(order, lineId, patch))
 }
 
 /**
@@ -115,15 +115,15 @@ export function usePreflightPrice(token: string | null, enabled = true) {
 
 export function useOrderMutations(token: string | null) {
   const client = useQueryClient()
-  // Monotonic across BOTH line mutations — they share one queue, so one counter
-  // decides which reply is the newest.
-  const issued = useRef(0)
-  const landed = useRef(0)
+  // Monotonic across BOTH line mutations — only the latest issued tap may
+  // overwrite the optimistic cache so rapid clicks never revert visually.
+  const sequencerRef = useRef<ReturnType<typeof createLineSequencer> | null>(null)
+  if (!sequencerRef.current) sequencerRef.current = createLineSequencer()
+  const sequencer = sequencerRef.current
 
   /** Merge only if nothing newer has been sent since this request left. */
   const mergeIfNewest = (seq: number, next: OrderState) => {
-    if (seq < landed.current) return
-    landed.current = seq
+    if (!sequencer.shouldLand(seq)) return
     mergeState(client, next)
   }
 
@@ -143,26 +143,16 @@ export function useOrderMutations(token: string | null) {
     onSuccess: (next, vars) => mergeIfNewest(vars.seq, next),
   })
 
-  /* The two callers below patch the cache SYNCHRONOUSLY, then queue the write.
-     `onMutate` would not do: with a scoped queue it runs when the request
-     finally starts, so the row would sit unchanged until every earlier click
-     had round-tripped — exactly the "not accepting my clicks" symptom. */
+  /* The two callers below patch the cache SYNCHRONOUSLY, then queue the write. */
   const answerLine = (lineId: string, status: LineStatus) => {
     patchLine(client, lineId, { status })
-    answer.mutate({ lineId, status, seq: ++issued.current })
+    answer.mutate({ lineId, status, seq: sequencer.issue() })
   }
 
-  // A reword counts as yes and re-labels the row — the server owns that rule,
-  // so the optimistic copy states the same outcome rather than inventing one.
+  // A reword counts as yes and re-labels the row — the server owns that rule.
   const rewordLine = (lineId: string, text: string) => {
-    patchLine(client, lineId, {
-      text,
-      status: "kept",
-      source: "user_reworded",
-      source_note: "reworded by you — this is what Myro runs",
-      unusable: false,
-    })
-    reword.mutate({ lineId, text, seq: ++issued.current })
+    patchLine(client, lineId, optimisticRewordPatch(text))
+    reword.mutate({ lineId, text, seq: sequencer.issue() })
   }
 
   const setSaid = useMutation({
