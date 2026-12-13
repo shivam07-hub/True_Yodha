@@ -26,14 +26,6 @@ def test_a_stored_band_that_is_not_the_role_functions_band_disagrees() -> None:
     assert found["career_band"] == Disagreement("career_band", 1, 10)
 
 
-def test_an_enrichment_domain_that_is_not_the_role_function_disagrees() -> None:
-    found = label_disagreements.count([
-        _row("Sales & Marketing", None, "Sales & Marketing", jobs=3),
-        _row("Sales & Marketing", None, "Finance", jobs=2),
-    ])
-    assert found["role_domain"] == Disagreement("role_domain", 2, 5)
-
-
 def test_a_band_the_sql_feed_cannot_see_is_a_disagreement_between_paths() -> None:
     found = label_disagreements.count([_row("Finance", None, None, jobs=4), _row("Finance", "business_product_operations", None)])
     assert found["career_band_unstored"] == Disagreement("career_band_unstored", 4, 5)
@@ -47,21 +39,21 @@ def test_a_job_with_no_industry_counts_whether_or_not_it_was_stamped() -> None:
 def test_an_unstamped_job_takes_no_part_in_the_label_facts() -> None:
     # Forward pass: role_function is written from Stage A on, never backfilled.
     found = label_disagreements.count([_row(None, "engineering_data", "Finance", jobs=50)])
-    assert (found["career_band"].compared, found["role_domain"].compared) == (0, 0)
+    assert (found["career_band"].compared, found["career_band_unstored"].compared) == (0, 0)
 
 
 def test_harvest_opens_a_disagreement_closes_an_agreement_and_leaves_the_untested_alone() -> None:
     sightings, proofs = harvest_disagreements(
         {
             "career_band": Disagreement("career_band", 3, 10),
-            "role_domain": Disagreement("role_domain", 0, 10),
+            "career_band_unstored": Disagreement("career_band_unstored", 0, 10),
             "industry": Disagreement("industry", 0, 0),
         },
         sha="abc",
         on_main=True,
     )
     assert sightings == [Sighting.disagreement(fact="career_band")]
-    assert [proof.cause_key for proof in proofs] == ["disagreement:role_domain"]
+    assert [proof.cause_key for proof in proofs] == ["disagreement:career_band_unstored"]
 
 
 def test_a_disagreement_notice_is_keyed_by_fact_and_closes_on_agreement() -> None:

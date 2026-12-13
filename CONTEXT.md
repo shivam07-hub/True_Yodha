@@ -1542,14 +1542,16 @@ stored. Old tags stay until their listing closes (forward only).
 
 ## Disagreement
 
-Two sources of one fact about a job that differ: the scraper's `career_band`
-against the band of the Role Function, the enrichment model's `role_domain`
-against the Role Function, a role-function band the SQL feed cannot see
-(`career_band_unstored`), a job with no industry. Counted over live jobs every
-day (`label_disagreements`, `job_label_crosstab()`); each fact is a Notice
-`disagreement:<fact>` while it disagrees anywhere and closes itself when it
-agrees everywhere compared. Neither source is quietly preferred (Shivam,
-2026-12-05: "any disagreement should be immediately flagged").
+Two sources of one fact about a job that differ: a stored `jobs.career_band`
+against the canonical band of `jobs.role_function`, an unstored `career_band`
+when `role_function` has a band (`career_band_unstored`), or a job with no
+industry (`industry`). Stage A's `settle_skill_floor_claims` canonically stamps
+both `jobs.role_function` and `jobs.career_band` (`career_band_for_role_function`,
+migration `20261213170000`) with zero LLM cost; legacy LLM `jobs.role_domain`
+was retired from disagreement alerting on 2026-12-13. Counted over live jobs
+every day (`label_disagreements`, `job_label_crosstab()`); each active fact is a
+Notice `disagreement:<fact>` while it disagrees anywhere and closes itself when
+it agrees everywhere compared.
 
 ## Career Band Eligibility
 
@@ -1578,13 +1580,12 @@ from an unrelated career path before a job reaches the feed or Career Ops.
   the next save. A taxonomy family name is not a title for that derivation:
   `career_bands_for_profile` does not run job-title regexes on `target_roles`,
   or on a title slot that holds the same family name.
-- **Job Career Band** — the scraper's stored `jobs.career_band`; when absent, the
-  band of the job's **Role Function** (`job_eligibility.band_for_function`, one
-  map read by title and `role_domain` alike). A title such as Product Designer
-  takes the Design & Creative band even if its detailed role domain is Product
-  Management. The SQL feed reads only the stored band, the Python paths the
-  title too: that is a counted **Disagreement** (`career_band_unstored`), not a
-  design.
+- **Job Career Band** — stored in `jobs.career_band` and canonically stamped
+  alongside `jobs.role_function` when Stage A settles a job (`settle_skill_floor_claims`
+  → `career_band_for_role_function`, matching `job_eligibility.band_for_function`,
+  migration `20261213170000`). A title such as Product Designer takes the
+  Design & Creative band identically in SQL and Python. Any newly scraped row
+  not yet settled by Stage A falls back in Python via `career_band_for_job`.
 - **Career Band Boundary** — the server-side hard gate that admits a posting
   only when its Job Career Band is one of the candidate's eligible bands.
   Unknown bands do not become silent cross-band matches.
