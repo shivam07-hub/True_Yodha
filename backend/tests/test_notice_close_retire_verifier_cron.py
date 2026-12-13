@@ -9,25 +9,19 @@ closures, and over 11 days without the cron the on-demand user Intent Gate
 
 from __future__ import annotations
 
-from typing import Any
-
 import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
 from app.notice import closer
 from app.notice.board import NoticeBook
-from app.services import ingestion_health, notice_closer_health, snapshot_health, verifier_health
+from app.services import ingestion_health, notice_closer_health, snapshot_health
 from tests.supabase_fake import InMemorySupabase
 
 NOTICE_CAUSE_KEY = "dead_man:listing_verifier"
 
 
 def test_health_no_longer_probes_retired_verifier_cron(monkeypatch: pytest.MonkeyPatch) -> None:
-    def _must_not_run(*_a: Any, **_k: Any) -> Any:
-        raise AssertionError("retired verifier cron must not be probed by /health")
-
-    monkeypatch.setattr(verifier_health, "check_belt", _must_not_run)
     monkeypatch.setattr(
         ingestion_health, "check_ingestion", lambda *a, **k: ingestion_health.IngestionHealth("ok", 1.0)
     )
@@ -46,10 +40,6 @@ def test_health_no_longer_probes_retired_verifier_cron(monkeypatch: pytest.Monke
 
 
 def test_closer_harvest_never_opens_retired_verifier_dead_man(monkeypatch: pytest.MonkeyPatch) -> None:
-    def _must_not_run(*_a: Any, **_k: Any) -> Any:
-        raise AssertionError("retired verifier cron must not be harvested by closer")
-
-    monkeypatch.setattr(verifier_health, "check_belt", _must_not_run)
     monkeypatch.setattr(
         ingestion_health, "check_ingestion", lambda *a, **k: ingestion_health.IngestionHealth("ok", 1.0)
     )

@@ -89,7 +89,6 @@ def _harvest(monkeypatch: pytest.MonkeyPatch, awaiting: int) -> tuple[NoticeBook
         ingestion_health,
         label_disagreements,
         snapshot_health,
-        verifier_health,
     )
 
     def _unreachable(*_a: Any, **_k: Any) -> Any:
@@ -98,7 +97,6 @@ def _harvest(monkeypatch: pytest.MonkeyPatch, awaiting: int) -> tuple[NoticeBook
     db = _StallOnlyDB(awaiting=awaiting)
     monkeypatch.setattr(database, "get_supabase_admin_batch", lambda: db)
     monkeypatch.setattr(closer, "get_supabase_admin", _unreachable)
-    monkeypatch.setattr(verifier_health, "check_belt", _unreachable)
     monkeypatch.setattr(ingestion_health, "check_ingestion", _unreachable)
     monkeypatch.setattr(snapshot_health, "check_snapshots", _unreachable)
     monkeypatch.setattr(label_disagreements, "measure", _unreachable)

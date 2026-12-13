@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import hashlib
-from collections import Counter
 from datetime import date
 from typing import Any
 
@@ -43,9 +42,6 @@ def _absent_or(value: Any) -> str | None:
     return text if is_valid_location(text) else None
 
 
-_INDUSTRY_SAMPLE = 200
-
-
 def company_industry(db: Client, company_name: str | None) -> str:
     """The industry the corpus already records for this company, or "unknown".
 
@@ -58,17 +54,9 @@ def company_industry(db: Client, company_name: str | None) -> str:
     name = (company_name or "").strip()
     if not name:
         return skill_floor.UNKNOWN_INDUSTRY
-    escaped = name.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    rows = (
-        db.table("jobs")
-        .select("industry")
-        .ilike("company_name", escaped)
-        .neq("industry", skill_floor.UNKNOWN_INDUSTRY)
-        .limit(_INDUSTRY_SAMPLE)
-        .execute()
-    ).data or []
-    counts = Counter(str(row["industry"]) for row in rows if row.get("industry"))
-    return counts.most_common(1)[0][0] if counts else skill_floor.UNKNOWN_INDUSTRY
+    dominant = db.rpc("company_dominant_industry", {"p_company": name}).execute().data
+    value = str(dominant or "").strip()
+    return value or skill_floor.UNKNOWN_INDUSTRY
 
 
 def _dedupe_key(label: str) -> str:

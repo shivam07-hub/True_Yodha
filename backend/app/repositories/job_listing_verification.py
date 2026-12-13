@@ -11,7 +11,6 @@ from supabase import Client
 
 from app.services.job_listing_verifier import (
     VerificationResult,
-    VerificationTarget,
 )
 from app.services.job_unload_archive import unload
 
@@ -89,46 +88,6 @@ class ListingVerificationRepository:
     ) -> None:
         self.db = db
         self.now = now
-
-    def claim_targets(
-        self,
-        *,
-        limit: int = 200,
-        stale_days: int = 7,
-        priority_stale_hours: int = 24,
-    ) -> list[VerificationTarget]:
-        """Atomically claim due listings, prioritising durable user relevance.
-
-        The claim RPC stamps the narrow verification schedule in the same
-        statement that selects (FOR UPDATE SKIP LOCKED), so a row is served to
-        exactly one worker and a crashed sweep cannot re-serve the same batch.
-        The wide jobs row is updated once, when the verifier has evidence.
-        Up to 80% of a claim is reserved for tracked, recently shown, or matched
-        jobs. The rest preserves oldest-first corpus progress. Confidence remains
-        irrelevant: a row previously marked ``active`` re-enters once stale.
-        """
-        capped = max(1, min(limit, 1000))
-        rows = _with_retry(
-            lambda: self.db.rpc(
-                "claim_verify_targets",
-                {
-                    "p_limit": capped,
-                    "p_stale": f"{max(0, stale_days)} days",
-                    "p_priority_stale": f"{max(1, priority_stale_hours)} hours",
-                },
-            ).execute()
-        ).data or []
-        return [
-            VerificationTarget(
-                job_id=str(row["job_id"]),
-                apply_url=str(row["apply_url"]),
-                job_title=str(row.get("job_title") or ""),
-                current_confidence=str(row.get("listing_confidence") or "uncertain"),
-                verification_priority=str(row.get("verification_priority") or "corpus"),
-            )
-            for row in rows
-            if row.get("job_id") and row.get("apply_url")
-        ]
 
     def snapshot(self, job_id: str) -> dict[str, Any] | None:
         """Current verification state of one listing — the intent-gate read.
@@ -303,16 +262,3 @@ class ListingVerificationRepository:
 
     def retire_eligible(self, *, limit: int = 500) -> int:
         return unload(self.db, limit=limit).deleted
-
-    def record_sweep(self, *, targets: int, productive: int) -> None:
-        """Stamp that a sweep ran, whether or not anything was due.
-
-        The dead-man's liveness clock. A claim only moves `last_attempt_at`
-        when rows were due, so a belt with nothing to do looked dead.
-        """
-        self.db.table("verifier_sweep_heartbeat").upsert({
-            "id": True,
-            "swept_at": self.now().isoformat(),
-            "targets": targets,
-            "productive": productive,
-        }).execute()

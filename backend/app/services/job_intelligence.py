@@ -8,6 +8,7 @@ from typing import Callable
 from uuid import UUID
 
 from app.repositories.job_intelligence import JobIntelligenceRepository
+from app.services import shared_cache
 from app.services.job_intelligence_policy import (
     listing_confidence,
     parse_datetime,
@@ -115,7 +116,43 @@ class FeedStateCache:
         )
 
 
-_feed_state_cache = FeedStateCache()
+class SharedFeedStateCache:
+    """Redis-backed stale-while-revalidate feed-state cache (ARCHITECTURE_READ_PATH S3)."""
+
+    def __init__(
+        self,
+        *,
+        key: str = "jobs:feed_state:v1",
+        ttl_seconds: float = 60.0,
+        stale_seconds: float = 300.0,
+    ) -> None:
+        self.key = key
+        self.ttl_seconds = ttl_seconds
+        self.stale_seconds = stale_seconds
+
+    def get_or_load(self, loader: Callable[[], FeedState]) -> FeedState:
+        def _compute() -> dict[str, object]:
+            state = loader()
+            return {
+                "feed_version": state.feed_version,
+                "published_at": state.published_at.isoformat() if state.published_at else None,
+                "imported_job_count": state.imported_job_count,
+            }
+
+        raw = shared_cache.get_or_compute(
+            self.key,
+            _compute,
+            ttl_seconds=self.ttl_seconds,
+            stale_seconds=self.stale_seconds,
+        )
+        return FeedState(
+            feed_version=str(raw["feed_version"]) if raw.get("feed_version") is not None else None,
+            published_at=parse_datetime(raw.get("published_at")),
+            imported_job_count=int(raw.get("imported_job_count") or 0),
+        )
+
+
+_feed_state_cache = SharedFeedStateCache()
 
 
 class JobIntelligence:
@@ -125,7 +162,7 @@ class JobIntelligence:
         self,
         repository: JobIntelligenceRepository,
         *,
-        feed_cache: FeedStateCache = _feed_state_cache,
+        feed_cache: FeedStateCache | SharedFeedStateCache = _feed_state_cache,
         now: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
     ) -> None:
         self.repository = repository

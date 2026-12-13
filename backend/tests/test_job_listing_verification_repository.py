@@ -78,37 +78,6 @@ class RpcDB:
         raise AssertionError("verification queue must go through the RPC, not PostgREST filters")
 
 
-def test_claim_targets_caps_limit_and_passes_staleness() -> None:
-    db = RpcDB([])
-
-    targets = ListingVerificationRepository(db).claim_targets(limit=5000, stale_days=3)
-
-    assert targets == []
-    assert db.calls == [(
-        "claim_verify_targets",
-        {
-            "p_limit": 1000,
-            "p_stale": "3 days",
-            "p_priority_stale": "24 hours",
-        },
-    )]
-
-
-def test_claim_targets_skips_rows_without_a_usable_apply_url() -> None:
-    db = RpcDB([
-        {"job_id": "a", "job_title": "Engineer", "apply_url": "https://x/1", "listing_confidence": "active"},
-        {"job_id": "b", "job_title": "Analyst", "apply_url": None, "listing_confidence": "uncertain"},
-        {"job_id": None, "job_title": "Ghost", "apply_url": "https://x/2", "listing_confidence": "uncertain"},
-    ])
-
-    targets = ListingVerificationRepository(db).claim_targets(limit=10)
-
-    assert [t.job_id for t in targets] == ["a"]
-    # Confidence-agnostic: an already-`active` row is a legitimate re-check target.
-    assert targets[0].current_confidence == "active"
-    assert targets[0].verification_priority == "corpus"
-
-
 def test_strong_closed_verification_starts_quarantine() -> None:
     db = DB()
     now = datetime(2026, 7, 11, tzinfo=timezone.utc)

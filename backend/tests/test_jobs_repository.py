@@ -615,6 +615,28 @@ class _ImportDB:
     def table(self, name: str) -> _RecordingQuery:
         return _RecordingQuery(name, [dict(r) for r in self._tables.get(name, [])], self.writes)
 
+    def rpc(self, name: str, params: dict[str, Any]) -> Any:
+        from types import SimpleNamespace
+
+        if name == "company_dominant_industry":
+            target = str(params.get("p_company") or "").strip().lower()
+            counts: dict[str, int] = {}
+            for row in self._tables.get("jobs", []):
+                if (
+                    str(row.get("company_name") or "").strip().lower() == target
+                    and row.get("industry")
+                    and row.get("industry") != "unknown"
+                ):
+                    ind = str(row["industry"])
+                    counts[ind] = counts.get(ind, 0) + 1
+            dominant = (
+                sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[0][0]
+                if counts
+                else None
+            )
+            return SimpleNamespace(execute=lambda: SimpleNamespace(data=dominant))
+        raise AssertionError(f"unexpected rpc: {name}")
+
 
 def _import_body(**overrides: Any) -> Any:
     from types import SimpleNamespace

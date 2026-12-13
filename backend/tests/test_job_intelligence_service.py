@@ -11,6 +11,7 @@ from app.services.job_intelligence import (
     FeedStateCache,
     InvalidJobFeedbackError,
     JobIntelligence,
+    SharedFeedStateCache,
 )
 
 
@@ -110,6 +111,26 @@ def test_feed_state_caches_database_reads_within_ttl() -> None:
     intelligence.feed_state()
 
     assert repo.publication_reads == 2
+
+
+def test_shared_feed_state_cache_roundtrips_through_shared_cache() -> None:
+    repo = _FakeRepository(
+        {
+            "run_id": "run-shared-1",
+            "created_at": "2026-12-13T17:00:00+00:00",
+            "total_rows": 64_990,
+        }
+    )
+    cache = SharedFeedStateCache(key="test:feed_state:shared", ttl_seconds=60, stale_seconds=300)
+    intelligence = JobIntelligence(repo, feed_cache=cache)
+
+    first = intelligence.feed_state()
+    second = intelligence.feed_state(if_none_match=first.etag)
+
+    assert repo.publication_reads == 1
+    assert second.not_modified is True
+    assert first.state.feed_version == "run-shared-1"
+    assert first.state.imported_job_count == 64_990
 
 
 def test_feed_state_has_stable_empty_version_before_first_publication() -> None:

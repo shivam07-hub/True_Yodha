@@ -18,7 +18,6 @@ ENTRY_POINTS = (
     "scripts.unload_closed_jobs",
     "scripts.restore_job_archive",
     "app.services.job_unload_archive",
-    "app.workers.job_listing_verifier",
     "app.services.job_liveness",
 )
 

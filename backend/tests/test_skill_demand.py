@@ -8,8 +8,6 @@ verifier only pays for a refresh when listings actually left the set.
 
 from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock
-
-import pytest
 from postgrest.exceptions import APIError
 
 from app.repositories.skill_demand import SkillDemandRepository
@@ -123,46 +121,4 @@ def test_refresh_returns_counts():
     db.rpc.assert_called_once_with("refresh_skill_demand_snapshot", {})
 
 
-@pytest.mark.parametrize(
-    "counts,retired,expected",
-    [
-        ({"closed": 3}, 0, True),        # listings left the set
-        ({"seen_live": 200}, 0, False),  # membership unchanged — don't pay 9s
-        ({"error": 50}, 0, False),
-        ({}, 7, True),                   # retirements also shrink the set
-    ],
-)
-def test_verifier_refresh_gate(counts, retired, expected, monkeypatch):
-    from app.workers import job_listing_verifier as verifier
 
-    called = {"n": 0}
-
-    class _Repo:
-        def __init__(self, *_a, **_k):
-            pass
-
-        def refresh(self):
-            called["n"] += 1
-            return {"cities": 1, "rows_written": 1}
-
-    monkeypatch.setattr("app.repositories.skill_demand.SkillDemandRepository", _Repo)
-    monkeypatch.setattr(verifier, "get_supabase_admin", lambda: MagicMock())
-    verifier._refresh_skill_demand_if_changed(counts, retired)
-    assert (called["n"] == 1) is expected
-
-
-def test_verifier_refresh_never_raises_into_the_sweep(monkeypatch):
-    """The sweep's verdicts are already persisted by this point; a panel refresh
-    blowing up must not lose them."""
-    from app.workers import job_listing_verifier as verifier
-
-    class _Boom:
-        def __init__(self, *_a, **_k):
-            pass
-
-        def refresh(self):
-            raise RuntimeError("db down")
-
-    monkeypatch.setattr("app.repositories.skill_demand.SkillDemandRepository", _Boom)
-    monkeypatch.setattr(verifier, "get_supabase_admin", lambda: MagicMock())
-    verifier._refresh_skill_demand_if_changed({"closed": 1}, 0)  # must not raise

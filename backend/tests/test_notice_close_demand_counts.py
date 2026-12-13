@@ -12,8 +12,6 @@ Root causes fixed 2026-12-13:
 
 from __future__ import annotations
 
-import asyncio
-
 import pytest
 from postgrest.exceptions import APIError
 
@@ -62,16 +60,3 @@ def test_worker_configuration_fails_fast_when_production_supabase_missing() -> N
     cfg_no_redis.validate_worker_configuration(require_redis=False)
     with pytest.raises(ValueError, match="REDIS_URL"):
         cfg_no_redis.validate_worker_configuration(require_redis=True)
-
-
-def test_verifier_run_fails_fast_on_missing_prod_config(monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.workers import job_listing_verifier
-
-    bad_settings = Settings(
-        myro_env="prod",
-        supabase_url="",
-        supabase_service_key="",
-    )
-    monkeypatch.setattr("app.config.settings", bad_settings)
-    with pytest.raises(ValueError, match="SUPABASE_URL"):
-        asyncio.run(job_listing_verifier.run())

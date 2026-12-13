@@ -141,36 +141,25 @@ def test_a_missing_location_is_recorded_as_absent_not_as_a_word() -> None:
 
 
 
-class _IndustryQuery:
-    def __init__(self, rows: list[dict[str, str]]) -> None:
-        self._rows = rows
-
-    def select(self, *_a: object) -> "_IndustryQuery":
-        return self
-
-    def ilike(self, key: str, value: str) -> "_IndustryQuery":
-        self._rows = [r for r in self._rows if r[key].lower() == value.lower()]
-        return self
-
-    def neq(self, key: str, value: str) -> "_IndustryQuery":
-        self._rows = [r for r in self._rows if r[key] != value]
-        return self
-
-    def limit(self, _n: int) -> "_IndustryQuery":
-        return self
-
-    def execute(self) -> SimpleNamespace:
-        return SimpleNamespace(data=self._rows)
-
-
 class _IndustryDB:
     def __init__(self, rows: list[dict[str, str]]) -> None:
         self.rows = rows
         self.reads = 0
 
-    def table(self, _name: str) -> _IndustryQuery:
+    def rpc(self, name: str, params: dict[str, object]) -> SimpleNamespace:
+        assert name == "company_dominant_industry"
         self.reads += 1
-        return _IndustryQuery(list(self.rows))
+        target = str(params["p_company"]).strip().lower()
+        counts: dict[str, int] = {}
+        for row in self.rows:
+            if row["company_name"].strip().lower() == target and row["industry"] != "unknown":
+                counts[row["industry"]] = counts.get(row["industry"], 0) + 1
+        dominant = (
+            sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[0][0]
+            if counts
+            else None
+        )
+        return SimpleNamespace(execute=lambda: SimpleNamespace(data=dominant))
 
 
 def test_an_import_takes_the_industry_the_corpus_records_for_its_company() -> None:
