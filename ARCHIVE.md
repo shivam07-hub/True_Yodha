@@ -9,6 +9,7 @@
 ## 2026-12-13 — 15-min `job-listing-verifier` Railway cron retired
 
 - Deleted Railway cron service `job-listing-verifier` (`62b216d5`) and removed `dead_man:listing_verifier` from `/health` and the daily Notice closer (Shivam, 2026-12-13). Live 30d data proved scraper `source_missing` already accounts for 90.7% of listing closures, and over 11 days without the cron the on-demand user Intent Gate (`app/services/job_liveness.py`) measured 97.9% live (184 live / 4 closed). On-demand Intent Gate stays active.
+- Fixed Windows path separator normalization in `frontend/scripts/ui-drift-guard.mjs` (`#362`, Ashwani) so `check:ui-drift` matches `/` `include`/`exclude` rules on Windows.
 
 ## 2026-12-13 — Backlog condensed by click-click-click loop + Revenue Operator added
 

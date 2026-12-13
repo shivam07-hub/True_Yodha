@@ -475,7 +475,8 @@ function countMetric(metric) {
   let total = 0
   const offenders = []
   for (const f of files) {
-    const rel = f.slice(ROOT.length + 1)
+    // `exclude` and `include` are written with "/"; Windows walks with "\".
+    const rel = f.slice(ROOT.length + 1).replaceAll("\\", "/")
     if ((metric.exclude ?? []).some((ex) => rel.includes(ex))) continue
     if (metric.include && !metric.include.some((p) => rel.startsWith(p))) continue
     let content
