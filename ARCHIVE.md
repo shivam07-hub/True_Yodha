@@ -6,6 +6,10 @@
 
 ---
 
+## 2026-12-13 — 15-min `job-listing-verifier` Railway cron retired
+
+- Deleted Railway cron service `job-listing-verifier` (`62b216d5`) and removed `dead_man:listing_verifier` from `/health` and the daily Notice closer (Shivam, 2026-12-13). Live 30d data proved scraper `source_missing` already accounts for 90.7% of listing closures, and over 11 days without the cron the on-demand user Intent Gate (`app/services/job_liveness.py`) measured 97.9% live (184 live / 4 closed). On-demand Intent Gate stays active.
+
 ## 2026-12-13 — Backlog condensed by click-click-click loop + Revenue Operator added
 
 `BACKLOG.md` was condensed from 705 lines of historical narrative into 3 proof-gated sections (**Click-Click-Click User Loop `L1–L5`**, **Reliability `R1–R3`**, **Distribution & Revenue `G1–G3`**) and paired with the **Revenue & Backlog Operator** agent ([marketing/REVENUE_AGENT.md](marketing/REVENUE_AGENT.md)). **Closure rule (Shivam, 2026-12-13):** UI/UX loop items stay open until closed with real desktop + 375px screenshots; reliability items stay open until closed with live DB/latency proof. Live DB baseline on 2026-12-13: 1,160 real users (58 in last 30d), **₹198 verified revenue ever** (2 payments), 64,990 live verified jobs across 271 companies. Full pre-condense text is preserved at `git show d68423b8:BACKLOG.md`.

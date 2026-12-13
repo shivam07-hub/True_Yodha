@@ -276,25 +276,19 @@ async def robots() -> str:
 
 @app.get("/health")
 async def health_check() -> dict:
-    # Dead-man for the listing-verification belt. It rides the health probe
-    # because a stalled sweep cannot report its own absence — and the belt ran
-    # dead for four days in July before anyone noticed. Throttled internally, so
-    # probe frequency doesn't drive DB load, and it never changes `status`: a
-    # stalled verifier degrades listing freshness, it does not make the API
-    # unhealthy.
+    # Dead-men for the active background belts. Throttled internally, so probe
+    # frequency doesn't drive DB load, and they never flip `status` (the 15-min
+    # listing-verifier cron was retired 2026-12-13 in favour of scraper closures
+    # plus the on-demand user Intent Gate).
     from app.services import (
         ingestion_health,
         notice_closer_health,
         snapshot_health,
-        verifier_health,
     )
-    from app.services.probe import CLOSER, INGESTION, VERIFIER, open_notice, snapshot_belt
+    from app.services.probe import CLOSER, INGESTION, open_notice, snapshot_belt
 
-    belt = verifier_health.check_belt()
-    open_notice(VERIFIER, belt.state)
-    # The other half of corpus health. The verifier retires listings; ingestion
-    # is what replaces them, and it ran dead for nine days in September while
-    # the verifier reported healthy the whole time.
+    # Corpus health: ingestion replaces listings, and ran dead for nine days in
+    # September before this probe existed.
     intake = ingestion_health.check_ingestion()
     open_notice(INGESTION, intake.state)
     # A quiet digest is the normal case. The closer's heartbeat is how /health
@@ -310,10 +304,6 @@ async def health_check() -> dict:
         "status": "ok",
         "ingestion": intake.state,
         "ingestion_stale_hours": intake.stale_hours,
-        "verifier": belt.state,
-        "verifier_stale_hours": belt.stale_hours,
-        "verifier_productive_stale_hours": belt.productive_stale_hours,
-        "verifier_priority_backlog": belt.priority_backlog,
         "notice_closer": closer.state,
         "notice_closer_stale_hours": closer.stale_hours,
         "snapshots": snapshots.state,

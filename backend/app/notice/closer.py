@@ -50,7 +50,6 @@ def deployed_sha() -> str:
 
 def harvest_into(book: NoticeBook, sha: str) -> list[CloseProof]:
     awaiting: int | None = None
-    verifier_state: str | None = None
     stalled = False
     try:
         from app.database import get_supabase_admin_batch
@@ -59,12 +58,6 @@ def harvest_into(book: NoticeBook, sha: str) -> list[CloseProof]:
         awaiting = skill_floor.count_awaiting_stage_a(get_supabase_admin_batch())
     except Exception:
         _logger.exception("metric notice.harvest_skill_floor_failed")
-    try:
-        from app.services import verifier_health
-
-        verifier_state = verifier_health.check_belt().state
-    except Exception:
-        _logger.exception("metric notice.harvest_verifier_failed")
     ingestion_state: str | None = None
     try:
         from app.services import ingestion_health
@@ -95,9 +88,11 @@ def harvest_into(book: NoticeBook, sha: str) -> list[CloseProof]:
     for sighting in harvest_upload_stalls(stalled):
         book.observe(sighting)
     # Belt recovery is operational, not a git proof — close it from the digest.
+    # The 15-min listing-verifier cron was retired 2026-12-13 (scraper closures
+    # + on-demand Intent Gate replace it), so verifier_state stays None.
     sightings, proofs = harvest_belts(
         skill_awaiting=awaiting,
-        verifier_state=verifier_state,
+        verifier_state=None,
         ingestion_state=ingestion_state,
         closer_state="ok",
         snapshot_states=snapshot_states,
