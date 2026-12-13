@@ -17,7 +17,7 @@ import { CvTabView } from "./cv-tab-view"
 import { MemoryPanel } from "./memory-panel"
 import { ReservoirProfile } from "./reservoir-profile"
 import { ForwardPassPanel } from "./forward-pass-panel"
-import { FlowRibbon } from "./flow-ribbon"
+import { DesktopCvFlowRibbon, FlowRibbon } from "./flow-ribbon"
 import { I, LIcon } from "./library-icons"
 import { MobileCVHub } from "../mobile/mobile-cv-hub"
 import { useViewport } from "@/mobile"
@@ -129,18 +129,10 @@ export function LibraryView({
     <div className="tm-lib-scope">
       <div className="tm-lib-root">
         <div className="tm-lib-main">
-          <FlowRibbon
+          <DesktopCvFlowRibbon
             view={view}
-            actions={view === "cv" && !cv ? (
-              <>
-                <Link href="/cv?view=stories" className="tm-lib-btn sm">
-                  <LIcon d={I.plus} size={12}/> Add points
-                </Link>
-                <button type="button" className="tm-lib-btn sm" onClick={onReplaceCV}>
-                  <LIcon d={I.upload} size={12}/> Replace
-                </button>
-              </>
-            ) : undefined}
+            hasCv={!!cv}
+            onReplaceCV={onReplaceCV}
           />
 
           {/* ── CV view: the Main CV, or a per-job tailored copy ────────── */}

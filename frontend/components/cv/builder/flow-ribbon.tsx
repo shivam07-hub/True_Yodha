@@ -12,6 +12,7 @@
 
 import type { ReactNode } from "react"
 import Link from "next/link"
+import { I, LIcon } from "./library-icons"
 
 type View = "cv" | "stories" | "memory"
 
@@ -47,5 +48,38 @@ export function FlowRibbon({ view, actions }: { view: View; actions?: ReactNode 
       </div>
       {actions && <div className="tm-flow-actions">{actions}</div>}
     </div>
+  )
+}
+
+/**
+ * Desktop CV workspace ribbon (UX-01): on the CV tab, always offers a Replace
+ * door (matching MobileCVHub's "Replace Main CV") alongside "Add points" when
+ * no structured CV exists yet.
+ */
+export function DesktopCvFlowRibbon({
+  view,
+  hasCv,
+  onReplaceCV,
+}: {
+  view: View
+  hasCv: boolean
+  onReplaceCV: () => void
+}) {
+  return (
+    <FlowRibbon
+      view={view}
+      actions={view === "cv" ? (
+        <>
+          {!hasCv && (
+            <Link href="/cv?view=stories" className="tm-lib-btn sm">
+              <LIcon d={I.plus} size={12} /> Add points
+            </Link>
+          )}
+          <button type="button" className="tm-lib-btn sm" onClick={onReplaceCV}>
+            <LIcon d={I.upload} size={12} /> {hasCv ? "Replace Main CV" : "Replace"}
+          </button>
+        </>
+      ) : undefined}
+    />
   )
 }
