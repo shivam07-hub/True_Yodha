@@ -117,7 +117,7 @@ def signup_http_error(exc: Exception) -> HTTPException:
             status_code=status.HTTP_403_FORBIDDEN,
             detail=_detail(
                 "account_blocked",
-                "This account is blocked. Contact support@himyro.com.",
+                "This account is blocked. Contact hello@himyro.com.",
             ),
         )
 
@@ -161,7 +161,7 @@ def login_http_error(exc: Exception) -> HTTPException:
             status_code=status.HTTP_403_FORBIDDEN,
             detail=_detail(
                 "account_blocked",
-                "This account is blocked. Contact support@himyro.com.",
+                "This account is blocked. Contact hello@himyro.com.",
             ),
         )
 

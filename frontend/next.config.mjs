@@ -217,6 +217,13 @@ const nextConfig = {
         destination: "/",
         permanent: false,
       },
+      {
+        // Account deletion merged into Terms §14 (#61 S8); Play's web deletion
+        // URL and any bookmarked /account/delete links land directly on it.
+        source: "/account/delete",
+        destination: "/terms#delete-account",
+        permanent: true,
+      },
     ];
   },
 };

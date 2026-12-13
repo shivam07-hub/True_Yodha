@@ -186,7 +186,7 @@ class Settings(BaseSettings):
     app_base_url: str = ""
 
     # CV upload fallback + observability
-    cv_upload_support_email: str = "support@himyro.com"
+    cv_upload_support_email: str = "hello@himyro.com"
     cv_upload_fallback_form_url: str = ""
     cv_upload_alert_window_minutes: int = 15
     cv_upload_alert_min_samples: int = 25

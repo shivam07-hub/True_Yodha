@@ -68,7 +68,7 @@ export default function PrivacyPage() {
             Privacy Policy
           </h1>
           <p style={{ fontSize: "var(--tm-fs-meta)", color: "var(--tm-text-muted)", margin: 0 }}>
-            Effective 30 April 2026 · Last updated 2 June 2026
+            Effective 30 April 2026 · Last updated 13 December 2026
           </p>
         </div>
       </header>
@@ -195,7 +195,7 @@ export default function PrivacyPage() {
             </Section>
 
             <Section id="your-rights" n="06" title="Your Rights">
-              <P>Under India&rsquo;s Digital Personal Data Protection Act, 2023, you have the right to <strong>access</strong> your personal data, <strong>correct</strong> inaccuracies, <strong>request erasure</strong> of your data, <strong>withdraw consent</strong> you have previously given, <strong>nominate</strong> another person to exercise your rights in the event of death or incapacity, and <strong>export</strong> your data. Withdrawing consent is as easy as giving it — you can delete your account or revoke data processing at any time from Settings, from the <Link href="/account/delete" style={{ color: "var(--tm-interactive)" }}>account deletion page</Link>, or by emailing <a href="mailto:grievance@himyro.com" style={{ color: "var(--tm-interactive)" }}>grievance@himyro.com</a>. Withdrawing consent does not affect processing already carried out, and may mean we can no longer provide some or all of the Service.</P>
+              <P>Under India&rsquo;s Digital Personal Data Protection Act, 2023, you have the right to <strong>access</strong> your personal data, <strong>correct</strong> inaccuracies, <strong>request erasure</strong> of your data, <strong>withdraw consent</strong> you have previously given, <strong>nominate</strong> another person to exercise your rights in the event of death or incapacity, and <strong>export</strong> your data. Withdrawing consent is as easy as giving it — you can delete your account or revoke data processing at any time from Settings, under <Link href="/terms#delete-account" style={{ color: "var(--tm-interactive)" }}>Delete your account in our Terms</Link>, or by emailing <a href="mailto:hello@himyro.com" style={{ color: "var(--tm-interactive)" }}>hello@himyro.com</a>. Withdrawing consent does not affect processing already carried out, and may mean we can no longer provide some or all of the Service.</P>
               <P>To raise a concern or complaint about how we handle your data, see our Grievance Redressal section below.</P>
             </Section>
 
@@ -222,7 +222,7 @@ export default function PrivacyPage() {
               <P>If you have a complaint — for example, about a request to access, correct, or delete your data, a withdrawal of consent that was not honoured, or any other privacy concern — you may contact:</P>
               <div style={{ background: "var(--tm-surface-2)", border: "1px solid var(--tm-border-soft)", borderRadius: "var(--tm-radius)", padding: "12px 16px", marginTop: 8, fontSize: "var(--tm-fs-body)", color: "var(--tm-text-muted)", lineHeight: 1.7 }}>
                 <div><strong style={{ color: "var(--tm-text)" }}>Grievance Officer</strong>, Myro</div>
-                <div>Email: <a href="mailto:grievance@himyro.com" style={{ color: "var(--tm-interactive)" }}>grievance@himyro.com</a></div>
+                <div>Email: <a href="mailto:hello@himyro.com" style={{ color: "var(--tm-interactive)" }}>hello@himyro.com</a></div>
               </div>
               <P>We will acknowledge your complaint within <strong>twenty-four (24) hours</strong> of receipt and will resolve it within <strong>fifteen (15) days</strong>, in line with applicable Indian law. If your complaint concerns content you have asked us to remove, we will act within the timelines required by law.</P>
             </Section>

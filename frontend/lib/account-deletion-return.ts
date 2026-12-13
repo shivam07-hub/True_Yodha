@@ -1,5 +1,6 @@
 /**
- * A signed-out visit to /account/delete comes back there after sign-in.
+ * A signed-out account-deletion click on /terms#delete-account comes back there
+ * after sign-in.
  *
  * sessionStorage survives the OAuth full-page redirect. postAuthDestination
  * reads `hasAccountDeletionReturn`. There is still no caller-supplied URL.

@@ -3,6 +3,7 @@ import Link from "next/link"
 import { PublicTopNav } from "@/components/public/top-nav"
 import { PublicFooter } from "@/components/public/public-footer"
 import { Section, P, Ul, Li, Sub, tocLink, accentNum } from "../privacy/privacy-components"
+import { TermsDeleteAccountSection } from "./delete-account-section"
 
 const BASE = "https://www.himyro.com"
 
@@ -38,7 +39,7 @@ const NAV = [
   { id: "indemnity",      n: "11", title: "Indemnification" },
   { id: "security",       n: "12", title: "Data Security" },
   { id: "governing-law",  n: "13", title: "Governing Law" },
-  { id: "termination",    n: "14", title: "Termination" },
+  { id: "termination",    n: "14", title: "Termination & Deletion" },
   { id: "changes",        n: "15", title: "Changes" },
   { id: "contact",        n: "16", title: "Contact" },
 ] as const
@@ -87,7 +88,7 @@ export default function TermsPage() {
             Terms of Service
           </h1>
           <p style={{ fontSize: "var(--tm-fs-meta)", color: "var(--tm-text-muted)", margin: 0 }}>
-            Effective 4 May 2026 · Last updated 2 June 2026
+            Effective 4 May 2026 · Last updated 13 December 2026
           </p>
         </div>
       </header>
@@ -197,7 +198,7 @@ export default function TermsPage() {
               <Sub title="Cancellation &amp; Refunds" />
               <P><strong>Tokens and in-platform credits.</strong> Tokens and paid digital features are delivered and consumed immediately on purchase. For this reason, <strong>purchases of tokens are final and non-refundable</strong>, and tokens cannot be cancelled once purchased. Unused tokens are not refundable.</P>
               <P><strong>Myrology consultations.</strong> A Myrology consultation is a one-time paid human service. You may cancel and receive a <strong>full refund any time before your session is delivered</strong>. <strong>Once the consultation has been delivered, the service is complete and the fee is non-refundable</strong>, because the work has already been performed.</P>
-              <P><strong>Exceptions — always honoured.</strong> Regardless of the above, we will refund you where a refund is required by applicable law, or where you were charged in error (for example, a duplicate charge, or a payment for which the tokens or service was never delivered). For any billing concern, email us at <a href="mailto:hello@himyro.com" style={{ color: "var(--tm-interactive)" }}>hello@himyro.com</a> (or our Grievance Officer at <a href="mailto:grievance@himyro.com" style={{ color: "var(--tm-interactive)" }}>grievance@himyro.com</a>) within 7 days of the charge and we will investigate in good faith and process eligible refunds to your original payment method via Razorpay.</P>
+              <P><strong>Exceptions — always honoured.</strong> Regardless of the above, we will refund you where a refund is required by applicable law, or where you were charged in error (for example, a duplicate charge, or a payment for which the tokens or service was never delivered). For any billing concern or grievance, email us at <a href="mailto:hello@himyro.com" style={{ color: "var(--tm-interactive)" }}>hello@himyro.com</a> within 7 days of the charge and we will investigate in good faith and process eligible refunds to your original payment method via Razorpay.</P>
             </Section>
 
             <Section id="not-an-agency" n="08" title="Myro Is Not an Employer or Recruiter">
@@ -208,7 +209,7 @@ export default function TermsPage() {
               <Sub title="No guarantee of outcomes" />
               <P>Myro does not guarantee that you will receive interviews, offers, responses, or employment of any kind. Match scores, recommendations, and CV suggestions are algorithmic outputs, not promises of any outcome.</P>
               <Sub title="Operator &amp; grievance details" />
-              <P>The Service is owned and operated by Myro, made from India. Myro operates as an <strong>intermediary and aggregator</strong> that distributes job listings sourced from employers&rsquo; websites and public job boards; it is not the seller, employer, or recruiter behind any listing. For any complaint about the Service, a listing, or a payment, contact our Grievance Officer at <a href="mailto:grievance@himyro.com" style={{ color: "var(--tm-interactive)" }}>grievance@himyro.com</a>. We will acknowledge complaints within 24 hours and resolve them within 15 days, as required by applicable law.</P>
+              <P>The Service is owned and operated by Myro, made from India. Myro operates as an <strong>intermediary and aggregator</strong> that distributes job listings sourced from employers&rsquo; websites and public job boards; it is not the seller, employer, or recruiter behind any listing. For any complaint about the Service, a listing, or a payment, contact our Grievance Officer at <a href="mailto:hello@himyro.com" style={{ color: "var(--tm-interactive)" }}>hello@himyro.com</a>. We will acknowledge complaints within 24 hours and resolve them within 15 days, as required by applicable law.</P>
             </Section>
 
             <Section id="disclaimer" n="09" title="Disclaimers">
@@ -234,8 +235,9 @@ export default function TermsPage() {
               <P>These Terms are governed by the laws of India, without regard to conflict-of-law rules.</P>
             </Section>
 
-            <Section id="termination" n="14" title="Termination">
+            <Section id="termination" n="14" title="Termination &amp; Account Deletion">
               <P>You may delete your account at any time. We may suspend or terminate accounts that violate these Terms. On termination, your right to use the Service ends immediately. Sections that by their nature should survive termination (including Payments, Disclaimers, Limitation of Liability, Indemnification, and Governing Law) will survive.</P>
+              <TermsDeleteAccountSection />
             </Section>
 
             <Section id="changes" n="15" title="Changes to Terms">

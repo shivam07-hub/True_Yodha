@@ -11,8 +11,9 @@ interface PostAuthDestinationInput {
    */
   recruiterReturning: boolean
   /**
-   * They opened /account/delete with no session. Sign-in brings them back to
-   * that page, not to Jobs. Play requires the deletion URL to work from the web.
+   * They asked to delete the account while signed out (/terms#delete-account).
+   * Sign-in brings them back to that section, not to Jobs. Play requires the
+   * deletion URL to work from the web.
    */
   accountDeletionReturn: boolean
   /**
@@ -70,7 +71,7 @@ export function postAuthDestination({
   // They asked to delete the account. This beats the daily surface and a
   // brand-new signup, and loses to work already in flight (the extension
   // handshake, a dropped CV, a saved job).
-  if (accountDeletionReturn) return "/account/delete"
+  if (accountDeletionReturn) return "/terms#delete-account"
   // Partner consent just closed. The account often already exists and has
   // never uploaded; /onboarding is the one rule that keeps them on the upload
   // and sends a finished journey on to /market. Checked before firstSignup

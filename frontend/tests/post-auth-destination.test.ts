@@ -109,11 +109,11 @@ test("the destination is decided by carried intent alone", () => {
   for (const key of accepted) assert.ok(src.includes(key), `${key} is accepted but never read`)
 })
 
-test("a signed-out account deletion comes back to that page", () => {
-  assert.equal(postAuthDestination({ ...base, accountDeletionReturn: true }), "/account/delete")
+test("a signed-out account deletion comes back to the Terms deletion section", () => {
+  assert.equal(postAuthDestination({ ...base, accountDeletionReturn: true }), "/terms#delete-account")
   assert.equal(
     postAuthDestination({ ...base, accountDeletionReturn: true, firstSignup: true }),
-    "/account/delete",
+    "/terms#delete-account",
   )
   assert.equal(
     postAuthDestination({

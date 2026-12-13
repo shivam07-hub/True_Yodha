@@ -1,11 +1,18 @@
 "use client"
 
 import { useState } from "react"
+import { Button } from "@/components/ui/button"
 import { users } from "@/lib/api"
 import { forgetDeviceAuth } from "@/lib/auth/last-auth"
 import { clearSessionTokens } from "@/lib/session"
 
-export function AccountDeletionPanel({ token }: { token: string | null }) {
+export function AccountDeletionPanel({
+  token,
+  align = "end",
+}: {
+  token: string | null
+  align?: "start" | "end"
+}) {
   const [confirming, setConfirming] = useState(false)
   const [confirmation, setConfirmation] = useState("")
   const [busy, setBusy] = useState(false)
@@ -27,30 +34,22 @@ export function AccountDeletionPanel({ token }: { token: string | null }) {
       window.location.replace("/")
     } catch {
       setBusy(false)
-      setError("Deletion could not be completed. Retry, or contact grievance@himyro.com.")
+      setError("Deletion could not be completed. Retry, or contact hello@himyro.com.")
     }
   }
 
   if (!confirming) {
     return (
-      <div style={{ display: "flex", justifyContent: "flex-end", paddingTop: 12 }}>
-        <button
-          type="button"
-          onClick={() => setConfirming(true)}
-          style={{
-            border: "1px solid var(--tm-danger)",
-            borderRadius: "var(--tm-radius-sm)",
-            background: "transparent",
-            color: "var(--tm-danger)",
-            cursor: "pointer",
-            font: "inherit",
-            fontSize: "var(--tm-fs-caption)",
-            fontWeight: 600,
-            padding: "9px 14px",
-          }}
-        >
+      <div
+        style={{
+          display: "flex",
+          justifyContent: align === "start" ? "flex-start" : "flex-end",
+          paddingTop: 12,
+        }}
+      >
+        <Button type="button" variant="danger" size="sm" onClick={() => setConfirming(true)}>
           Delete account
-        </button>
+        </Button>
       </div>
     )
   }
@@ -67,7 +66,7 @@ export function AccountDeletionPanel({ token }: { token: string | null }) {
       <label htmlFor="delete-account-confirm" style={{ color: "var(--tm-text)", fontSize: "var(--tm-fs-caption)" }}>
         Type DELETE to permanently erase your account, CVs, activity, and profile.
       </label>
-      <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap", alignItems: "center" }}>
         <input
           id="delete-account-confirm"
           value={confirmation}
@@ -80,49 +79,39 @@ export function AccountDeletionPanel({ token }: { token: string | null }) {
             background: "var(--tm-surface)",
             color: "var(--tm-text)",
             font: "inherit",
-            padding: "9px 10px",
+            padding: "6px 10px",
+            height: 32,
           }}
         />
-        <button
+        <Button
           type="button"
-          disabled={busy || confirmation !== "DELETE"}
+          variant="danger"
+          size="sm"
+          loading={busy}
+          disabled={confirmation !== "DELETE"}
           onClick={() => void erase()}
-          style={{
-            border: 0,
-            borderRadius: "var(--tm-radius-sm)",
-            background: "var(--tm-danger)",
-            color: "white",
-            cursor: busy ? "wait" : "pointer",
-            font: "inherit",
-            fontSize: "var(--tm-fs-caption)",
-            fontWeight: 600,
-            opacity: busy || confirmation !== "DELETE" ? 0.45 : 1,
-            padding: "9px 14px",
-          }}
         >
           {busy ? "Deleting…" : "Erase permanently"}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           disabled={busy}
           onClick={() => {
             setConfirming(false)
             setConfirmation("")
             setError(null)
           }}
-          style={{
-            border: 0,
-            background: "transparent",
-            color: "var(--tm-text-muted)",
-            cursor: "pointer",
-            font: "inherit",
-            padding: "9px",
-          }}
         >
           Cancel
-        </button>
+        </Button>
       </div>
-      {error && <div role="alert" style={{ color: "var(--tm-danger)", fontSize: "var(--tm-fs-caption)", marginTop: 10 }}>{error}</div>}
+      {error && (
+        <div role="alert" style={{ color: "var(--tm-danger)", fontSize: "var(--tm-fs-caption)", marginTop: 10 }}>
+          {error}
+        </div>
+      )}
     </div>
   )
 }

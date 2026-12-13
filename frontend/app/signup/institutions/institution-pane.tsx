@@ -155,7 +155,7 @@ export function InstitutionPane() {
                 <div className="es-success-row"><span className="es-n">3</span><span><strong>Your batch report</strong> — and an honest verdict on whether this is worth your time.</span></div>
               </div>
             </div>
-            <p className="es-alt-cta">Need to update your application? <a href="mailto:edu@himyro.com">Email our edu lead →</a></p>
+            <p className="es-alt-cta">Need to update your application? <a href="mailto:hello@himyro.com">Email hello@himyro.com →</a></p>
           </>
         ) : (
           <>

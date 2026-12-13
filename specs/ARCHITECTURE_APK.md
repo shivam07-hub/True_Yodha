@@ -186,22 +186,9 @@ Fix all removed it. The save was intercepted and did not reach the server.
 
 ### S8 · A web link for deleting an account
 
-Play requires a web page where people can ask for deletion without the app. Add
-a public `/account/delete` page:
+Play requires a web page where people can ask for deletion without the app.
 
-- It says what is deleted and how.
-- Signed in, it opens the existing Account deletion panel.
-- Signed out, it goes to sign in and comes back.
-
-Link it from `/privacy`, and add it to `site-routes.ts` so `check:reach` passes.
-
-**Built 2026-11-08.** `/account/delete` says what is deleted and how, and opens
-the existing deletion panel once there is a session. Signed out, it goes to
-sign-in and the carried return brings them back. Linked from Privacy and the
-legal footer. Met by `frontend/tests/account-delete.test.ts` and
-`frontend/tests/post-auth-destination.test.ts`. At 375px a signed-out open
-landed on "Welcome back" and, after sign-in, on the deletion page. The erase
-control was not pressed.
+**Built 2026-11-08 · Consolidated into Terms 2026-12-13.** Account deletion lives in Terms of Service Section 14 (`/terms#delete-account`), with `/account/delete` permanently redirecting (308) to `/terms#delete-account` in `next.config.mjs`. Section 14 states what is deleted and how, lists `hello@himyro.com` as the single contact email, renders `<AccountDeletionPanel>` inline when signed in, and renders "Sign in to delete account" when signed out (carrying the return back to `/terms#delete-account` after login). Linked from Privacy §06. Met by `frontend/tests/account-delete.test.tsx` and `frontend/tests/post-auth-destination.test.ts` (verified desktop 1280×800 + mobile 375×812 on 2026-12-13).
 
 ### S9 · The wrapper
 
@@ -281,7 +268,7 @@ voided purchase reverses the grant.
    SHA-256.
 4. **The phone gate:** you plus 3 golden-list users, from the internal-test link.
 5. **Store listing:** screenshots, description, privacy URL (`/privacy`), deletion
-   URL (`/account/delete`), data-safety form, content rating. Then production.
+   URL (`/terms#delete-account`, with `/account/delete` 308-redirecting there), data-safety form, content rating. Then production.
 6. **Phase 2:** create `apply_pack` at ₹199 in Play Console, and a service account
    with Play Developer API access, its key set on Railway by you.
 
