@@ -3,37 +3,12 @@
 Trusted Web Activity wrapper of the PWA (himyro.com), for Play Store. Path A
 per CLAUDE.md backlog #9 (TWA over full native rewrite).
 
-## State (2026-07-23)
+## State (2026-12-13)
 
-- `manifest.webmanifest`, service worker, offline shell, maskable icon —
-  live on `main` (himyro.com), verified reachable.
-- `frontend/public/.well-known/assetlinks.json` — **filled with the real
-  upload-key SHA-256**, committed. Verify live at
-  `https://www.himyro.com/.well-known/assetlinks.json` after this reaches
-  `main` (currently on `Develop` only — needs the usual main merge).
-- `twa-manifest.json` (this dir) — hand-authored bubblewrap config, derived
-  from the live manifest. `bubblewrap init`'s interactive wizard is broken
-  under piped/non-tty stdin on Node 24 (inquirer `ERR_USE_AFTER_CLOSE`) —
-  don't fight it, this file replaces what `init` would have generated.
-- **Upload keystore generated via `keytool` directly** (bypasses the same
-  broken wizard). NOT committed here — secrets never go in git.
-
-## ⚠️ Keystore handoff — action needed
-
-Keystore + passwords are sitting in the sandbox scratchpad for this session
-only (ephemeral, gets cleaned up):
-
-```
-himyro-upload.keystore
-himyro-upload.keystore.passwords.txt
-```
-
-**Move both to a password manager (1Password/etc) immediately, then delete
-the plaintext passwords file.** Details:
-- alias: `himyro-upload`
-- type: PKCS12, RSA 2048, valid 25y
-- SHA-256 (already in assetlinks.json + twa-manifest.json):
-  `DD:11:DD:0B:56:2F:47:D8:7F:DD:F8:AC:3D:4E:DB:CD:7E:30:15:FA:F2:F8:7D:98:D0:D3:D4:D7:D4:78:E7:56`
+- `manifest.webmanifest`, service worker, offline shell, maskable icon — live on `main` (`himyro.com`), verified reachable.
+- `frontend/public/.well-known/assetlinks.json` — filled with the permanent upload-key SHA-256 (`E9:55:DD:82:49:69:E4:82:99:F4:EE:01:2A:27:40:72:B0:53:7E:A5:26:DB:DD:07:2C:71:62:47:44:CF:66:5C`).
+- `twa-manifest.json` — Bubblewrap config with `"startUrl": "/market?shell=android"`, package `com.himyro.app`.
+- Permanent upload keystore stored offline (outside git) at `~/Myro-local/android/himyro-upload.keystore` (`chmod 600`; alias `himyro-upload`, PKCS12 RSA 2048, valid 25y). Back up to your password manager!
 
 Play Console uses **Play App Signing** — this is only the *upload* key, not
 Google's app-signing key. If it's ever lost, Google support can reset it;

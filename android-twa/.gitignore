@@ -1,0 +1,15 @@
+*.keystore
+*.jks
+*.aab
+*.apk
+*.idsig
+app/
+gradle/
+gradlew
+gradlew.bat
+build.gradle
+settings.gradle
+local.properties
+.gradle/
+build/
+assetlinks.json
