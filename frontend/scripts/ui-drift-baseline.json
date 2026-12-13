@@ -23,5 +23,6 @@
   "oneHomeMonospace": 0,
   "oneHomeSpacedCaps": 0,
   "monospaceFont": 345,
-  "spacedCaps": 445
+  "spacedCaps": 445,
+  "sourceGrepTestFiles": 47
 }

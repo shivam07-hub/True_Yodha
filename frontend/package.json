@@ -10,7 +10,7 @@
     "validate:env": "node scripts/validate-runtime-env.mjs",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/*.test.ts tests/*.test.mjs && TSX_TSCONFIG_PATH=tsconfig.test.json tsx --test tests/*.test.tsx",
+    "test": "tsx --import ./tests/css-noop-loader.mjs --test tests/*.test.ts tests/*.test.mjs && TSX_TSCONFIG_PATH=tsconfig.test.json tsx --import ./tests/css-noop-loader.mjs --test tests/*.test.tsx",
     "check:ui-drift": "node scripts/ui-drift-guard.mjs",
     "check:reach": "node scripts/reach-guard.mjs",
     "test:contracts": "tsx --test tests/transport.test.ts",

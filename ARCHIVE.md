@@ -10,6 +10,7 @@
 
 - Deleted Railway cron service `job-listing-verifier` (`62b216d5`) and removed `dead_man:listing_verifier` from `/health` and the daily Notice closer (Shivam, 2026-12-13). Live 30d data proved scraper `source_missing` already accounts for 90.7% of listing closures, and over 11 days without the cron the on-demand user Intent Gate (`app/services/job_liveness.py`) measured 97.9% live (184 live / 4 closed). On-demand Intent Gate stays active.
 - Fixed Windows path separator normalization in `frontend/scripts/ui-drift-guard.mjs` (`#362`, Ashwani) so `check:ui-drift` matches `/` `include`/`exclude` rules on Windows.
+- Enforced ADR-0028 Rule 1 in CI (`sourceGrepTestFiles` ratchet in `frontend/scripts/ui-drift-guard.mjs`, locked at 47) and added `frontend/tests/css-noop-loader.mjs` to `npm test` so React components with `.css` imports render directly in Node tests.
 
 ## 2026-12-13 — Backlog condensed by click-click-click loop + Revenue Operator added
 

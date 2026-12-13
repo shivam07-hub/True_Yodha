@@ -449,6 +449,27 @@ const METRICS = [
     mode: "max",
     hint: "Use <Link> from next/link for an in-app route — it keeps the app alive and the click costs a render, not a reload. A raw <a> is correct only when it leaves the app, opens a new tab, or downloads a file.",
   },
+  {
+    name: "sourceGrepTestFiles",
+    dirs: ["tests"],
+    exts: [".ts", ".tsx", ".mjs", ".js"],
+    exclude: [
+      // Repo-wide static guards explicitly permitted by ADR-0028 Rule 1:
+      "tests/security-policy.test.ts",
+      "tests/runtime-env.test.mjs",
+      "tests/privacy-storage-contract.test.mjs",
+      "tests/route-error-boundaries.test.mjs",
+      "tests/stylesheet-loading.test.ts",
+    ],
+    transform: stripComments,
+    // ADR-0028 Rule 1: tests execute through a module's interface (function
+    // call or renderToStaticMarkup), never via fs.readFileSync source greps.
+    // Counts files (0 or 1 per file) so zero new source-grep tests can land
+    // while legacy files ratchet down to 0.
+    count: (src) => (/\breadFileSync\b/.test(src) ? 1 : 0),
+    mode: "max",
+    hint: "ADR-0028 Rule 1: test through the module's interface (function call or renderToStaticMarkup), not fs.readFileSync source greps. CSS imports are stubbed automatically by tests/css-noop-loader.mjs. Golden examples: tests/account-delete.test.tsx and tests/cv-replace-door.test.tsx.",
+  },
 ]
 
 function walk(dir, exts, acc) {
@@ -471,7 +492,7 @@ function walk(dir, exts, acc) {
 function countMetric(metric) {
   const files = metric.file
     ? [join(ROOT, metric.file)]
-    : SRC_DIRS.flatMap((d) => walk(join(ROOT, d), metric.exts, []))
+    : (metric.dirs ?? SRC_DIRS).flatMap((d) => walk(join(ROOT, d), metric.exts, []))
   let total = 0
   const offenders = []
   for (const f of files) {
