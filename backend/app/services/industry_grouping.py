@@ -1,15 +1,16 @@
-"""Canonical Company Industry Module — one truth for sector & broad industry group.
+"""Canonical Company Industry Module — ONE vocabulary, ONE interface.
 
 Myro tracks 14 canonical India-market sectors on `companies.industry`
-(`CANONICAL_INDUSTRIES`), which roll up cleanly into 10 broad display groups
-(`CANONICAL_INDUSTRY_GROUPS`). A BEFORE INSERT/UPDATE trigger on `jobs`
-(`inherit_company_industry`, migration `20261213180000`) inherits
-`companies.industry` whenever a scraped posting arrives without one and stamps
-both `jobs.industry` and `jobs.industry_group`.
+(`CANONICAL_INDUSTRIES`). A `BEFORE INSERT OR UPDATE` trigger on `jobs`
+(`private.inherit_company_industry`, migrations `20261213180000` /
+`20261213190000`) inherits `companies.industry` whenever a scraped posting
+arrives without one and writes that single canonical sector to both
+`jobs.industry` and `jobs.industry_group`.
 
-One Module, two questions:
-- `canonical_industry(raw)` -> one of the 14 canonical sectors (or None for blank/"unknown")
-- `normalize_industry_group(industry_group, industry)` -> one of the 10 broad groups
+Interface:
+- `CANONICAL_INDUSTRIES`: the 14 canonical sectors.
+- `canonical_industry(*candidates)`: resolves the first non-empty,
+  non-`"unknown"` input into one of the 14 canonical sectors (or `None`).
 """
 
 from __future__ import annotations
@@ -32,26 +33,6 @@ CANONICAL_INDUSTRIES: tuple[str, ...] = (
     "Media & Telecom",
     "Diversified",
 )
-
-CANONICAL_INDUSTRY_GROUPS: tuple[str, ...] = (
-    "BFSI",
-    "Consulting & Professional Services",
-    "Consumer & Retail",
-    "Diversified",
-    "Energy & Resources",
-    "Healthcare & Life Sciences",
-    "Logistics & Supply Chain",
-    "Manufacturing & Industrial",
-    "Media & Telecom",
-    "Technology",
-)
-
-_SECTOR_TO_GROUP: dict[str, str] = {
-    "IT Services": "Technology",
-    "Semiconductors": "Technology",
-    "Fintech": "BFSI",
-    "Automotive": "Manufacturing & Industrial",
-}
 
 
 def _norm(value: str | None) -> str:
@@ -150,12 +131,7 @@ _SECTOR_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 
 
-def canonical_industry(raw: str | None) -> str | None:
-    """Normalize a raw industry string into one of the 14 canonical sectors.
-
-    Returns None for missing, blank, or `"unknown"` values. Mirrors SQL
-    `public.canonical_industry(text)`.
-    """
+def _resolve_one(raw: str | None) -> str | None:
     value = _norm(raw)
     if not value or value == "unknown":
         return None
@@ -167,25 +143,13 @@ def canonical_industry(raw: str | None) -> str | None:
     return "Diversified"
 
 
-def industry_group_for(sector: str | None) -> str | None:
-    """Roll one of the 14 canonical sectors (or any raw string) into the 10 broad groups."""
-    canon = canonical_industry(sector)
-    if canon is None:
-        return None
-    return _SECTOR_TO_GROUP.get(canon, canon)
+def canonical_industry(*candidates: str | None) -> str | None:
+    """Resolve the first non-empty, non-unknown candidate into one of the 14 canonical sectors.
 
-
-def normalize_industry_group(
-    industry_group: str | None,
-    industry: str | None,
-) -> str | None:
-    """Resolve the 10-way broad industry group, preferring an explicit group if present."""
-    group_norm = _norm(industry_group)
-    if group_norm:
-        for canonical in CANONICAL_INDUSTRY_GROUPS:
-            if group_norm == canonical.lower():
-                return canonical
-        resolved = industry_group_for(industry_group)
+    Mirrors SQL `public.canonical_industry(text)`.
+    """
+    for raw in candidates:
+        resolved = _resolve_one(raw)
         if resolved is not None:
             return resolved
-    return industry_group_for(industry)
+    return None

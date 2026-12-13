@@ -19,7 +19,7 @@ from app.repositories.candidate_jobs import fetch_candidate_jobs
 from app.repositories.job_skills_read_model import fetch_all_rows, fetch_job_skill_rows, fetch_job_skill_rows_for_ids, group_job_skill_rows
 from app.services import job_importer, shared_cache, skill_floor
 from app.services.background import debounce
-from app.services.industry_grouping import normalize_industry_group
+from app.services.industry_grouping import canonical_industry
 from app.services.job_history import attach_jobs
 from app.services.landing_roles import (
     LANDING_ROLES_VERSION,
@@ -566,7 +566,7 @@ class MarketAnalyticsCompiler:
 
         for row in rows:
             company = (row.get("company_name") or "").strip()
-            industry = normalize_industry_group(row.get("industry_group"), row.get("industry"))
+            industry = canonical_industry(row.get("industry"), row.get("industry_group"))
             role = (row.get("role_domain") or "").strip()
             family = (row.get("role_family") or "").strip()
             location_city = (row.get("location_city") or "").strip()
