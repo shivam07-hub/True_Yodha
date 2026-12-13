@@ -331,7 +331,7 @@ def test_get_market_analytics_groups_industries_and_exposes_roles() -> None:
     assert result.total_companies == 3
     assert result.total_industries == 3
     assert {item.name for item in result.by_industry} == {
-        "Technology",
+        "IT Services",
         "BFSI",
         "Healthcare & Life Sciences",
     }
@@ -340,8 +340,8 @@ def test_get_market_analytics_groups_industries_and_exposes_roles() -> None:
         "Finance",
         "Research & Science",
     }
-    assert result.industry_roles["Technology"][0].name == "Software Engineering"
-    assert result.industry_roles["Technology"][0].count == 1
+    assert result.industry_roles["IT Services"][0].name == "Software Engineering"
+    assert result.industry_roles["IT Services"][0].count == 1
 
 
 def test_get_market_analytics_passes_role_filter_to_repository() -> None:

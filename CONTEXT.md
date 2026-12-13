@@ -370,14 +370,14 @@ looser key: a wrong merge closes real listings, a missed one only splits a page.
   either fold is spelled again.
 - **Company Industry (built 2026-12-13, Option A):** `companies.industry` is the
   single canonical source of truth for an employer's sector, locked to 14
-  India-market sectors (`industry_grouping.CANONICAL_INDUSTRIES` / SQL
-  `public.canonical_industry(text)`), rolling up cleanly into 10 broad groups
-  (`CANONICAL_INDUSTRY_GROUPS` / `public.canonical_industry_group(text)`). A
-  `BEFORE INSERT OR UPDATE` trigger (`private.inherit_company_industry` on
-  `jobs`, migration `20261213180000`) inherits `companies.industry` whenever a
-  scraped job lands without one and normalizes `jobs.industry` +
-  `jobs.industry_group` before `prepare_job_embedding` runs. `skill_gate`
-  unions allowed L1 domains by `canonical_industry()`.
+  India-market sectors (`industry_grouping.CANONICAL_INDUSTRIES` +
+  `canonical_industry(*candidates)` / SQL `public.canonical_industry(text)`).
+  There is no separate 10-group rollup: the `BEFORE INSERT OR UPDATE` trigger
+  (`private.inherit_company_industry` on `jobs`, migrations `20261213180000` /
+  `20261213190000`) inherits `companies.industry` whenever a scraped job lands
+  without one and stamps that same canonical sector onto both `jobs.industry`
+  and `jobs.industry_group` before `prepare_job_embedding` runs. `skill_gate`
+  unions allowed Lightcast L1 domains by `canonical_industry()`.
 - The scraper fetches a company's jobs by `company_id` and closes what a complete
   run did not see. A wrong id is a wrong close, not a wrong label.
 - Read surfaces (directory, pulse, Company CV Thread, the Following-only filter)

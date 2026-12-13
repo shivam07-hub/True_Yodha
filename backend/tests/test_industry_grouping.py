@@ -1,75 +1,59 @@
-"""Interface tests for the Canonical Company Industry Module (Option A — 14 sectors)."""
+"""Interface tests for the single Canonical Company Industry Module (14 sectors)."""
 
 from __future__ import annotations
 
 import pytest
 
 from app.services import skill_gate
-from app.services.industry_grouping import (
-    CANONICAL_INDUSTRIES,
-    CANONICAL_INDUSTRY_GROUPS,
-    canonical_industry,
-    industry_group_for,
-    normalize_industry_group,
-)
+from app.services.industry_grouping import CANONICAL_INDUSTRIES, canonical_industry
 
 NOTICE_CAUSE_KEY = "disagreement:industry"
 
 
-def test_prefers_explicit_industry_group_when_present() -> None:
-    assert normalize_industry_group("Technology", "BFSI") == "Technology"
+def test_resolves_first_non_empty_candidate_in_order() -> None:
+    assert canonical_industry("Technology", "BFSI") == "Technology"
+    assert canonical_industry(None, "unknown", "Banking / Financial Services") == "BFSI"
+    assert canonical_industry(None, "Pharmaceutical / Life Sciences") == "Healthcare & Life Sciences"
 
 
-def test_derives_group_from_raw_industry_when_group_missing() -> None:
-    assert normalize_industry_group(None, "IT Services & Consulting") == "Technology"
-    assert normalize_industry_group(None, "Banking / Financial Services") == "BFSI"
-    assert normalize_industry_group(None, "Pharmaceutical / Life Sciences") == "Healthcare & Life Sciences"
-
-
-def test_defaults_to_diversified_for_unknown_industry_text() -> None:
-    assert normalize_industry_group(None, "Something Totally New") == "Diversified"
-
-
-def test_returns_none_when_both_values_missing() -> None:
-    assert normalize_industry_group(None, None) is None
+def test_defaults_to_diversified_for_unrecognised_text_and_none_for_missing() -> None:
+    assert canonical_industry("Something Totally New") == "Diversified"
     assert canonical_industry(None) is None
     assert canonical_industry("unknown") is None
-    assert canonical_industry("  ") is None
+    assert canonical_industry("  ", None) is None
 
 
 @pytest.mark.parametrize(
-    ("raw", "expected_sector", "expected_group"),
+    ("raw", "expected_sector"),
     [
-        ("IT Services", "IT Services", "Technology"),
-        ("Semiconductors", "Semiconductors", "Technology"),
-        ("Fintech", "Fintech", "BFSI"),
-        ("Automotive", "Automotive", "Manufacturing & Industrial"),
-        ("Engineering & Industrial", "Manufacturing & Industrial", "Manufacturing & Industrial"),
-        ("Engineering & Infrastructure", "Manufacturing & Industrial", "Manufacturing & Industrial"),
-        ("Energy & Industrial", "Energy & Resources", "Energy & Resources"),
-        ("E-commerce", "Consumer & Retail", "Consumer & Retail"),
-        ("E-commerce & Technology", "Technology", "Technology"),
-        ("Consulting", "Consulting & Professional Services", "Consulting & Professional Services"),
-        ("Pharmaceutical", "Healthcare & Life Sciences", "Healthcare & Life Sciences"),
-        ("Consumer Health", "Healthcare & Life Sciences", "Healthcare & Life Sciences"),
-        ("Cybersecurity", "Technology", "Technology"),
-        ("Shipping & Logistics", "Logistics & Supply Chain", "Logistics & Supply Chain"),
-        ("Telecommunications", "Media & Telecom", "Media & Telecom"),
+        ("IT Services", "IT Services"),
+        ("IT Services & Consulting", "IT Services"),
+        ("Semiconductors", "Semiconductors"),
+        ("Fintech", "Fintech"),
+        ("Automotive", "Automotive"),
+        ("Engineering & Industrial", "Manufacturing & Industrial"),
+        ("Engineering & Infrastructure", "Manufacturing & Industrial"),
+        ("Energy & Industrial", "Energy & Resources"),
+        ("E-commerce", "Consumer & Retail"),
+        ("E-commerce & Technology", "Technology"),
+        ("Consulting", "Consulting & Professional Services"),
+        ("Pharmaceutical", "Healthcare & Life Sciences"),
+        ("Consumer Health", "Healthcare & Life Sciences"),
+        ("Cybersecurity", "Technology"),
+        ("Shipping & Logistics", "Logistics & Supply Chain"),
+        ("Telecommunications", "Media & Telecom"),
     ],
 )
-def test_canonical_industry_maps_messy_strings_into_14_sectors_and_10_groups(
-    raw: str, expected_sector: str, expected_group: str
+def test_canonical_industry_maps_messy_strings_into_14_sectors(
+    raw: str, expected_sector: str
 ) -> None:
     assert canonical_industry(raw) == expected_sector
     assert expected_sector in CANONICAL_INDUSTRIES
-    assert industry_group_for(expected_sector) == expected_group
-    assert expected_group in CANONICAL_INDUSTRY_GROUPS
 
 
 def test_every_canonical_sector_resolves_in_skill_gate_without_missing_domains() -> None:
     assert len(CANONICAL_INDUSTRIES) == 14
     for sector in CANONICAL_INDUSTRIES:
         assert canonical_industry(sector) == sector
-        assert industry_group_for(sector) in CANONICAL_INDUSTRY_GROUPS
         allowed = skill_gate._allowed_l1(sector, None)
         assert allowed is not None and len(allowed) > 0, f"skill_gate missing domains for {sector}"
