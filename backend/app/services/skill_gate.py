@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Literal
 
 from app.services import role_function
+from app.services.industry_grouping import canonical_industry
 
 VOCAB_FILE = Path(__file__).with_name("skill_gate_vocab.json")
 
@@ -128,7 +129,12 @@ def _is_generic(candidate: Candidate) -> bool:
 def _allowed_l1(industry: str | None, function: str | None) -> frozenset[str] | None:
     """The union of what the industry and the function hire for. An industry
     the table does not know (including "unknown") adds nothing."""
-    from_industry = _industry_l1().get(industry or "")
+    table = _industry_l1()
+    from_industry = table.get(industry or "")
+    if from_industry is None and industry:
+        canon = canonical_industry(industry)
+        if canon:
+            from_industry = table.get(canon)
     from_function = _function_l1().get(function or "")
     if from_industry is None and from_function is None:
         return None
@@ -146,7 +152,13 @@ def _vocab() -> dict[str, object]:
 def _industry_l1() -> dict[str, frozenset[str]]:
     rows = _vocab()["industries"]
     assert isinstance(rows, dict)
-    return {name: frozenset(domains) for name, domains in rows.items()}
+    by_name: dict[str, set[str]] = {}
+    for name, domains in rows.items():
+        by_name.setdefault(name, set()).update(domains)
+        canon = canonical_industry(name)
+        if canon:
+            by_name.setdefault(canon, set()).update(domains)
+    return {name: frozenset(domains) for name, domains in by_name.items()}
 
 
 @lru_cache(maxsize=1)
