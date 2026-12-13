@@ -19,6 +19,9 @@ class MemoryNoticeStore:
     def put(self, row: NoticeRecord) -> None:
         self._rows[row.cause_key] = row
 
+    def delete(self, cause_key: str) -> None:
+        self._rows.pop(cause_key, None)
+
     def list_all(self) -> tuple[NoticeRecord, ...]:
         return tuple(self._rows.values())
 

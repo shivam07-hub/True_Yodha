@@ -415,30 +415,9 @@ class ScoresRepository:
             return {}
 
         skill_ids = sorted(id_to_key)
-        try:
-            rows = self._db.rpc(
-                "count_job_demand_for_skills", {"p_skill_ids": skill_ids}
-            ).execute().data or []
-        except APIError as exc:
-            logger.warning(
-                "metric scoring.demand_rpc_fallback skills=%d exc=%s",
-                len(skill_ids), exc.__class__.__name__,
-            )
-            rows = fetch_all_rows(
-                self._db,
-                table="job_skills",
-                columns="skill_id, is_primary",
-                query_builder=lambda q, _ids=skill_ids: q.in_("skill_id", _ids),
-            )
-            weighted = {skill_id: 0 for skill_id in skill_ids}
-            for row in rows:
-                try:
-                    skill_id = int(row.get("skill_id"))
-                except (TypeError, ValueError):
-                    continue
-                if skill_id in weighted:
-                    weighted[skill_id] += 2 if row.get("is_primary") else 1
-            return {id_to_key[skill_id]: demand for skill_id, demand in weighted.items()}
+        rows = self._db.rpc(
+            "count_job_demand_for_skills", {"p_skill_ids": skill_ids}
+        ).execute().data or []
 
         demand: dict[str, int] = {}
         for row in rows:

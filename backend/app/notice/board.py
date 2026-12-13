@@ -23,8 +23,19 @@ _CAPACITY_BLOCKED = "Overload Policy / paid compute gate"
 #: window (168h).
 RECOVERY_HELD = timedelta(days=7)
 
+#: Any non-closed Notice silent for longer than this window is pruned from the
+#: active board so resolved or deleted call sites do not bloat the digest.
+QUIET_EXPIRY = timedelta(days=7)
+
+
+def _is_error(row: NoticeRecord) -> bool:
+    """True for failures (500s, worker errors, dead-men, disagreements, named timeouts);
+    False for slowness (slow_200) and blocked backpressure."""
+    return row.cause_class != "slow_200" and row.status != "blocked"
+
+
 def _blocked_band(count: int) -> int:
-    """Highest power of two at or below count. A blocked row mails when this changes."""
+    """Highest power of two at or below count. Slowness/blocked rows mail when this changes."""
     if count <= 0:
         return 0
     return 1 << (count.bit_length() - 1)
@@ -33,15 +44,15 @@ def _blocked_band(count: int) -> int:
 def _open_set_fingerprint(rows: tuple[NoticeRecord, ...]) -> str:
     """Identity of what the operator needs to hear about.
 
-    An open cause includes its count, so another user hitting the same bug is
-    news. A blocked cause includes only the power-of-two band, so the paid
-    compute gate does not page every day it ticks, and does page when it
-    doubles.     Dead-man probes do not reach this: a repeat probe refreshes
-    last_seen_at and leaves the count alone.
+    An active error includes its exact count, so another user hitting the same
+    failure is news. Slowness (`slow_200`) and `blocked` backpressure rows
+    include only the power-of-two band, so routine Micro latency does not page
+    every morning it ticks, and does page when it doubles (or on Monday).
+    Dead-man probes refresh last_seen_at and leave the count alone.
     """
     parts: list[str] = []
     for row in rows:
-        if row.status == "blocked":
+        if not _is_error(row):
             parts.append(f"{row.cause_key}:{row.status}:x{_blocked_band(row.occurrence_count)}")
         else:
             parts.append(f"{row.cause_key}:{row.status}:n={row.occurrence_count}")
@@ -52,6 +63,7 @@ _PRIORITY = ("failed-close", "open", "open-on-prod", "blocked")
 _SETTLEABLE = frozenset(
     {
         "unhandled_500",
+        "capacity_503",
         "work_lane",
         "upload_guarantee",
         "dead_man",
@@ -104,31 +116,20 @@ class NoticeBook:
         now: datetime,
         rows: tuple[NoticeRecord, ...],
         closed: list[str],
+        retired_quiet: list[str],
     ) -> bool:
         """Send only when something moved — plus a Monday heartbeat.
 
-        The digest went out every day whether or not anything had changed. Most
-        of those said the same thing as yesterday, and a mail that is usually
-        noise is a mail nobody opens on the day it matters.
-
-        "Moved" is the open set plus the counts that mean a person was hurt
-        again. An open cause mails when its count changes. A blocked cause
-        mails when its count doubles. A dead-man probe does neither: it
-        refreshes last_seen_at and leaves the count alone, so a belt that is
-        still dead does not page every five minutes.
-
-        Monday always sends, so a quiet week still proves the Action is alive —
-        silence from a working system and silence from a dead one must not look
-        the same. That is the same rule the belts themselves are built on.
+        Errors mail on any new occurrence; slowness and blocked backpressure
+        mail only when their count doubles. Quiet expiries and closes are
+        always news. Monday always sends so a quiet week still proves the
+        closer is alive.
         """
-        if closed:
-            return True                      # a close is always news
+        if closed or retired_quiet:
+            return True
         if now.weekday() == 0:
-            return True                      # Monday heartbeat, open or not
+            return True
         if not rows:
-            # Nothing open and nothing closed. The Monday heartbeat above is
-            # what proves the Action is alive; a daily "no open Notices" does
-            # not, it just spends the reader's attention.
             return False
         try:
             last = self._store.last_digest_fingerprint()
@@ -138,8 +139,9 @@ class NoticeBook:
         return _open_set_fingerprint(rows) != last
 
     def settle(self, proofs: list[CloseProof] | tuple[CloseProof, ...] = ()) -> Digest:
-        """Apply class-2 proofs, then one digest. Git is a caller (on_main)."""
+        """Apply proofs, prune quiet zombies (>7d silent), then emit one digest."""
         closed: list[str] = []
+        retired_quiet: list[str] = []
         now = self._clock.now()
         by_key: dict[str, list[CloseProof]] = {}
         for proof in proofs:
@@ -171,11 +173,15 @@ class NoticeBook:
             )
             if next_status == "closed":
                 closed.append(row.cause_key)
+        for row in self._store.list_not_closed():
+            if now - row.last_seen_at > QUIET_EXPIRY:
+                self._store.delete(row.cause_key)
+                retired_quiet.append(row.cause_key)
         rows = self._ordered(self._store.list_not_closed())
-        text = _digest_text(now, rows, tuple(closed))
+        text = _digest_text(now, rows, tuple(closed), tuple(retired_quiet))
         informed = False
         had_recipient = self._mailer is not None
-        if self._mailer is not None and self._worth_sending(now, rows, closed):
+        if self._mailer is not None and self._worth_sending(now, rows, closed, retired_quiet):
             informed = bool(
                 self._mailer.send(
                     subject=f"Myro Notice digest ({now.date().isoformat()})",
@@ -197,6 +203,7 @@ class NoticeBook:
             closed_this_run=tuple(closed),
             informed=informed,
             had_recipient=had_recipient,
+            retired_quiet=tuple(retired_quiet),
         )
 
     def _record(self, sighting: Sighting) -> None:
@@ -314,23 +321,39 @@ def _opening(sighting: Sighting) -> tuple[Status, str | None]:
     return "open", None
 
 
+def _format_row(row: NoticeRecord) -> str:
+    seen = row.last_seen_at.date().isoformat()
+    tail = f" last={row.last_method} {row.last_path}".rstrip()
+    return f"  {row.status} {row.cause_key} n={row.occurrence_count} seen={seen}{tail}"
+
+
 def _digest_text(
     as_of: datetime,
     rows: tuple[NoticeRecord, ...],
     closed: tuple[str, ...],
+    retired_quiet: tuple[str, ...] = (),
 ) -> str:
     lines = [f"as_of={as_of.isoformat()}", ""]
     if closed:
         lines.append("closed this run:")
         lines.extend(f"  {key}" for key in closed)
         lines.append("")
+    if retired_quiet:
+        lines.append("retired (quiet >7d):")
+        lines.extend(f"  {key}" for key in retired_quiet)
+        lines.append("")
     if not rows:
         lines.append("no open Notices.")
         return "\n".join(lines)
-    lines.append("still open:")
-    for row in rows:
-        lines.append(
-            f"  {row.status} {row.cause_key} n={row.occurrence_count}"
-            f" last={row.last_method} {row.last_path}".rstrip()
-        )
+    errors = [row for row in rows if _is_error(row)]
+    slowness = [row for row in rows if not _is_error(row)]
+    if errors:
+        lines.append("errors (action required):")
+        lines.extend(_format_row(row) for row in errors)
+    else:
+        lines.append("errors (action required): none")
+    if slowness:
+        lines.append("")
+        lines.append("slowness / backpressure:")
+        lines.extend(_format_row(row) for row in slowness)
     return "\n".join(lines)

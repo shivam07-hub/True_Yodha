@@ -207,3 +207,4 @@ class Digest:
     closed_this_run: tuple[str, ...]
     informed: bool
     had_recipient: bool
+    retired_quiet: tuple[str, ...] = ()

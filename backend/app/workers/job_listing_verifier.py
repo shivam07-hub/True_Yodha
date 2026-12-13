@@ -223,10 +223,14 @@ def _alert_on_unproductive_sweep(targets: list, counts: dict[str, int]) -> None:
 
 
 async def run() -> None:
-    # Best-effort cron sweep: a terminal failure (e.g. a real Supabase outage
-    # outlasting the in-repo transient retries) must NOT crash-loop the service.
-    # Log a loud metric — the alert hook — and exit cleanly; the next scheduled
-    # tick retries against fresh upstream state.
+    # Configuration errors (missing/empty SUPABASE_URL or service key) MUST fail
+    # fast with non-zero exit so Railway marks the cron failed instead of masking
+    # a dead belt behind exit-0 [SUCCESS] runs.
+    from app.config import settings
+
+    settings.validate_worker_configuration(require_redis=False)
+    # Best-effort cron sweep: a transient upstream outage must NOT crash-loop
+    # the service. Log a loud metric and exit cleanly; the next tick retries.
     try:
         await _sweep()
     except Exception:  # noqa: BLE001 — terminal fallback for a best-effort sweep

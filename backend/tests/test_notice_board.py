@@ -424,6 +424,77 @@ def test_settle_closes_dead_man_by_cause_key() -> None:
     assert book.snapshot()[0].status == "closed"
 
 
+def test_named_timeout_is_settleable_by_proof() -> None:
+    import httpx
+
+    book = NoticeBook.testing()
+
+    def _job_demand_counts() -> None:
+        raise httpx.ReadTimeout("timed out")
+
+    try:
+        _job_demand_counts()
+    except httpx.ReadTimeout as exc:
+        book.observe(
+            Sighting.upstream_timeout(
+                correlation_id="d", method="GET", path="/jobs/my-skills/demand", exc=exc
+            )
+        )
+
+    key = book.snapshot()[0].cause_key
+    digest = book.settle([
+        CloseProof(
+            cause_key=key,
+            test_nodeid="tests/test_notice_close_demand_counts.py::NOTICE_CAUSE_KEY",
+            sha="abc123",
+            on_main=True,
+        )
+    ])
+    assert digest.closed_this_run == (key,)
+    assert book.snapshot()[0].status == "closed"
+
+
+def test_quiet_notices_older_than_seven_days_are_pruned() -> None:
+    clock = FrozenClock(datetime(2026, 12, 1, 2, 30, tzinfo=timezone.utc))
+    store = MemoryNoticeStore()
+    book = NoticeBook(store=store, clock=clock, persist=True)
+    book.observe(Sighting.work_lane(job_type="story_ingest", terminal_class="TransientJobError"))
+
+    clock.advance(timedelta(days=8))
+    book.observe(Sighting.dead_man(belt="listing_verifier"))
+
+    digest = book.settle([])
+    assert digest.retired_quiet == ("work_lane:story_ingest:TransientJobError",)
+    assert [row.cause_key for row in book.snapshot()] == ["dead_man:listing_verifier"]
+
+
+def test_digest_separates_errors_from_slowness() -> None:
+    from app.notice.mailer import RecordingMailer
+
+    clock = FrozenClock(datetime(2026, 12, 13, 2, 30, tzinfo=timezone.utc))
+    mailer = RecordingMailer()
+    book = NoticeBook(store=MemoryNoticeStore(), clock=clock, persist=True, mailer=mailer)
+    book.observe(Sighting.dead_man(belt="listing_verifier"))
+    book.observe(
+        Sighting.slow_read(
+            file="app/repositories/jobs.py",
+            function="fetch_company_jobs_page",
+            method="GET",
+            path="/companies/Zeta/jobs",
+        )
+    )
+
+    book.settle([])
+    assert len(mailer.sent) == 1
+    body = mailer.sent[0][1]
+    err_pos = body.index("errors (action required):")
+    slow_pos = body.index("slowness / backpressure:")
+    assert err_pos < slow_pos
+    assert "dead_man:listing_verifier" in body[err_pos:slow_pos]
+    assert "fetch_company_jobs_page" in body[slow_pos:]
+    assert "seen=2026-12-13" in body
+
+
 def test_observe_never_raises_when_store_is_down() -> None:
     book = NoticeBook(
         store=_BoomStore(),
@@ -454,6 +525,9 @@ class _BoomStore:
         raise RuntimeError("store down")
 
     def put(self, row: object) -> None:
+        raise RuntimeError("store down")
+
+    def delete(self, cause_key: str) -> None:
         raise RuntimeError("store down")
 
     def list_all(self) -> tuple[()]:

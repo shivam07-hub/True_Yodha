@@ -164,3 +164,33 @@ def test_monday_sends_even_with_nothing_open() -> None:
     store, mailer = MemoryNoticeStore(), RecordingMailer()
     _book(store, mailer, MON).settle([])
     assert len(mailer.sent) == 1
+
+
+def test_slow_read_only_mails_when_band_doubles_not_every_tick() -> None:
+    store, mailer = MemoryNoticeStore(), RecordingMailer()
+    book = _book(store, mailer, TUE)
+    sighting = Sighting.slow_read(
+        file="app/repositories/jobs.py",
+        function="fetch_company_jobs_page",
+        method="GET",
+        path="/companies/Zeta/jobs",
+    )
+    book.observe(sighting)
+    row = store.get("slow_200:slow_read:app/repositories/jobs.py:fetch_company_jobs_page")
+    assert row is not None
+    store.put(replace(row, occurrence_count=100))
+    book.settle([])
+    assert len(mailer.sent) == 1
+
+    # 101 stays in the 64..127 band — must not spam another daily email.
+    book_wed = _book(store, mailer, TUE + timedelta(days=1))
+    book_wed.observe(sighting)
+    book_wed.settle([])
+    assert len(mailer.sent) == 1
+
+    # Crossing 128 doubles the band — now worth mailing.
+    row = store.get("slow_200:slow_read:app/repositories/jobs.py:fetch_company_jobs_page")
+    assert row is not None
+    store.put(replace(row, occurrence_count=128))
+    _book(store, mailer, TUE + timedelta(days=2)).settle([])
+    assert len(mailer.sent) == 2

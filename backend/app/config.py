@@ -302,6 +302,45 @@ class Settings(BaseSettings):
             names = ", ".join(missing)
             raise ValueError(f"Invalid production configuration: {names}")
 
+    def validate_worker_configuration(self, *, require_redis: bool = False) -> None:
+        """Fail fast at worker/cron boot when required production config is missing.
+
+        Sandbox is exempt so a laptop can run workers against a partial .env.
+        Without this, a missing or dangling Railway variable reference (like
+        SUPABASE_URL resolving to empty string) gets swallowed by best-effort
+        cron error guards and masks a dead belt behind green deploys.
+        """
+        if not self.is_production:
+            return
+
+        required_values: dict[str, str] = {
+            "SUPABASE_URL": self.supabase_url,
+            "SUPABASE_SERVICE_KEY": self.supabase_service_key,
+        }
+        if require_redis:
+            required_values["REDIS_URL"] = self.redis_url
+
+        missing = sorted(
+            name for name, value in required_values.items() if not value.strip()
+        )
+        placeholders = sorted(
+            name
+            for name, value in required_values.items()
+            if value.strip()
+            and (
+                "your-" in value.lower()
+                or "replace_with" in value.lower()
+                or "[your-" in value.lower()
+            )
+        )
+        if self.supabase_url.strip() and not self.supabase_url.strip().startswith("https://"):
+            missing.append("SUPABASE_URL (must use HTTPS in production)")
+        missing.extend(f"{name} (placeholder value is forbidden)" for name in placeholders)
+
+        if missing:
+            names = ", ".join(missing)
+            raise ValueError(f"Invalid production worker configuration: {names}")
+
     def _validate_deployed_baseline(self) -> None:
         """What any deployed tier needs to serve a browser at all."""
         missing = sorted(

@@ -490,16 +490,18 @@ def test_assessed_level_enters_reviewable_cv_inventory_without_scenario_skills()
     assert by_skill["Product Strategy"]["current_level"] == 3
 
 
-def test_get_user_skill_demand_snapshot_falls_back_when_rpc_unavailable() -> None:
-    # Before the migration is applied the RPC 404s — the row-scan fallback must
-    # produce identical counts so the backend is correct either way.
+def test_get_user_skill_demand_snapshot_propagates_rpc_error_without_row_scan() -> None:
+    # A statement timeout or RPC error must propagate to the 503 handler instead
+    # of falling back to a multi-page `fetch_all_rows` scan of `job_skills` that
+    # stalls Micro DB.
+    import pytest
     from postgrest.exceptions import APIError
 
-    class _NoRpcDB(_FakeDB):
+    class _TimeoutRpcDB(_FakeDB):
         def rpc(self, name: str, params: dict[str, Any]) -> _FakeRpcCall:
-            raise APIError({"message": "function count_job_demand_for_skills does not exist"})
+            raise APIError({"code": "57014", "message": "canceling statement due to statement timeout"})
 
-    db = _NoRpcDB({
+    db = _TimeoutRpcDB({
         "user_skills": [
             {
                 "user_id": "u1",
@@ -507,25 +509,13 @@ def test_get_user_skill_demand_snapshot_falls_back_when_rpc_unavailable() -> Non
                 "proficiency_title": "Trailblazer",
                 "skills": {"id": 1, "taxonomy_key": "Python", "display_name": "Python"},
             },
-            {
-                "user_id": "u1",
-                "matched_level": 1,
-                "proficiency_title": "Scout",
-                "skills": {"id": 2, "taxonomy_key": "SQL", "display_name": "SQL"},
-            },
         ],
-        "job_skills": [
-            {"skill_id": 1, "is_primary": True},
-            {"skill_id": 1, "is_primary": False},
-            {"skill_id": 2, "is_primary": False},
-        ],
+        "job_skills": [{"skill_id": 1, "is_primary": True}],
     })
 
-    by_skill = {row["skill"]: row for row in JobsRepository(db).get_user_skill_demand_snapshot("u1")}
-    assert by_skill["Python"]["job_count_30d"] == 2
-    assert by_skill["Python"]["weighted_demand"] == 3
-    assert by_skill["SQL"]["job_count_30d"] == 1
-    assert by_skill["SQL"]["weighted_demand"] == 1
+    with pytest.raises(APIError):
+        JobsRepository(db).get_user_skill_demand_snapshot("u1")
+    assert all(table != "job_skills" for table, _ in db.reads)
 
 
 def test_get_candidate_job_ids_for_skills_preserves_canonical_case() -> None:

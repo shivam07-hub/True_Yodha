@@ -67,8 +67,10 @@ def _install_drain_hook() -> None:
 
 def run() -> None:
     install_sensitive_log_filter()
+    from app.config import settings
     from app.notice.wiring import bind_from_settings
 
+    settings.validate_worker_configuration(require_redis=True)
     bind_from_settings()
     # Boot receipt: the Runner states what it can actually run. A job type
     # missing from this line is a job the queue will hand over and this process

@@ -15,6 +15,9 @@ class NoticeStore(Protocol):
     def put(self, row: NoticeRecord) -> None:
         ...
 
+    def delete(self, cause_key: str) -> None:
+        ...
+
     def list_all(self) -> tuple[NoticeRecord, ...]:
         ...
 

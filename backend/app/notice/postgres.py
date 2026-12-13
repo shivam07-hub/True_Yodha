@@ -33,6 +33,9 @@ class PostgresNoticeStore:
             on_conflict="cause_key",
         ).execute()
 
+    def delete(self, cause_key: str) -> None:
+        self._client.table("notices").delete().eq("cause_key", cause_key).execute()
+
     def list_all(self) -> tuple[NoticeRecord, ...]:
         result = self._client.table("notices").select("*").execute()
         return tuple(_from_row(item) for item in (result.data or []))
