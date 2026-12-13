@@ -113,9 +113,14 @@ interface PlaygroundHeaderProps {
    *  the next step is Apply. Desktop keeps positions and moves only emphasis;
    *  a phone gives the accent its wide first slot (playground-v2-rail.css). */
   secondaryLeads?: boolean
-  /** The one named door — Tailor with Mentor. Accent. */
+  /** The one named door — Tailor with Mentor. Accent until tailoring completes. */
   leadLabel?: string
   onLead?: () => void
+  /** True once tailoring is done for this job (e.g. 0 gaps or surfaced): Tailor
+   *  steps down to a completed secondary pill and Download CV takes the accent. */
+  leadDone?: boolean
+  /** Currently selected PDF export template, checked inside the Download menu. */
+  activeTemplate?: CVTemplate
 }
 
 export function PlaygroundHeader({
@@ -125,17 +130,35 @@ export function PlaygroundHeader({
   brandLabel, scoreCaption, hideScore, statusValue, hideBack, hideApply,
   backLabel = "Back to CV library",
   onSaveJobMeta, onJobLine, secondaryLabel, onSecondary, secondaryHint, secondaryDisabled,
-  secondaryLeads, leadLabel, onLead,
+  secondaryLeads, leadLabel, onLead, leadDone = false, activeTemplate,
 }: PlaygroundHeaderProps) {
-  // One accent on the header, on the step that comes next: Apply once the
-  // downloaded file is this sheet, else the Mentor door while it is offered,
-  // else Download.
+  // One accent on the header, on the step that comes next:
+  //   1. Tailor with Mentor (until tailored / 0 gaps)
+  //   2. Download CV (once tailored)
+  //   3. Apply / Open official opening (once downloaded)
   const accent = secondaryLeads && secondaryLabel && onSecondary && !secondaryDisabled
-    ? "secondary" : onLead ? "lead" : "primary"
+    ? "secondary"
+    : onLead && !leadDone
+      ? "lead"
+      : "primary"
   const rank = (slot: typeof accent) => (accent === slot ? "cvb-v2-applybtn" : "cvb-v2-secondarybtn")
   const shown = useCountUp(ready)
   const provedShown = useCountUp(proof?.proved ?? 0)
   const [menuOpen, setMenuOpen] = useState(false)
+  const dlWrapRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!menuOpen) return
+    const onDown = (e: MouseEvent) => {
+      if (dlWrapRef.current && !dlWrapRef.current.contains(e.target as Node)) setMenuOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false) }
+    document.addEventListener("mousedown", onDown)
+    window.addEventListener("keydown", onKey)
+    return () => {
+      document.removeEventListener("mousedown", onDown)
+      window.removeEventListener("keydown", onKey)
+    }
+  }, [menuOpen])
   const isMaster = variant === "master"
   // The job surface identifies itself by the job it is tailoring to, and the
   // nav already marks CV as the current section — a static "CV Playground"
@@ -262,9 +285,74 @@ export function PlaygroundHeader({
       {!isMaster && delta > 0 && <span className="cvb-v2-deltachip mono">▲ +{delta} proved</span>}
 
       {leadLabel && onLead && (
-        <button type="button" className={rank("lead")} onClick={onLead}>
+        <button
+          type="button"
+          className={leadDone ? `${rank("lead")} cvb-v2-donebtn` : rank("lead")}
+          onClick={onLead}
+        >
           {leadLabel}
         </button>
+      )}
+
+      {!hideApply && (
+        hideOverflow ? (
+          <button
+            type="button"
+            className={rank("primary")}
+            onClick={onApply}
+            disabled={!canApply}
+            title={applyHint}
+          >
+            {primaryLabel}
+          </button>
+        ) : (
+          <div className="cvb-dl-split" data-accent={accent === "primary" ? "true" : undefined} ref={dlWrapRef}>
+            <button
+              type="button"
+              className={rank("primary")}
+              onClick={onApply}
+              disabled={!canApply}
+              title={applyHint}
+            >
+              {primaryLabel}
+            </button>
+            <button
+              type="button"
+              className="cvb-dl-caret"
+              disabled={!canApply}
+              onClick={() => setMenuOpen(o => !o)}
+              aria-label="Choose CV template to download"
+              aria-expanded={menuOpen}
+              aria-haspopup="menu"
+              title="Choose template (ATS Classic, Modern Minimal, Compact)"
+            >
+              <Icon name="chevron-down" size={14} />
+            </button>
+            {menuOpen && (
+              <div className="cvb-pgc-menu" role="menu">
+                <div className="cvb-pgc-menu-label mono">Download template</div>
+                {CV_TEMPLATES.map(t => {
+                  const isCurrent = activeTemplate === t.id
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="menuitem"
+                      className={isCurrent ? "cvb-dl-menu-item is-active" : "cvb-dl-menu-item"}
+                      onClick={() => { setMenuOpen(false); onDownload(t.id) }}
+                    >
+                      <Icon name={isCurrent ? "check" : "download"} size={13} />
+                      <span className="cvb-dl-menu-copy">
+                        <span className="cvb-dl-menu-title">{t.label}</span>
+                        <span className="cvb-dl-menu-desc">{t.description}</span>
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        )
       )}
 
       {secondaryLabel && onSecondary && (
@@ -277,46 +365,6 @@ export function PlaygroundHeader({
         >
           {secondaryLabel}
         </button>
-      )}
-
-      {!hideApply && (
-        <button
-          type="button"
-          className={rank("primary")}
-          onClick={onApply}
-          disabled={!canApply}
-          title={applyHint}
-        >
-          {primaryLabel}
-        </button>
-      )}
-
-      {!hideOverflow && (
-        <div className="cvb-pgc-overflow">
-          <button
-            type="button"
-            className="cvb-pgc-overflow-btn"
-            onClick={() => setMenuOpen(o => !o)}
-            aria-label="More actions"
-            aria-expanded={menuOpen}
-          >⋯</button>
-          {menuOpen && (
-            <div className="cvb-pgc-menu" role="menu">
-              <div className="cvb-pgc-menu-label mono">Download as</div>
-              {CV_TEMPLATES.map(t => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="menuitem"
-                  title={t.description}
-                  onClick={() => { setMenuOpen(false); onDownload(t.id) }}
-                >
-                  <Icon name="download" size={13} /> {t.label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
       )}
     </header>
   )

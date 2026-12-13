@@ -11,7 +11,7 @@ The thin half of the gap-session epic; all logic lives in services/gap_planner
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.deps import Principal, get_principal
 from app.repositories.cv import CVVersionsRepository, get_token_cv_repository
@@ -37,6 +37,7 @@ class HostBulletCard(BaseModel):
     bullet_index: int
     bullet_text: str
     skills: list[GapSkillRef]
+    jd_excerpts: list[str] = Field(default_factory=list)
 
 
 class GapHostBullet(BaseModel):
@@ -58,6 +59,7 @@ class BelowLevelCard(BaseModel):
     # Highest level /practice can serve. 0 → the "earn the rest in practice" half
     # of this card has nowhere to send the user, so it must not be offered.
     ladder_max_level: int = 0
+    jd_excerpts: list[str] = Field(default_factory=list)
 
 
 class AbsentSkill(BaseModel):
@@ -85,6 +87,7 @@ class GapPlanResponse(BaseModel):
     job_id: str
     job_title: str
     company: str | None
+    job_description: str | None = None
     host_bullet_cards: list[HostBulletCard]
     below_level_cards: list[BelowLevelCard]
     absent_skills: list[AbsentSkill]
@@ -149,6 +152,7 @@ async def gap_plan(
             raw, valid_skills={s["skill"] for s in surfaceable}, n_bullets=len(bullets)
         )
 
+    job_description = (job.get("job_description") or "").strip() or None
     plan = gap_planner.assemble_plan(
         gap_items=gap_items,
         bullets=bullets,
@@ -156,10 +160,12 @@ async def gap_plan(
         assessed_levels=assessed_levels,
         display_names=display_names,
         ladder_levels=ladder_levels,
+        job_description=job_description,
     )
     return GapPlanResponse(
         job_id=job_id,
         job_title=job.get("job_title") or "",
         company=job.get("company_name"),
+        job_description=job_description,
         **plan,
     )

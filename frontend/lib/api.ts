@@ -1223,6 +1223,7 @@ export interface HostBulletCard {
   bullet_index: number
   bullet_text: string
   skills: GapSkillRef[]
+  jd_excerpts?: string[]
 }
 export interface GapHostBullet {
   section: string
@@ -1243,6 +1244,7 @@ export interface BelowLevelCard {
   host: GapHostBullet | null
   /** Highest level /practice can actually serve. 0 → do not offer practice. */
   ladder_max_level: number
+  jd_excerpts?: string[]
 }
 export interface AbsentSkill {
   skill: string
@@ -1267,6 +1269,7 @@ export interface GapPlanResponse {
   job_id: string
   job_title: string
   company: string | null
+  job_description?: string | null
   host_bullet_cards: HostBulletCard[]
   below_level_cards: BelowLevelCard[]
   absent_skills: AbsentSkill[]
@@ -3516,6 +3519,10 @@ export interface JobPathResponse {
   job_id: string
   job_title: string
   company: string | null
+  source_url?: string | null
+  listing_venue?: "career_page" | "myro" | string | null
+  listing_confidence?: "active" | "uncertain" | "likely_closed" | "closed" | null
+  job_description?: string | null
   readiness_pct: number
   readiness_tier: Record<string, unknown>
   target_skills: JobPathTarget[]

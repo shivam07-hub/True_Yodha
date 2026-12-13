@@ -11,10 +11,11 @@ import test from "node:test"
 import { renderToStaticMarkup } from "react-dom/server"
 
 import { PlaygroundHeader } from "../components/cv/builder/playground-header"
+import { WeaveLoom } from "../components/cv/builder/mentor-thinking"
 
-type Extra = { secondaryLeads?: boolean; secondaryDisabled?: boolean; lead?: boolean }
+type Extra = { secondaryLeads?: boolean; secondaryDisabled?: boolean; lead?: boolean; leadDone?: boolean }
 
-function render({ secondaryLeads, secondaryDisabled, lead }: Extra): string {
+function render({ secondaryLeads, secondaryDisabled, lead, leadDone }: Extra): string {
   return renderToStaticMarkup(
     <PlaygroundHeader
       jobTitle="Data Analyst"
@@ -30,7 +31,8 @@ function render({ secondaryLeads, secondaryDisabled, lead }: Extra): string {
       onSecondary={() => {}}
       secondaryDisabled={secondaryDisabled}
       secondaryLeads={secondaryLeads}
-      leadLabel={lead ? "Tailor with Mentor" : undefined}
+      leadLabel={lead ? (leadDone ? "✓ Tailored" : "Tailor with Mentor") : undefined}
+      leadDone={leadDone}
       onLead={lead ? () => {} : undefined}
       onBack={() => {}}
       onReqPill={() => {}}
@@ -60,6 +62,23 @@ test("after a download Apply outranks the Mentor door too — one accent, never 
 
 test("a disabled Apply (no link yet) never takes the accent", () => {
   assert.deepEqual(accented(render({ secondaryLeads: true, secondaryDisabled: true })), ["Download CV"])
+})
+
+test("once Mentor tailoring is done (leadDone), Download CV takes the accent and Tailor steps down", () => {
+  const html = render({ lead: true, leadDone: true })
+  assert.deepEqual(accented(html), ["Download CV"])
+  assert.match(html, /cvb-v2-donebtn/)
+  assert.match(html, /Choose CV template to download/)
+  assert.doesNotMatch(html, /More actions/)
+})
+
+test("WeaveLoom with failed=true stops painting fake green checkmarks across remaining steps", () => {
+  const html = renderToStaticMarkup(
+    <WeaveLoom lines={["Reading the job", "Weaving Google", "Checking numbers"]} settled={false} failed />,
+  )
+  assert.match(html, /data-state="error"/)
+  assert.match(html, />✕</)
+  assert.doesNotMatch(html, />✓</)
 })
 
 test("the editor hands Apply the accent only while the sheet matches the file", () => {

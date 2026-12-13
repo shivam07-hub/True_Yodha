@@ -22,10 +22,10 @@ import { useRouter } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { CVStructured, CVVersion, UserProfile } from "@/lib/api"
 import { cv as cvApi, emitLoopStep, jobs as jobsApi, users } from "@/lib/api"
+import { Button } from "@/components/ui/button"
 import { GapSession } from "./gap-session"
 import { TailorWeave } from "./tailor-weave"
 import "./tailor-weave.css"
-import { ApplyModal } from "./apply-modal"
 import { TrimConfirm } from "./trim-confirm"
 import { PlaygroundHeader } from "./playground-header"
 import { PdfPage, type PdfPageContact } from "./pdf-page"
@@ -95,11 +95,14 @@ export function PlaygroundView({
   const router = useRouter()
   const queryClient = useQueryClient()
   const [jdOpen, setJdOpen] = useState(false)
-  const [applyOpen, setApplyOpen] = useState(false)
   const [exportConfirm, setExportConfirm] = useState(false)
   const [pdfBusy, setPdfBusy] = useState(false)
+  const [sessionSurfaced, setSessionSurfaced] = useState(0)
+  const [portalOpened, setPortalOpened] = useState(false)
+  const [copiedKey, setCopiedKey] = useState<"id" | "title" | null>(null)
   const [template, setTemplate] = useState<CVTemplate>(DEFAULT_TEMPLATE)
   useEffect(() => { setTemplate(readTemplatePref()) }, [])
+  useEffect(() => { setSessionSurfaced(0); setPortalOpened(false) }, [jobId])
   // Arriving here for a job is a core-loop step no other table records: before
   // 2026-09-28 nobody could say whether people reached the editor and stopped,
   // or never came.
@@ -172,16 +175,30 @@ export function PlaygroundView({
   }, [pdfContact.name, m.company, m.jobTitle])
 
 
-  const sourceUrl = m.application?.source_url?.trim() ?? ""
+  const sourceUrl = m.sourceUrl
   const capture = useApplyCapture({
     token,
-    job: { job_id: jobId, source_url: sourceUrl || null, company: m.company || null, listing_venue: m.application?.listing_venue },
+    job: {
+      job_id: jobId,
+      source_url: sourceUrl || null,
+      company: m.company || null,
+      listing_venue: m.listingVenue,
+      listing_confidence: m.listingConfidence,
+    },
     surface: "other",
     intentSurface: "cv_playground",
     onSubmitted: recordSubmittedCv,
     onFindSimilar: () => router.push(similarRolesHref(m.application?.role_domain)),
   })
   const applyHref = capture.target.url ?? ""
+
+  function copyPortalField(kind: "id" | "title", value: string) {
+    if (!value || typeof navigator === "undefined" || !navigator.clipboard) return
+    void navigator.clipboard.writeText(value).then(() => {
+      setCopiedKey(kind)
+      setTimeout(() => setCopiedKey(prev => (prev === kind ? null : prev)), 1800)
+    }).catch(() => {})
+  }
 
 
   function invalidateCV() {
@@ -229,10 +246,10 @@ export function PlaygroundView({
     patchMaster.mutate(mut)
   }
 
-  function confirmApply() {
+  function openOfficialOpening() {
     if (!applyHref) return
+    setPortalOpened(true)
     capture.open()
-    setApplyOpen(false)
   }
 
   async function recordSubmittedCv() {
@@ -322,6 +339,9 @@ export function PlaygroundView({
       ? false
       : !allVersions.some(v => v.job_id === jobId)
 
+  const leadDone = gapCount === 0 || sessionSurfaced > 0
+  const sheetDownloaded = downloadedSheet === sheetKey
+
   const header = (
     <>
       <PlaygroundHeader
@@ -331,22 +351,21 @@ export function PlaygroundView({
         proof={m.proof}
         delta={provedGain}
         canApply
-        leadLabel={tailor.showLead ? "Tailor with Mentor" : undefined}
+        leadLabel={tailor.showLead ? (leadDone ? "✓ Tailored" : "Tailor with Mentor") : undefined}
+        leadDone={leadDone}
         onLead={tailor.showLead ? tailor.onHeader : undefined}
-        primaryLabel={pdfBusy ? "Preparing…" : "Download CV"}
-        applyHint="Download this CV"
+        primaryLabel={pdfBusy ? "Preparing…" : sheetDownloaded ? "✓ Downloaded" : "Download CV"}
+        activeTemplate={template}
+        applyHint="Download this CV (or click ▾ to choose template)"
         secondaryLabel={capture.target.actionLabel ?? "Apply"}
-        onSecondary={() => {
-          if (capture.target.kind === "hosted") capture.open()
-          else setApplyOpen(true)
-        }}
+        onSecondary={openOfficialOpening}
         secondaryDisabled={!applyHref}
         secondaryHint={
           !applyHref
             ? "No application link yet"
             : capture.target.kind === "hosted"
               ? "Apply here"
-              : `Open ${m.company} careers`
+              : `Open ${m.company || "company"} careers`
         }
         secondaryLeads={downloadedSheet === sheetKey && !!applyHref}
         saveState={autosaving ? "Saving…" : autosaved ? "Saved" : ""}
@@ -357,7 +376,38 @@ export function PlaygroundView({
         onJobLine={m.jdText ? () => setJdOpen(true) : undefined}
         onSaveJobMeta={editableJobMeta ? (async v => { await saveJobMeta.mutateAsync(v) }) : undefined}
       />
-      <ApplyCapturePrompt capture={capture} />
+      <ApplyCapturePrompt
+        capture={capture}
+        copyJob={{ jobId, jobTitle: m.jobTitle, company: m.company }}
+      />
+      {portalOpened && capture.state === "idle" && (
+        <div className="cvb-portal-copybar" role="status">
+          <span className="cvb-portal-copybar-label">
+            Opened {m.company || "careers"} in a new tab — need to search the role there?
+          </span>
+          <div className="cvb-portal-copybar-actions">
+            {m.jobTitle && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => copyPortalField("title", m.jobTitle)}
+              >
+                {copiedKey === "title" ? "✓ Copied title" : `Copy "${m.jobTitle}"`}
+              </Button>
+            )}
+            {!jobId.startsWith("ext_") && (
+              <Button
+                variant="neutral"
+                size="sm"
+                className="mono"
+                onClick={() => copyPortalField("id", jobId)}
+              >
+                {copiedKey === "id" ? "✓ Copied Job ID" : `Copy ID: ${jobId}`}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
       {externalError && <div className="cvb-pgc-err" role="alert">{externalError}</div>}
     </>
   )
@@ -457,17 +507,20 @@ export function PlaygroundView({
           token={token}
           jobId={jobId}
           proof={m.proof}
+          jdText={m.jdText}
           focusRequirement={tailor.focusGap}
           firstLanding={firstLanding}
           onNothingToWalk={tailor.openWeave}
           onApplied={surfaced => {
-            // The surfacing wrote the master (a latent skill is a fact, not JD
-            // phrasing). Put the same line on this job's draft too, or the user
-            // closes a gap and the paper in front of them never changes.
-            if (surfaced) patchJobCv(d => replaceLineText(d, surfaced.oldText, surfaced.newText) ?? d)
+            if (surfaced) {
+              setSessionSurfaced(n => n + 1)
+              patchJobCv(d => replaceLineText(d, surfaced.oldText, surfaced.newText) ?? d)
+            }
             void coverageQuery.refetch()
             queryClient.invalidateQueries({ queryKey: dataKeys.cvVersions(jobId) })
             queryClient.invalidateQueries({ queryKey: dataKeys.cvVersions(null) })
+            queryClient.invalidateQueries({ queryKey: dataKeys.applications() })
+            queryClient.invalidateQueries({ queryKey: dataKeys.prepLadder() })
           }}
           onClose={tailor.close}
         />
@@ -493,25 +546,6 @@ export function PlaygroundView({
             tailor.refresh()
           }}
           onClose={tailor.close}
-        />
-      )}
-
-      {applyOpen && (
-        <ApplyModal
-          cv={cv}
-          hidden={hiddenItems}
-          contact={m.sheetContact}
-          company={m.company}
-          jobTitle={m.jobTitle}
-          match={m.application?.match_score ?? null}
-          pendingFixes={diagnosis.fixes.length}
-          onConfirm={confirmApply}
-          onClose={() => setApplyOpen(false)}
-          onBackToFixes={() => {
-            setApplyOpen(false)
-            setRailRequest(p => ({ tab: "fixes", n: (p?.n ?? 0) + 1 }))
-          }}
-          onDownload={requestDownload}
         />
       )}
 

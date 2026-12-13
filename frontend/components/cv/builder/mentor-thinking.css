@@ -33,10 +33,12 @@
 }
 .tw-loom-line[data-state="active"] { color: var(--tm-text); }
 .tw-loom-line[data-state="done"]   { color: var(--tm-text-muted); }
+.tw-loom-line[data-state="error"]  { color: var(--tm-danger); font-weight: 600; }
 .tw-loom-tick {
-  font-size: var(--tm-fs-caption); font-weight: 600; color: var(--tm-success-text);
+  font-size: var(--tm-fs-caption); font-weight: 600; color: var(--tm-success);
   display: inline-grid; place-items: center; width: 15px; height: 15px;
 }
+.tw-loom-line[data-state="error"] .tw-loom-tick { color: var(--tm-danger); }
 .tw-loom-line[data-state="active"] .tw-loom-tick::after {
   content: ""; width: 6px; height: 6px; border-radius: var(--tm-button-radius);
   background: var(--tm-accent-text);

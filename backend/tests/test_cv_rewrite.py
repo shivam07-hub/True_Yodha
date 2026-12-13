@@ -508,3 +508,16 @@ def test_an_unnamed_fix_still_gets_the_plain_three_angle_reframe(monkeypatch):
         "Cut churn 18% by shipping a lifecycle flow", None, [], None, provider=provider))
     sent = provider.last_messages[-1]["content"]
     assert "MUST NOT appear" not in sent
+
+
+def test_finalize_rejects_unchanged_noop_rewrite():
+    original = "Cut client costs by ~20% through Azure data-pipeline optimization."
+    out = cv_rewrite.finalize_rewrite(original, None, ["Data Management"], source_bullet=original)
+    assert out["mode"] == "error"
+    assert "kept your original" in out["rationale"]
+
+
+def test_weave_instruction_forbids_robotic_trailing_clause():
+    prompt = cv_rewrite._weave_instruction(["Data Management"])
+    assert "SMALLEST possible edit" in prompt
+    assert "NEVER tack" in prompt

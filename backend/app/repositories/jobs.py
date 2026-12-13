@@ -3743,7 +3743,7 @@ class JobsRepository:
     def get_job_skills(self, job_id: str) -> dict[str, Any] | None:
         meta = safe_read(
             self._db.table("jobs")
-            .select("job_id, job_title, company_name, main_skills, side_skills")
+            .select("job_id, job_title, company_name, job_description, main_skills, side_skills")
             .eq("job_id", job_id)
             .maybe_single(),
             default=None,

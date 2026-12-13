@@ -1,19 +1,13 @@
 /**
- * GapSession — Tailor Order Gaps step. Remaining missing/partial JD rows,
- * inserted on a host bullet. A Skills-map row opens just that card, or Mentor
- * when the CV has no line to rewrite for it.
+ * GapSession — Tailor with Mentor (Gap-driven CV tailoring).
  *
  * A gap is one of three things and gets the one honest move:
  *   • latent  — you did it, your words don't show it → surface it on its bullet
  *   • shallow — JD wants L4, your CV shows L2 → surface ONE notch (if you can
  *               evidence it), earn the rest in practice
- *   • absent  — you've never done it → practice, never fabricate
+ *   • absent  — you've never done it → tracked in your Preparation Room, never fabricated
  * Plus the flywheel: once practice proves a level the CV doesn't show yet, the
  * session offers to claim it.
- *
- * Stateless + free: surfacing reuses cv.rewriteBullet (propose) → cv.rewriteApply
- * (write a new baseline; SE1–SE17). The no-fabrication guard governs every
- * rewrite — Mentor surfaces what's true, it never invents.
  */
 "use client"
 
@@ -30,6 +24,9 @@ import { useStreamingText, type StreamEvent } from "@/lib/hooks/use-streaming-te
 import { Button } from "@/components/ui/button"
 import { Icon } from "./icons"
 import { MyroMark } from "@/components/myro-mark"
+import { MentorThinking } from "./mentor-thinking"
+import { DiffLegend, FullJdPanel, InlineWordDiff, JdProofBlock } from "./word-diff-view"
+import { extractClientExcerpts, hasVisibleChange } from "@/lib/cv/word-diff"
 import { gapCardMatches } from "@/lib/cv/gap-focus"
 import { prepHref } from "@/lib/prep-href"
 import type { AsksProved } from "./match-score"
@@ -40,6 +37,12 @@ export interface SurfacedLine {
   newText: string
 }
 
+interface SavedDraft {
+  proposed: string
+  rationale: string | null
+  version: number
+}
+
 interface GapSessionProps {
   token: string
   jobId: string
@@ -47,9 +50,6 @@ interface GapSessionProps {
    *  surfacings land. Null until coverage lands: no meter then. */
   proof: AsksProved | null
   /** Called after each accepted surfacing so the parent refetches the count. */
-  /** The surfaced line, so the caller can put it on the paper the user is
-   *  looking at — a surfacing writes the master, and on a job the paper is
-   *  that job's draft. */
   onApplied: (surfaced?: SurfacedLine) => void
   onClose: () => void
   /** Skills-map row: close this requirement only. Header landing walks the deck. */
@@ -61,6 +61,8 @@ interface GapSessionProps {
   onNothingToWalk?: () => void
   /** A plan already in hand. Omitted, the session reads it. */
   plan?: GapPlanResponse
+  /** Full JD text fallback from the playground when plan lacks job_description. */
+  jdText?: string
   /** Climb floor (asks proved). Omitted, the count at the first read. */
   startProved?: number
   /** Accepts already counted. The live session starts at 0 and counts from Accept. */
@@ -73,35 +75,39 @@ type DeckCard =
 
 type CardPhase = "intro" | "asking" | "proposing" | "diff" | "resolved" | "error"
 
-// Cards walked in one sitting before the checkpoint offers to continue. Mirrors
-// the backend's gap-priority top-N; the deck is already ordered by it.
 const SESSION_BATCH = 5
-// A first landing walks a short deck. Latent cards lead; the rest wait.
 const FIRST_LANDING_CARDS = 3
+
+const SURFACE_STEPS = [
+  "Reading what the job asks for",
+  "Weaving it naturally into your CV line",
+  "Checking every number and client survives",
+]
 
 export function GapSession({
   token, jobId, proof, onApplied, onClose, focusRequirement = null,
-  firstLanding, onNothingToWalk, plan: givenPlan, startProved: givenStart, accepted = 0,
+  firstLanding, onNothingToWalk, plan: givenPlan, jdText: fallbackJd = "",
+  startProved: givenStart, accepted = 0,
 }: GapSessionProps) {
   const [plan, setPlan] = useState<GapPlanResponse | null>(givenPlan ?? null)
   const [loadErr, setLoadErr] = useState<string | null>(null)
   const [idx, setIdx] = useState<number | null>(null)
-  // Per-deck outcome so the bar shows surfaced work (loud) vs skipped (faint) —
-  // a "done" tick used to conflate both, so accepted work read as walked-past.
+  const [jdOpen, setJdOpen] = useState(false)
+  // Per-card outcomes & saved drafts so navigating Back or clicking a progress
+  // segment never loses a draft Mentor already wrote.
   const [outcomes, setOutcomes] = useState<Record<number, "surfaced" | "skipped">>(() => {
     const seed: Record<number, "surfaced" | "skipped"> = {}
     for (let i = 0; i < accepted; i += 1) seed[i] = "surfaced"
     return seed
   })
-  // Asks proved when the session opened — the floor the header climbs from. A
-  // caller can name the floor when the count is already the later number.
+  const [drafts, setDrafts] = useState<Record<number, SavedDraft>>({})
+
   const [startProved, setStartProved] = useState<number | null>(givenStart ?? proof?.proved ?? null)
   useEffect(() => {
     if (startProved == null && proof) setStartProved(proof.proved)
   }, [proof, startProved])
   const [revealed, setRevealed] = useState(SESSION_BATCH)
-  // Latched at the first settled read. An Accept creates the job document
-  // mid-session; that must not grow this sitting's deck.
+
   const openedFirst = useRef<boolean | null>(null)
   if (openedFirst.current === null && firstLanding !== null) openedFirst.current = firstLanding
   const isFirst = openedFirst.current
@@ -126,15 +132,16 @@ export function GapSession({
   }, [load, givenPlan])
 
   useEffect(() => {
-    function onKey(e: KeyboardEvent) { if (e.key === "Escape") onClose() }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        if (jdOpen) setJdOpen(false)
+        else onClose()
+      }
+    }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [onClose])
+  }, [onClose, jdOpen])
 
-  // Walkable deck = latent host-bullet cards + shallow cards that have a located
-  // host (so they can offer the surface). Everything else routes to practice in
-  // the closing panel. Ordered by the backend's gap-priority `order`.
-  // A first landing slices it to three, latent first.
   const deck = useMemo<DeckCard[]>(() => {
     if (!plan) return []
     const latent: DeckCard[] = plan.host_bullet_cards.map(c => ({ kind: "latent", ...c }))
@@ -142,7 +149,6 @@ export function GapSession({
       .filter(c => c.host)
       .map(c => ({ kind: "shallow", ...c }))
     const ordered = [...latent, ...shallow].sort((a, b) => a.order - b.order)
-    // A focused skill stays on the full deck so the row the person opened is still there.
     if (isFirst !== true || focusRequirement) return ordered
     return [
       ...ordered.filter(c => c.kind === "latent"),
@@ -150,8 +156,6 @@ export function GapSession({
     ].slice(0, FIRST_LANDING_CARDS)
   }, [plan, isFirst, focusRequirement])
 
-  // Reached only at the end of an unfocused walk: a clicked row either opens
-  // its CV card or hands off to Mentor, so practice never comes before the CV.
   const practiceSkills = useMemo(() => {
     if (!plan) return []
     const below = plan.below_level_cards.filter(c => !c.host)
@@ -176,19 +180,21 @@ export function GapSession({
   const startIdx = deckMatch >= 0 ? deckMatch : 0
   const focusOnly = deckMatch >= 0
   const pos = idx ?? startIdx
-  // The meter stays down until a later visit, or until an Accept moves it.
   const showMeter = (isFirst === false || surfaced > 0) && proof != null && startProved != null
+  const fullJd = (plan?.job_description ?? "").trim() || fallbackJd.trim()
 
   if (loadErr) {
     return (
       <Backdrop onClose={onClose}>
-        <div className="cvb-modal cvb-gs-modal">
+        <div className="cvb-modal cvb-gs-modal" onClick={e => e.stopPropagation()}>
           <Header proof={proof} startProved={startProved} plan={null} onClose={onClose} showMeter={showMeter} />
           <div className="cvb-gs-body">
-            <p className="cvb-rs-error" role="alert">{loadErr}</p>
-            <div className="cvb-gs-foot">
-              <Button variant="neutral" size="sm" onClick={onClose}>Close</Button>
-              <Button size="sm" onClick={() => void load()}>Try again</Button>
+            <div className="cvb-gs-error-card" role="alert">
+              <p className="cvb-gs-error-msg">{loadErr}</p>
+              <div className="cvb-gs-error-actions">
+                <Button variant="neutral" size="sm" onClick={onClose}>Close</Button>
+                <Button size="sm" onClick={() => void load()}>Try again</Button>
+              </div>
             </div>
           </div>
         </div>
@@ -199,21 +205,22 @@ export function GapSession({
   if (!plan || isFirst === null) {
     return (
       <Backdrop onClose={onClose}>
-        <div className="cvb-modal cvb-gs-modal">
+        <div className="cvb-modal cvb-gs-modal" onClick={e => e.stopPropagation()}>
           <Header proof={proof} startProved={startProved} plan={null} onClose={onClose} showMeter={showMeter} />
-          <div className="cvb-gs-body"><div className="cvb-rw-status" role="status">Reading your gaps…</div></div>
+          <div className="cvb-gs-body">
+            <div className="cvb-gs-working" role="status" aria-live="polite">
+              <MentorThinking size={32} />
+              <div className="cvb-gs-working-copy">
+                <div className="cvb-gs-working-title">Reading your gaps against this JD…</div>
+                <div className="cvb-gs-working-sub">Finding CV lines that already prove what this role asks for.</div>
+              </div>
+            </div>
+          </div>
         </div>
       </Backdrop>
     )
   }
 
-  // Nothing to accept on a first landing. The weave offer is the next door;
-  // the closing panel would be a dead end. Once, and not during this render's
-  // parent update.
-  // A clicked Skills-map row with no CV line to rewrite goes there too: Mentor
-  // asks what you did and writes it onto the CV. The CV comes before practice —
-  // practice stays at the end of the walk and in the Prep room.
-  // With no door to hand to (a finished weave), a focused row walks the deck.
   const handingOff = onNothingToWalk != null &&
     ((isFirst && deck.length === 0) || (focusRequirement != null && deckMatch < 0))
   if (handingOff && !handed.current) {
@@ -222,26 +229,62 @@ export function GapSession({
   }
   if (handingOff) return null
 
-  // Pagination: walk the deck in SESSION_BATCH chunks. At a batch boundary with
-  // more cards left, the checkpoint lets the user keep going or wrap up early.
   const walkedAll = pos >= deck.length
   const atCheckpoint = !focusOnly && !walkedAll && pos >= revealed
   const onDeck = !walkedAll && !atCheckpoint
   const card = onDeck ? deck[pos] : null
   const ticks = Math.min(revealed, deck.length)
+  const activeKeywords = card
+    ? card.kind === "latent"
+      ? card.skills.map(s => s.display_name)
+      : [card.display_name]
+    : []
 
+  const skippedIndices = deck
+    .map((_, i) => i)
+    .filter(i => outcomes[i] === "skipped")
+
+  function jumpTo(target: number) {
+    setJdOpen(false)
+    setIdx(target)
+  }
   function advance() {
+    setJdOpen(false)
     if (focusOnly) { onClose(); return }
     setIdx(pos + 1)
   }
-  function skip() { setOutcomes(o => ({ ...o, [pos]: "skipped" })); advance() }
-  function onResolved(surfaced: SurfacedLine) {
-    setOutcomes(o => ({ ...o, [pos]: "surfaced" }))
-    onApplied(surfaced)
+  function goBack() {
+    if (pos <= 0) return
+    setJdOpen(false)
+    setIdx(pos - 1)
+  }
+  function skip() {
+    setOutcomes(o => ({ ...o, [pos]: "skipped" }))
     advance()
   }
+  function onResolved(surfacedLine: SurfacedLine) {
+    setOutcomes(o => ({ ...o, [pos]: "surfaced" }))
+    setDrafts(d => {
+      const next = { ...d }
+      delete next[pos]
+      return next
+    })
+    onApplied(surfacedLine)
+    advance()
+  }
+  function saveDraft(cardIdx: number, draft: SavedDraft | null) {
+    setDrafts(prev => {
+      if (!draft) {
+        if (!(cardIdx in prev)) return prev
+        const next = { ...prev }
+        delete next[cardIdx]
+        return next
+      }
+      return { ...prev, [cardIdx]: draft }
+    })
+  }
   function continueBatch() { setRevealed(r => r + SESSION_BATCH) }
-  function wrapUp() { setIdx(deck.length) }
+  function wrapUp() { setJdOpen(false); setIdx(deck.length) }
 
   return (
     <Backdrop onClose={onClose}>
@@ -249,56 +292,124 @@ export function GapSession({
         <Header proof={proof} startProved={startProved} plan={plan} onClose={onClose} showMeter={showMeter} />
 
         {!focusOnly && deck.length > 1 && (
-          <div className="cvb-gs-progress" aria-hidden>
-            {Array.from({ length: ticks }, (_, i) => {
-              const o = outcomes[i]
-              const cls = o === "surfaced" ? "surfaced" : o === "skipped" ? "skipped" : i === pos ? "active" : ""
-              return <span key={i} className={`cvb-gs-tick${cls ? ` ${cls}` : ""}`} />
-            })}
-            {deck.length > revealed && <span className="cvb-gs-tick-more">+{deck.length - revealed}</span>}
+          <div className="cvb-gs-progress-bar">
+            <div className="cvb-gs-progress-meta">
+              <span className="cvb-gs-progress-step tabnum">
+                {walkedAll
+                  ? `Finished · ${surfaced} of ${deck.length} surfaced`
+                  : `Skill ${pos + 1} of ${deck.length}`}
+              </span>
+              {!walkedAll && surfaced > 0 && (
+                <span className="cvb-gs-livetally" role="status">
+                  <Icon name="check" size={12} stroke={3} /> {surfaced} surfaced
+                </span>
+              )}
+            </div>
+            <div className="cvb-gs-progress" role="tablist" aria-label="Skill cards">
+              {Array.from({ length: ticks }, (_, i) => {
+                const o = outcomes[i]
+                const cls = o === "surfaced"
+                  ? "surfaced"
+                  : o === "skipped"
+                    ? "skipped"
+                    : i === pos
+                      ? "active"
+                      : ""
+                const cardLabel = deck[i]?.kind === "latent"
+                  ? deck[i].skills.map(s => s.display_name).join(", ")
+                  : deck[i]?.display_name ?? `Skill ${i + 1}`
+                return (
+                  <Button
+                    key={i}
+                    variant="ghost"
+                    size="sm"
+                    role="tab"
+                    aria-selected={i === pos}
+                    aria-label={`${cardLabel}${o ? ` (${o})` : ""}`}
+                    title={`${cardLabel}${o ? ` · ${o}` : ""}`}
+                    className={`cvb-gs-tick${cls ? ` ${cls}` : ""}`}
+                    onClick={() => jumpTo(i)}
+                  />
+                )
+              })}
+              {deck.length > revealed && <span className="cvb-gs-tick-more">+{deck.length - revealed}</span>}
+            </div>
           </div>
         )}
 
-        {surfaced > 0 && (
-          <div className="cvb-gs-livetally" role="status">
-            <Icon name="check" size={12} stroke={3}/> {surfaced} surfaced
+        {focusOnly && !walkedAll && surfaced > 0 && (
+          <div className="cvb-gs-livetally cvb-gs-livetally--solo" role="status">
+            <Icon name="check" size={12} stroke={3} /> {surfaced} surfaced
           </div>
         )}
 
         <div className="cvb-gs-body">
-          {card?.kind === "latent" && (
-            <SurfaceCard
-              key={`latent-${pos}`} token={token} jobId={jobId} card={card}
-              onResolved={onResolved} onSkip={skip}
+          {jdOpen && fullJd ? (
+            <FullJdPanel
+              jobTitle={plan.job_title}
+              company={plan.company}
+              jdText={fullJd}
+              terms={activeKeywords}
+              onBack={() => setJdOpen(false)}
             />
-          )}
-          {card?.kind === "shallow" && (
-            <ShallowCard
-              key={`shallow-${pos}`} token={token} jobId={jobId} card={card}
-              onResolved={onResolved} onSkip={skip}
-            />
-          )}
-          {atCheckpoint && (
-            <Checkpoint
-              resolved={surfaced}
-              remaining={deck.length - pos}
-              onContinue={continueBatch}
-              onWrap={wrapUp}
-            />
-          )}
-          {walkedAll && (
-            <ClosingPanel
-              token={token}
-              jobId={jobId}
-              resolved={surfaced}
-              startProved={startProved}
-              proof={proof}
-              practiceSkills={practiceSkills}
-              upgrades={plan.upgrade_offers}
-              unmatched={focusRequirement != null && deckMatch < 0}
-              onApplied={onApplied}
-              onClose={onClose}
-            />
+          ) : (
+            <>
+              {card?.kind === "latent" && (
+                <SurfaceCard
+                  key={`latent-${pos}`}
+                  token={token}
+                  jobId={jobId}
+                  card={card}
+                  fullJd={fullJd}
+                  initialDraft={drafts[pos]}
+                  onDraftChange={d => saveDraft(pos, d)}
+                  onOpenJd={() => setJdOpen(true)}
+                  onBack={!focusOnly && pos > 0 ? goBack : undefined}
+                  onResolved={onResolved}
+                  onSkip={skip}
+                />
+              )}
+              {card?.kind === "shallow" && (
+                <ShallowCard
+                  key={`shallow-${pos}`}
+                  token={token}
+                  jobId={jobId}
+                  card={card}
+                  fullJd={fullJd}
+                  initialDraft={drafts[pos]}
+                  onDraftChange={d => saveDraft(pos, d)}
+                  onOpenJd={() => setJdOpen(true)}
+                  onBack={!focusOnly && pos > 0 ? goBack : undefined}
+                  onResolved={onResolved}
+                  onSkip={skip}
+                />
+              )}
+              {atCheckpoint && (
+                <Checkpoint
+                  resolved={surfaced}
+                  remaining={deck.length - pos}
+                  onContinue={continueBatch}
+                  onWrap={wrapUp}
+                />
+              )}
+              {walkedAll && (
+                <ClosingPanel
+                  token={token}
+                  jobId={jobId}
+                  resolved={surfaced}
+                  totalDeck={deck.length}
+                  skippedIndices={skippedIndices}
+                  startProved={startProved}
+                  proof={proof}
+                  practiceSkills={practiceSkills}
+                  upgrades={plan.upgrade_offers}
+                  unmatched={focusRequirement != null && deckMatch < 0}
+                  onRevisitSkipped={skippedIndices.length > 0 ? () => jumpTo(skippedIndices[0]) : undefined}
+                  onApplied={onApplied}
+                  onClose={onClose}
+                />
+              )}
+            </>
           )}
         </div>
       </div>
@@ -318,20 +429,17 @@ function Header({ proof, startProved, plan, onClose, showMeter }: {
   return (
     <div className="cvb-modal-head cvb-gs-head">
       <div className="cvb-gs-title">
-        <div className="cvb-gs-eyebrow"><MyroMark size={12}/> Tailor with Mentor</div>
+        <div className="cvb-gs-eyebrow"><MyroMark size={13} /> Tailor with Mentor</div>
         {plan && <div className="cvb-gs-sub">{plan.company ?? "This role"} · {plan.job_title}</div>}
       </div>
       {showMeter && proof && startProved != null && <LiveMeter proof={proof} startProved={startProved} />}
-      <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={onClose}>
-        <Icon name="x" size={16}/>
+      <Button variant="neutral" size="icon-sm" aria-label="Close" onClick={onClose}>
+        <Icon name="x" size={15} />
       </Button>
     </div>
   )
 }
 
-// The asks-proved count is the climbing anchor — it counts up + pulses when an
-// accepted surfacing lands, and shows the gain since the session opened so the
-// payoff accumulates in view instead of jumping silently on a late refetch.
 function LiveMeter({ proof, startProved }: { proof: AsksProved; startProved: number }) {
   const proved = proof.proved
   const [display, setDisplay] = useState(proved)
@@ -377,40 +485,94 @@ function LiveMeter({ proof, startProved }: { proof: AsksProved; startProved: num
 
 // ── Latent: surface a hidden skill onto its host bullet ──────────────────────
 
-function SurfaceCard({ token, jobId, card, onResolved, onSkip }: {
-  token: string; jobId: string; card: HostBulletCard; onResolved: (surfaced: SurfacedLine) => void; onSkip: () => void
+function SurfaceCard({
+  token, jobId, card, fullJd, initialDraft, onDraftChange, onOpenJd, onBack, onResolved, onSkip,
+}: {
+  token: string
+  jobId: string
+  card: HostBulletCard
+  fullJd: string
+  initialDraft?: SavedDraft
+  onDraftChange: (draft: SavedDraft | null) => void
+  onOpenJd: () => void
+  onBack?: () => void
+  onResolved: (surfaced: SurfacedLine) => void
+  onSkip: () => void
 }) {
-  const keywords = card.skills.map(s => s.display_name)
-  // Surfacing names a term the line already implies — the minimal weave edit, not a
-  // reframe (a reframe drops the user's numbers and the guard rejects every draft).
-  const { phase, proposed, setProposed, rationale, version, reworking, streaming, applying, propose, refine, accept, reset, errMsg } =
-    useRewrite(token, jobId, card.bullet_text, keywords, card, "weave")
+  const keywords = useMemo(() => card.skills.map(s => s.display_name), [card.skills])
+  const excerpts = useMemo(
+    () => (card.jd_excerpts && card.jd_excerpts.length > 0
+      ? card.jd_excerpts
+      : extractClientExcerpts(fullJd, keywords)),
+    [card.jd_excerpts, fullJd, keywords],
+  )
+  const {
+    phase, proposed, setProposed, rationale, version, reworking, streaming,
+    applying, propose, refine, accept, reset, errMsg,
+  } = useRewrite(token, jobId, card.bullet_text, keywords, card, "weave", initialDraft, onDraftChange)
 
   return (
     <article className="cvb-gs-card">
-      <div className="cvb-gs-card-eyebrow surface">Surface a hidden skill</div>
+      <div className="cvb-gs-card-top">
+        <span className="cvb-gs-card-eyebrow surface">Surface a hidden skill</span>
+        {fullJd && (
+          <Button variant="outline" size="sm" className="cvb-gs-jd-btn" onClick={onOpenJd}>
+            <Icon name="file" size={13} /> Read full JD
+          </Button>
+        )}
+      </div>
+
       <h3 className="cvb-gs-card-h">
         This role looks for {keywords.map((k, i) => (
           <span key={k}><strong>{k}</strong>{i < keywords.length - 1 ? ", " : ""}</span>
         ))}.
       </h3>
-      <p className="cvb-gs-card-lede">You may already show this here — let&apos;s make it unmistakable.</p>
-      {phase !== "diff" && <pre className="cvb-gs-bullet">{card.bullet_text}</pre>}
+
+      <JdProofBlock excerpts={excerpts} terms={keywords} />
+
+      <p className="cvb-gs-card-lede">
+        Your CV line below already points to this — confirm if you did it and Mentor will highlight the exact phrasing.
+      </p>
+
+      {phase !== "diff" && (
+        <div className="cvb-gs-bullet-wrap">
+          <div className="cvb-gs-bullet-label">Your current CV line</div>
+          <p className="cvb-gs-bullet">{card.bullet_text}</p>
+        </div>
+      )}
 
       {phase === "intro" && (
         <div className="cvb-gs-actions">
-          <Button variant="ghost" size="sm" onClick={onSkip}>Not really</Button>
-          <Button size="sm" onClick={() => void propose()}>
-            <Icon name="check" size={12} stroke={3}/> Yes, I did this
-          </Button>
+          {onBack && (
+            <Button variant="neutral" size="sm" className="cvb-gs-back-btn" onClick={onBack}>
+              <Icon name="chevron-left" size={13} /> Back
+            </Button>
+          )}
+          <div className="cvb-gs-actions-right">
+            <Button variant="neutral" size="sm" onClick={onSkip}>Not really · Skip</Button>
+            <Button size="sm" onClick={() => void propose()}>
+              <Icon name="check" size={13} stroke={2.5} /> Yes, I did this
+            </Button>
+          </div>
         </div>
       )}
 
       <RewriteBody
-        phase={phase} proposed={proposed} onProposedChange={setProposed} rationale={rationale}
-        version={version} reworking={reworking} streaming={streaming} applying={applying} errMsg={errMsg}
+        phase={phase}
+        proposed={proposed}
+        onProposedChange={setProposed}
+        rationale={rationale}
+        version={version}
+        reworking={reworking}
+        streaming={streaming}
+        applying={applying}
+        errMsg={errMsg}
         before={card.bullet_text}
-        onAccept={() => void accept(onResolved)} onDiscard={reset} onRetry={() => void propose()} onSkip={onSkip}
+        onBack={onBack}
+        onAccept={() => void accept(onResolved)}
+        onDiscard={reset}
+        onRetry={() => void propose()}
+        onSkip={onSkip}
         onRefine={note => void refine(note)}
       />
     </article>
@@ -419,8 +581,19 @@ function SurfaceCard({ token, jobId, card, onResolved, onSkip }: {
 
 // ── Shallow: surface one notch + earn the rest in practice ───────────────────
 
-function ShallowCard({ token, jobId, card, onResolved, onSkip }: {
-  token: string; jobId: string; card: BelowLevelCard; onResolved: (surfaced: SurfacedLine) => void; onSkip: () => void
+function ShallowCard({
+  token, jobId, card, fullJd, initialDraft, onDraftChange, onOpenJd, onBack, onResolved, onSkip,
+}: {
+  token: string
+  jobId: string
+  card: BelowLevelCard
+  fullJd: string
+  initialDraft?: SavedDraft
+  onDraftChange: (draft: SavedDraft | null) => void
+  onOpenJd: () => void
+  onBack?: () => void
+  onResolved: (surfaced: SurfacedLine) => void
+  onSkip: () => void
 }) {
   const [anecdote, setAnecdote] = useState("")
   const anecRef = useRef<HTMLTextAreaElement>(null)
@@ -430,19 +603,45 @@ function ShallowCard({ token, jobId, card, onResolved, onSkip }: {
     el.style.height = `${el.scrollHeight}px`
   }
   const host = card.host!
-  const { phase, proposed, setProposed, rationale, version, reworking, streaming, applying, propose, refine, accept, reset, errMsg } =
-    useRewrite(token, jobId, host.bullet_text, [card.display_name], host)
+  const keywords = useMemo(() => [card.display_name], [card.display_name])
+  const excerpts = useMemo(
+    () => (card.jd_excerpts && card.jd_excerpts.length > 0
+      ? card.jd_excerpts
+      : extractClientExcerpts(fullJd, keywords)),
+    [card.jd_excerpts, fullJd, keywords],
+  )
+  const {
+    phase, proposed, setProposed, rationale, version, reworking, streaming,
+    applying, propose, refine, accept, reset, errMsg,
+  } = useRewrite(token, jobId, host.bullet_text, keywords, host, undefined, initialDraft, onDraftChange)
 
   return (
     <article className="cvb-gs-card">
-      <div className="cvb-gs-card-eyebrow deepen">Deepen a skill</div>
+      <div className="cvb-gs-card-top">
+        <span className="cvb-gs-card-eyebrow deepen">Deepen a skill</span>
+        {fullJd && (
+          <Button variant="outline" size="sm" className="cvb-gs-jd-btn" onClick={onOpenJd}>
+            <Icon name="file" size={13} /> Read full JD
+          </Button>
+        )}
+      </div>
+
       <h3 className="cvb-gs-card-h">
         This role wants <strong>L{card.required_level} {card.display_name}</strong>. Your CV shows <strong>L{card.current_level}</strong>.
       </h3>
+
+      <JdProofBlock excerpts={excerpts} terms={keywords} />
+
       <p className="cvb-gs-card-lede">
-        Surface what you&apos;ve really done up to <strong>L{card.surface_to}</strong> — then prove the rest in practice.
+        Surface what you&apos;ve really done up to <strong>L{card.surface_to}</strong> — then build the rest in your Preparation Room.
       </p>
-      {phase !== "diff" && <pre className="cvb-gs-bullet">{host.bullet_text}</pre>}
+
+      {phase !== "diff" && (
+        <div className="cvb-gs-bullet-wrap">
+          <div className="cvb-gs-bullet-label">Your current CV line</div>
+          <p className="cvb-gs-bullet">{host.bullet_text}</p>
+        </div>
+      )}
 
       {phase === "intro" && (
         <div className="cvb-gs-ask">
@@ -452,7 +651,7 @@ function ShallowCard({ token, jobId, card, onResolved, onSkip }: {
           <textarea
             id={`anec-${card.skill}`}
             ref={anecRef}
-            rows={1}
+            rows={2}
             className="cvb-rw-input cvb-rw-area"
             value={anecdote}
             onChange={e => { setAnecdote(e.target.value); autoGrow(e.target) }}
@@ -461,29 +660,44 @@ function ShallowCard({ token, jobId, card, onResolved, onSkip }: {
               if (e.key === "Enter" && !e.shiftKey && anecdote.trim()) { e.preventDefault(); void propose(anecdote.trim()) }
             }}
           />
+          <div className="cvb-gs-nofab">Myro surfaces what&apos;s true — it never inflates your level.</div>
           <div className="cvb-gs-actions">
-            {card.ladder_max_level > 0 && (
-              <Button variant="neutral" size="sm" render={<Link href={prepHref({ jobId, skill: card.skill })} target="_blank" rel="noopener noreferrer" />}>
-                Earn L{card.required_level} in practice
+            {onBack && (
+              <Button variant="neutral" size="sm" className="cvb-gs-back-btn" onClick={onBack}>
+                <Icon name="chevron-left" size={13} /> Back
               </Button>
             )}
-            <Button
-              size="sm"
-              disabled={!anecdote.trim()} onClick={() => void propose(anecdote.trim())}
-            >
-              Surface to L{card.surface_to}
-            </Button>
+            <div className="cvb-gs-actions-right">
+              <Button variant="neutral" size="sm" onClick={onSkip}>Skip</Button>
+              {card.ladder_max_level > 0 && (
+                <Button variant="outline" size="sm" render={<Link href={prepHref({ jobId, skill: card.skill })} target="_blank" rel="noopener noreferrer" />}>
+                  Practice L{card.required_level} ↗
+                </Button>
+              )}
+              <Button size="sm" disabled={!anecdote.trim()} onClick={() => void propose(anecdote.trim())}>
+                Surface to L{card.surface_to}
+              </Button>
+            </div>
           </div>
-          <div className="cvb-gs-nofab">Myro surfaces what&apos;s true — it never inflates your level.</div>
-          <button type="button" className="cvb-rw-skip" onClick={onSkip}>Skip this gap</button>
         </div>
       )}
 
       <RewriteBody
-        phase={phase} proposed={proposed} onProposedChange={setProposed} rationale={rationale}
-        version={version} reworking={reworking} streaming={streaming} applying={applying} errMsg={errMsg}
+        phase={phase}
+        proposed={proposed}
+        onProposedChange={setProposed}
+        rationale={rationale}
+        version={version}
+        reworking={reworking}
+        streaming={streaming}
+        applying={applying}
+        errMsg={errMsg}
         before={host.bullet_text}
-        onAccept={() => void accept(onResolved)} onDiscard={reset} onRetry={() => void propose(anecdote.trim())} onSkip={onSkip}
+        onBack={onBack}
+        onAccept={() => void accept(onResolved)}
+        onDiscard={reset}
+        onRetry={() => void propose(anecdote.trim())}
+        onSkip={onSkip}
         onRefine={note => void refine(note)}
       />
     </article>
@@ -494,33 +708,28 @@ function ShallowCard({ token, jobId, card, onResolved, onSkip }: {
 
 function useRewrite(
   token: string,
-  /** The job whose CV this line is on: the rewrite counts on that job's pass. */
   jobId: string,
   bullet: string,
   keywords: string[],
   host: { section: string; item_index: number; bullet_index: number },
   intent?: "weave",
+  initialDraft?: SavedDraft,
+  onDraftChange?: (draft: SavedDraft | null) => void,
 ) {
-  const [phase, setPhase] = useState<CardPhase>("intro")
-  const [proposed, setProposed] = useState("")
-  const [rationale, setRationale] = useState<string | null>(null)
+  const [phase, setPhase] = useState<CardPhase>(initialDraft?.proposed ? "diff" : "intro")
+  const [proposed, setProposed] = useState(initialDraft?.proposed ?? "")
+  const [rationale, setRationale] = useState<string | null>(initialDraft?.rationale ?? null)
   const [applying, setApplying] = useState(false)
   const [errMsg, setErrMsg] = useState<string | null>(null)
-  // Draft lineage: v1 = Mentor's first draft, bumped per accepted refine.
-  const [version, setVersion] = useState(0)
+  const [version, setVersion] = useState(initialDraft?.version ?? 0)
   const [reworking, setReworking] = useState(false)
 
-  // ADR-0009: the rewrite STREAMS — Mentor types the surfaced bullet instead of
-  // showing a dead "surfacing…" spinner. A first draft (propose) live-binds the
-  // stream into `proposed` so the diff view types it; a refine swaps on done so
-  // the standing draft stays put while Mentor reworks it.
   const stream = useStreamingText()
   const [streaming, setStreaming] = useState(false)
   const modeRef = useRef<"propose" | "refine">("propose")
   const retriedNoFabRef = useRef(false)
   const lastBodyRef = useRef<Record<string, unknown>>({})
 
-  // Live-bind the first-draft stream into the diff as it types (propose only).
   useEffect(() => {
     if (streaming && modeRef.current === "propose" && stream.text) {
       setProposed(stream.text)
@@ -540,22 +749,24 @@ function useRewrite(
     if (ev.type === "error") {
       setStreaming(false)
       setErrMsg((ev.message as string) ?? "Mentor is unavailable. Try again.")
-      // A refine failure keeps the standing draft in view; a first-draft failure
-      // has nothing to show, so surface the error card.
       setPhase(modeRef.current === "propose" ? "error" : "diff")
       return
     }
     if (ev.mode === "question" && !retriedNoFabRef.current) {
-      // The no-fab metric question — fold the keyword in qualitatively instead of
-      // forcing a number; the session already asked for the user's anecdote.
       retriedNoFabRef.current = true
       startStream({ ...lastBodyRef.current, metric: undefined, allow_no_metric: true }, modeRef.current)
       return
     }
     setStreaming(false)
-    setProposed((ev.rewritten_text as string) ?? "")
-    setRationale((ev.rationale as string) ?? null)
-    setVersion(v => (modeRef.current === "propose" ? 1 : v + 1))
+    const nextText = (ev.rewritten_text as string) ?? ""
+    const nextRationale = (ev.rationale as string) ?? null
+    setProposed(nextText)
+    setRationale(nextRationale)
+    setVersion(v => {
+      const nextVer = modeRef.current === "propose" ? 1 : v + 1
+      onDraftChange?.({ proposed: nextText, rationale: nextRationale, version: nextVer })
+      return nextVer
+    })
     setPhase("diff")
   }
 
@@ -583,23 +794,15 @@ function useRewrite(
     }
   }, [token, bullet, proposed, host])
 
-  // Iterate on the *current* proposal instead of starting over: Myro's last
-  // draft becomes the base, the user's note is the context it missed. The draft
-  // stays on screen (phase holds at "diff") while Mentor reworks it in place, so
-  // a refine reads as building on top — not a fresh start. Failure keeps the
-  // standing draft in view.
   const refine = useCallback((note: string) => {
     const base = proposed.trim()
     if (!base || !note.trim()) return
     retriedNoFabRef.current = false
     setReworking(true)
-    // Streams under the hood but holds the standing draft (no live-bind on
-    // refine) until the reworked version lands on `done`.
     startStream({ bullet: base, missing_keywords: keywords, metric: note.trim(), allow_no_metric: true }, "refine")
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, proposed, keywords])
 
-  // refine ends on done/error inside onStreamDone; clear the reworking flag there.
   useEffect(() => {
     if (!streaming) setReworking(false)
   }, [streaming])
@@ -609,27 +812,64 @@ function useRewrite(
     setStreaming(false)
     setPhase("intro"); setProposed(""); setRationale(null)
     setVersion(0); setReworking(false); setErrMsg(null)
+    onDraftChange?.(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  return { phase, proposed, setProposed, rationale, version, reworking, streaming, applying, propose, refine, accept, reset, errMsg }
+  const updateProposed = useCallback((next: string) => {
+    setProposed(next)
+    onDraftChange?.({ proposed: next, rationale, version: Math.max(1, version) })
+  }, [onDraftChange, rationale, version])
+
+  return {
+    phase, proposed, setProposed: updateProposed, rationale, version,
+    reworking, streaming, applying, propose, refine, accept, reset, errMsg,
+  }
 }
 
-// ── Shared rewrite UI (status / diff / error), reusing cvb-rw-* vocabulary ────
+// ── Shared rewrite UI (working / Grammarly diff / error) ─────────────────────
 
-export function RewriteBody({ phase, proposed, onProposedChange, rationale, version, reworking, streaming, applying, errMsg, before, onAccept, onDiscard, onRetry, onSkip, onRefine }: {
-  phase: CardPhase; proposed: string; onProposedChange: (v: string) => void
+export function RewriteBody({
+  phase, proposed, onProposedChange, rationale, version, reworking, streaming,
+  applying, errMsg, before, onBack, onAccept, onDiscard, onRetry, onSkip, onRefine,
+}: {
+  phase: CardPhase
+  proposed: string
+  onProposedChange: (v: string) => void
   rationale: string | null
-  version: number; reworking: boolean; streaming: boolean
-  applying: boolean; errMsg: string | null; before: string
-  onAccept: () => void; onDiscard: () => void; onRetry: () => void
-  // A failed draft keeps the original line; Skip moves on with it instead of
-  // leaving "Try again" as the only way out.
+  version: number
+  reworking: boolean
+  streaming: boolean
+  applying: boolean
+  errMsg: string | null
+  before: string
+  onBack?: () => void
+  onAccept: () => void
+  onDiscard: () => void
+  onRetry: () => void
   onSkip: () => void
   onRefine: (note: string) => void
 }) {
-  const [editing, setEditing] = useState(false)
+  const [viewMode, setViewMode] = useState<"diff" | "clean" | "edit">("diff")
   const [note, setNote] = useState("")
+  const [stepIdx, setStepIdx] = useState(0)
+  const [slow, setSlow] = useState(false)
+
+  useEffect(() => {
+    if (phase !== "proposing") {
+      setStepIdx(0)
+      setSlow(false)
+      return
+    }
+    const t1 = setTimeout(() => setStepIdx(1), 900)
+    const t2 = setTimeout(() => setStepIdx(2), 2100)
+    const tSlow = setTimeout(() => setSlow(true), 3200)
+    return () => {
+      clearTimeout(t1)
+      clearTimeout(t2)
+      clearTimeout(tSlow)
+    }
+  }, [phase])
 
   function submitRefine() {
     if (!note.trim()) return
@@ -637,80 +877,191 @@ export function RewriteBody({ phase, proposed, onProposedChange, rationale, vers
     setNote("")
   }
 
-  if (phase === "proposing") return <div className="cvb-rw-status" role="status">Surfacing it…</div>
-  if (phase === "resolved") return <div className="cvb-gs-resolved" role="status"><Icon name="check" size={14} stroke={3}/> Surfaced</div>
-  if (phase === "error") {
+  if (phase === "proposing") {
     return (
-      <div className="cvb-rw-error" role="alert">
-        <span>{errMsg}</span>
-        <button type="button" className="cvb-rw-skip" onClick={onRetry}>Try again</button>
-        <button type="button" className="cvb-rw-skip" onClick={onSkip}>Skip</button>
+      <div className="cvb-gs-working-wrap">
+        <div className="cvb-gs-working" role="status" aria-live="polite">
+          <MentorThinking size={30} />
+          <div className="cvb-gs-working-copy">
+            <div className="cvb-gs-working-title">{SURFACE_STEPS[stepIdx]}…</div>
+            <div className="cvb-gs-working-sub">
+              {slow
+                ? "Taking longer than usual — you can skip this card and revisit it anytime."
+                : "Keeping every number, company, and outcome intact."}
+            </div>
+          </div>
+        </div>
+        <div className="cvb-gs-actions">
+          {onBack && (
+            <Button variant="neutral" size="sm" className="cvb-gs-back-btn" onClick={onBack}>
+              <Icon name="chevron-left" size={13} /> Back
+            </Button>
+          )}
+          <div className="cvb-gs-actions-right">
+            <Button variant="neutral" size="sm" onClick={onDiscard}>Cancel</Button>
+            <Button variant="outline" size="sm" onClick={onSkip}>Skip for now</Button>
+          </div>
+        </div>
       </div>
     )
   }
+
+  if (phase === "resolved") {
+    return (
+      <div className="cvb-gs-resolved" role="status">
+        <Icon name="check" size={14} stroke={3} /> Surfaced
+      </div>
+    )
+  }
+
+  if (phase === "error") {
+    return (
+      <div className="cvb-gs-error-card" role="alert">
+        <div className="cvb-gs-error-copy">
+          <span className="cvb-gs-error-msg">{errMsg}</span>
+          <span className="cvb-gs-error-sub">Your original CV line is untouched.</span>
+        </div>
+        <div className="cvb-gs-error-actions">
+          {onBack && (
+            <Button variant="neutral" size="sm" className="cvb-gs-back-btn" onClick={onBack}>
+              <Icon name="chevron-left" size={13} /> Back
+            </Button>
+          )}
+          <div className="cvb-gs-actions-right">
+            <Button variant="neutral" size="sm" onClick={onSkip}>Skip</Button>
+            <Button size="sm" onClick={onRetry}>Try again</Button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   if (phase === "diff") {
-    const busy = applying || reworking || streaming
+    const unchanged = !streaming && !reworking && Boolean(proposed.trim()) && !hasVisibleChange(before, proposed)
+    const activeView = streaming || reworking ? "diff" : viewMode
     return (
       <div className={`cvb-rw-diff${reworking ? " reworking" : ""}`} aria-busy={reworking || streaming}>
-        <div className="cvb-rw-diff-tag">before</div>
-        <div className="cvb-rw-diff-old">{before}</div>
-        <div className="cvb-rw-diff-afterhead">
-          <span className="cvb-rw-diff-tag">
-            Mentor&apos;s draft{version > 1 ? ` · v${version}` : ""}
-          </span>
-          {reworking ? (
-            <span className="cvb-rw-reworking" role="status"><Icon name="history" size={11}/> reworking…</span>
-          ) : streaming ? null : (
-            <button
-              type="button" className="cvb-rw-edit"
-              onClick={() => setEditing(e => !e)}
-              aria-label={editing ? "Done editing" : "Edit this draft"}
-              title={editing ? "Done editing" : "Edit"}
-            >
-              <Icon name={editing ? "check" : "edit"} size={12}/>
-            </button>
-          )}
-        </div>
-        {editing && !reworking && !streaming ? (
-          <textarea
-            className="cvb-rw-input cvb-rw-diff-edit"
-            value={proposed}
-            onChange={e => onProposedChange(e.target.value)}
-            rows={3}
-            autoFocus
-          />
-        ) : (
-          <div className="cvb-rw-diff-new">
-            {proposed}
-            {streaming && <span className="cvb-rw-caret" aria-hidden>▍</span>}
+        <div className="cvb-diff-card">
+          <div className="cvb-diff-head">
+            <div className="cvb-diff-head-left">
+              <span className="cvb-rw-diff-tag">
+                {streaming ? "Drafting…" : `Mentor's edit${version > 1 ? ` · v${version}` : ""}`}
+              </span>
+              {!streaming && <DiffLegend before={before} after={proposed} />}
+            </div>
+
+            {reworking ? (
+              <span className="cvb-rw-reworking" role="status">
+                <Icon name="history" size={11} /> Reworking…
+              </span>
+            ) : !streaming ? (
+              <div className="cvb-diff-tabs" role="tablist" aria-label="Draft view">
+                <Button
+                  variant={activeView === "diff" ? "solid" : "neutral"}
+                  size="sm"
+                  role="tab"
+                  aria-selected={activeView === "diff"}
+                  className="cvb-diff-tab"
+                  onClick={() => setViewMode("diff")}
+                >
+                  Changes
+                </Button>
+                <Button
+                  variant={activeView === "clean" ? "solid" : "neutral"}
+                  size="sm"
+                  role="tab"
+                  aria-selected={activeView === "clean"}
+                  className="cvb-diff-tab"
+                  onClick={() => setViewMode("clean")}
+                >
+                  Final
+                </Button>
+                <Button
+                  variant={activeView === "edit" ? "solid" : "neutral"}
+                  size="sm"
+                  role="tab"
+                  aria-selected={activeView === "edit"}
+                  className="cvb-diff-tab"
+                  onClick={() => setViewMode("edit")}
+                >
+                  <Icon name="edit" size={11} /> Edit
+                </Button>
+              </div>
+            ) : null}
           </div>
-        )}
-        {rationale && <div className="cvb-rw-rationale">{rationale}</div>}
+
+          {activeView === "edit" ? (
+            <textarea
+              className="cvb-rw-input cvb-rw-diff-edit"
+              value={proposed}
+              onChange={e => onProposedChange(e.target.value)}
+              rows={3}
+              autoFocus
+            />
+          ) : activeView === "clean" ? (
+            <div className="cvb-rw-diff-new">{proposed}</div>
+          ) : (
+            <div className="cvb-rw-diff-new">
+              <InlineWordDiff before={before} after={proposed} streaming={streaming} />
+            </div>
+          )}
+
+          {unchanged ? (
+            <div className="cvb-diff-warn" role="status">
+              This draft matches your original line — tell Mentor what to emphasize below, edit it directly, or try again.
+            </div>
+          ) : rationale ? (
+            <div className="cvb-rw-rationale">{rationale}</div>
+          ) : null}
+        </div>
 
         <div className="cvb-rw-refine">
-          <label className="cvb-rw-refine-q" htmlFor="rw-refine">Not quite? Tell Myro what it missed — it&apos;ll build on this version.</label>
+          <label className="cvb-rw-refine-q" htmlFor="rw-refine">
+            Want to tweak it? Tell Mentor what to add or emphasize.
+          </label>
           <div className="cvb-rw-refine-row">
             <input
               id="rw-refine"
               className="cvb-rw-input"
               value={note}
               onChange={e => setNote(e.target.value)}
-              placeholder="e.g. it was cross-border, ₹2Cr budget, I owned the strategy"
-              disabled={busy}
-              onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); submitRefine() } }}
+              placeholder="e.g. emphasize enterprise deal size, ₹2Cr budget, or C-suite ownership"
+              disabled={applying || streaming}
+              onKeyDown={e => { if (e.key === "Enter" && !reworking) { e.preventDefault(); submitRefine() } }}
             />
-            <Button variant="ghost" size="sm" disabled={busy || !note.trim()} onClick={submitRefine}>
-              <Icon name="edit" size={12}/> Refine
+            <Button
+              variant="outline"
+              size="sm"
+              loading={reworking}
+              disabled={applying || streaming || !note.trim()}
+              onClick={submitRefine}
+            >
+              <Icon name="edit" size={12} /> {reworking ? "Refining…" : "Refine"}
             </Button>
           </div>
           {errMsg && <div className="cvb-rw-refine-err" role="alert">{errMsg}</div>}
         </div>
 
-        <div className="cvb-rw-actions">
-          <Button variant="dismiss" size="sm" onClick={onDiscard} disabled={busy}>Discard</Button>
-          <Button size="sm" disabled={busy || !proposed.trim()} onClick={onAccept}>
-            <Icon name="check" size={12}/> {applying ? "Saving…" : "Accept"}
-          </Button>
+        <div className="cvb-gs-actions">
+          {onBack && (
+            <Button variant="neutral" size="sm" className="cvb-gs-back-btn" onClick={onBack}>
+              <Icon name="chevron-left" size={13} /> Back
+            </Button>
+          )}
+          <div className="cvb-gs-actions-right">
+            <Button variant="neutral" size="sm" onClick={onSkip}>Skip</Button>
+            <Button variant="dismiss" size="sm" onClick={onDiscard} disabled={applying || streaming}>
+              Discard
+            </Button>
+            <Button
+              size="sm"
+              loading={applying}
+              disabled={streaming || reworking || !proposed.trim()}
+              onClick={onAccept}
+            >
+              <Icon name="check" size={13} stroke={2.5} /> {applying ? "Saving…" : "Accept & next"}
+            </Button>
+          </div>
         </div>
       </div>
     )
@@ -726,7 +1077,7 @@ function Checkpoint({ resolved, remaining, onContinue, onWrap }: {
   return (
     <div className="cvb-gs-checkpoint">
       <div className="cvb-gs-checkpoint-h">
-        <Icon name="check" size={14} stroke={3}/>
+        <Icon name="check" size={14} stroke={3} />
         {resolved > 0
           ? `Surfaced ${resolved} skill${resolved === 1 ? "" : "s"} so far.`
           : "Paused here."}
@@ -736,10 +1087,12 @@ function Checkpoint({ resolved, remaining, onContinue, onWrap }: {
         Keep going, or wrap up and review what you&apos;ve surfaced.
       </p>
       <div className="cvb-gs-actions">
-        <Button variant="ghost" size="sm" onClick={onWrap}>Wrap up</Button>
-        <Button size="sm" onClick={onContinue}>
-          <Icon name="arrow-right" size={12}/> Keep going · {Math.min(SESSION_BATCH, remaining)} more
-        </Button>
+        <div className="cvb-gs-actions-right">
+          <Button variant="neutral" size="sm" onClick={onWrap}>Wrap up</Button>
+          <Button size="sm" onClick={onContinue}>
+            <Icon name="arrow-right" size={12} /> Keep going · {Math.min(SESSION_BATCH, remaining)} more
+          </Button>
+        </div>
       </div>
     </div>
   )
@@ -755,8 +1108,6 @@ function UpgradeRow({ token, jobId, upgrade, onApplied }: {
     <>L{upgrade.from_level} → <strong>L{upgrade.to_level}</strong> proven</>
   )
 
-  // No CV evidence to surface onto yet — the proof lives in practice. Route there
-  // only if there is a ladder to route to; otherwise state it and stop.
   if (!host) {
     if (upgrade.ladder_max_level === 0) {
       return (
@@ -767,7 +1118,7 @@ function UpgradeRow({ token, jobId, upgrade, onApplied }: {
       )
     }
     return (
-      <Link href={prepHref({ jobId, skill: upgrade.skill })} target="_blank" rel="noopener noreferrer" className="cvb-gs-row proven">
+      <Link href={prepHref({ jobId, skill: upgrade.skill })} target="_blank" rel="noopener noreferrer" className="cvb-gs-row is-interactive proven">
         <span className="cvb-gs-row-name">{upgrade.display_name}</span>
         <span className="cvb-gs-row-meta">{meta}</span>
       </Link>
@@ -796,13 +1147,12 @@ function ClaimableUpgrade({ token, jobId, upgrade, host, meta, onApplied }: {
         <span className="cvb-gs-row-name">{upgrade.display_name}</span>
         <span className="cvb-gs-row-meta">{meta}</span>
         <Button size="sm" className="cvb-gs-claim" onClick={() => void propose()}>
-          <Icon name="check" size={12} stroke={3}/> Claim on CV
+          <Icon name="check" size={12} stroke={3} /> Claim on CV
         </Button>
       </div>
     )
   }
 
-  // Once claiming, the row opens the same propose → diff → accept flow as a card.
   return (
     <div className="cvb-gs-row proven claiming">
       <div className="cvb-gs-claim-head">
@@ -819,43 +1169,30 @@ function ClaimableUpgrade({ token, jobId, upgrade, host, meta, onApplied }: {
   )
 }
 
-// ── Practice row: open the skill in its Prep room ─────────────────────────────
+// ── Closing panel: honest summary + Preparation Room handoff ──────────────────
 
-function PracticeRow({ jobId, skill }: {
-  jobId: string
-  skill: { skill: string; display_name: string; is_primary: boolean; reason: "absent" | "shallow"; ladder: number }
-}) {
-  return (
-    <div className="cvb-gs-row build">
-      <span className="cvb-gs-row-name">{skill.display_name}</span>
-      <span className="cvb-gs-row-meta">
-        {skill.is_primary && skill.reason === "absent" && <span className="cvb-gs-primary-tag">primary requirement</span>}
-        {skill.ladder > 0 && (
-          <Link href={prepHref({ jobId, skill: skill.skill })} target="_blank" rel="noopener noreferrer" className="cvb-gs-practice">
-            Practice ↗
-          </Link>
-        )}
-      </span>
-    </div>
-  )
-}
-
-// ── Closing panel: build in practice + claim what you've proven ──────────────
-
-function ClosingPanel({ token, jobId, resolved, startProved, proof, practiceSkills, upgrades, unmatched, onApplied, onClose }: {
+function ClosingPanel({
+  token, jobId, resolved, totalDeck, skippedIndices, startProved, proof,
+  practiceSkills, upgrades, unmatched, onRevisitSkipped, onApplied, onClose,
+}: {
   token: string
   jobId: string
   resolved: number
+  totalDeck: number
+  skippedIndices: number[]
   startProved: number | null
   proof: AsksProved | null
   practiceSkills: { skill: string; display_name: string; is_primary: boolean; reason: "absent" | "shallow"; ladder: number }[]
   upgrades: GapPlanResponse["upgrade_offers"]
-  /** A row was asked for and no CV line holds it: "your CV already speaks this
-   *  role" would answer the row with its opposite. */
   unmatched: boolean
+  onRevisitSkipped?: () => void
   onApplied: (surfaced?: SurfacedLine) => void
   onClose: () => void
 }) {
+  const drillable = practiceSkills.filter(s => s.ladder > 0)
+  const trackedOnly = practiceSkills.filter(s => s.ladder === 0)
+  const skippedCount = skippedIndices.length
+
   return (
     <div className="cvb-gs-closing">
       {resolved > 0 && proof && startProved != null && proof.proved > startProved && (
@@ -868,8 +1205,29 @@ function ClosingPanel({ token, jobId, resolved, startProved, proof, practiceSkil
       )}
 
       {resolved > 0 && (
-        <div className="cvb-gs-tally" role="status">
-          <Icon name="check" size={14} stroke={3}/> Surfaced {resolved} skill{resolved === 1 ? "" : "s"} on your CV
+        <div className="cvb-gs-summary-bar">
+          <div className="cvb-gs-tally" role="status">
+            <Icon name="check" size={14} stroke={3} />
+            {totalDeck > 0 && skippedCount > 0
+              ? `Surfaced ${resolved} of ${totalDeck} skills on your CV`
+              : `Surfaced ${resolved} skill${resolved === 1 ? "" : "s"} on your CV`}
+          </div>
+          {onRevisitSkipped && skippedCount > 0 && (
+            <Button variant="outline" size="sm" onClick={onRevisitSkipped}>
+              Revisit {skippedCount} skipped {skippedCount === 1 ? "skill" : "skills"}
+            </Button>
+          )}
+        </div>
+      )}
+
+      {resolved === 0 && onRevisitSkipped && skippedCount > 0 && (
+        <div className="cvb-gs-summary-bar">
+          <div className="cvb-gs-tally open" role="status">
+            Skipped {skippedCount} {skippedCount === 1 ? "skill" : "skills"} — nothing changed yet.
+          </div>
+          <Button variant="outline" size="sm" onClick={onRevisitSkipped}>
+            Revisit skipped
+          </Button>
         </div>
       )}
 
@@ -883,24 +1241,72 @@ function ClosingPanel({ token, jobId, resolved, startProved, proof, practiceSkil
       )}
 
       {practiceSkills.length > 0 && (
-        <section className="cvb-gs-section">
-          <div className="cvb-gs-section-h build">Build these in practice</div>
-          {practiceSkills.map(s => (
-            <PracticeRow key={s.skill} jobId={jobId} skill={s} />
-          ))}
+        <section className="cvb-gs-section cvb-gs-prep-card">
+          <div className="cvb-gs-prep-head">
+            <div className="cvb-gs-section-h build">Saved to your Preparation Room</div>
+            <p className="cvb-gs-prep-lede">
+              These skills aren&apos;t on your CV yet — Myro saved this role to Preparation so you can practice and build them without fabricating.
+            </p>
+          </div>
+
+          {drillable.length > 0 && (
+            <div className="cvb-gs-drill-list">
+              {drillable.map(skill => (
+                <div key={skill.skill} className="cvb-gs-row is-interactive build">
+                  <span className="cvb-gs-row-name">{skill.display_name}</span>
+                  <span className="cvb-gs-row-meta">
+                    {skill.is_primary && skill.reason === "absent" && (
+                      <span className="cvb-gs-primary-tag">Primary</span>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      render={<Link href={prepHref({ jobId, skill: skill.skill })} target="_blank" rel="noopener noreferrer" />}
+                    >
+                      Practice ↗
+                    </Button>
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {trackedOnly.length > 0 && (
+            <div className="cvb-gs-skill-pills" aria-label="Skills tracked in Preparation Room">
+              {trackedOnly.map(skill => (
+                <span key={skill.skill} className="cvb-gs-skill-pill">
+                  {skill.display_name}
+                  {skill.is_primary && skill.reason === "absent" && (
+                    <span className="cvb-gs-primary-dot" title="Primary requirement" aria-label="Primary requirement" />
+                  )}
+                </span>
+              ))}
+            </div>
+          )}
         </section>
       )}
 
-      {resolved === 0 && upgrades.length === 0 && practiceSkills.length === 0 && (
+      {resolved === 0 && upgrades.length === 0 && practiceSkills.length === 0 && skippedCount === 0 && (
         unmatched ? (
           <div className="cvb-gs-tally open" role="status">Nothing on your CV says this yet.</div>
         ) : (
-          <div className="cvb-gs-tally"><Icon name="check" size={14} stroke={3}/> No gaps to close — your CV already speaks this role.</div>
+          <div className="cvb-gs-tally"><Icon name="check" size={14} stroke={3} /> No gaps to close — your CV already speaks this role.</div>
         )
       )}
 
       <div className="cvb-gs-foot">
-        <Button size="sm" onClick={onClose}>Done</Button>
+        {(practiceSkills.length > 0 || resolved > 0) && (
+          <Button
+            variant="outline"
+            size="sm"
+            render={<Link href={prepHref({ jobId, step: 2 })} />}
+          >
+            Open Preparation Room →
+          </Button>
+        )}
+        <Button size="sm" onClick={onClose}>
+          {resolved > 0 ? "Done · Review CV" : "Done"}
+        </Button>
       </div>
     </div>
   )

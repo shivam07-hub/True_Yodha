@@ -1,5 +1,4 @@
-import pytest
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from app.services import job_path
@@ -198,5 +197,19 @@ def test_polish_quality_gate_rejects_banned_phrases_and_excess_length() -> None:
         baseline,
         inputs,
     ).accepted
+
+
+def test_get_application_path_exposes_apply_url_and_jd() -> None:
+    db = _FakeDB()
+    db.tables["jobs"][0]["apply_url"] = "https://careers.acme.com/apply/123"
+    db.tables["jobs"][0]["source_url"] = "https://careers.acme.com/search"
+    db.tables["jobs"][0]["listing_venue"] = "career_page"
+    db.tables["jobs"][0]["job_description"] = "Looking for SQL and Python experience."
+
+    result = job_path.get_application_path(db, "user-1", "job-1")
+
+    assert result["source_url"] == "https://careers.acme.com/apply/123"
+    assert result["listing_venue"] == "career_page"
+    assert result["job_description"] == "Looking for SQL and Python experience."
 
 

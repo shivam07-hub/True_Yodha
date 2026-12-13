@@ -17,7 +17,10 @@ from app.services.job_path._helpers import _single_or_none
 def _get_job(db: Client, job_id: str) -> dict[str, Any]:
     row = _single_or_none(
         db.table("jobs")
-        .select("job_id, job_title, company_name, apply_url, job_description, main_skills, side_skills")
+        .select(
+            "job_id, job_title, company_name, apply_url, source_url, "
+            "listing_venue, listing_confidence, job_description, main_skills, side_skills"
+        )
         .eq("job_id", job_id)
         .limit(1)
     )

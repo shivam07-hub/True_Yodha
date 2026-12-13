@@ -76,10 +76,17 @@ export function usePlaygroundModel(
   const jobTitle = resolvePlaygroundTitle(job.job_title, jobPathQuery.isLoading)
   // A job posted with only a title is tailored against what the company most
   // likely asks, read from the role's described postings (#74). The drawer
-  // shows that text and says where it came from.
+  // shows that text and says where it came from. Prefer jobPathQuery's direct
+  // job row before applicationsQuery so first arrival never races empty.
   const inferred = coverageQuery.data?.inferred_description?.trim() ?? ""
-  const jdText = inferred || (application?.job_description ?? "").trim()
+  const jdText =
+    inferred ||
+    (job.job_description ?? "").trim() ||
+    (application?.job_description ?? "").trim()
   const jdSource = inferred ? inferredSource(coverageQuery.data, company) : null
+  const sourceUrl = (job.source_url ?? application?.source_url ?? "").trim()
+  const listingVenue = job.listing_venue ?? application?.listing_venue
+  const listingConfidence = job.listing_confidence ?? null
   const roles = useMemo(
     () => cv.experience.map((e, i) => ({ index: i, label: `${e.role} · ${e.company}` })),
     [cv.experience],
@@ -150,7 +157,7 @@ export function usePlaygroundModel(
   }), [cv, profile])
 
   return {
-    job, application, company, jobTitle, jdText, jdSource, roles,
+    job, application, company, jobTitle, jdText, jdSource, sourceUrl, listingVenue, listingConfidence, roles,
     visibleText, masterScore, proof, coverageQuery, reqCount, gapRequirements,
     visibleCount, wordCount, sheetContact,
   }

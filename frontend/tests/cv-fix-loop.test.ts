@@ -288,12 +288,11 @@ test("a deep-linked line still opens a rewrite when it has no fix", () => {
   assert.match(src, /makeFetcher\(text, null\)/)
 })
 
-test("the apply modal's fix count goes to the fixes", () => {
-  // "3 fixes left →" closed the modal and left the user wherever they were.
+test("clicking Apply / Find official opening opens the official opening directly without a CV preview modal", () => {
   const src = code("components/cv/builder/playground-view.tsx")
-  const at = src.indexOf("onBackToFixes")
-  assert.notEqual(at, -1)
-  assert.match(src.slice(at, at + 200), /tab: "fixes"/)
+  assert.doesNotMatch(src, /ApplyModal/)
+  assert.match(src, /onSecondary=\{openOfficialOpening\}/)
+  assert.match(src, /capture\.open\(\)/)
 })
 
 // MATCH1 (Shivam, 2026-11-30): "Match" is the judge's number, on the card and in
@@ -305,8 +304,4 @@ test("the CV page counts asks proved; only the judge's number is called Match", 
   const model = code("components/cv/builder/use-playground-model.ts")
   assert.match(model, /asksProved\(coverageCounts\)/)
   assert.doesNotMatch(model, /penalty/i)
-  const view = code("components/cv/builder/playground-view.tsx")
-  assert.match(view, /match=\{m\.application\?\.match_score \?\? null\}/)
-  const modal = code("components/cv/builder/apply-modal.tsx")
-  assert.doesNotMatch(modal, /match for this job|raised in playground/)
 })

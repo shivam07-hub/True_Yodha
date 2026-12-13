@@ -204,12 +204,15 @@ export function TailorWeave({
   ])
 
 
-  const loomLines = useMemo(() => [
-    "Reading the job's language",
-    "Matching your banked stories",
-    ...loomRoles.slice(0, 4).map(r => `Weaving ${r}`),
-    "Checking every number survives",
-  ], [loomRoles])
+  const loomLines = useMemo(() => {
+    const uniqueRoles = Array.from(new Set(loomRoles.map(r => r.trim()).filter(Boolean)))
+    return [
+      "Reading the job's language",
+      "Matching your banked stories",
+      ...uniqueRoles.slice(0, 4).map(r => `Weaving ${r}`),
+      "Checking every number survives",
+    ]
+  }, [loomRoles])
 
   /** Weave with the answers banked so far. The loom shows while it runs —
    *  the last question used to sit on screen, unchanged, for the 20–30s the
@@ -278,7 +281,11 @@ export function TailorWeave({
         <div className="tw-stage">
           {act === "loom" && (
             <>
-              <WeaveLoom lines={loomLines} settled={!runWeave.isPending && !wait.waiting && !interview.isFetching && coverageSettled && !coverageFailed} />
+              <WeaveLoom
+                lines={loomLines}
+                settled={!error && !runWeave.isPending && !wait.waiting && !interview.isFetching && coverageSettled && !coverageFailed}
+                failed={Boolean(error)}
+              />
               {error && (
                 <div className="tw-loom-retry">
                   <p className="tw-err" role="alert">{error}</p>

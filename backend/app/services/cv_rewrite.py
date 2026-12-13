@@ -384,6 +384,11 @@ def finalize_rewrite(
             "mode": "error",
             "rationale": "The rewrite added a number you never stated — kept your original.",
         }
+    if source_bullet and _normalized_line(source_bullet) == _normalized_line(text):
+        return {
+            "mode": "error",
+            "rationale": "Mentor couldn't improve this line without changing the meaning — kept your original.",
+        }
     used = [k for k in missing_keywords if k.strip() and k.lower() in text.lower()]
     # User-outcome wording (not "tightened with XYZ" — method is invisible to the user).
     rationale = ("Now names " + ", ".join(used)) if used else "Leads with the result recruiters scan for."
@@ -551,13 +556,26 @@ def _with_instruction(messages: list[dict[str, str]], instruction: str) -> list[
     return [*messages[:-1], {**messages[-1], "content": messages[-1]["content"] + "\n\n" + instruction}]
 
 
+def _normalized_line(text: str) -> str:
+    return " ".join((text or "").split()).strip().rstrip(".").lower()
+
+
 def _weave_instruction(keywords: list[str]) -> str:
     kws = ", ".join(f"“{k}”" for k in keywords[:3] if k.strip()) or "the target keyword"
     return (
-        f"Weave {kws} into this bullet so an ATS scanner sees the exact term. Make "
-        "the SMALLEST possible edit: keep the structure, sentence count, every fact "
-        "and every number exactly as they are — only add or adjust the few words "
-        "needed to name the term naturally where the work already implies it.\n"
+        f"Weave {kws} into this bullet so an ATS scanner and hiring manager see the exact term "
+        "in natural English. Make the SMALLEST possible edit: keep every fact, named client/tool, "
+        "and number exactly as they are — adjust only the local clause where the work already "
+        "implies the term.\n"
+        "FORBIDDEN (robotic keyword-stuffing — never do this):\n"
+        "- NEVER tack a lazy trailing clause onto the end like ', strengthening Data Management.' "
+        "or ', demonstrating Enterprise Sales.' or ', leveraging Analytics.'\n"
+        "- NEVER jam a raw capitalized skill awkwardly into the middle of a noun phrase like "
+        "'Owned the Enterprise Sales India GTM plan'.\n"
+        "- Instead, integrate it grammatically where the work happens — e.g. "
+        "'Owned the India enterprise sales GTM plan for…' or '…through Azure data management and "
+        "pipeline optimization.' (Preserve the exact words of the target term; natural lowercase "
+        "is fine when inside a sentence.)\n"
         "Output ONLY the edited bullet: no tags, no explanation."
     )
 

@@ -41,31 +41,49 @@ interface WeaveLoomProps {
   lines: string[]
   /** Flip when the backend call resolves — remaining lines complete quickly. */
   settled: boolean
+  /** True when the run errored: freezes progress and marks the current step
+   *  failed instead of painting fake green checkmarks over all remaining steps. */
+  failed?: boolean
   /** ms between line advances while in flight. */
   cadence?: number
   /** `stage` centres a full wait. `inline` sits on the column's left edge. */
   align?: "stage" | "inline"
 }
 
-export function WeaveLoom({ lines, settled, cadence = 1500, align = "stage" }: WeaveLoomProps) {
+export function WeaveLoom({ lines, settled, failed = false, cadence = 1500, align = "stage" }: WeaveLoomProps) {
   const [reached, setReached] = useState(0)
 
   useEffect(() => {
+    if (failed) return
     if (settled) { setReached(lines.length); return }
     if (reached >= lines.length - 1) return // hold on the last line until settled
     const t = setTimeout(() => setReached(r => Math.min(r + 1, lines.length - 1)), cadence)
     return () => clearTimeout(t)
-  }, [reached, settled, lines.length, cadence])
+  }, [reached, settled, failed, lines.length, cadence])
 
   return (
     <div className={align === "inline" ? "tw-loom tw-loom-inline" : "tw-loom"} role="status" aria-live="polite">
-      <MentorThinking size={48} />
+      {!failed && <MentorThinking size={48} />}
       <ul className="tw-loom-lines">
         {lines.map((line, i) => {
-          const state = i < reached ? "done" : i === reached && !settled ? "active" : settled ? "done" : "todo"
+          const state = failed
+            ? i < reached
+              ? "done"
+              : i === reached
+                ? "error"
+                : "todo"
+            : i < reached
+              ? "done"
+              : i === reached && !settled
+                ? "active"
+                : settled
+                  ? "done"
+                  : "todo"
           return (
-            <li key={line} className="tw-loom-line" data-state={state}>
-              <span className="tw-loom-tick" aria-hidden="true">{state === "done" ? "✓" : ""}</span>
+            <li key={`${i}-${line}`} className="tw-loom-line" data-state={state}>
+              <span className="tw-loom-tick" aria-hidden="true">
+                {state === "done" ? "✓" : state === "error" ? "✕" : ""}
+              </span>
               <span className="tw-loom-text">{line}</span>
             </li>
           )

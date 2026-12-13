@@ -161,6 +161,20 @@ def is_rate_limited(exc: BaseException) -> bool:
     return isinstance(exc, RateLimitError)
 
 
+_DAILY_LIMIT_MARKERS = ("tokens per day", "requests per day", "(tpd)", "(rpd)", "per day")
+
+
+def is_long_rate_limit(exc: BaseException, *, max_wait_seconds: float = 15.0) -> bool:
+    """True when a 429 is a daily quota (TPD/RPD) or asks us to wait longer than
+    a user-facing call should ever sleep. Sleeping 20s+20s against a daily Groq
+    TPD cap just froze 'Surfacing it…' for 40 seconds before failing anyway."""
+    advised = retry_after_seconds(exc)
+    if advised is not None and advised > max_wait_seconds:
+        return True
+    msg = str(exc).lower()
+    return any(marker in msg for marker in _DAILY_LIMIT_MARKERS)
+
+
 def retry_after_seconds(exc: BaseException) -> float | None:
     """Extract a server-advised Retry-After (seconds) from a RateLimitError, if present."""
     resp = getattr(exc, "response", None)

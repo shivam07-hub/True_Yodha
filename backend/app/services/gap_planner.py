@@ -27,6 +27,7 @@ import re
 from typing import Any
 
 from app.services.job_matcher import is_levelled_skill
+from app.services.posting_sections import read_posting
 
 logger = logging.getLogger(__name__)
 
@@ -155,6 +156,122 @@ def _host_dict(bullet: dict[str, Any] | None) -> dict[str, Any] | None:
     }
 
 
+_STOP_WORDS = frozenset({
+    "and", "for", "the", "with", "from", "into", "that", "this", "your", "our",
+    "skills", "skill", "using", "based", "level", "work", "working",
+})
+_SECTION_WEIGHT = {"requirements": 3, "role": 2, "preferred": 2, "company": 0}
+_EXCERPT_MAX_CHARS = 280
+
+
+def _clean_excerpt(text: str, terms: list[str]) -> str:
+    """Trim an overly long flattened JD line around the matched term so the card
+    quotes the actual ask cleanly without dumping a whole wall of prose."""
+    cleaned = " ".join((text or "").split()).strip()
+    if len(cleaned) <= _EXCERPT_MAX_CHARS:
+        return cleaned
+    lower = cleaned.lower()
+    hit = -1
+    for term in terms:
+        pos = lower.find(term.lower())
+        if pos != -1:
+            hit = pos
+            break
+    if hit == -1:
+        return cleaned[: _EXCERPT_MAX_CHARS - 1].rstrip() + "…"
+    start = max(0, hit - 90)
+    end = min(len(cleaned), start + _EXCERPT_MAX_CHARS)
+    if start > 0:
+        space = cleaned.find(" ", start)
+        if 0 < space < hit:
+            start = space + 1
+    if end < len(cleaned):
+        space = cleaned.rfind(" ", hit, end)
+        if space > hit:
+            end = space
+    prefix = "…" if start > 0 else ""
+    suffix = "…" if end < len(cleaned) else ""
+    return f"{prefix}{cleaned[start:end].strip()}{suffix}"
+
+
+def extract_jd_excerpts(
+    jd_text: str | None,
+    skill_names: list[str],
+    *,
+    max_excerpts: int = 2,
+) -> list[str]:
+    """Pull the verbatim JD sentence(s) that ask for `skill_names`, ranking exact
+    phrase hits in requirements/role sections above partial word matches and
+    ignoring company About-us boilerplate whenever role text matches."""
+    if not jd_text or not jd_text.strip() or not skill_names:
+        return []
+    phrases = [s.strip() for s in skill_names if s and s.strip()]
+    if not phrases:
+        return []
+
+    sections = read_posting(jd_text)
+    if not sections:
+        return []
+
+    exact_patterns = [
+        (p, re.compile(rf"(?<!\w){re.escape(p)}(?!\w)", re.IGNORECASE))
+        for p in phrases
+    ]
+    token_groups: list[tuple[str, list[re.Pattern[str]]]] = []
+    for p in phrases:
+        tokens = [
+            t for t in re.findall(r"[A-Za-z0-9+#.-]{3,}", p.lower())
+            if t not in _STOP_WORDS
+        ]
+        if tokens:
+            token_groups.append((
+                p,
+                [re.compile(rf"(?<!\w){re.escape(t)}(?!\w)", re.IGNORECASE) for t in tokens],
+            ))
+
+    scored: list[tuple[int, int, str, list[str]]] = []
+    for idx, sec in enumerate(sections):
+        text = sec.text.strip()
+        if len(text) < 12:
+            continue
+        sec_weight = _SECTION_WEIGHT.get(sec.kind, 1)
+        exact_hits = [p for p, pat in exact_patterns if pat.search(text)]
+        if exact_hits:
+            score = 100 * len(exact_hits) + sec_weight * 10
+            scored.append((score, -idx, text, exact_hits))
+            continue
+        # Partial token match only when ALL meaningful words of a multi-word skill
+        # (or at least 2 tokens) appear in the same non-company sentence.
+        if sec.kind == "company":
+            continue
+        partial_hits: list[str] = []
+        matched_words: list[str] = []
+        for p, pats in token_groups:
+            hits = [pat.pattern for pat in pats if pat.search(text)]
+            if len(pats) >= 2 and len(hits) == len(pats):
+                partial_hits.append(p)
+                matched_words.extend(re.findall(r"[A-Za-z0-9+#.-]{3,}", p))
+        if partial_hits:
+            score = 40 * len(partial_hits) + sec_weight * 10
+            scored.append((score, -idx, text, matched_words or partial_hits))
+
+    if not scored:
+        return []
+    scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    out: list[str] = []
+    seen: set[str] = set()
+    for _score, _neg_idx, text, terms in scored:
+        excerpt = _clean_excerpt(text, terms)
+        key = excerpt.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(excerpt)
+        if len(out) >= max_excerpts:
+            break
+    return out
+
+
 def assemble_plan(
     gap_items: list[dict[str, Any]],
     bullets: list[dict[str, Any]],
@@ -163,6 +280,7 @@ def assemble_plan(
     display_names: dict[str, str],
     ladder_levels: dict[str, int] | None = None,
     top_n: int = DEFAULT_TOP_N,
+    job_description: str | None = None,
 ) -> dict[str, Any]:
     """Build the honest session plan. `gap_items` must arrive in priority order
     (missing-primary → below-primary → missing-secondary → below-secondary) — that
@@ -241,10 +359,16 @@ def assemble_plan(
                 "is_primary": bool(gap.get("is_primary")),
                 "host": _host_dict(host_bullet),
                 "ladder_max_level": int(ladders.get(skill, 0) or 0),
+                "jd_excerpts": extract_jd_excerpts(job_description, [name, skill]),
             })
             order += 1
 
     host_list = sorted(host_cards.values(), key=lambda c: c["order"])
+    for card in host_list:
+        card["jd_excerpts"] = extract_jd_excerpts(
+            job_description,
+            [s["display_name"] for s in card["skills"]],
+        )
     total_actionable = len(host_list) + len(below_cards)
     shown = min(top_n, total_actionable)
     return {

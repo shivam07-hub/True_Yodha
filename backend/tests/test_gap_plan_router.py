@@ -63,6 +63,10 @@ _JOB = {
     "job_id": "job1",
     "job_title": "Consultant",
     "company_name": "Cognizant",
+    "job_description": (
+        "Minimum qualifications: Experience leading sprint planning across engineering squads. "
+        "Hands-on Python automation."
+    ),
     "skills": [
         {"taxonomy_key": "sprint_planning", "is_primary": True, "required_level": 4},
         {"taxonomy_key": "content_dev", "is_primary": True, "required_level": 4},
@@ -122,3 +126,6 @@ def test_happy_path_fans_gap_types(monkeypatch):
     # python practice-proven L4 > CV L2 → flywheel upgrade offer
     assert any(u["skill"] == "python" and u["to_level"] == 4 for u in body["upgrade_offers"])
     assert body["company"] == "Cognizant"
+    assert "sprint planning" in (body["job_description"] or "").lower()
+    assert any("sprint planning" in q.lower() for q in body["host_bullet_cards"][0]["jd_excerpts"])
+    assert any("python" in q.lower() for q in body["below_level_cards"][0]["jd_excerpts"])

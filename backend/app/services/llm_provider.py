@@ -260,6 +260,12 @@ class LLMProvider:
                     # stalled or down — retrying it just burns the user's wait, so
                     # fall through to the next (faster) provider immediately.
                     if llm_budget.is_rate_limited(exc) and attempt < max_retries:
+                        if llm_budget.is_long_rate_limit(exc):
+                            logger.warning(
+                                "LLM provider %s hit daily/long rate limit — skipping retries",
+                                model,
+                            )
+                            break
                         delay = llm_budget.backoff_delay(
                             attempt, llm_budget.retry_after_seconds(exc)
                         )
@@ -326,6 +332,12 @@ class LLMProvider:
                             f"Stream interrupted on {model}"
                         ) from exc
                     if llm_budget.is_rate_limited(exc) and attempt < max_retries:
+                        if llm_budget.is_long_rate_limit(exc):
+                            logger.warning(
+                                "LLM stream %s hit daily/long rate limit — skipping retries",
+                                model,
+                            )
+                            break
                         delay = llm_budget.backoff_delay(
                             attempt, llm_budget.retry_after_seconds(exc)
                         )
@@ -335,7 +347,10 @@ class LLMProvider:
                         )
                         await asyncio.sleep(delay)
                         continue
-                    logger.warning("LLM stream %s failed pre-token: %s — trying next", model, type(exc).__name__)
+                    logger.warning(
+                        "LLM stream %s failed before first token (%s) — trying next",
+                        model, type(exc).__name__,
+                    )
                     break  # rate-limit exhausted or stalled/down → next provider
         raise LLMProviderError("All LLM providers failed to stream")
 

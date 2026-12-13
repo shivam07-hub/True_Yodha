@@ -318,3 +318,35 @@ def test_shallow_and_upgrade_cards_carry_the_ladder_level_too():
     )
     assert plan["below_level_cards"][0]["ladder_max_level"] == 3
     assert plan["upgrade_offers"][0]["ladder_max_level"] == 3
+
+
+def test_extract_jd_excerpts_quotes_matching_requirements_lines():
+    jd = (
+        "About Google: Google Cloud accelerates digital transformation across enterprise organizations.\n\n"
+        "Minimum qualifications: 7 years of experience in quota-carrying enterprise sales. "
+        "Experience positioning and selling technical solutions in data management, analytics, or AI/ML."
+    )
+    sales_quotes = gap_planner.extract_jd_excerpts(jd, ["Enterprise Sales"])
+    assert len(sales_quotes) == 1
+    assert "quota-carrying enterprise sales" in sales_quotes[0].lower()
+
+    data_quotes = gap_planner.extract_jd_excerpts(jd, ["Data Management"])
+    assert len(data_quotes) == 1
+    assert "data management" in data_quotes[0].lower()
+
+
+def test_assemble_plan_attaches_jd_excerpts_to_cards():
+    jd = (
+        "Minimum qualifications: 7 years of experience in quota-carrying enterprise sales. "
+        "Experience with agile sprint planning for cross-functional delivery teams."
+    )
+    plan = gap_planner.assemble_plan(
+        gap_items=[_gap("enterprise_sales", user_level=0), _gap("agile", user_level=2)],
+        bullets=[{"section": "experience", "item_index": 0, "bullet_index": 0, "text": "Owned India GTM"}],
+        classification={"enterprise_sales": ("latent", 0), "agile": ("latent", 0)},
+        assessed_levels={},
+        display_names={"enterprise_sales": "Enterprise Sales", "agile": "Agile"},
+        job_description=jd,
+    )
+    assert any("enterprise sales" in q.lower() for q in plan["host_bullet_cards"][0]["jd_excerpts"])
+    assert any("agile" in q.lower() for q in plan["below_level_cards"][0]["jd_excerpts"])

@@ -6,6 +6,7 @@
 
 import { useState } from "react"
 import type { WeaveRole } from "@/lib/api"
+import { InlineWordDiff } from "./word-diff-view"
 
 /** The lines this pointer shows: the originals when flipped back, else null.
  *  Pure — not a hook, despite sitting beside one. */
@@ -56,7 +57,13 @@ export function WeaveRoleCard({
               <span className="tw-role-mark" aria-hidden="true">◆</span>
               <div className="tw-role-linebody">
                 {shown.map((line, n) => (
-                  <p key={n} className="tw-role-text">{line}</p>
+                  <p key={n} className="tw-role-text">
+                    {!useOriginal && sources.length === 1 && !verbatim ? (
+                      <InlineWordDiff before={sources[0]} after={line} />
+                    ) : (
+                      line
+                    )}
+                  </p>
                 ))}
                 <div className="tw-prov">
                   {b.from_lines.length > 0 && !verbatim && (

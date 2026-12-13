@@ -232,3 +232,43 @@ def test_complete_raises_when_all_exhausted(monkeypatch):
     with pytest.raises(LLMProviderError):
         asyncio.run(provider.complete([{"role": "user", "content": "hi"}]))
     assert a.chat.completions.calls == 2  # initial + 1 retry, then give up
+
+
+def _daily_rate_limit() -> RateLimitError:
+    req = httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
+    resp = httpx.Response(429, headers={"retry-after": "247"}, request=req)
+    return RateLimitError(
+        "Rate limit reached on tokens per day (TPD): Limit 200000, Used 199691. Try again in 4m7s.",
+        response=resp,
+        body=None,
+    )
+
+
+def test_is_long_rate_limit_catches_daily_quota_and_long_retry_after():
+    assert llm_budget.is_long_rate_limit(_daily_rate_limit()) is True
+    assert llm_budget.is_long_rate_limit(_rate_limit("60")) is True
+    assert llm_budget.is_long_rate_limit(_rate_limit("3")) is False
+    assert llm_budget.is_long_rate_limit(_rate_limit()) is False
+
+
+def test_complete_fails_fast_on_daily_tpd_rate_limit(monkeypatch):
+    monkeypatch.setattr(llm_budget.settings, "llm_transient_retries", 2)
+    a = _Client(lambda _n: _daily_rate_limit())
+    b = _Client(lambda _n: _msg("from-b"))
+    provider = LLMProvider([(a, "groq-tpd", None), (b, "fallback", None)])
+    out = asyncio.run(provider.complete([{"role": "user", "content": "hi"}]))
+    assert out == "from-b"
+    assert a.chat.completions.calls == 1  # zero wasted 20s retries on daily cap
+
+
+def test_stream_complete_fails_fast_on_daily_tpd_rate_limit(monkeypatch):
+    monkeypatch.setattr(llm_budget.settings, "llm_transient_retries", 2)
+    a = _Client(lambda _n: _daily_rate_limit())
+    provider = LLMProvider([(a, "groq-tpd", None)])
+
+    async def consume():
+        return [tok async for tok in provider.stream_complete([{"role": "user", "content": "hi"}])]
+
+    with pytest.raises(LLMProviderError):
+        asyncio.run(consume())
+    assert a.chat.completions.calls == 1

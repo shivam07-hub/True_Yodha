@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { Button } from "@/components/ui/button"
 import type { ApplyCapture } from "./use-apply-capture"
 import { POSTING_CLOSED_NOTICE } from "@/lib/jobs/detail-model"
 
@@ -11,7 +12,48 @@ import { POSTING_CLOSED_NOTICE } from "@/lib/jobs/detail-model"
  *
  * The user, not an outbound click, owns the application truth.
  */
-export function ApplyCapturePrompt({ capture }: { capture: ApplyCapture }) {
+export function ApplyCapturePrompt({
+  capture,
+  copyJob,
+}: {
+  capture: ApplyCapture
+  /** Optional role/ID context so seekers landing on a careers search page can
+   *  copy-paste the job title or Job ID in one click. */
+  copyJob?: { jobId: string; jobTitle: string; company?: string | null }
+}) {
+  const [copied, setCopied] = React.useState<"id" | "title" | null>(null)
+  function copyText(kind: "id" | "title", value: string) {
+    if (!value || typeof navigator === "undefined" || !navigator.clipboard) return
+    void navigator.clipboard.writeText(value).then(() => {
+      setCopied(kind)
+      setTimeout(() => setCopied(prev => (prev === kind ? null : prev)), 1800)
+    }).catch(() => {})
+  }
+  const showCopyControls = Boolean(copyJob && (copyJob.jobId || copyJob.jobTitle))
+  const copyControls = showCopyControls && copyJob ? (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, marginLeft: "auto", flexWrap: "wrap" }}>
+      {copyJob.jobTitle && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => copyText("title", copyJob.jobTitle)}
+          title={`Copy "${copyJob.jobTitle}"`}
+        >
+          {copied === "title" ? "✓ Copied title" : "Copy role title"}
+        </Button>
+      )}
+      {copyJob.jobId && !copyJob.jobId.startsWith("ext_") && (
+        <Button
+          variant="neutral"
+          size="sm"
+          onClick={() => copyText("id", copyJob.jobId)}
+          title={`Copy Job ID ${copyJob.jobId}`}
+        >
+          {copied === "id" ? "✓ Copied ID" : `Copy ID · ${copyJob.jobId}`}
+        </Button>
+      )}
+    </span>
+  ) : null
   if (capture.state === "checking") {
     return (
       <div style={bandStyle} role="status">
@@ -52,6 +94,7 @@ export function ApplyCapturePrompt({ capture }: { capture: ApplyCapture }) {
         <button type="button" disabled={capture.pending} onClick={() => capture.answer("couldnt")} style={pillStyle(true)}>
           Couldn&rsquo;t apply
         </button>
+        {copyControls}
       </div>
     )
   }

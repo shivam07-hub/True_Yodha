@@ -20,6 +20,7 @@ import { cv as cvApi, type RewriteVariant } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { Icon } from "./icons"
 import { WeaveLoom } from "./mentor-thinking"
+import { InlineWordDiff } from "./word-diff-view"
 
 const REWRITE_LOOM = [
   "Reading your line",
@@ -161,8 +162,10 @@ export function BulletRewrite({ token, bullet, role, missingKeywords, applying, 
 
       {phase === "variants" && recommended && (
         <>
-          {/* The recommendation — the "after", accent, with the plain reason it wins. */}
-          <div className="cvb-rw-diff-new">{recommended.text}</div>
+          {/* The recommendation — Grammarly-style red/green inline diff vs original. */}
+          <div className="cvb-rw-diff-new">
+            <InlineWordDiff before={bullet} after={recommended.text} />
+          </div>
           {recommended.why && <div className="cvb-rw-why">{recommended.why}</div>}
 
           {hasAlternates && (
