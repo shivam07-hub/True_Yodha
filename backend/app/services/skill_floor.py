@@ -265,8 +265,8 @@ def claim_jobs_for_floor(
 
 def settle_floor_claims(db: Client, job_ids: list[str], role_functions: list[str | None]) -> None:
     """Record Stage A's verdict on leased jobs whose floor write has landed,
-    and each job's role function (`role_function.for_title`) beside it — the
-    one stored label the daily disagreement count reads (#60)."""
+    stamping both `jobs.role_function` and its canonical `jobs.career_band`
+    (`career_band_for_role_function`) in one atomic SQL write (#60)."""
     db.rpc(
         "settle_skill_floor_claims", {"p_job_ids": job_ids, "p_role_functions": role_functions}
     ).execute()
