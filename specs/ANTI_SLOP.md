@@ -73,7 +73,7 @@ you will schedule a 487-edit sweep against a number that was never real.
 |---|---|---|
 | 3 | Pure white background | Light surface is `#f3f7f9` cool ash — hue-228, the same accent hue as dark at inverted lightness. Never `#fff`. (Was `#faf6f0` warm paper until 2026-08-23; the accent unification retired it along with light-as-its-own-brand. Read `design-tokens.css` for the value, never a doc.) |
 | 4 | Rainbow coloring | Monochrome + one accent + three status tokens. |
-| 12 | Fake testimonials | **Zero** testimonials anywhere in the app. |
+| 12 | Fake testimonials | **Zero** fake testimonials. Only real named outcomes with verified CV artefacts and LinkedIn links (`LandingOutcomes`, 2026-12-14). |
 | 13 | Bento grids | Zero. |
 | 14 | Terminal window chrome | Zero traffic-light window mocks. |
 | 15 | "It's not X, it's Y" | Zero. (`not just` appears 5× as ordinary comparison, not the construction.) |

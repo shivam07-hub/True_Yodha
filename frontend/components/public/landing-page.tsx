@@ -9,6 +9,7 @@ import { LandingOpenJobs } from "@/components/public/landing/open-jobs"
 import { LandingRoleSkills } from "@/components/public/landing/role-skills"
 import { LandingGapExample } from "@/components/public/landing/gap-example"
 import { LandingFillGap } from "@/components/public/landing/fill-gap"
+import { LandingOutcomes } from "@/components/public/landing/outcomes"
 import { LandingReviewer } from "@/components/public/landing/reviewer"
 import { LandingClose } from "@/components/public/landing/close"
 import { BridgeRail } from "@/components/public/landing/bridge-rail"
@@ -22,6 +23,7 @@ import "@/components/public/landing/landing-dropzone-stage.css"
 import "@/components/public/landing/landing-company-rail.css"
 import "@/components/public/landing/landing-chapters.css"
 import "@/components/public/landing/landing-gap.css"
+import "@/components/public/landing/landing-outcomes.css"
 import "@/components/public/landing/landing-reviewer.css"
 import "@/components/public/landing/landing-motion.css"
 
@@ -87,6 +89,8 @@ export function LandingPage() {
         <LandingGapExample pick={pick} />
 
         <LandingFillGap />
+
+        <LandingOutcomes pick={pick} />
 
         <LandingReviewer pick={pick} />
 
