@@ -12,10 +12,16 @@ processes and fail closed in production.
 """
 from __future__ import annotations
 
+import logging
 import time
 from collections import deque
+from typing import Any
 
 from fastapi import HTTPException, status
+
+from app.config import settings
+
+_log = logging.getLogger(__name__)
 
 WINDOW_SECONDS = 3600.0
 
@@ -57,26 +63,78 @@ MESSAGES = {
 
 _hits: dict[tuple[str, str], deque[float]] = {}
 _burst_hits: dict[tuple[str, str], deque[float]] = {}
+_redis_client: Any = None
+_redis_url_cached: str = ""
+
+
+def _get_redis() -> Any:
+    global _redis_client, _redis_url_cached
+    url = settings.redis_url.strip()
+    if not url:
+        return None
+    if _redis_client is None or _redis_url_cached != url:
+        try:
+            import redis
+
+            _redis_client = redis.Redis.from_url(url, socket_connect_timeout=0.5, socket_timeout=0.5)
+            _redis_url_cached = url
+        except Exception as exc:  # noqa: BLE001 — fail soft to memory
+            _log.warning("anon_rate_limit: redis unavailable, using memory: %s", exc)
+            return None
+    return _redis_client
+
+
+def _enforce_redis_window(client: Any, key: str, window_seconds: float, limit: int, action: str) -> bool:
+    """Return True if Redis handled the check (or raised 429), False on Redis error."""
+    try:
+        count = int(client.incr(key))
+        if count == 1:
+            client.expire(key, max(1, int(round(window_seconds))))
+    except Exception as exc:  # noqa: BLE001 — fall back to in-memory deque
+        _log.debug("anon_rate_limit: redis incr failed (%s)", exc)
+        return False
+    if count > limit:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=MESSAGES.get(action, "Too many requests. Sign up to keep going."),
+        )
+    return True
 
 
 def enforce_anon_rate(action: str, ip: str) -> None:
     """Raise 429 when `ip` has exceeded this action's hourly or burst ceiling."""
-    now = time.monotonic()
+    norm_ip = (ip or "unknown").strip()
+    client = _get_redis()
     burst = BURST_LIMITS.get(action)
+    limit = MAX_PER_WINDOW.get(action, 5)
+
+    if client is not None:
+        burst_ok = True
+        if burst is not None:
+            b_window, b_limit = burst
+            burst_ok = _enforce_redis_window(
+                client, f"anon_rate:burst:{action}:{norm_ip}", b_window, b_limit, action
+            )
+        hour_ok = _enforce_redis_window(
+            client, f"anon_rate:hour:{action}:{norm_ip}", WINDOW_SECONDS, limit, action
+        )
+        if burst_ok and hour_ok:
+            return
+
+    now = time.monotonic()
     if burst is not None:
-        window, limit = burst
-        burst_hits = _burst_hits.setdefault((action, ip), deque())
+        window, b_limit = burst
+        burst_hits = _burst_hits.setdefault((action, norm_ip), deque())
         while burst_hits and now - burst_hits[0] > window:
             burst_hits.popleft()
-        if len(burst_hits) >= limit:
+        if len(burst_hits) >= b_limit:
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail=MESSAGES.get(action, "Too many requests. Sign up to keep going."),
             )
         burst_hits.append(now)
 
-    limit = MAX_PER_WINDOW.get(action, 5)
-    hits = _hits.setdefault((action, ip), deque())
+    hits = _hits.setdefault((action, norm_ip), deque())
     while hits and now - hits[0] > WINDOW_SECONDS:
         hits.popleft()
     if len(hits) >= limit:

@@ -126,3 +126,72 @@ def test_each_door_has_its_own_free_try_and_question_does_not_burn_rewrite(
     assert js.status_code == 200
     js2 = client.post("/public/job-search", json={"query": "analyst in Pune"}, headers=headers)
     assert js2.status_code == 429 and js2.json()["detail"]["door"] == "job_search"
+
+
+def test_rotating_visitor_id_and_spoofed_xff_cannot_bypass_per_ip_door_cap(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Rotating `X-Myro-Visitor-Id` while prepending fake `X-Forwarded-For` IPs
+    used to bypass both `visitor_gate` and `anon_rate_limit` (which read left-most XFF).
+    Now `visitor_gate.client_ip` resolves the proxy-appended right-most IP so the
+    canonical burst/hourly IP ceiling blocks rotated visitor IDs."""
+    _wire_score(monkeypatch)
+    client = TestClient(app)
+
+    burst_cap = anon_rate_limit.BURST_LIMITS["score"][1]
+    for idx in range(burst_cap):
+        resp = client.post(
+            "/public/score-cv",
+            data={"text": "A" * 200},
+            headers={
+                "X-Myro-Visitor-Id": f"rotated_visitor_id_{idx:04d}",
+                # Attacker prepends a fake IP; proxy appends the real client IP last.
+                "X-Forwarded-For": f"198.51.100.{idx + 1}, 203.0.113.77",
+            },
+        )
+        assert resp.status_code == 200
+
+    # Next rotated visitor ID from the same real IP is blocked by the IP burst ceiling.
+    blocked = client.post(
+        "/public/score-cv",
+        data={"text": "A" * 200},
+        headers={
+            "X-Myro-Visitor-Id": "rotated_visitor_id_overflow",
+            "X-Forwarded-For": "198.51.100.250, 203.0.113.77",
+        },
+    )
+    assert blocked.status_code == 429
+
+
+def test_synthetic_smoke_header_disables_openrouter_billing_on_public_routes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services import llm_spender
+
+    seen_allowed: list[bool] = []
+
+    async def _probe_parse_query(*_a: Any, **_kw: Any) -> dict[str, Any]:
+        seen_allowed.append(llm_spender.openrouter_allowed())
+        return {"role": "analyst", "location_city": None, "location_country": None, "location_mode": None, "skills": []}
+
+    monkeypatch.setattr(public_router.job_query_parser, "parse_job_query", _probe_parse_query)
+    monkeypatch.setattr(public_router, "get_llm_provider", lambda: object())
+    monkeypatch.setattr(public_router, "get_public_jobs_repository", lambda: object())
+    monkeypatch.setattr(public_router.JobQuery, "public", staticmethod(lambda _r, _s: {"rows": [], "total": 0, "relaxed": []}))
+    monkeypatch.setattr(public_router.SearchQueriesRepository, "record", staticmethod(lambda **_kw: None))
+
+    client = TestClient(app)
+    res_smoke = client.post(
+        "/public/job-search",
+        json={"query": "analyst in Mumbai"},
+        headers={"X-Myro-Visitor-Id": "smoke_probe_visitor_01", "X-Myro-Synthetic-Check": "1"},
+    )
+    res_real = client.post(
+        "/public/job-search",
+        json={"query": "analyst in Delhi"},
+        headers={"X-Myro-Visitor-Id": "real_visitor_probe_02"},
+    )
+    assert res_smoke.status_code == 200
+    assert res_real.status_code == 200
+    assert seen_allowed == [False, True]
+

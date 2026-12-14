@@ -18,6 +18,7 @@ in-process fallback for local dev and tests.
 """
 from __future__ import annotations
 
+import ipaddress
 import logging
 import re
 import time
@@ -80,6 +81,37 @@ def _get_redis() -> Any:
             _log.warning("visitor_gate: redis unavailable, using memory: %s", exc)
             return None
     return _redis_client
+
+
+def _valid_ip(raw: str | None) -> str | None:
+    if not raw:
+        return None
+    candidate = raw.strip()
+    try:
+        return str(ipaddress.ip_address(candidate))
+    except ValueError:
+        return None
+
+
+def client_ip(request: Request) -> str:
+    """Resolve the caller's real IP behind Cloudflare / Railway ingress.
+
+    Prefers `CF-Connecting-IP`, then the RIGHT-MOST proxy-appended entry of
+    `X-Forwarded-For` (never the spoofable left-most entry), then `X-Real-IP`,
+    then `request.client.host`.
+    """
+    cf_ip = _valid_ip(request.headers.get("cf-connecting-ip"))
+    if cf_ip:
+        return cf_ip
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        rightmost = _valid_ip(forwarded.split(",")[-1])
+        if rightmost:
+            return rightmost
+    real_ip = _valid_ip(request.headers.get("x-real-ip"))
+    if real_ip:
+        return real_ip
+    return request.client.host if request.client else "unknown"
 
 
 def visitor_id_from(request: Request) -> str | None:

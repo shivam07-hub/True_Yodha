@@ -118,6 +118,10 @@ async def _claimed_brief(
         balance = await xp_service.get_xp_balance(user_id)
         return PrepBriefResponse(purchased=True, brief=cached, new_coin_balance=balance)
 
+    from app.services import forward_pass
+
+    forward_pass.on_story_reservoir_needed(user_id)
+
     meta = job_history.listing_document(repo, user_id, job_id)
     if not meta:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found")

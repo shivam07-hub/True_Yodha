@@ -23,7 +23,10 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 
+from fastapi import Request
+
 VISITOR = "visitor"
+SYNTHETIC_CHECK_HEADER = "X-Myro-Synthetic-Check"
 #: The one named exception. The mentor playbook's vectors must come from the
 #: same model users' searches are embedded with, and only OpenRouter serves it.
 PLAYBOOK_PUBLISH = "playbook_publish"
@@ -36,13 +39,19 @@ def bill_user(user_id: str | None) -> None:
     _spender.set(user_id or None)
 
 
-async def bill_visitor() -> None:
+async def bill_visitor(request: Request = None) -> None:  # type: ignore[assignment]
     """FastAPI dependency for public pages.
 
     Async on purpose: FastAPI awaits an async dependency in the request's own
-    context, so the mark reaches the endpoint. A sync one runs in a worker
-    thread's copy of the context, and the mark would vanish with the thread.
+    context, so the mark reaches the endpoint. Automated synthetic smoke probes
+    carry `X-Myro-Synthetic-Check: 1` and run on the $0 direct lane instead of
+    billing OpenRouter.
     """
+    if request is not None:
+        flag = (request.headers.get(SYNTHETIC_CHECK_HEADER) or "").strip().lower()
+        if flag in ("1", "true", "yes"):
+            _spender.set(None)
+            return
     _spender.set(VISITOR)
 
 

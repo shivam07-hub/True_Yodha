@@ -263,11 +263,20 @@ def read_years_from_banked_cv(user_id: str) -> float | None:
 #: too: nothing runs for them unasked. The CV page offers "Fix all" in its Fixes
 #: queue and the person's own tap edits their own document
 #: (frontend `lib/cv/list-markers.ts`).
+#: Every pass the platform runs on a plain CV read.
+#: `baseline_bank` moved off `/cv` onto `on_story_reservoir_needed` (Tailor Order,
+#: Prep Room, and Stories Reservoir) so bounce CV uploaders and plain CV viewers
+#: never fan out `story_ingest` + OpenRouter embeddings unasked.
 PASSES: tuple[tuple[str, Any], ...] = (
-    ("baseline_bank", bank_existing_baseline),
     ("stray_skills", drop_stray_cv_skills),
     ("cv_source", retag_file_billed_as_text),
 )
+
+
+def on_story_reservoir_needed(user_id: str) -> bool:
+    """Lazy seam for Career Story Reservoir banking: triggered the first time a
+    seeker opens Tailor / JD Coverage, Prep Brief, or the Stories Reservoir."""
+    return bank_existing_baseline(user_id)
 
 
 # Cheap skip for the /users/me door. The write path reads is_catch_all; this is

@@ -641,6 +641,11 @@ async def assess_for_job(
     fresh panel comes back empty (the surface hides it, as for a failed parse).
     """
     lines = evidence_lines(cv_structured)
+    # Lazily bank the user's baseline CV into the Career Story Reservoir the first
+    # time they enter Tailor or a Prep Room coverage panel (claim-gated, fail-soft).
+    from app.services import forward_pass
+
+    forward_pass.on_story_reservoir_needed(user_id)
     async with _assess_lock(user_id, job_id):
         if not refresh:
             raw = jobs_repo.get_deepening(user_id, job_id, CACHE_PROMPT_KEY)

@@ -289,6 +289,21 @@ def test_the_years_pass_is_not_on_the_cv_read_door():
     assert "cv_years" not in dict(forward_pass.PASSES)
 
 
+def test_story_reservoir_banks_lazily_on_tailor_or_prep_not_plain_cv_read(wired):
+    """80%+ of CV uploaders never open Tailor or Prep. Plain `/cv` reads must not
+    fan out `story_ingest` + OpenRouter embeddings; entering Tailor/Prep/Reservoir
+    (`on_story_reservoir_needed`) banks the baseline once."""
+    _db, banked = wired
+    assert "baseline_bank" not in dict(forward_pass.PASSES)
+    forward_pass.on_cv_read("u1")
+    assert banked == []
+
+    assert forward_pass.on_story_reservoir_needed("u1") is True
+    assert len(banked) == 1
+    assert banked[0]["user"] == "u1"
+    assert banked[0]["source"] == career_reservoir.BASELINE_BANK_SOURCE
+
+
 # ── The Career Path title that nobody chose ──────────────────────────────────
 # 20260909120000 replaced corpus-label titles ("Custom Software Engineer") in
 # PROFILES with the family name; snapshots kept the label. 38 people, all
