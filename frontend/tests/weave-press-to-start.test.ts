@@ -27,7 +27,7 @@ test("a run starts by itself only after a press", () => {
 test("questions are asked whoever opened it, and no button carries a price", () => {
   assert.equal(openingRun({ questions: 2, staleDraft: false, pricedPress: false }), "interview")
   assert.equal(openingRun({ questions: 2, staleDraft: false, pricedPress: true }), "interview")
-  assert.equal(startLabel(), "Weave now")
+  assert.equal(startLabel(), "Tailor CV now")
   assert.equal(interviewActions(0, 3).weaveNowLabel, startLabel())
 })
 

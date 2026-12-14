@@ -1494,3 +1494,93 @@ def test_a_weave_that_reworks_no_role_is_free(monkeypatch):
         assert cv_weave.CACHE_PROMPT_KEY in jobs_repo.deepenings
     finally:
         app.dependency_overrides.clear()
+
+
+def test_build_interview_recommends_complementary_story_and_cv_mix(monkeypatch):
+    """When both a relevant story and a relevant CV bullet fit an unproven ask,
+    both are marked recommended so Mentor weaves the combined strongest pitch."""
+    VEC = {
+        "Orchestrate cross-functional virtual teams": [1.0, 0.0, 0.0],
+        "story-s1": [0.85, 0.15, 0.0],
+        "Generated over $500K in sales of GCP, AWS, and Azure platforms to clients.": [0.75, 0.25, 0.0],
+        "Connected with clients at Capgemini to understand their cloud service needs": [0.1, 0.9, 0.0],
+        "Orchestrated migration of 50+ legacy datasets on Cloud.": [0.1, 0.1, 0.9],
+    }
+
+    async def _embed(texts):
+        return [VEC.get(t, [0.0, 0.0, 1.0]) for t in texts]
+
+    monkeypatch.setattr(cv_weave_interview.embeddings, "embed_texts", _embed)
+
+    class _Repo:
+        def __init__(self, _db=None):
+            pass
+
+        def story_embeddings(self, _u):
+            return [{"id": "s1", "embedding": VEC["story-s1"]}]
+
+        def list_stories(self, _u):
+            return [{"id": "s1", "title": "Agentic AI Bots", "narrative": {"result": "Co-designed bots"}}]
+
+        def story_pointers(self, _u, _ids):
+            return []
+
+    import app.database as database_mod
+    import app.repositories.career_reservoir as reservoir_mod
+    monkeypatch.setattr(database_mod, "get_supabase_admin", lambda: None)
+    monkeypatch.setattr(reservoir_mod, "CareerReservoirRepository", _Repo)
+
+    items = [CoverageItem(requirement="Orchestrate cross-functional virtual teams", status="gap")]
+    questions = _run(cv_weave_interview.build_interview("u1", items, CV))
+    assert len(questions) == 1
+    recs = [o for o in questions[0].options if o.recommended]
+    assert {o.kind for o in recs} == {"story", "cv"}
+
+
+def test_build_interview_mines_and_recommends_two_strong_cv_lines_when_no_story(monkeypatch):
+    """Without a matching story, Mentor mines up to two strong CV lines so the
+    recommended mix fuses the best existing CV evidence."""
+    VEC = {
+        "Drive multi-cloud client adoption": [1.0, 0.0, 0.0],
+        "Generated over $500K in sales of GCP, AWS, and Azure platforms to clients.": [0.92, 0.08, 0.0],
+        "Connected with clients at Capgemini to understand their cloud service needs": [0.80, 0.20, 0.0],
+        "Orchestrated migration of 50+ legacy datasets on Cloud.": [0.1, 0.9, 0.0],
+    }
+
+    async def _embed(texts):
+        return [VEC.get(t, [0.0, 0.0, 1.0]) for t in texts]
+
+    monkeypatch.setattr(cv_weave_interview.embeddings, "embed_texts", _embed)
+
+    class _Repo:
+        def __init__(self, _db=None):
+            pass
+
+        def story_embeddings(self, _u):
+            return []
+
+        def list_stories(self, _u):
+            return []
+
+        def story_pointers(self, _u, _ids):
+            return []
+
+    import app.database as database_mod
+    import app.repositories.career_reservoir as reservoir_mod
+    monkeypatch.setattr(database_mod, "get_supabase_admin", lambda: None)
+    monkeypatch.setattr(reservoir_mod, "CareerReservoirRepository", _Repo)
+
+    items = [CoverageItem(requirement="Drive multi-cloud client adoption", status="gap")]
+    questions = _run(cv_weave_interview.build_interview("u1", items, CV))
+    assert len(questions) == 1
+    assert len(questions[0].options) == 2
+    assert all(o.kind == "cv" and o.recommended for o in questions[0].options)
+
+
+def test_weave_prompt_instructs_jd_mirrored_candidate_pitch():
+    """The weave prompt must actively pitch the strongest truthful candidate
+    mirrored to the JD rather than passive synonym swaps, while keeping guards."""
+    assert "JD-mirrored" in cv_weave._TASK
+    assert "highest-leverage JD proof FIRST" in cv_weave._TASK
+    assert "CARRY-THROUGH (unbreakable)" in cv_weave._TASK
+    assert "ACCOUNTING (unbreakable)" in cv_weave._TASK

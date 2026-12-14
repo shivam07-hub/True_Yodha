@@ -48,15 +48,6 @@
   color: var(--tm-text-muted);
   padding: 8px 0 0;
 }
-.prp-stagecheck button {
-  font-size: var(--tm-fs-caption);
-  color: var(--tm-interactive-text);
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  font-weight: 600;
-}
 
 /* room sections */
 .prp-sec {
@@ -126,17 +117,6 @@
   line-height: 1.4;
 }
 .prp-req-story b { color: var(--tm-text-muted); font-weight: 600; }
-.prp-req-action {
-  text-decoration: none;
-  font-size: var(--tm-fs-caption);
-  font-weight: 600;
-  color: var(--tm-interactive-text);
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  flex-shrink: 0;
-}
 .prp-req-banked { font-size: var(--tm-fs-caption); color: var(--tm-text-faint); flex-shrink: 0; }
 /* A requirement not covered yet: fix it on the CV, or answer it (ONE_PREP P6). */
 .prp-req-actions {
@@ -144,7 +124,7 @@
   flex-shrink: 0;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 4px 12px;
+  gap: 6px;
 }
 
 /* Role room step 1's head: the Myro Score and what moves it (ONE_PREP P7). */
@@ -211,25 +191,9 @@
 /* A worked question stays readable but stops competing — the eye should land
    on what is still unanswered. */
 .prp-reh.is-done .prp-reh-q { color: var(--tm-text-muted); }
-.prp-reh-mark {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-  min-height: 28px;
-  padding: 0 11px;
-  border: 1px solid var(--tm-border);
-  border-radius: var(--tm-button-radius);
-  background: transparent;
-  color: var(--tm-text-muted);
-  font-size: var(--tm-fs-caption);
-  font-weight: 600;
-  cursor: pointer;
-}
-.prp-reh-mark:hover:not(:disabled) { border-color: var(--tm-interactive); }
-.prp-reh-mark:disabled { opacity: 0.5; cursor: default; }
+.prp-reh-mark { flex-shrink: 0; }
 .prp-reh-mark[aria-pressed="true"] {
-  border-color: transparent;
+  border-color: var(--tm-success-border);
   background: var(--tm-success-wash);
   color: var(--tm-success);
 }
@@ -426,6 +390,8 @@
      They drop under the text, in line with it (marker 18 + gap 10). */
   .prp-req { flex-wrap: wrap; }
   .prp-req-actions { flex-basis: 100%; justify-content: flex-start; padding-left: 28px; }
+  .prp-reh { flex-wrap: wrap; }
+  .prp-reh-main { flex-basis: 100%; }
   .prp-band { flex-wrap: wrap; gap: var(--tm-card-gap); padding: var(--tm-card-pad); }
   .prp-ring { width: 62px; height: 62px; }
   .prp-band-pips { width: 100%; justify-content: space-between; }
@@ -725,25 +691,27 @@
   gap: 6px;
   flex-shrink: 0;
   height: 36px;
-  padding: 0 17px;
+  padding: 0 16px;
   border-radius: var(--tm-button-radius);
   border: 1px solid var(--tm-border);
-  color: var(--tm-text-muted);
+  background: var(--tm-surface);
+  color: var(--tm-interactive-rest);
   font-size: var(--tm-fs-body);
   font-weight: 600;
-  transition: background var(--tm-dur-fast) var(--tm-ease), border-color var(--tm-dur-fast) var(--tm-ease), color var(--tm-dur-fast) var(--tm-ease);
+  transition: background var(--tm-dur) var(--tm-ease), border-color var(--tm-dur) var(--tm-ease), color var(--tm-dur) var(--tm-ease), box-shadow var(--tm-dur) var(--tm-ease);
 }
 .prp-step-head:hover .prp-step-cta {
   border-color: var(--tm-int-border);
-  background: var(--tm-int-bg-wash);
+  background: var(--tm-hover);
   color: var(--tm-interactive);
 }
 .prp-step.is-current .prp-step-cta,
 .prp-step.is-open .prp-step-cta,
 .prp-step-head[aria-expanded="true"] .prp-step-cta {
-  border-color: transparent;
+  border-color: var(--tm-interactive);
   background: var(--tm-interactive);
   color: var(--tm-interactive-fg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 0 rgba(0, 0, 0, 0.08);
 }
 .prp-step-panel {
   padding: 0 var(--tm-card-pad) var(--tm-card-pad);

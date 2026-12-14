@@ -22,6 +22,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import { Button } from "@/components/ui/button"
 import { WeaveLoom } from "./mentor-thinking"
 import { passingVariants } from "./fix-verify"
 import type { V2Fix } from "./fix-model"
@@ -80,11 +81,13 @@ export function CvLineRewrite({
             {rw.question ?? `Your story “${rw.candidate.source}” mentions ${rw.candidate.value}.`}
           </p>
           <div className="cvw-rw-foot">
-            <button type="button" className="cvw-rw-primary" onClick={() => rw.withMetric(rw.candidate!.value)}>
-              Use {rw.candidate.value}
-            </button>
-            <button type="button" className="cvw-rw-ghost" onClick={rw.askInstead}>My own number</button>
-            <button type="button" className="cvw-rw-discard" onClick={onDiscard}>Discard</button>
+            <Button variant="dismiss" size="sm" onClick={onDiscard}>Discard</Button>
+            <div className="cvb-gs-actions-right">
+              <Button variant="neutral" size="sm" onClick={rw.askInstead}>My own number</Button>
+              <Button size="sm" onClick={() => rw.withMetric(rw.candidate!.value)}>
+                Use {rw.candidate.value}
+              </Button>
+            </div>
           </div>
         </>
       )}
@@ -108,16 +111,17 @@ export function CvLineRewrite({
           />
           <p className="cvw-rw-why">Myro never invents numbers.</p>
           <div className="cvw-rw-foot">
-            <button
-              type="button"
-              className="cvw-rw-primary"
-              disabled={!metric.trim()}
-              onClick={() => rw.withMetric(metric.trim())}
-            >Use this number</button>
-            {!quantifyOnly && (
-              <button type="button" className="cvw-rw-ghost" onClick={rw.withoutMetric}>Reframe instead</button>
-            )}
-            <button type="button" className="cvw-rw-discard" onClick={onDiscard}>Discard</button>
+            <Button variant="dismiss" size="sm" onClick={onDiscard}>Discard</Button>
+            <div className="cvb-gs-actions-right">
+              {!quantifyOnly && (
+                <Button variant="neutral" size="sm" onClick={rw.withoutMetric}>Reframe instead</Button>
+              )}
+              <Button
+                size="sm"
+                disabled={!metric.trim()}
+                onClick={() => rw.withMetric(metric.trim())}
+              >Use this number</Button>
+            </div>
           </div>
         </>
       )}
@@ -130,8 +134,10 @@ export function CvLineRewrite({
             Mentor didn&rsquo;t make that change. Your line is untouched.
           </p>
           <div className="cvw-rw-foot">
-            <button type="button" className="cvw-rw-primary" onClick={rw.retry}>Try again</button>
-            <button type="button" className="cvw-rw-discard" onClick={onDiscard}>Close</button>
+            <div className="cvb-gs-actions-right">
+              <Button variant="neutral" size="sm" onClick={onDiscard}>Close</Button>
+              <Button size="sm" onClick={rw.retry}>Try again</Button>
+            </div>
           </div>
         </>
       )}
@@ -143,33 +149,35 @@ export function CvLineRewrite({
           {anglesOpen && kept.length > 1 && (
             <div className="cvw-rw-angles" role="tablist" aria-label="Other angles">
               {kept.map((v, i) => (
-                <button
+                <Button
                   key={v.angle}
-                  type="button"
+                  variant={i === rw.selected ? "outline" : "neutral"}
+                  size="sm"
                   role="tab"
                   aria-selected={i === rw.selected}
-                  className="cvw-rw-angle"
                   onClick={() => rw.select(i)}
-                >{v.label}</button>
+                >{v.label}</Button>
               ))}
             </div>
           )}
           <div className="cvw-rw-foot">
-            <button
-              type="button"
-              className="cvw-rw-primary"
-              disabled={applying || !chosen.text.trim()}
-              onClick={() => onApply(chosen.text.trim())}
-            >{applying ? "Applying…" : "Use this line"}</button>
-            {kept.length > 1 && (
-              <button
-                type="button"
-                className="cvw-rw-ghost"
-                aria-expanded={anglesOpen}
-                onClick={() => setAnglesOpen(o => !o)}
-              >Other angles</button>
-            )}
-            <button type="button" className="cvw-rw-discard" onClick={onDiscard}>Discard</button>
+            <Button variant="dismiss" size="sm" onClick={onDiscard}>Discard</Button>
+            <div className="cvb-gs-actions-right">
+              {kept.length > 1 && (
+                <Button
+                  variant="neutral"
+                  size="sm"
+                  aria-expanded={anglesOpen}
+                  onClick={() => setAnglesOpen(o => !o)}
+                >Other angles</Button>
+              )}
+              <Button
+                size="sm"
+                loading={applying}
+                disabled={!chosen.text.trim()}
+                onClick={() => onApply(chosen.text.trim())}
+              >{applying ? "Applying…" : "Use this line"}</Button>
+            </div>
           </div>
         </>
       )}
@@ -178,8 +186,10 @@ export function CvLineRewrite({
         <>
           <p className="cvw-rw-error" role="alert">{rw.error}</p>
           <div className="cvw-rw-foot">
-            <button type="button" className="cvw-rw-primary" onClick={rw.retry}>Try again</button>
-            <button type="button" className="cvw-rw-discard" onClick={onDiscard}>Close</button>
+            <div className="cvb-gs-actions-right">
+              <Button variant="neutral" size="sm" onClick={onDiscard}>Close</Button>
+              <Button size="sm" onClick={rw.retry}>Try again</Button>
+            </div>
           </div>
         </>
       )}

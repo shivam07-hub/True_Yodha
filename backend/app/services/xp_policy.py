@@ -67,6 +67,10 @@ def upskilling_award_for(score: int) -> int:
 JOB_PASS_COINS = 100
 JOB_PASS_PRESSES = 30
 
+# Recomputing matches after replacing a Main CV (#363): charged once per
+# replaced baseline when fresh matches land (first-run baseline is exempt; floor 0).
+CV_REPLACE_MATCH_COINS = 50
+
 
 @dataclass(frozen=True)
 class AIPrice:

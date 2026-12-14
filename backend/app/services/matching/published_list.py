@@ -205,24 +205,9 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
     ]
     current = [row for row in stack if currency.of(row) == "current"]
     stale = [row for row in stack if currency.of(row) == "stale"]
-    cv_replaced = False
-    source = current
-    if not current and not stale:
-        previous = [
-            row for row in stack
-            if row.get("baseline_version_id") not in (None, latest)
-        ]
-        if previous:
-            source = previous
-            cv_replaced = True
+    current_kept = kept(profile, current)
+    rereading = kept(profile, stale)
 
-    # A stale verdict never outranks a current one, whatever it scored.
-    shown, rereading = kept(profile, source), kept(profile, stale)
-    visible = shown + rereading
-    skipped = [
-        row for row in source + stale
-        if not worth_showing(row.get("overall_score"), row.get("recommendation"))
-    ]
     judged = {str(row.get("job_id")) for row in current}
     all_stack_ids = {str(row.get("job_id")) for row in stack if row.get("job_id")}
     read = sum(1 for job_id in pool if job_id in judged)
@@ -230,12 +215,40 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
     followed_unread = sum(1 for job_id in the_pile.followed if job_id not in judged)
     # User-Pulled List Reading (ADR-0027 amended): `/market` never auto-starts an
     # LLM drain on mount or scroll. `reading` is True ONLY when a search or
-    # explicit `read_more` drain is actually in flight for this user.
+    # explicit `read_more` drain is actually in flight for this user (or mid-run
+    # while early `<3.5` Skip verdicts stream in on a replaced CV, #363).
     from app.services.background import debounce
     from app.services.job_refresh._dispatch import user_has_live_refresh
 
-    actively_reading = user_has_live_refresh(user_id) or debounce.is_claimed(f"feed_warm:{user_id}")
     has_unjudged_pile = (not pile_ready) or bool(rereading) or followed_unread > 0 or pending > 0
+    in_flight_claim = user_has_live_refresh(user_id) or debounce.is_claimed(f"feed_warm:{user_id}")
+    mid_run_early_skips = bool(current) and not current_kept and pending > 0
+    actively_reading = in_flight_claim or mid_run_early_skips
+
+    cv_replaced = False
+    source = current
+    shown = current_kept
+    # Keep the prior CV's same-direction list on screen until at least one
+    # worth-showing (>=3.5) card lands for the new CV, or until reading the new
+    # CV finishes empty — never flashing an empty list when the first few new
+    # verdicts are Skips, and never showing cards from a different direction (#363).
+    if not current_kept and not rereading and (not current or actively_reading):
+        previous = [
+            row for row in stack
+            if verdict_currency.same_direction_replaced_cv(profile, row)
+        ]
+        prev_kept = kept(profile, previous)
+        if prev_kept:
+            source = previous
+            shown = prev_kept
+            cv_replaced = True
+
+    # A stale verdict never outranks a current one, whatever it scored.
+    visible = shown + rereading
+    skipped = [
+        row for row in source + stale
+        if not worth_showing(row.get("overall_score"), row.get("recommendation"))
+    ]
     out_of_coins = has_unjudged_pile and not judgment_meter.can_judge(user_id)
     reading = actively_reading and not out_of_coins
     can_read_more = (pending > 0 and out_of_coins) or (

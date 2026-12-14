@@ -12,14 +12,14 @@ import { WeaveReview } from "../components/cv/builder/weave-review"
 import { interviewActions } from "../lib/cv/interview-actions"
 import type { WeaveStep } from "../lib/cv/weave-steps"
 
-test("a question before the last offers to weave now", () => {
-  assert.deepEqual(interviewActions(0, 5), { skipLabel: "Skip", weaveNowLabel: "Weave now" })
-  assert.deepEqual(interviewActions(3, 5), { skipLabel: "Skip", weaveNowLabel: "Weave now" })
+test("a question before the last offers to tailor CV now", () => {
+  assert.deepEqual(interviewActions(0, 5), { skipLabel: "Skip", weaveNowLabel: "Tailor CV now" })
+  assert.deepEqual(interviewActions(3, 5), { skipLabel: "Skip", weaveNowLabel: "Tailor CV now" })
 })
 
-test("the last question keeps one button that skips and weaves", () => {
-  assert.deepEqual(interviewActions(4, 5), { skipLabel: "Skip & weave", weaveNowLabel: null })
-  assert.deepEqual(interviewActions(0, 1), { skipLabel: "Skip & weave", weaveNowLabel: null })
+test("the last question keeps one button that skips and tailors CV", () => {
+  assert.deepEqual(interviewActions(4, 5), { skipLabel: "Skip & tailor CV", weaveNowLabel: null })
+  assert.deepEqual(interviewActions(0, 1), { skipLabel: "Skip & tailor CV", weaveNowLabel: null })
 })
 
 const noop = () => {}

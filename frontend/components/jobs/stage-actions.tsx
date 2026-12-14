@@ -3,6 +3,7 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
 import type { ApplyIntentSurface, FeedbackSurface, JobFeedItem } from "@/lib/api"
+import { Button } from "@/components/ui/button"
 import { CapturePill } from "@/components/jobs/capture-pill"
 import { ApplyAction } from "@/components/jobs/apply-action"
 import { ShareJobButton } from "@/components/market/share-job-button"
@@ -76,24 +77,26 @@ export function StageActions({
   return (
     <>
       {stage === "new" && onSkip ? (
-        <button
-          type="button"
+        <Button
+          variant="dismiss"
+          size="md"
           aria-label={`Not interested in ${label}`}
           onClick={(e) => { e.stopPropagation(); onSkip() }}
           className="tm-triage-btn tm-triage-skip tm-dismiss-action"
         >
           <span aria-hidden>✕</span> Skip
-        </button>
+        </Button>
       ) : null}
       {(stage === "saved" || stage === "tailored") && onRemove ? (
-        <button
-          type="button"
+        <Button
+          variant="dismiss"
+          size="md"
           aria-label={`Remove ${label} from your jobs`}
           onClick={(e) => { e.stopPropagation(); onRemove() }}
           className="tm-triage-btn tm-triage-skip tm-dismiss-action"
         >
           <span aria-hidden>✕</span> Remove
-        </button>
+        </Button>
       ) : null}
       {stage === "new" && onSave ? <CapturePill status="rest" onSave={onSave} label={label} /> : null}
       {extra}
@@ -101,14 +104,15 @@ export function StageActions({
       {move === "tailor" ? (
         <>
           {stage === "saved" || hosted ? apply(false) : null}
-          <button
-            type="button"
+          <Button
+            variant="solid"
+            size="md"
             aria-label={`Tailor CV for ${label}`}
             onClick={(e) => { e.stopPropagation(); onTailor() }}
             className="tm-triage-btn tm-triage-tailor"
           >
             Tailor CV
-          </button>
+          </Button>
         </>
       ) : null}
 

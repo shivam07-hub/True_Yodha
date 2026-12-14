@@ -33,9 +33,11 @@ def _receipts(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _load(db: Any, user_id: str) -> tuple[str, list[dict[str, Any]]]:
+    from app.services import onboarding_service
+
     baseline_rows = (
         db.table("cv_versions")
-        .select("id, body_text")
+        .select("id, body_text, source, confidence_label, skills_detected, skills_confirmed_at")
         .eq("user_id", user_id)
         .eq("kind", "baseline_upload")
         .order("created_at", desc=True)
@@ -43,7 +45,7 @@ def _load(db: Any, user_id: str) -> tuple[str, list[dict[str, Any]]]:
         .execute()
     )
     baseline = (baseline_rows.data or [None])[0]
-    if not baseline:
+    if not baseline or onboarding_service.baseline_owes_skill_confirm(baseline):
         return "", []
     skill_rows = (
         db.table("user_skills")

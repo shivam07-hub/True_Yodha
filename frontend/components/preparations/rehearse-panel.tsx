@@ -23,6 +23,7 @@
 import * as React from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Check } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { cv as cvApi, preparations, type CoverageRow, type RehearsalState } from "@/lib/api"
 import { dataKeys } from "@/lib/domain-data"
 
@@ -136,16 +137,17 @@ export function RehearsePanel({ token, jobId }: { token: string; jobId: string }
               )}
             </div>
             {storyId ? (
-              <button
-                type="button"
-                className="prp-reh-mark tm-control-focus"
+              <Button
+                variant={marked ? "outline" : "neutral"}
+                size="sm"
+                className="prp-reh-mark"
                 aria-pressed={marked}
-                disabled={save.isPending}
+                loading={save.isPending}
                 onClick={() => save.mutate({ storyId, rehearsed: !marked })}
               >
                 <Check size={13} aria-hidden />
                 {marked ? "Rehearsed" : "Mark rehearsed"}
-              </button>
+              </Button>
             ) : null}
           </div>
         )

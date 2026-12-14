@@ -111,6 +111,55 @@ function chooseDefault(thread: CVVersion[], baseline: CVVersion | null): CVVersi
   return thread[0] ?? baseline ?? null
 }
 
+export interface PlaygroundScope {
+  baselines: CVVersion[]
+  currentBaseline: CVVersion | null
+  companyVersions: CVVersion[]
+  threadVersions: CVVersion[]
+  selectedVersion: CVVersion | null
+  structured: CVStructured | null
+}
+
+export function resolvePlaygroundScope({
+  allVersions,
+  jobId,
+  selectedVersionId,
+}: {
+  allVersions: CVVersion[]
+  jobId: string | null
+  selectedVersionId: number | null
+}): PlaygroundScope {
+  const baselines = allVersions.filter(v => v.kind === "baseline_upload")
+  const currentBaseline = latestBaseline(allVersions)
+  // Company CV Thread exists ONLY on a job (`jobId != null`). On `/cv` (`jobId == null`),
+  // GET /cv/versions returns every derivative across every job; including them here made
+  // Main CV render the newest tailored CV instead of the Main CV (#363).
+  const companyVersions = jobId ? allVersions.filter(v => v.kind !== "baseline_upload") : []
+  const threadVersions = currentBaseline ? [currentBaseline, ...companyVersions] : companyVersions
+
+  const selectedVersion = !jobId
+    ? currentBaseline
+    : selectedVersionId == null
+      ? chooseDefault(companyVersions, currentBaseline)
+      : (threadVersions.find(v => v.id === selectedVersionId) ?? chooseDefault(companyVersions, currentBaseline))
+
+  const fromSelected = selectedVersion?.cv_structured
+  const structured = hasCvContent(fromSelected)
+    ? fromSelected
+    : jobId && hasCvContent(currentBaseline?.cv_structured)
+      ? currentBaseline.cv_structured
+      : null
+
+  return {
+    baselines,
+    currentBaseline,
+    companyVersions,
+    threadVersions,
+    selectedVersion,
+    structured,
+  }
+}
+
 export function useCVPlayground({ token, jobId, enabled }: UseCVPlaygroundArgs): CVPlaygroundState {
   const queryClient = useQueryClient()
   const [selectedVersionId, setSelectedVersionId] = useState<number | null>(null)
@@ -127,6 +176,7 @@ export function useCVPlayground({ token, jobId, enabled }: UseCVPlaygroundArgs):
   // post-save refetch). null until the first hydration, so a page still
   // loading writes nothing (projectionChanged, #62 R0).
   const lastSavedRef = useRef<string | null>(null)
+  const prevJobIdRef = useRef<string | null>(jobId)
   const [autosaved, setAutosaved] = useState(false)
 
   const serializeProjection = (hidden: Iterable<string>, order: SectionKey[]) =>
@@ -147,31 +197,46 @@ export function useCVPlayground({ token, jobId, enabled }: UseCVPlaygroundArgs):
     () => versionsQuery.data?.versions ?? [],
     [versionsQuery.data],
   )
-  const baselines = useMemo(
-    () => allVersions.filter(v => v.kind === "baseline_upload"),
-    [allVersions],
+  const scope = useMemo(
+    () => resolvePlaygroundScope({ allVersions, jobId, selectedVersionId }),
+    [allVersions, jobId, selectedVersionId],
   )
-  const currentBaseline = useMemo<CVVersion | null>(
-    () => latestBaseline(allVersions),
-    [allVersions],
-  )
-  // The backend already scopes derivatives to the Company CV Thread for this jobId
-  // (CONTEXT.md → Company CV Thread). No per-job filter here — that filter was the bug.
-  const companyVersions = useMemo(
-    () => allVersions.filter(v => v.kind !== "baseline_upload"),
-    [allVersions],
-  )
-  const threadVersions = useMemo(
-    () => currentBaseline ? [currentBaseline, ...companyVersions] : companyVersions,
-    [companyVersions, currentBaseline],
-  )
+  const {
+    baselines,
+    currentBaseline,
+    companyVersions,
+    threadVersions,
+    selectedVersion,
+    structured,
+  } = scope
+
+  // Reset scope selection whenever the route switches between Main CV (`jobId=null`)
+  // and a per-job thread (`jobId="…"`), or between two jobs, without unmounting CVPage.
+  useEffect(() => {
+    if (prevJobIdRef.current === jobId) return
+    prevJobIdRef.current = jobId
+    setSelectedVersionId(null)
+    lastHydratedRef.current = null
+  }, [jobId])
 
   // Hydration rule (see file header):
-  //   - On initial arrival of data, pick a default and hydrate hiddenItems from it.
-  //   - On user explicit pick, hydrate from the picked version.
-  //   - On any other refetch, leave state alone (kills the post-save race).
+  //   - On Main CV (`!jobId`), always track `currentBaseline` when a new baseline upload lands.
+  //   - On per-job playground (`jobId`), hydrate default once on initial arrival (or if
+  //     current selection is outside this thread); leave in-flight toggles alone on refetch.
   useEffect(() => {
-    if (selectedVersionId != null) return
+    if (!jobId) {
+      if (!currentBaseline || selectedVersionId === currentBaseline.id) return
+      setSelectedVersionId(currentBaseline.id)
+      setHiddenItems(new Set(currentBaseline.hidden_items))
+      setSectionOrderState(normalizeSectionOrder(currentBaseline.section_order))
+      lastHydratedRef.current = currentBaseline.id
+      lastSavedRef.current = serializeProjection(
+        currentBaseline.hidden_items,
+        normalizeSectionOrder(currentBaseline.section_order),
+      )
+      return
+    }
+    if (selectedVersionId != null && threadVersions.some(v => v.id === selectedVersionId)) return
     const defaultVersion = chooseDefault(companyVersions, currentBaseline)
     if (!defaultVersion) return
     setSelectedVersionId(defaultVersion.id)
@@ -182,7 +247,7 @@ export function useCVPlayground({ token, jobId, enabled }: UseCVPlaygroundArgs):
       defaultVersion.hidden_items,
       normalizeSectionOrder(defaultVersion.section_order),
     )
-  }, [companyVersions, currentBaseline, selectedVersionId])
+  }, [companyVersions, currentBaseline, jobId, selectedVersionId, threadVersions])
 
   // A pick of a row the list does not hold yet. The weave's apply hands back
   // only the new id, before the refetch brings its row: dropping the pick left
@@ -223,19 +288,6 @@ export function useCVPlayground({ token, jobId, enabled }: UseCVPlaygroundArgs):
       return next
     })
   }, [])
-
-  const selectedVersion = useMemo<CVVersion | null>(() => {
-    if (selectedVersionId == null) return chooseDefault(companyVersions, currentBaseline)
-    return threadVersions.find(v => v.id === selectedVersionId) ?? null
-  }, [companyVersions, currentBaseline, selectedVersionId, threadVersions])
-
-  const structured = useMemo<CVStructured | null>(() => {
-    const fromSelected = selectedVersion?.cv_structured
-    if (hasCvContent(fromSelected)) return fromSelected
-    const fromBaseline = currentBaseline?.cv_structured
-    if (hasCvContent(fromBaseline)) return fromBaseline
-    return null
-  }, [currentBaseline, selectedVersion])
 
   const livePreviewText = useMemo(() => {
     if (structured) return renderDeterministic(structured, hiddenItems)
@@ -371,7 +423,7 @@ export function useCVPlayground({ token, jobId, enabled }: UseCVPlaygroundArgs):
   // The timer lives in a ref so flushHidden can cancel it and persist NOW.
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => {
-    if (!enabled || !token || !jobId) return
+    if (!enabled || !token || !jobId || lastHydratedRef.current == null) return
     if (!projectionChanged(lastSavedRef.current, serializeProjection(hiddenItems, sectionOrder))) return
     setAutosaved(false)
     debounceRef.current = setTimeout(() => {

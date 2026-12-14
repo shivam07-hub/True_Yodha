@@ -55,6 +55,10 @@ class InterviewOption:
     #: requirement (or it names a tool the requirement asks for). A nearby line
     #: can still be offered, and choosing it does not count as proof.
     proven: bool = False
+    #: Pre-selected by Mentor as the strongest single option or complementary
+    #: mix (e.g. saved story + CV line, or two high-fit CV lines) to weave into
+    #: a stronger pitch for this requirement.
+    recommended: bool = False
     #: What this story's bullet is still missing, in the user's terms — the same
     #: question the Stories queue asks about it (#13 L3). Empty when the bullet
     #: already stands on its own.
@@ -134,19 +138,22 @@ async def build_interview(
 
     # A weak ask already carries the classifier's matched story — it leads.
     lead_story_ids: set[str] = set()
+    option_scores: dict[int, float] = {}
     for q, item in zip(questions, unproven):
         if item.status == "weak" and item.story_id:
-            q.options.append(InterviewOption(
+            opt = InterviewOption(
                 kind="story", label=item.story_title or "Your story",
                 detail=item.story_pointer, story_id=item.story_id,
-            ))
+            )
+            q.options.append(opt)
+            option_scores[id(opt)] = 1.0
             lead_story_ids.add(item.story_id)
 
     try:
         qvecs = await embeddings.embed_texts([q.requirement for q in questions])
     except Exception as exc:  # noqa: BLE001 — free-text-only interview still works
         logger.info("cv_weave_interview: requirement embed failed (%s)", exc.__class__.__name__)
-        return _label_options(questions, unproven)
+        return _label_options(questions, unproven, scores=option_scores)
 
     from app.database import get_supabase_admin
     from app.repositories.career_reservoir import CareerReservoirRepository
@@ -182,21 +189,35 @@ async def build_interview(
             if sim < OPTION_MIN or sid in seen_ids or sid not in stories:
                 continue
             s = stories[sid]
-            q.options.append(InterviewOption(
+            opt = InterviewOption(
                 kind="story", label=s.get("title") or "Your story",
                 detail=(s.get("narrative") or {}).get("result") or "",
                 story_id=sid,
-            ))
+            )
+            q.options.append(opt)
+            option_scores[id(opt)] = sim
             wanted_pointers.add(sid)
         if bvecs:
-            best_sim, best_idx = 0.0, -1
-            for bi, bvec in enumerate(bvecs):
-                sim = cosine(qvecs[qi], bvec)
-                if sim > best_sim:
-                    best_sim, best_idx = sim, bi
-            if best_sim >= OPTION_MIN and best_idx >= 0:
-                bullet, label = bullet_rows[best_idx]
-                q.options.append(InterviewOption(kind="cv", label=bullet, detail=label))
+            ranked_bullets = sorted(
+                ((bi, cosine(qvecs[qi], bvec)) for bi, bvec in enumerate(bvecs)),
+                key=lambda kv: kv[1], reverse=True,
+            )
+            seen_bullets = {o.label for o in q.options if o.kind == "cv"}
+            # Mine up to 2 strong CV lines so Mentor can recommend a high-signal
+            # mix of complementary CV lines (or story + CV line) within MAX_OPTIONS.
+            cv_cap = 2 if len(q.options) <= 1 else 1
+            added_cv = 0
+            for bi, sim in ranked_bullets:
+                if sim < OPTION_MIN or added_cv >= cv_cap:
+                    break
+                bullet, label = bullet_rows[bi]
+                if bullet in seen_bullets:
+                    continue
+                opt = InterviewOption(kind="cv", label=bullet, detail=label)
+                q.options.append(opt)
+                option_scores[id(opt)] = sim
+                seen_bullets.add(bullet)
+                added_cv += 1
         q.options = q.options[:MAX_OPTIONS]
 
     # Upgrade story options' detail to their canonical CV pointer where one exists.
@@ -223,13 +244,22 @@ async def build_interview(
             _kinds, missing = story_questions.ask_for(story, o.detail)
             o.asks = missing
 
-    return _label_options(questions, unproven)
+    return _label_options(questions, unproven, scores=option_scores)
 
 
 def _label_options(
-    questions: list[InterviewQuestion], items: list[CoverageItem],
+    questions: list[InterviewQuestion],
+    items: list[CoverageItem],
+    *,
+    scores: dict[int, float] | None = None,
 ) -> list[InterviewQuestion]:
-    """An option is proof only where the panel said so. Nothing here judges."""
+    """An option is proof only where the panel said so. Nothing here judges.
+
+    Also marks `recommended` — pre-selecting the highest-signal option or a
+    complementary story + CV-line mix so Mentor weaves a stronger pitch than
+    any single line alone.
+    """
+    sim_map = scores or {}
     for q, item in zip(questions, items):
         for o in q.options:
             o.proven = (
@@ -238,7 +268,25 @@ def _label_options(
                 or (o.kind == "cv" and o.label in item.proof_lines)
                 or names_a_tool(q.requirement, f"{o.label} {o.detail}")
             )
-        q.options.sort(key=lambda o: 0 if o.proven else 1)
+        q.options.sort(key=lambda o: (0 if o.proven else 1, -sim_map.get(id(o), 0.0)))
+        if not q.options:
+            continue
+        for o in q.options:
+            o.recommended = o.proven
+        if not any(o.recommended for o in q.options):
+            q.options[0].recommended = True
+        chosen_kinds = {o.kind for o in q.options if o.recommended}
+        rec_count = sum(1 for o in q.options if o.recommended)
+        if rec_count < 2:
+            for o in q.options:
+                if o.recommended:
+                    continue
+                sim = sim_map.get(id(o), 0.0)
+                complementary_kind = o.kind not in chosen_kinds and (not sim_map or sim >= 0.45)
+                strong_second = sim >= 0.50
+                if complementary_kind or strong_second:
+                    o.recommended = True
+                    break
     return questions
 
 

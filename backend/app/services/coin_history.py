@@ -43,6 +43,8 @@ _STATIC_LABELS: dict[str, str] = {
     "job_refresh": "Ran Myro Search",
     "refund_match_run": "Returned Myro Search",
     "refund_job_refresh": "Returned Myro Search",
+    "cv_replace_match": "Recomputed jobs for new CV",
+    "refund_cv_replace_match": "Returned job recompute",
     "upskilling_clear": "Cleared a skill level",
     "linkedin_profile": "Connected LinkedIn profile",
     "linkedin_check": "LinkedIn Human Check",

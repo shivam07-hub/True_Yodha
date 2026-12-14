@@ -89,3 +89,22 @@ def list_profile(repo: Any, user_id: str) -> dict[str, Any]:
     profile = targeting.for_currency(repo, user_id).ranking_profile()
     profile["baseline_version_id"] = repo.get_latest_baseline_id(user_id)
     return profile
+
+
+def same_direction_replaced_cv(profile: dict[str, Any], row: dict[str, Any]) -> bool:
+    """Whether `row` was judged for an earlier baseline CV under the SAME direction
+    the user holds today (#363).
+
+    Used only by `/market`'s replaced-CV transition banner: a prior CV's list may
+    stand in while the new CV is being read only when the direction itself did not
+    move. If the user replaced a Sales CV with a Video CV and switched direction,
+    the old Sales rows are foreign and must never appear.
+    """
+    from app.services import onboarding_service
+
+    latest = profile.get("baseline_version_id")
+    row_baseline = row.get("baseline_version_id")
+    if row_baseline in (None, latest):
+        return False
+    expected = onboarding_service.context_key({**profile, "baseline_version_id": row_baseline})
+    return expected is not None and row.get("target_context_hash") == expected

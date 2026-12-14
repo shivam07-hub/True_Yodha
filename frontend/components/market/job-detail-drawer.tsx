@@ -3,6 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { Button } from "@/components/ui/button"
 import { emitLoopStep, jobs, type JobFeedItem, type JobPulse, type QualityReasonCode } from "@/lib/api"
 import { useLoopStepOnce } from "@/lib/hooks/use-loop-step-once"
 import { ApiError } from "@/lib/api-error"
@@ -120,14 +121,30 @@ export function JobDetailDrawer({
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               {/* PRIMARY — tailor a CV for THIS job, Myro's core value. One tap
                   captures the save and crosses into the build stage. */}
-              <button type="button" onClick={saveAndTailor} style={{ flex: "1 1 auto", textAlign: "center", padding: "11px 16px", borderRadius: 10, border: "none", fontWeight: 600, fontSize: "var(--tm-fs-body)", background: "var(--tm-interactive)", color: "var(--tm-on-interactive, #fff)", cursor: "pointer" }}>Tailor now →</button>
-              {/* SECONDARY — apply on the source site (outline, not the accent). */}
+              <Button variant="solid" size="md" className="flex-1" onClick={saveAndTailor}>
+                Tailor now →
+              </Button>
+              {/* SECONDARY — apply on the source site (neutral, not the accent). */}
               {capture.target.kind === "direct" || capture.target.kind === "hosted" ? (
-                <a {...applyLinkAttrs(capture.target)} onClick={capture.onApply} style={{ padding: "11px 16px", borderRadius: 10, textDecoration: "none", fontWeight: 600, fontSize: "var(--tm-fs-body)", border: "1px solid var(--tm-border-soft)", background: "transparent", color: "var(--tm-text)" }}>{capture.target.actionLabel}{capture.target.kind === "direct" ? " ↗" : ""}</a>
+                <Button
+                  variant="neutral"
+                  size="md"
+                  nativeButton={false}
+                  render={<a {...applyLinkAttrs(capture.target)} onClick={capture.onApply} />}
+                >
+                  {capture.target.actionLabel}{capture.target.kind === "direct" ? " ↗" : ""}
+                </Button>
               ) : (
                 <ApplyRow company={job.company_name} title={job.job_title} jobId={job.job_id} variant="compact" onApply={capture.onApply} />
               )}
-              <button type="button" onClick={() => { if (!saved) { onSave(); setSaved(true); setMsg("Saved to your shortlist") } }} disabled={saved} style={{ padding: "11px 16px", borderRadius: 10, border: "1px solid var(--tm-border-soft)", background: "transparent", color: "var(--tm-text)", fontWeight: 600, fontSize: "var(--tm-fs-body)", cursor: saved ? "default" : "pointer" }}>{saved ? "★ Saved" : "★ Save"}</button>
+              <Button
+                variant="neutral"
+                size="md"
+                onClick={() => { if (!saved) { onSave(); setSaved(true); setMsg("Saved to your shortlist") } }}
+                disabled={saved}
+              >
+                {saved ? "★ Saved" : "★ Save"}
+              </Button>
               <ShareJobButton job={job} variant="drawer" />
             </div>
             <ReportProblem token={token} jobId={job.job_id} />
@@ -153,15 +170,16 @@ export function JobDetailDrawer({
           answer (match% + have/missing vs THIS job) opens right here — no detour
           to the generic Skills page. Lazy: nothing fetched until asked. */}
       <div style={{ marginBottom: 18 }}>
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="md"
           aria-expanded={assessOpen}
           onClick={() => setAssessOpen((v) => !v)}
-          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, width: "100%", textAlign: "left", padding: "12px 14px", borderRadius: 10, border: "1px solid var(--tm-int-border-soft)", background: "var(--tm-int-bg-wash)", color: "var(--tm-interactive)", fontWeight: 600, fontSize: "var(--tm-fs-body)", cursor: "pointer" }}
+          className="w-full justify-between"
         >
           <span>◎ Assess my readiness for this job</span>
           <span aria-hidden style={{ transform: assessOpen ? "rotate(90deg)" : "none", transition: "transform 160ms var(--tm-ease, ease)" }}>→</span>
-        </button>
+        </Button>
         {assessOpen ? (
           <div style={{ padding: "14px", marginTop: 8, borderRadius: 10, border: "1px solid var(--tm-border-soft)", background: "var(--tm-surface)" }}>
             <JobReadinessPanel token={token} jobId={job.job_id} />
@@ -221,17 +239,17 @@ function ReportProblem({ token, jobId }: { token: string; jobId: string }) {
   return (
     <div>
       {!open ? (
-        <button type="button" onClick={() => setOpen(true)} style={{ background: "none", border: "none", padding: 0, color: "var(--tm-text-faint)", fontSize: "var(--tm-fs-caption)", cursor: "pointer", textDecoration: "underline" }}>
+        <Button variant="inline" size="sm" onClick={() => setOpen(true)} style={{ color: "var(--tm-text-faint)", fontSize: "var(--tm-fs-caption)" }}>
           Report a problem
-        </button>
+        </Button>
       ) : (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
           {QUALITY_REASONS.map(r => (
-            <button key={r.code} type="button" disabled={busy} onClick={() => send(r.code)} style={{ padding: "5px 10px", borderRadius: 10, border: "1px solid var(--tm-border-soft)", background: "transparent", color: "var(--tm-text-muted)", fontSize: "var(--tm-fs-caption)", cursor: busy ? "default" : "pointer" }}>
+            <Button key={r.code} variant="neutral" size="sm" loading={busy} onClick={() => send(r.code)}>
               {r.label}
-            </button>
+            </Button>
           ))}
-          <button type="button" onClick={() => setOpen(false)} style={{ background: "none", border: "none", color: "var(--tm-text-faint)", fontSize: "var(--tm-fs-caption)", cursor: "pointer" }}>cancel</button>
+          <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>Cancel</Button>
         </div>
       )}
     </div>

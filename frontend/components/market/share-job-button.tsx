@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { Button } from "@/components/ui/button"
 import type { JobFeedItem } from "@/lib/api"
 import { shareJobRole } from "@/lib/job-share"
 import "@/components/jobs/card-actions.css"
@@ -33,27 +34,28 @@ export function ShareJobButton({ job, variant = "triage" }: { job: ShareJob; var
 
   if (variant === "drawer") {
     return (
-      <button
-        type="button"
+      <Button
+        variant="neutral"
+        size="md"
         onClick={onClick}
         aria-label={copied ? "Link copied" : "Share this job"}
         title="Share this job"
-        style={{ padding: "11px 16px", borderRadius: 10, border: "1px solid var(--tm-border-soft)", background: "transparent", color: "var(--tm-text)", fontWeight: 600, fontSize: "var(--tm-fs-body)", cursor: "pointer" }}
       >
         <span aria-hidden>{glyph}</span> {label}
-      </button>
+      </Button>
     )
   }
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="neutral"
+      size="md"
       onClick={onClick}
       aria-label={copied ? "Link copied" : "Share this job"}
       title="Share this job"
       className="tm-triage-btn tm-triage-share"
     >
       <span aria-hidden>{glyph}</span> <span className="tm-share-label">{label}</span>
-    </button>
+    </Button>
   )
 }

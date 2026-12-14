@@ -11,7 +11,6 @@ import { useEffect, useMemo, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import {
   diffWords,
-  hasVisibleChange,
   highlightTerms,
   splitJdParagraphs,
 } from "@/lib/cv/word-diff"
@@ -53,23 +52,6 @@ export function InlineWordDiff({
           ▍
         </span>
       )}
-    </span>
-  )
-}
-
-export function DiffLegend({ before, after }: { before: string; after: string }) {
-  const changed = hasVisibleChange(before, after)
-  if (!changed) {
-    return (
-      <span className="cvb-diff-unchanged">
-        No wording changes yet
-      </span>
-    )
-  }
-  return (
-    <span className="cvb-diff-legend" aria-label="Red is removed, green is added">
-      <span className="cvb-diff-swatch del">Removed</span>
-      <span className="cvb-diff-swatch ins">Added</span>
     </span>
   )
 }
@@ -137,12 +119,14 @@ export function FullJdPanel({
   jdText,
   terms,
   onBack,
+  backLabel = "Back",
 }: {
   jobTitle: string
   company: string | null
   jdText: string
   terms: string[]
   onBack: () => void
+  backLabel?: string
 }) {
   const paragraphs = useMemo(() => splitJdParagraphs(jdText), [jdText])
   const firstMatchRef = useRef<HTMLParagraphElement | null>(null)
@@ -170,7 +154,7 @@ export function FullJdPanel({
     <div className="cvb-gs-jd-panel">
       <div className="cvb-gs-jd-panel-head">
         <Button variant="neutral" size="sm" onClick={onBack}>
-          <Icon name="chevron-left" size={13} /> Back to skill card
+          <Icon name="chevron-left" size={13} /> {backLabel}
         </Button>
         <div className="cvb-gs-jd-panel-meta">
           <span className="cvb-gs-jd-panel-role">
@@ -201,7 +185,7 @@ export function FullJdPanel({
 
       <div className="cvb-gs-jd-panel-foot">
         <Button variant="solid" size="sm" onClick={onBack}>
-          Back to skill card
+          {backLabel}
         </Button>
       </div>
     </div>

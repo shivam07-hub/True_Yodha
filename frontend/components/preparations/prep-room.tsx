@@ -222,7 +222,7 @@ export function PrepRoom({
       {stageCheck && (
         <div className="prp-stagecheck">
           <span>Heard back?</span>
-          <button type="button" onClick={() => setPickerOpen(true)}>Update the stage</button>
+          <Button variant="outline" size="sm" onClick={() => setPickerOpen(true)}>Update the stage</Button>
         </div>
       )}
       {followUp && !stageCheck && <div className="prp-stagecheck"><span>{followUp}</span></div>}
