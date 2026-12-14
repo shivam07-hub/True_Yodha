@@ -154,8 +154,7 @@ AI_PRICES: dict[str, AIPrice] = {
         exempt=_MEMORY,
     ),
     "forward_pass_reads": AIPrice(
-        routes=("GET /cv/structured", "GET /cv/reservoir/profile", "GET /cv/reservoir/status",
-                "GET /cv/reservoir/review"),
+        routes=("GET /cv/reservoir/profile", "GET /cv/reservoir/status", "GET /cv/reservoir/review"),
         exempt=_FORWARD,
     ),
     "skill_retag": AIPrice(

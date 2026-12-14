@@ -235,10 +235,12 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
     from app.services.job_refresh._dispatch import user_has_live_refresh
 
     actively_reading = user_has_live_refresh(user_id) or debounce.is_claimed(f"feed_warm:{user_id}")
-    has_unjudged_pile = bool(rereading) or followed_unread > 0 or pending > 0
-    out_of_coins = bool(visible) and has_unjudged_pile and not judgment_meter.can_judge(user_id)
+    has_unjudged_pile = (not pile_ready) or bool(rereading) or followed_unread > 0 or pending > 0
+    out_of_coins = has_unjudged_pile and not judgment_meter.can_judge(user_id)
     reading = actively_reading and not out_of_coins
-    can_read_more = (not reading) and bool(visible) and has_unjudged_pile and not out_of_coins
+    can_read_more = (pending > 0 and out_of_coins) or (
+        (not reading) and bool(visible) and has_unjudged_pile and not out_of_coins
+    )
     pile_exhausted = pile_ready and aim.is_set and pending == 0 and not rereading and followed_unread == 0
     cause = (
         None
