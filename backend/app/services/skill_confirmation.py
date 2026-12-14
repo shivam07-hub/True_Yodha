@@ -158,13 +158,16 @@ def confirm_baseline_skills(
     # case — the first score is already final, not a placeholder that shifts later.
     if not has_target:
         _persist_cv_seniority(users_repo, user_id, profile, baseline)
+    else:
+        _refresh_replaced_cv_years_and_pile(db, users_repo, user_id, profile, baseline)
 
     # Handed off, not awaited. Prefer the provisional score seeded while the user
-    # reviewed skills: no excludes → skip recompute when that row already exists;
-    # excludes → force a fresh recompute past the heal debounce. Still enqueue
-    # when a target already exists so the match leg of the same worker can run.
+    # reviewed skills on first-run: no excludes → skip recompute when that row
+    # already exists and no target existed yet; on a returning user replacing
+    # their CV (`has_target` + prior `mirror_scores`), always force a fresh score
+    # recompute so the old CV's score never survives confirmation (#363).
     had_excludes = any(item.get("action") == "exclude" for item in normalized)
-    if had_excludes:
+    if had_excludes or (has_target and scores_repo.mirror_score_exists(user_id)):
         onboarding_service.enqueue_score_refresh(
             user_id, reason="skills_confirmed", force=True,
         )
@@ -230,3 +233,29 @@ def _persist_cv_seniority(
         return
     from app.services import targeting_write
     targeting_write.commit(users_repo, user_id, {"target_seniority": suggestion["value"]})
+
+
+def _refresh_replaced_cv_years_and_pile(
+    db: Client,
+    users_repo: UsersRepository,
+    user_id: str,
+    profile: dict[str, Any],
+    baseline: dict[str, Any],
+) -> None:
+    """On a returning user confirming a new baseline CV, refresh CV-derived years
+    (never overwriting a user's manual correction) and invalidate cached job piles."""
+    from app.services import targeting_write
+    from app.services.matching import pile
+
+    if profile.get("years_experience_source") != "user":
+        years = seniority_from_cv(baseline).get("years")
+        if years is not None and years != profile.get("years_experience"):
+            targeting_write.commit(
+                users_repo,
+                user_id,
+                {"years_experience": years, "years_experience_source": "cv"},
+            )
+            profile["years_experience"] = years
+            profile["years_experience_source"] = "cv"
+    if hasattr(db, "table"):
+        pile.invalidate(db, user_id, all_tracks=True)

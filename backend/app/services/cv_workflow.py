@@ -20,7 +20,7 @@ from app.services.background import TransientJobError
 from app.services.job_projection import last_monday
 from app.services.llm_provider import get_cv_skill_provider
 from app.services.model_outcome import retry_transient
-from app.services.xp_policy import price
+from app.services.xp_policy import CV_REPLACE_MATCH_COINS, price
 from app.services.xp_service import InsufficientXPError, charge_or_raise, get_xp_balance, refund
 
 _log = logging.getLogger(__name__)
@@ -56,7 +56,7 @@ async def _trigger_initial_match_compute(
         # regenerates the Agent Picks band (it never did before). notify=False: the
         # user is in onboarding watching the score reveal, so the bell is redundant.
         # Provider (strong-only judgment lane) is owned by compute_job_matches.
-        await match_run.run_match(
+        outcome = await match_run.run_match(
             jobs_repo,
             user_id,
             last_monday(),
@@ -64,6 +64,8 @@ async def _trigger_initial_match_compute(
             excluded_job_ids=[],
             notify=False,
         )
+        if outcome is not None and getattr(outcome, "should_charge_xp", False):
+            _charge_cv_replace_recompute_if_needed(admin_db, user_id)
         # The run judges a handful; the rest of their pool is read 8 at a time.
         # Start that reading now, at the save, rather than on their next visit
         # to /market — they come back to a list, and the bell says so (Shivam,
@@ -79,6 +81,75 @@ async def _trigger_initial_match_compute(
             "metric match.initial_compute_failed user=%s error=%s", user_id, exc
         )
         raise
+
+
+def _charge_cv_replace_recompute_if_needed(admin_db: Any, user_id: str) -> None:
+    """Charge `CV_REPLACE_MATCH_COINS` (50, floor 0) once per replaced Main CV
+    when its initial Match Run delivers fresh matches (#363).
+
+    First-run onboarding (<= 1 uploaded baseline) is exempt, inline edits are
+    ignored (`is_uploaded_baseline`), and retries/subsequent direction edits on
+    the same baseline are deduplicated via `(action, ref_table, ref_id)` in
+    `coin_ledger`. Uses `admin_db` (the worker batch client) so background runs
+    never open web-deadline connections.
+    """
+    if not hasattr(admin_db, "table") or not hasattr(admin_db, "rpc"):
+        return
+    from app.services import onboarding_service
+
+    rows = (
+        admin_db.table("cv_versions")
+        .select("id, source, confidence_label, skills_detected, created_at")
+        .eq("user_id", user_id)
+        .eq("kind", "baseline_upload")
+        .order("created_at", desc=True)
+        .limit(10)
+        .execute()
+        .data
+        or []
+    )
+    uploaded = [row for row in rows if onboarding_service.is_uploaded_baseline(row)]
+    if len(uploaded) < 2:
+        return
+    baseline_id = str(uploaded[0]["id"])
+    prior = (
+        admin_db.table("coin_ledger")
+        .select("id")
+        .eq("user_id", user_id)
+        .eq("action", "cv_replace_match")
+        .eq("ref_table", "cv_versions")
+        .eq("ref_id", baseline_id)
+        .limit(1)
+        .execute()
+        .data
+        or []
+    )
+    if prior:
+        return
+    prof = (
+        admin_db.table("user_profiles")
+        .select("coin_balance")
+        .eq("id", user_id)
+        .single()
+        .execute()
+        .data
+        or {}
+    )
+    balance = int(prof.get("coin_balance", 0))
+    amount = min(CV_REPLACE_MATCH_COINS, max(0, balance))
+    if amount <= 0:
+        return
+    admin_db.rpc(
+        "charge_coins",
+        {
+            "p_user_id": user_id,
+            "p_amount": amount,
+            "p_action": "cv_replace_match",
+            "p_floor": 0,
+            "p_ref_table": "cv_versions",
+            "p_ref_id": baseline_id,
+        },
+    ).execute()
 
 
 def _persist_baseline_cv(
@@ -332,6 +403,23 @@ def _is_reviewable_baseline(row: dict[str, Any] | None) -> bool:
     return isinstance(structured, dict) and bool(structured)
 
 
+def _is_current_reviewable_baseline(
+    cv_repo: CVVersionsRepository,
+    user_id: str,
+    row: dict[str, Any] | None,
+) -> bool:
+    """Hash reuse may only short-circuit synchronously when `row` is ALREADY the
+    user's active `latest_baseline`. If the user replaced CV A with CV B and later
+    uploads CV A again to replace CV B, returning A's stale row without advancing
+    `latest_baseline` would silently leave CV B active (#363)."""
+    if not _is_reviewable_baseline(row):
+        return False
+    if not hasattr(cv_repo, "latest_baseline"):
+        return True
+    latest = cv_repo.latest_baseline(user_id)
+    return bool(latest and row and latest.get("id") == row.get("id"))
+
+
 async def _read_uploaded_cv(file_bytes: bytes) -> str:
     """The CV file's text, whatever form it came in, as an HTTP verdict on failure."""
     try:
@@ -377,7 +465,7 @@ async def start_cv_upload_job(
     content_hash = hashlib.sha256(raw_text.encode()).hexdigest()
 
     cached = cv_repo.find_by_content_hash(user_id, content_hash)
-    if _is_reviewable_baseline(cached):
+    if _is_current_reviewable_baseline(cv_repo, user_id, cached):
         _log.info("CV hash match for user=%s — free synchronous return", user_id)
         confirmed = bool(cached.get("skills_confirmed_at"))
         return {
@@ -526,7 +614,7 @@ async def start_cv_upload_job_from_text(
 
     content_hash = hashlib.sha256(raw_text.encode()).hexdigest()
     cached = cv_repo.find_by_content_hash(user_id, content_hash)
-    if _is_reviewable_baseline(cached):
+    if _is_current_reviewable_baseline(cv_repo, user_id, cached):
         _log.info("CV text hash match for user=%s — free synchronous return", user_id)
         confirmed = bool(cached.get("skills_confirmed_at"))
         return {

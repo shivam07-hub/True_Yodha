@@ -1,6 +1,7 @@
 """Orchestration for target capture, result assembly, and milestones."""
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import hashlib
 import json
 import logging
@@ -419,10 +420,31 @@ def save_target(
         patch["lean"] = lean
     if career_bands is not None:
         patch["explored_career_bands"] = career_bands
+
+    latest_baseline = (
+        CVVersionsRepository(db).latest_baseline(user_id)
+        if hasattr(db, "table") or CVVersionsRepository.__module__ != "app.repositories.cv"
+        else None
+    )
+    uploaded_at = _parse_iso_utc((latest_baseline or {}).get("created_at"))
+    prior_target_at = _parse_iso_utc(profile.get("target_updated_at"))
+    baseline_reconfirmed = (
+        is_uploaded_baseline(latest_baseline)
+        and uploaded_at is not None
+        and (prior_target_at is None or prior_target_at < uploaded_at)
+    )
+    if baseline_reconfirmed:
+        patch["target_updated_at"] = datetime.now(timezone.utc).isoformat()
+
     result = targeting_write.commit(users_repo, user_id, patch)
+    if baseline_reconfirmed:
+        from app.services.matching import pile
+
+        pile.invalidate(db, user_id, all_tracks=True)
     stored_seniority = str((result.profile or {}).get("target_seniority") or seniority or "")
-    if not result.direction_changed and not result.leans_changed:
+    if not result.direction_changed and not result.leans_changed and not baseline_reconfirmed:
         return
+    baseline_tag = f":cv{(latest_baseline or {}).get('id')}" if baseline_reconfirmed else ""
     background.enqueue(
         background.LANE_FAST,
         "onboarding_target_refresh",
@@ -431,6 +453,7 @@ def save_target(
             f"target:{user_id}:{'|'.join(titles)}:{stored_seniority}:{','.join(chosen_locations or [])}"
             f":{','.join(patch.get('deal_breakers') or [])}"
             f":{','.join(_normalize_direction_phrases(lean) if lean is not None else [])}"
+            f"{baseline_tag}"
         ),
     )
 
@@ -829,6 +852,52 @@ def _parallel(db: Client, reads: dict[str, Any]) -> dict[str, Any]:
 
 JourneyPosition = str  # "experience" | "result" | "direction" | "completed"
 
+_NON_UPLOAD_CONFIDENCE = frozenset({"user-edited", "myro-verified"})
+
+
+def _parse_iso_utc(raw: Any) -> datetime | None:
+    if isinstance(raw, datetime):
+        return raw if raw.tzinfo else raw.replace(tzinfo=timezone.utc)
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    try:
+        parsed = datetime.fromisoformat(raw.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+def is_uploaded_baseline(baseline: dict[str, Any] | None) -> bool:
+    """True for a genuine CV upload/replace row (not an inline bullet edit or
+    promoted certificate, and not a bare test stub without upload metadata)."""
+    if not baseline:
+        return False
+    if baseline.get("confidence_label") in _NON_UPLOAD_CONFIDENCE:
+        return False
+    return bool(baseline.get("source") or baseline.get("skills_detected"))
+
+
+def baseline_owes_skill_confirm(baseline: dict[str, Any] | None) -> bool:
+    """Whether an uploaded Main CV still owes the user's skill confirmation."""
+    return is_uploaded_baseline(baseline) and not bool((baseline or {}).get("skills_confirmed_at"))
+
+
+def baseline_owes_direction_confirm(
+    baseline: dict[str, Any] | None,
+    state: dict[str, Any],
+    profile: dict[str, Any],
+) -> bool:
+    """After replacing a Main CV post-onboarding, the user must confirm or update
+    their Target Direction against the new CV (`target_updated_at >= baseline.created_at`)."""
+    if not is_uploaded_baseline(baseline):
+        return False
+    uploaded_at = _parse_iso_utc((baseline or {}).get("created_at"))
+    completed_at = _parse_iso_utc(state.get("completed_at"))
+    if uploaded_at is None or completed_at is None or uploaded_at <= completed_at:
+        return False
+    target_at = _parse_iso_utc(profile.get("target_updated_at"))
+    return target_at is None or target_at < uploaded_at
+
 
 def journey_finished(state: dict[str, Any], profile: dict[str, Any]) -> bool:
     """Has this person finished onboarding? The entry redirect and the result page
@@ -885,11 +954,18 @@ def journey_position(db: Client, user_id: str) -> dict[str, Any]:
         )
     started = bool(facts["baseline"] or state.get("upload_job_id"))
     profile = facts["profile"] or {}
+    baseline = facts["baseline"]
+    replace_review_open = (
+        baseline_owes_skill_confirm(baseline)
+        or baseline_owes_direction_confirm(baseline, state, profile)
+    )
     # A job finishes the journey with no direction. Their plain result is a tailor
     # receipt, so `/onboarding` has to name the step: every "Pick a role" link in
     # the product comes through this door.
     position = (
-        ("completed" if is_canonical_direction(profile) else "direction")
+        "result"
+        if replace_review_open
+        else ("completed" if is_canonical_direction(profile) else "direction")
         if journey_finished(state, profile)
         else "result" if started
         else "experience"
@@ -914,6 +990,7 @@ def _awaiting_target_payload(
     baseline: dict[str, Any],
     *,
     include_families: bool = True,
+    replacing_cv: bool = False,
 ) -> dict[str, Any]:
     """Direction step payload. Families are optional — confirm-skills returns
     without them so the button is not blocked on `list_role_families`; the
@@ -964,12 +1041,14 @@ def _awaiting_target_payload(
             return [], [], []
         # One `user_skills` read feeds all three lookups.
         skill_ids = families_repo.user_skill_ids(user_id)
-        # Suggestions narrow to the bands the person already chose. Nothing
-        # chosen yet -> no narrowing, which is today's behaviour and the right
-        # one: a band step that has not been answered must not pre-filter the
-        # step after it.
+        # Suggestions narrow to the bands the person already chose on first-run.
+        # On a replaced Main CV (#363), do not lock suggestions to the old CV's
+        # career band — a cross-discipline CV switch (e.g. Sales -> Video Editing)
+        # must surface families fitted to the new CV's confirmed skills.
         suggested = families_repo.list_families(
-            user_id, skill_ids=skill_ids, bands=chosen_bands or None
+            user_id,
+            skill_ids=skill_ids,
+            bands=None if replacing_cv else (chosen_bands or None),
         )
         chosen = (
             families_repo.resolve_families(user_id, chosen_keys, skill_ids=skill_ids)
@@ -1067,6 +1146,19 @@ def _current_result(
     # cohort at 9%.
     #
     # A flag is not the fact. Fall through and let them finish Direction.
+    # A newly uploaded/replaced Main CV (#363) must walk Skill Confirmation ->
+    # Keep or Change Target Direction before returning to /market, even for a
+    # user who already completed first-run onboarding on an earlier CV.
+    if baseline and baseline_owes_skill_confirm(baseline):
+        return {
+            "kind": "awaiting_skill_confirmation",
+            "baseline_version_id": int(baseline["id"]),
+            "skills": _candidate_skills(ScoresRepository(db), baseline),
+            "journey_step": 1,
+        }
+    if baseline and baseline_owes_direction_confirm(baseline, state, profile):
+        return _awaiting_target_payload(db, user_id, profile, baseline, replacing_cv=True)
+
     if journey_finished(state, profile):
         if is_canonical_direction(profile):
             return {

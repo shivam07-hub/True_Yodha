@@ -16,7 +16,7 @@ import pytest
 from fastapi.routing import APIRoute
 
 from app.main import app
-from app.services.xp_policy import AI_PRICES, JOB_PASS_COINS, price
+from app.services.xp_policy import AI_PRICES, CV_REPLACE_MATCH_COINS, JOB_PASS_COINS, price
 from tests.ai_reach_support import SINK, Graph, endpoint_node
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -148,6 +148,7 @@ def _welcome_coins() -> int:
 @pytest.mark.parametrize(("key", "expected"), [
     ("judgeJobCost", lambda: price("judge_jobs")),
     ("jobPassCost", lambda: JOB_PASS_COINS),
+    ("cvReplaceMatchCost", lambda: CV_REPLACE_MATCH_COINS),
     ("packCoins", lambda: _pack_coins("apply_pack")),
     ("fullPackCoins", lambda: _pack_coins("filing_intake")),
     ("welcomeBaseline", _welcome_coins),

@@ -14,6 +14,8 @@ export const MYRO_COINS_POLICY = {
   fullPackCoins: 4500,
   // Metered silently per job judged (#68 P4, floor 0).
   judgeJobCost: 1,
+  // Recomputing job matches after replacing a Main CV (#363, floor 0).
+  cvReplaceMatchCost: 50,
   verifiedInviteReward: 100,
   addJobReward: 20,
 } as const

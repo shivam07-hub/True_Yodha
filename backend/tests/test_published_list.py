@@ -225,6 +225,64 @@ def test_a_replaced_cv_still_shows_the_old_list_while_the_new_one_is_read() -> N
     assert judgment["cv_replaced"] is True
 
 
+def test_a_replaced_cv_from_another_direction_is_not_shown() -> None:
+    """Replacing a Sales CV with a Video/Data CV and switching direction must
+    never show the old Sales cards under the new direction (#363)."""
+    from app.services.matching.published_list import assemble
+
+    sales_profile = {**_PROFILE, "target_role_titles": ["Specialized Sales"]}
+    old_eval, old_sales_direction = _keys(6, sales_profile)
+    cards, judgment = assemble(_Repo([
+        _row("old-sales-card", 4.4, eval_hash=old_eval, direction=old_sales_direction, baseline=6),
+    ], baseline=7), "u1")
+
+    assert cards == []
+    assert judgment["cv_replaced"] is False
+
+
+def test_a_replaced_cv_stays_on_screen_while_early_new_verdicts_are_skips(monkeypatch) -> None:
+    """While the new CV's pile is still being read and only <3.5 Skip verdicts
+    have landed so far, keep the old CV's same-direction list visible instead of
+    flashing an empty screen at '2 of 1,000 opened' (#363)."""
+    from app.services.matching import list_reading
+    from app.services.matching.published_list import assemble
+
+    monkeypatch.setattr(list_reading.settings, "redis_url", "")
+    list_reading._LOCAL.clear()
+
+    profile_with_roles = {**_PROFILE, "target_roles": ["Data Analytics"]}
+    old_eval, old_direction = _keys(6, profile_with_roles)
+    now_eval, now_direction = _keys(7, profile_with_roles)
+    skip_1 = {
+        **_row("new-skip-1", 2.4, eval_hash=now_eval, direction=now_direction, baseline=7),
+        "recommendation": "Skip",
+    }
+    skip_2 = {
+        **_row("new-skip-2", 2.8, eval_hash=now_eval, direction=now_direction, baseline=7),
+        "recommendation": "Skip",
+    }
+    old_good = _row("from-the-old-cv", 4.2, eval_hash=old_eval, direction=old_direction, baseline=6)
+
+    repo_reading = _PileRepo(
+        [old_good, skip_1, skip_2],
+        ["new-skip-1", "new-skip-2", "unread-1", "unread-2"],
+    )
+    cards, judgment = assemble(repo_reading, "u1")
+    assert [c["job_id"] for c in cards] == ["from-the-old-cv"]
+    assert judgment["cv_replaced"] is True
+    assert judgment["reading"] is True
+    assert judgment["read"] == 2
+    assert judgment["pending"] == 2
+
+    # Once the entire pile has been read on v7 and still 0 jobs cleared 3.5,
+    # reading is done so the old CV fallback retires honestly.
+    repo_exhausted = _PileRepo([old_good, skip_1, skip_2], ["new-skip-1", "new-skip-2"])
+    cards_done, judgment_done = assemble(repo_exhausted, "u1")
+    assert cards_done == []
+    assert judgment_done["cv_replaced"] is False
+    assert judgment_done["reading"] is False
+
+
 def test_a_prompt_version_bump_leaves_the_card_count_unchanged(monkeypatch) -> None:
     """ARCHITECTURE_RETURN_LOOP.md 'Done means': a bump re-reads, it does not empty."""
     from app.services import llm_ranker

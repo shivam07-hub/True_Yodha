@@ -205,24 +205,9 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
     ]
     current = [row for row in stack if currency.of(row) == "current"]
     stale = [row for row in stack if currency.of(row) == "stale"]
-    cv_replaced = False
-    source = current
-    if not current and not stale:
-        previous = [
-            row for row in stack
-            if row.get("baseline_version_id") not in (None, latest)
-        ]
-        if previous:
-            source = previous
-            cv_replaced = True
+    current_kept = kept(profile, current)
+    rereading = kept(profile, stale)
 
-    # A stale verdict never outranks a current one, whatever it scored.
-    shown, rereading = kept(profile, source), kept(profile, stale)
-    visible = shown + rereading
-    skipped = [
-        row for row in source + stale
-        if not worth_showing(row.get("overall_score"), row.get("recommendation"))
-    ]
     judged = {str(row.get("job_id")) for row in current}
     read = sum(1 for job_id in pool if job_id in judged)
     pending = max(0, len(pool) - read)
@@ -231,8 +216,33 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
     # then waits for scroll to ask for the next 15. Stale cards on the list are
     # always re-read, and so are jobs at followed companies (#72 M0), full list or not.
     target = list_reading.read_target(user_id, onboarding_service.eval_context_key(profile))
-    full = len(kept(profile, current)) >= target
+    full = len(current_kept) >= target
     would_read = (not pile_ready) or bool(rereading) or followed_unread > 0 or (pending > 0 and not full)
+
+    cv_replaced = False
+    source = current
+    shown = current_kept
+    # Keep the prior CV's same-direction list on screen until at least one
+    # worth-showing (>=3.5) card lands for the new CV, or until reading the new
+    # CV finishes empty — never flashing an empty list when the first few new
+    # verdicts are Skips, and never showing cards from a different direction (#363).
+    if not current_kept and not rereading and (not current or would_read):
+        previous = [
+            row for row in stack
+            if verdict_currency.same_direction_replaced_cv(profile, row)
+        ]
+        prev_kept = kept(profile, previous)
+        if prev_kept:
+            source = previous
+            shown = prev_kept
+            cv_replaced = True
+
+    # A stale verdict never outranks a current one, whatever it scored.
+    visible = shown + rereading
+    skipped = [
+        row for row in source + stale
+        if not worth_showing(row.get("overall_score"), row.get("recommendation"))
+    ]
     out_of_coins = would_read and not judgment_meter.can_judge(user_id)
     reading = would_read and not out_of_coins
     can_read_more = (pending > 0 and out_of_coins) or (

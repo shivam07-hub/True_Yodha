@@ -90,6 +90,18 @@ const STEP_TITLE: Record<StepKey, string> = {
   band: "Field", work: "The work", level: "Level", where: "Where", about: "About you",
 }
 
+/**
+ * First unanswered step, or "The work" (`work`) when every field already has a
+ * stored answer (e.g. a returning user confirming/changing Target Direction
+ * after replacing their Main CV). Unlike Myro Search's final "Sign off" card,
+ * Direction's last step (`about`) hides the role picker — opening on `work`
+ * puts the current Target Role and the new CV's role suggestions on screen first.
+ */
+export function initialDirectionStepIndex(needs: Record<StepKey, boolean>): number {
+  const first = STEP_KEYS.findIndex((key) => needs[key])
+  return first === -1 ? STEP_KEYS.indexOf("work") : first
+}
+
 export function TargetConfirm({ token, result, onConfirmed, onBack, onForward }: Props) {
   const router = useRouter()
   const queryClient = useQueryClient()
@@ -291,10 +303,7 @@ export function TargetConfirm({ token, result, onConfirmed, onBack, onForward }:
     where: false, // Leaving it open searches everywhere. That is an answer.
     about: !ninjaOk,
   }
-  const [at, setAt] = useState<number>(() => {
-    const first = STEP_KEYS.findIndex((key) => needs[key])
-    return first === -1 ? STEP_KEYS.length - 1 : first
-  })
+  const [at, setAt] = useState<number>(() => initialDirectionStepIndex(needs))
   const step = STEP_KEYS[at]
   const isLast = at === STEP_KEYS.length - 1
   const goTo = (next: number) => setAt(Math.min(Math.max(next, 0), STEP_KEYS.length - 1))
@@ -533,8 +542,24 @@ export function TargetConfirm({ token, result, onConfirmed, onBack, onForward }:
                 : null
           }
           onPrimary={isLast ? () => void submit() : () => goTo(at + 1)}
-          secondaryLabel={skippable ? "Skip for now" : onForward && isLast ? "Leave this as it is" : null}
-          onSecondary={skippable ? () => goTo(at + 1) : onForward}
+          secondaryLabel={
+            skippable
+              ? "Skip for now"
+              : onForward && isLast
+                ? "Leave this as it is"
+                : !isLast && canSubmit && ninjaClaimed && !onForward
+                  ? "Go to Market"
+                  : null
+          }
+          onSecondary={
+            skippable
+              ? () => goTo(at + 1)
+              : onForward && isLast
+                ? onForward
+                : !isLast && canSubmit && ninjaClaimed && !onForward
+                  ? () => void submit()
+                  : undefined
+          }
         />
       </StickyOnboardingActionBar>
     </section>

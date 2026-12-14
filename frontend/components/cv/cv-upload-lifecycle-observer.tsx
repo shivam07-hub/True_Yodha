@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef } from "react"
+import { usePathname, useRouter } from "next/navigation"
 import { useQueryClient } from "@tanstack/react-query"
 
 import {
@@ -27,6 +28,10 @@ const RETRY_AFTER_MS = 5_000
  */
 export function CVUploadLifecycleObserver({ token }: { token: string }) {
   const queryClient = useQueryClient()
+  const router = useRouter()
+  const pathname = usePathname()
+  const pathnameRef = useRef(pathname)
+  pathnameRef.current = pathname
   const activeJobRef = useRef<string | null>(null)
 
   useEffect(() => {
@@ -68,6 +73,18 @@ export function CVUploadLifecycleObserver({ token }: { token: string }) {
         refreshCVData()
         refreshNotifications()
         announceCVUploadTerminal({ jobId, outcome: "done", result })
+        // When the user clicked "Browse jobs" while a new/replacement CV parsed
+        // in the background, `/cv` is no longer mounted to handle the redirect —
+        // open `/onboarding/result` so they confirm skills and target direction (#363).
+        const currentPath = pathnameRef.current ?? ""
+        if (
+          result.score == null
+          && result.redirect_to
+          && currentPath !== "/cv"
+          && !currentPath.startsWith("/onboarding")
+        ) {
+          router.push(result.redirect_to)
+        }
       } catch (reason) {
         const error = reason instanceof Error ? reason : new Error("CV analysis could not be checked.")
         retry = reason instanceof CVUploadFailure && reason.retryable
@@ -98,7 +115,7 @@ export function CVUploadLifecycleObserver({ token }: { token: string }) {
       window.removeEventListener(CV_UPLOAD_JOB_EVENT, onJob)
       if (retryTimer) clearTimeout(retryTimer)
     }
-  }, [queryClient, token])
+  }, [queryClient, router, token])
 
   return null
 }
