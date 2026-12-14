@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils"
 const buttonVariants = cva(
   cn(
     "group/button inline-flex shrink-0 items-center justify-center",
-    "border bg-clip-padding font-medium whitespace-nowrap select-none cursor-pointer",
+    "border bg-clip-padding font-semibold whitespace-nowrap select-none cursor-pointer",
     "outline-none",
     // Stamp metaphor: press translates +1px (Spec § 2). Honors prefers-reduced-motion.
     "motion-safe:active:translate-y-px",
@@ -105,10 +105,10 @@ const buttonVariants = cva(
         ),
       },
       size: {
-        sm: "h-8 px-3 gap-1.5 text-[0.8125rem] rounded-[var(--tm-radius-sm)] [&_svg:not([class*='size-'])]:size-3.5",
+        sm: "h-8 px-3 gap-1.5 text-[0.8125rem] rounded-[var(--tm-button-radius)] [&_svg:not([class*='size-'])]:size-3.5",
         md: "h-10 px-4 gap-2 text-[0.875rem] rounded-[var(--tm-button-radius)] [&_svg:not([class*='size-'])]:size-4",
         lg: "h-12 px-[1.375rem] gap-2 text-[0.9375rem] rounded-[var(--tm-button-radius)] [&_svg:not([class*='size-'])]:size-5",
-        "icon-sm": "size-8 rounded-[var(--tm-radius-sm)] [&_svg:not([class*='size-'])]:size-4",
+        "icon-sm": "size-8 rounded-[var(--tm-button-radius)] [&_svg:not([class*='size-'])]:size-4",
         "icon-md": "size-10 rounded-[var(--tm-button-radius)] [&_svg:not([class*='size-'])]:size-5",
       },
     },

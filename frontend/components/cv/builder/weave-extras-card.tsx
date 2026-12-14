@@ -7,6 +7,8 @@
  */
 "use client"
 
+import { InlineWordDiff } from "./word-diff-view"
+
 export function WeaveExtrasCard({
   summary, skillsLine, currentSummary, currentSkillsLine,
 }: {
@@ -19,31 +21,32 @@ export function WeaveExtrasCard({
     <div className="tw-role">
       <div className="tw-role-head">
         <span className="tw-role-title">Top of your CV</span>
-        <span className="tw-role-co">SUMMARY &amp; SKILLS</span>
+        <span className="tw-role-co">Summary &amp; skills</span>
       </div>
-      <p className="tw-role-why">The lines a reader meets before any role.</p>
 
       {summary && (
         <div className="tw-extra">
-          <span className="tw-extra-label mono">Summary</span>
-          <p className="tw-role-text">{summary}</p>
-          {currentSummary && (
-            <p className="tw-extra-was">
-              <span className="mono">was</span> {currentSummary}
-            </p>
-          )}
+          <span className="tw-extra-label">Summary</span>
+          <p className="tw-role-text">
+            {currentSummary.trim() ? (
+              <InlineWordDiff before={currentSummary} after={summary} />
+            ) : (
+              summary
+            )}
+          </p>
         </div>
       )}
 
       {skillsLine && (
         <div className="tw-extra">
-          <span className="tw-extra-label mono">Skills line</span>
-          <p className="tw-role-text">{skillsLine}</p>
-          {currentSkillsLine && (
-            <p className="tw-extra-was">
-              <span className="mono">was</span> {currentSkillsLine}
-            </p>
-          )}
+          <span className="tw-extra-label">Skills line</span>
+          <p className="tw-role-text">
+            {currentSkillsLine.trim() ? (
+              <InlineWordDiff before={currentSkillsLine} after={skillsLine} />
+            ) : (
+              skillsLine
+            )}
+          </p>
         </div>
       )}
     </div>

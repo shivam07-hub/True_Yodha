@@ -7,6 +7,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { Button } from "@/components/ui/button"
 import { CV_TEMPLATES, type CVTemplate } from "@/lib/cv/templates"
 import { displayCompany } from "./keyword-utils"
 import { Icon } from "./icons"
@@ -209,11 +210,12 @@ export function PlaygroundHeader({
                 aria-label="Company"
                 onChange={e => setCompanyDraft(e.target.value)}
                 onKeyDown={e => { if (e.key === "Enter") void saveMeta(); if (e.key === "Escape") setEditing(false) }} />
-              <button type="button" className="cvb-v2-jobsave" onClick={() => void saveMeta()}
-                disabled={savingMeta || !titleDraft.trim()}>{savingMeta ? "Saving…" : "Save"}</button>
-              <button type="button" className="cvb-v2-jobcancel" onClick={() => setEditing(false)} aria-label="Cancel">
+              <Button size="sm" loading={savingMeta} disabled={!titleDraft.trim()} onClick={() => void saveMeta()}>
+                {savingMeta ? "Saving…" : "Save"}
+              </Button>
+              <Button variant="neutral" size="icon-sm" onClick={() => setEditing(false)} aria-label="Cancel">
                 <Icon name="x" size={12} />
-              </button>
+              </Button>
             </span>
           ) : (
             <>

@@ -118,9 +118,9 @@ export function CoveragePanel({ token, jobId }: { token: string; jobId: string }
     return (
       <p className="prp-quiet">
         Couldn&rsquo;t read the requirements. Read the full job below, or{" "}
-        <button type="button" className="prp-req-action" onClick={() => recheck.mutate()} disabled={recheck.isPending}>
+        <Button variant="inline" size="sm" loading={recheck.isPending} onClick={() => recheck.mutate()}>
           {recheck.isPending ? "reading…" : "try again"}
-        </button>.
+        </Button>.
       </p>
     )
   }
@@ -134,15 +134,15 @@ export function CoveragePanel({ token, jobId }: { token: string; jobId: string }
         <div className="prp-cov-track" role="progressbar" aria-valuenow={doneCount} aria-valuemin={0} aria-valuemax={rows.length}>
           <div className="prp-cov-fill" style={{ width: `${(doneCount / rows.length) * 100}%` }} />
         </div>
-        <button
-          type="button"
-          className="prp-req-action"
+        <Button
+          variant="neutral"
+          size="sm"
+          loading={recheck.isPending}
           onClick={() => recheck.mutate()}
-          disabled={recheck.isPending}
           title="Re-match requirements against your latest stories"
         >
           {recheck.isPending ? "Rechecking…" : "Recheck"}
-        </button>
+        </Button>
       </div>
 
       {rows.map((row) => {
@@ -177,17 +177,18 @@ export function CoveragePanel({ token, jobId }: { token: string; jobId: string }
               <span className="prp-req-actions">
                 {/* Not "On your CV": a covered row's evidence already reads
                     "Banked · On your CV", and a door must not read as a state. */}
-                <Link className="prp-req-action" href={gapsHref(jobId, row.requirement)}>
+                <Button variant="outline" size="sm" nativeButton={false} render={<Link href={gapsHref(jobId, row.requirement)} />}>
                   Put it on your CV
-                </Link>
+                </Button>
                 {row.status === "gap" ? (
-                  <button
-                    type="button"
-                    className="prp-req-action"
+                  <Button
+                    variant="neutral"
+                    size="sm"
+                    aria-expanded={isOpen}
                     onClick={() => setOpenGap(isOpen ? null : row.requirement)}
                   >
                     {isOpen ? "Close" : "Answer it"}
-                  </button>
+                  </Button>
                 ) : null}
               </span>
             )}

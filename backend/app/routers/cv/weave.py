@@ -71,6 +71,7 @@ class WeaveOption(BaseModel):
     #: Stories completion queue carries, so the two places are one question.
     asks: list[str] = Field(default_factory=list)
     proven: bool = False
+    recommended: bool = False
 
 
 class WeaveQuestion(BaseModel):

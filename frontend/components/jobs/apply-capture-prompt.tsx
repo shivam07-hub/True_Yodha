@@ -69,9 +69,9 @@ export function ApplyCapturePrompt({
         <span style={{ color: "var(--tm-danger)", fontWeight: 600 }}>
           {POSTING_CLOSED_NOTICE}
         </span>
-        <button type="button" onClick={capture.findSimilar} style={linkStyle}>
+        <Button variant="outline" size="sm" onClick={capture.findSimilar}>
           Find live alternatives →
-        </button>
+        </Button>
       </div>
     )
   }
@@ -79,21 +79,21 @@ export function ApplyCapturePrompt({
     return (
       <div
         style={{
-          display: "flex", alignItems: "center", gap: 10, padding: "10px 24px",
+          display: "flex", alignItems: "center", gap: 8, padding: "10px 24px",
           borderTop: "1px solid var(--tm-border-soft)", background: "var(--tm-int-bg-wash)",
           fontSize: "var(--tm-fs-caption)", flexWrap: "wrap",
         }}
       >
         <span style={{ color: "var(--tm-text)", fontWeight: 600 }}>Did you submit?</span>
-        <button type="button" disabled={capture.pending} onClick={() => capture.answer("submitted")} style={pillStyle()}>
+        <Button variant="solid" size="sm" loading={capture.pending} onClick={() => capture.answer("submitted")}>
           Yes
-        </button>
-        <button type="button" disabled={capture.pending} onClick={() => capture.answer("not_yet")} style={pillStyle()}>
+        </Button>
+        <Button variant="neutral" size="sm" disabled={capture.pending} onClick={() => capture.answer("not_yet")}>
           Not yet
-        </button>
-        <button type="button" disabled={capture.pending} onClick={() => capture.answer("couldnt")} style={pillStyle(true)}>
+        </Button>
+        <Button variant="danger" size="sm" disabled={capture.pending} onClick={() => capture.answer("couldnt")}>
           Couldn&rsquo;t apply
-        </button>
+        </Button>
         {copyControls}
       </div>
     )
@@ -102,10 +102,10 @@ export function ApplyCapturePrompt({
     return (
       <div style={bandStyle}>
         <span style={{ color: "var(--tm-text)", fontWeight: 600 }}>What blocked you?</span>
-        <button type="button" disabled={capture.pending} onClick={() => capture.reportIssue("link_gone")} style={pillStyle(true)}>Link gone</button>
-        <button type="button" disabled={capture.pending} onClick={() => capture.reportIssue("wrong_page")} style={pillStyle(true)}>Wrong page</button>
-        <button type="button" disabled={capture.pending} onClick={() => capture.reportIssue("wrong_role")} style={pillStyle(true)}>Wrong role</button>
-        <button type="button" disabled={capture.pending} onClick={() => capture.reportIssue("technical")} style={pillStyle(true)}>Technical issue</button>
+        <Button variant="danger" size="sm" disabled={capture.pending} onClick={() => capture.reportIssue("link_gone")}>Link gone</Button>
+        <Button variant="danger" size="sm" disabled={capture.pending} onClick={() => capture.reportIssue("wrong_page")}>Wrong page</Button>
+        <Button variant="danger" size="sm" disabled={capture.pending} onClick={() => capture.reportIssue("wrong_role")}>Wrong role</Button>
+        <Button variant="danger" size="sm" disabled={capture.pending} onClick={() => capture.reportIssue("technical")}>Technical issue</Button>
       </div>
     )
   }
@@ -132,9 +132,9 @@ export function ApplyCapturePrompt({
     return (
       <div style={{ ...bandStyle, justifyContent: "space-between" }} role="alert">
         <span style={{ color: "var(--tm-danger)" }}>Couldn&rsquo;t save that update</span>
-        <button type="button" disabled={capture.pending} onClick={capture.retry} style={linkStyle}>
+        <Button variant="outline" size="sm" loading={capture.pending} onClick={capture.retry}>
           {capture.pending ? "Saving…" : "Retry"}
-        </button>
+        </Button>
       </div>
     )
   }
@@ -142,21 +142,7 @@ export function ApplyCapturePrompt({
 }
 
 const bandStyle: React.CSSProperties = {
-  display: "flex", alignItems: "center", gap: 10, padding: "10px 24px",
+  display: "flex", alignItems: "center", gap: 8, padding: "10px 24px",
   borderTop: "1px solid var(--tm-border-soft)", background: "var(--tm-int-bg-wash)",
   fontSize: "var(--tm-fs-caption)", flexWrap: "wrap",
-}
-
-const linkStyle: React.CSSProperties = {
-  background: "none", border: "none", padding: 0, color: "var(--tm-interactive)",
-  fontSize: "var(--tm-fs-caption)", fontWeight: 600, cursor: "pointer",
-}
-
-function pillStyle(danger = false): React.CSSProperties {
-  return {
-    padding: "5px 12px", borderRadius: 10,
-    border: `1px solid ${danger ? "var(--tm-danger)" : "var(--tm-border-soft)"}`,
-    background: "transparent", color: danger ? "var(--tm-danger)" : "var(--tm-text)",
-    fontSize: "var(--tm-fs-caption)", cursor: "pointer",
-  }
 }

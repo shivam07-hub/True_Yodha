@@ -113,32 +113,42 @@
 }
 .cvb-v2-applybtn {
   flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  border: none; background: var(--tm-interactive); color: var(--tm-interactive-fg);
-  font: 600 var(--tm-fs-body) var(--tm-font-sans); padding: 10px 18px; border-radius: 8px; cursor: pointer;
-  transition: background var(--tm-dur-fast) var(--tm-ease); white-space: nowrap;
+  min-height: 40px; padding: 0 18px;
+  border: 1px solid var(--tm-interactive); background: var(--tm-interactive); color: var(--tm-interactive-fg);
+  font: 600 var(--tm-fs-body) var(--tm-font-sans); border-radius: var(--tm-button-radius); cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 0 rgba(0, 0, 0, 0.08);
+  transition: background var(--tm-dur) var(--tm-ease), border-color var(--tm-dur) var(--tm-ease), box-shadow var(--tm-dur) var(--tm-ease), transform var(--tm-dur-fast) var(--tm-ease);
+  white-space: nowrap;
 }
-.cvb-v2-applybtn:hover { background: var(--tm-interactive-hover); }
-.cvb-v2-applybtn:disabled { opacity: 0.4; cursor: not-allowed; }
+.cvb-v2-applybtn:hover:not(:disabled) {
+  background: var(--tm-interactive-hover); border-color: var(--tm-interactive-hover);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 6px rgba(0, 0, 0, 0.10);
+}
+.cvb-v2-applybtn:active:not(:disabled) { background: var(--tm-interactive-press); border-color: var(--tm-interactive-press); transform: translateY(1px); }
+.cvb-v2-applybtn:focus-visible { outline: 2px solid var(--tm-int-border); outline-offset: 2px; }
+.cvb-v2-applybtn:disabled { opacity: 0.6; filter: saturate(0.35); cursor: not-allowed; }
 /* Every header action that is not carrying the accent — PlaygroundHeader's
    rank() picks the one loud button. It sits beside applybtn so the phone row
    in playground-v2-rail.css loads after it; from cv-workstation-chrome.css it
    loaded last and its `flex: none` beat that row. */
 .cvb-v2-secondarybtn {
   flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  cursor: pointer; white-space: nowrap;
-  border: 1px solid var(--tm-border); background: transparent; color: var(--tm-text);
-  padding: 10px 16px; border-radius: var(--tm-button-radius, 10px);
+  min-height: 40px; padding: 0 16px; cursor: pointer; white-space: nowrap;
+  border: 1px solid var(--tm-border); background: var(--tm-surface); color: var(--tm-interactive-rest);
+  border-radius: var(--tm-button-radius);
   font-family: var(--tm-font-sans); font-size: var(--tm-fs-body); font-weight: 600;
-  transition: border-color var(--tm-dur-fast) var(--tm-ease), background var(--tm-dur-fast) var(--tm-ease);
+  transition: border-color var(--tm-dur) var(--tm-ease), background var(--tm-dur) var(--tm-ease), color var(--tm-dur) var(--tm-ease), transform var(--tm-dur-fast) var(--tm-ease);
 }
-.cvb-v2-secondarybtn:hover { border-color: var(--tm-int-border); background: var(--tm-hover); }
-.cvb-v2-secondarybtn:disabled { opacity: 0.4; cursor: not-allowed; }
+.cvb-v2-secondarybtn:hover:not(:disabled) { border-color: var(--tm-int-border); background: var(--tm-hover); color: var(--tm-interactive); }
+.cvb-v2-secondarybtn:active:not(:disabled) { transform: translateY(1px); }
+.cvb-v2-secondarybtn:focus-visible { outline: 2px solid var(--tm-int-border); outline-offset: 2px; }
+.cvb-v2-secondarybtn:disabled { opacity: 0.6; filter: saturate(0.35); cursor: not-allowed; }
 .cvb-v2-donebtn {
   color: var(--tm-success);
   border-color: var(--tm-success-border);
   background: var(--tm-success-wash);
 }
-.cvb-v2-donebtn:hover { border-color: var(--tm-success); background: var(--tm-success-wash); }
+.cvb-v2-donebtn:hover:not(:disabled) { border-color: var(--tm-success); background: var(--tm-success-wash); color: var(--tm-success); }
 
 /* Unified Download CV ▾ split button (replaces mystery ⋯ overflow menu) */
 .cvb-dl-split {
@@ -158,22 +168,22 @@
   justify-content: center;
   width: 34px;
   cursor: pointer;
-  border-top-right-radius: var(--tm-button-radius, 8px);
-  border-bottom-right-radius: var(--tm-button-radius, 8px);
+  border-top-right-radius: var(--tm-button-radius);
+  border-bottom-right-radius: var(--tm-button-radius);
   border: 1px solid var(--tm-border);
   border-left-color: transparent;
-  background: transparent;
+  background: var(--tm-surface);
   color: var(--tm-text-muted);
-  transition: background var(--tm-dur-fast) var(--tm-ease), color var(--tm-dur-fast) var(--tm-ease), border-color var(--tm-dur-fast) var(--tm-ease);
+  transition: background var(--tm-dur) var(--tm-ease), color var(--tm-dur) var(--tm-ease), border-color var(--tm-dur) var(--tm-ease);
 }
-.cvb-dl-caret:hover { background: var(--tm-hover); color: var(--tm-text); border-color: var(--tm-int-border); }
+.cvb-dl-caret:hover { background: var(--tm-hover); color: var(--tm-interactive); border-color: var(--tm-int-border); }
 .cvb-dl-split[data-accent="true"] .cvb-dl-caret {
   background: var(--tm-interactive);
   color: var(--tm-interactive-fg);
   border-color: var(--tm-interactive);
   border-left-color: rgba(255, 255, 255, 0.22);
-  border-top-right-radius: 8px;
-  border-bottom-right-radius: 8px;
+  border-top-right-radius: var(--tm-button-radius);
+  border-bottom-right-radius: var(--tm-button-radius);
 }
 .cvb-dl-split[data-accent="true"] .cvb-dl-caret:hover {
   background: var(--tm-interactive-hover);

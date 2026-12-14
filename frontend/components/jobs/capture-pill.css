@@ -36,14 +36,14 @@
    funnel below keeps accent-at-rest — there Save IS the primary action. */
 .tm-capture.is-rest {
   border: 1px solid var(--tm-border);
-  background: transparent;
-  color: var(--tm-text);
+  background: var(--tm-surface);
+  color: var(--tm-interactive-rest);
 }
 .tm-capture.is-rest:hover,
 .tm-capture.is-rest:focus-visible {
-  border-color: var(--tm-interactive);
-  background: var(--tm-interactive);
-  color: var(--tm-interactive-fg, #fff);
+  border-color: var(--tm-int-border);
+  background: var(--tm-hover);
+  color: var(--tm-interactive);
 }
 
 /* ── signed-out: same shape, quiet "→ sign up" tail (SEO → funnel) ─────────── */

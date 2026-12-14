@@ -1437,6 +1437,9 @@ export interface WeaveOption {
   /** What this story's bullet is still missing — the same ask the Stories
    *  completion queue carries (#13 L3). Empty when it already stands alone. */
   asks: string[]
+  proven?: boolean
+  /** Pre-selected by Mentor as the strongest single option or complementary mix. */
+  recommended?: boolean
 }
 export interface WeaveQuestion {
   requirement: string

@@ -80,14 +80,14 @@ function RequestPath({ skillKey }: { skillKey: string }) {
   const request = useLearningPathRequest()
   if (request.isSuccess) return <span className="prp-level-met">requested</span>
   return (
-    <button
-      type="button"
-      className="prp-level-cta is-ghost tm-control-focus"
-      disabled={request.isPending}
+    <Button
+      variant="neutral"
+      size="sm"
+      loading={request.isPending}
       onClick={() => request.mutate(skillKey)}
     >
       Request path
-    </button>
+    </Button>
   )
 }
 

@@ -127,9 +127,9 @@ export function BulletRewrite({ token, bullet, role, missingKeywords, applying, 
             <Button size="sm" onClick={() => void run({ metric: candidate.value })}>
               Use {candidate.value}
             </Button>
-            <button type="button" className="cvb-rw-skip" onClick={() => { setQuestion("What was the real number?"); setPhase("question") }}>
+            <Button variant="neutral" size="sm" onClick={() => { setQuestion("What was the real number?"); setPhase("question") }}>
               No — my own number
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -152,9 +152,9 @@ export function BulletRewrite({ token, bullet, role, missingKeywords, applying, 
             </Button>
           </div>
           {!quantifyOnly && (
-            <button type="button" className="cvb-rw-skip" onClick={() => void run({ allowNoMetric: true })}>
-              No number — reframe the wording
-            </button>
+            <Button variant="neutral" size="sm" onClick={() => void run({ allowNoMetric: true })}>
+              No number — reframe wording
+            </Button>
           )}
           <div className="cvb-rw-nofab">Myro never invents numbers</div>
         </div>
@@ -214,8 +214,8 @@ export function BulletRewrite({ token, bullet, role, missingKeywords, applying, 
       {phase === "error" && (
         <div className="cvb-rw-error" role="alert">
           <span>{errMsg}</span>
-          <button type="button" className="cvb-rw-skip" onClick={() => void run()}>Try again</button>
-          <button type="button" className="cvb-rw-skip tm-dismiss-action" onClick={reset}>Dismiss</button>
+          <Button variant="dismiss" size="sm" onClick={reset}>Dismiss</Button>
+          <Button size="sm" onClick={() => void run()}>Try again</Button>
         </div>
       )}
     </div>

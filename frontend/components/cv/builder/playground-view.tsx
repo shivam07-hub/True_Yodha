@@ -508,6 +508,8 @@ export function PlaygroundView({
           jobId={jobId}
           proof={m.proof}
           jdText={m.jdText}
+          company={m.company}
+          jobTitle={m.jobTitle}
           focusRequirement={tailor.focusGap}
           firstLanding={firstLanding}
           onNothingToWalk={tailor.openWeave}
@@ -532,6 +534,7 @@ export function PlaygroundView({
           jobId={jobId}
           company={m.company}
           jobTitle={m.jobTitle}
+          jdText={m.jdText}
           loomRoles={cv.experience.map(e => e.company || e.role).filter(Boolean)}
           coverageSettled={coverageQuery.isSuccess}
           coverageFailed={coverageQuery.isError}

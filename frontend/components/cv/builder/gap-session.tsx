@@ -13,6 +13,7 @@
 
 import Link from "next/link"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import {
   cv as cvApi,
   type BelowLevelCard,
@@ -25,7 +26,7 @@ import { Button } from "@/components/ui/button"
 import { Icon } from "./icons"
 import { MyroMark } from "@/components/myro-mark"
 import { MentorThinking } from "./mentor-thinking"
-import { DiffLegend, FullJdPanel, InlineWordDiff, JdProofBlock } from "./word-diff-view"
+import { FullJdPanel, InlineWordDiff, JdProofBlock } from "./word-diff-view"
 import { extractClientExcerpts, hasVisibleChange } from "@/lib/cv/word-diff"
 import { gapCardMatches } from "@/lib/cv/gap-focus"
 import { prepHref } from "@/lib/prep-href"
@@ -63,6 +64,9 @@ interface GapSessionProps {
   plan?: GapPlanResponse
   /** Full JD text fallback from the playground when plan lacks job_description. */
   jdText?: string
+  /** Job header metadata known before gap-plan resolves so the shell never jumps. */
+  company?: string
+  jobTitle?: string
   /** Climb floor (asks proved). Omitted, the count at the first read. */
   startProved?: number
   /** Accepts already counted. The live session starts at 0 and counts from Accept. */
@@ -87,6 +91,7 @@ const SURFACE_STEPS = [
 export function GapSession({
   token, jobId, proof, onApplied, onClose, focusRequirement = null,
   firstLanding, onNothingToWalk, plan: givenPlan, jdText: fallbackJd = "",
+  company: fallbackCompany = "", jobTitle: fallbackJobTitle = "",
   startProved: givenStart, accepted = 0,
 }: GapSessionProps) {
   const [plan, setPlan] = useState<GapPlanResponse | null>(givenPlan ?? null)
@@ -182,12 +187,14 @@ export function GapSession({
   const pos = idx ?? startIdx
   const showMeter = (isFirst === false || surfaced > 0) && proof != null && startProved != null
   const fullJd = (plan?.job_description ?? "").trim() || fallbackJd.trim()
+  const headerCompany = plan?.company ?? (fallbackCompany || null)
+  const headerTitle = plan?.job_title ?? fallbackJobTitle
 
   if (loadErr) {
     return (
       <Backdrop onClose={onClose}>
         <div className="cvb-modal cvb-gs-modal" onClick={e => e.stopPropagation()}>
-          <Header proof={proof} startProved={startProved} plan={null} onClose={onClose} showMeter={showMeter} />
+          <Header proof={proof} startProved={startProved} company={headerCompany} jobTitle={headerTitle} onClose={onClose} showMeter={showMeter} />
           <div className="cvb-gs-body">
             <div className="cvb-gs-error-card" role="alert">
               <p className="cvb-gs-error-msg">{loadErr}</p>
@@ -206,13 +213,13 @@ export function GapSession({
     return (
       <Backdrop onClose={onClose}>
         <div className="cvb-modal cvb-gs-modal" onClick={e => e.stopPropagation()}>
-          <Header proof={proof} startProved={startProved} plan={null} onClose={onClose} showMeter={showMeter} />
+          <Header proof={proof} startProved={startProved} company={headerCompany} jobTitle={headerTitle} onClose={onClose} showMeter={showMeter} />
           <div className="cvb-gs-body">
             <div className="cvb-gs-working" role="status" aria-live="polite">
               <MentorThinking size={32} />
               <div className="cvb-gs-working-copy">
-                <div className="cvb-gs-working-title">Reading your gaps against this JD…</div>
-                <div className="cvb-gs-working-sub">Finding CV lines that already prove what this role asks for.</div>
+                <div className="cvb-gs-working-title">Checking what this role asks for…</div>
+                <div className="cvb-gs-working-sub">Matching your CV lines and saved stories against this job.</div>
               </div>
             </div>
           </div>
@@ -289,7 +296,7 @@ export function GapSession({
   return (
     <Backdrop onClose={onClose}>
       <div className="cvb-modal cvb-gs-modal" onClick={e => e.stopPropagation()}>
-        <Header proof={proof} startProved={startProved} plan={plan} onClose={onClose} showMeter={showMeter} />
+        <Header proof={proof} startProved={startProved} company={headerCompany} jobTitle={headerTitle} onClose={onClose} showMeter={showMeter} />
 
         {!focusOnly && deck.length > 1 && (
           <div className="cvb-gs-progress-bar">
@@ -350,6 +357,7 @@ export function GapSession({
               company={plan.company}
               jdText={fullJd}
               terms={activeKeywords}
+              backLabel="Back to skill card"
               onBack={() => setJdOpen(false)}
             />
           ) : (
@@ -419,18 +427,20 @@ export function GapSession({
 
 // ── Header: the live match number is the climbing anchor ─────────────────────
 
-function Header({ proof, startProved, plan, onClose, showMeter }: {
+function Header({ proof, startProved, company, jobTitle, onClose, showMeter }: {
   proof: AsksProved | null
   startProved: number | null
-  plan: GapPlanResponse | null
+  company: string | null
+  jobTitle: string
   onClose: () => void
   showMeter: boolean
 }) {
+  const sub = [company, jobTitle].filter(Boolean).join(" · ")
   return (
     <div className="cvb-modal-head cvb-gs-head">
       <div className="cvb-gs-title">
         <div className="cvb-gs-eyebrow"><MyroMark size={13} /> Tailor with Mentor</div>
-        {plan && <div className="cvb-gs-sub">{plan.company ?? "This role"} · {plan.job_title}</div>}
+        {sub && <div className="cvb-gs-sub">{sub}</div>}
       </div>
       {showMeter && proof && startProved != null && <LiveMeter proof={proof} startProved={startProved} />}
       <Button variant="neutral" size="icon-sm" aria-label="Close" onClick={onClose}>
@@ -530,13 +540,9 @@ function SurfaceCard({
 
       <JdProofBlock excerpts={excerpts} terms={keywords} />
 
-      <p className="cvb-gs-card-lede">
-        Your CV line below already points to this — confirm if you did it and Mentor will highlight the exact phrasing.
-      </p>
-
       {phase !== "diff" && (
         <div className="cvb-gs-bullet-wrap">
-          <div className="cvb-gs-bullet-label">Your current CV line</div>
+          <div className="cvb-gs-bullet-label">Current CV line</div>
           <p className="cvb-gs-bullet">{card.bullet_text}</p>
         </div>
       )}
@@ -549,7 +555,7 @@ function SurfaceCard({
             </Button>
           )}
           <div className="cvb-gs-actions-right">
-            <Button variant="neutral" size="sm" onClick={onSkip}>Not really · Skip</Button>
+            <Button variant="neutral" size="sm" onClick={onSkip}>Skip</Button>
             <Button size="sm" onClick={() => void propose()}>
               <Icon name="check" size={13} stroke={2.5} /> Yes, I did this
             </Button>
@@ -619,11 +625,18 @@ function ShallowCard({
     <article className="cvb-gs-card">
       <div className="cvb-gs-card-top">
         <span className="cvb-gs-card-eyebrow deepen">Deepen a skill</span>
-        {fullJd && (
-          <Button variant="outline" size="sm" className="cvb-gs-jd-btn" onClick={onOpenJd}>
-            <Icon name="file" size={13} /> Read full JD
-          </Button>
-        )}
+        <div className="cvb-gs-card-top-right">
+          {card.ladder_max_level > 0 && (
+            <Button variant="ghost" size="sm" nativeButton={false} render={<Link href={prepHref({ jobId, skill: card.skill })} target="_blank" rel="noopener noreferrer" />}>
+              Practice L{card.required_level} ↗
+            </Button>
+          )}
+          {fullJd && (
+            <Button variant="outline" size="sm" className="cvb-gs-jd-btn" onClick={onOpenJd}>
+              <Icon name="file" size={13} /> Read full JD
+            </Button>
+          )}
+        </div>
       </div>
 
       <h3 className="cvb-gs-card-h">
@@ -632,35 +645,28 @@ function ShallowCard({
 
       <JdProofBlock excerpts={excerpts} terms={keywords} />
 
-      <p className="cvb-gs-card-lede">
-        Surface what you&apos;ve really done up to <strong>L{card.surface_to}</strong> — then build the rest in your Preparation Room.
-      </p>
-
       {phase !== "diff" && (
         <div className="cvb-gs-bullet-wrap">
-          <div className="cvb-gs-bullet-label">Your current CV line</div>
+          <div className="cvb-gs-bullet-label">Current CV line</div>
           <p className="cvb-gs-bullet">{host.bullet_text}</p>
         </div>
       )}
 
       {phase === "intro" && (
         <div className="cvb-gs-ask">
-          <label className="cvb-gs-ask-q" htmlFor={`anec-${card.skill}`}>
-            What&apos;s the most advanced {card.display_name} thing you actually did here?
-          </label>
           <textarea
             id={`anec-${card.skill}`}
             ref={anecRef}
             rows={2}
             className="cvb-rw-input cvb-rw-area"
             value={anecdote}
+            aria-label={`Most advanced ${card.display_name} work you did here`}
             onChange={e => { setAnecdote(e.target.value); autoGrow(e.target) }}
-            placeholder={`e.g. owned the ${card.display_name.toLowerCase()} for a 4-person team`}
+            placeholder={`Most advanced ${card.display_name} work you did here (e.g. owned ${card.display_name.toLowerCase()} for a 4-person team)`}
             onKeyDown={e => {
               if (e.key === "Enter" && !e.shiftKey && anecdote.trim()) { e.preventDefault(); void propose(anecdote.trim()) }
             }}
           />
-          <div className="cvb-gs-nofab">Myro surfaces what&apos;s true — it never inflates your level.</div>
           <div className="cvb-gs-actions">
             {onBack && (
               <Button variant="neutral" size="sm" className="cvb-gs-back-btn" onClick={onBack}>
@@ -669,11 +675,6 @@ function ShallowCard({
             )}
             <div className="cvb-gs-actions-right">
               <Button variant="neutral" size="sm" onClick={onSkip}>Skip</Button>
-              {card.ladder_max_level > 0 && (
-                <Button variant="outline" size="sm" render={<Link href={prepHref({ jobId, skill: card.skill })} target="_blank" rel="noopener noreferrer" />}>
-                  Practice L{card.required_level} ↗
-                </Button>
-              )}
               <Button size="sm" disabled={!anecdote.trim()} onClick={() => void propose(anecdote.trim())}>
                 Surface to L{card.surface_to}
               </Button>
@@ -850,7 +851,7 @@ export function RewriteBody({
   onSkip: () => void
   onRefine: (note: string) => void
 }) {
-  const [viewMode, setViewMode] = useState<"diff" | "clean" | "edit">("diff")
+  const [editing, setEditing] = useState(false)
   const [note, setNote] = useState("")
   const [stepIdx, setStepIdx] = useState(0)
   const [slow, setSlow] = useState(false)
@@ -938,59 +939,32 @@ export function RewriteBody({
 
   if (phase === "diff") {
     const unchanged = !streaming && !reworking && Boolean(proposed.trim()) && !hasVisibleChange(before, proposed)
-    const activeView = streaming || reworking ? "diff" : viewMode
+    const isEditing = !streaming && !reworking && editing
     return (
       <div className={`cvb-rw-diff${reworking ? " reworking" : ""}`} aria-busy={reworking || streaming}>
         <div className="cvb-diff-card">
           <div className="cvb-diff-head">
-            <div className="cvb-diff-head-left">
-              <span className="cvb-rw-diff-tag">
-                {streaming ? "Drafting…" : `Mentor's edit${version > 1 ? ` · v${version}` : ""}`}
-              </span>
-              {!streaming && <DiffLegend before={before} after={proposed} />}
-            </div>
+            <span className="cvb-rw-diff-tag">
+              {streaming ? "Drafting…" : `Mentor's edit${version > 1 ? ` · v${version}` : ""}`}
+            </span>
 
             {reworking ? (
               <span className="cvb-rw-reworking" role="status">
                 <Icon name="history" size={11} /> Reworking…
               </span>
             ) : !streaming ? (
-              <div className="cvb-diff-tabs" role="tablist" aria-label="Draft view">
-                <Button
-                  variant={activeView === "diff" ? "solid" : "neutral"}
-                  size="sm"
-                  role="tab"
-                  aria-selected={activeView === "diff"}
-                  className="cvb-diff-tab"
-                  onClick={() => setViewMode("diff")}
-                >
-                  Changes
-                </Button>
-                <Button
-                  variant={activeView === "clean" ? "solid" : "neutral"}
-                  size="sm"
-                  role="tab"
-                  aria-selected={activeView === "clean"}
-                  className="cvb-diff-tab"
-                  onClick={() => setViewMode("clean")}
-                >
-                  Final
-                </Button>
-                <Button
-                  variant={activeView === "edit" ? "solid" : "neutral"}
-                  size="sm"
-                  role="tab"
-                  aria-selected={activeView === "edit"}
-                  className="cvb-diff-tab"
-                  onClick={() => setViewMode("edit")}
-                >
-                  <Icon name="edit" size={11} /> Edit
-                </Button>
-              </div>
+              <Button
+                variant={isEditing ? "solid" : "neutral"}
+                size="sm"
+                aria-pressed={isEditing}
+                onClick={() => setEditing(e => !e)}
+              >
+                <Icon name={isEditing ? "check" : "edit"} size={12} /> {isEditing ? "Done" : "Edit"}
+              </Button>
             ) : null}
           </div>
 
-          {activeView === "edit" ? (
+          {isEditing ? (
             <textarea
               className="cvb-rw-input cvb-rw-diff-edit"
               value={proposed}
@@ -998,8 +972,6 @@ export function RewriteBody({
               rows={3}
               autoFocus
             />
-          ) : activeView === "clean" ? (
-            <div className="cvb-rw-diff-new">{proposed}</div>
           ) : (
             <div className="cvb-rw-diff-new">
               <InlineWordDiff before={before} after={proposed} streaming={streaming} />
@@ -1008,7 +980,7 @@ export function RewriteBody({
 
           {unchanged ? (
             <div className="cvb-diff-warn" role="status">
-              This draft matches your original line — tell Mentor what to emphasize below, edit it directly, or try again.
+              No wording change yet — tell Mentor what to emphasize below, or edit directly.
             </div>
           ) : rationale ? (
             <div className="cvb-rw-rationale">{rationale}</div>
@@ -1016,16 +988,14 @@ export function RewriteBody({
         </div>
 
         <div className="cvb-rw-refine">
-          <label className="cvb-rw-refine-q" htmlFor="rw-refine">
-            Want to tweak it? Tell Mentor what to add or emphasize.
-          </label>
           <div className="cvb-rw-refine-row">
             <input
               id="rw-refine"
               className="cvb-rw-input"
               value={note}
+              aria-label="Tell Mentor what to tweak"
               onChange={e => setNote(e.target.value)}
-              placeholder="e.g. emphasize enterprise deal size, ₹2Cr budget, or C-suite ownership"
+              placeholder="Tell Mentor what to tweak (e.g. deal size, scope, seniority)"
               disabled={applying || streaming}
               onKeyDown={e => { if (e.key === "Enter" && !reworking) { e.preventDefault(); submitRefine() } }}
             />
@@ -1049,10 +1019,7 @@ export function RewriteBody({
             </Button>
           )}
           <div className="cvb-gs-actions-right">
-            <Button variant="neutral" size="sm" onClick={onSkip}>Skip</Button>
-            <Button variant="dismiss" size="sm" onClick={onDiscard} disabled={applying || streaming}>
-              Discard
-            </Button>
+            <Button variant="neutral" size="sm" onClick={onSkip} disabled={applying}>Skip</Button>
             <Button
               size="sm"
               loading={applying}
@@ -1313,9 +1280,10 @@ function ClosingPanel({
 }
 
 function Backdrop({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
-  return (
+  const node = (
     <div className="cvb-modal-backdrop" role="dialog" aria-modal="true" aria-label="Tailor with Mentor" onClick={onClose}>
       {children}
     </div>
   )
+  return typeof document !== "undefined" ? createPortal(node, document.body) : node
 }

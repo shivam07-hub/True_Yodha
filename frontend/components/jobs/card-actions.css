@@ -1,30 +1,33 @@
-/* The card's action row (#73 H2): one set of buttons for every card on One
-   Home and the phone feed. The main move is the one filled accent in the row;
-   capture-pill.css keeps Save a quiet outline for exactly this reason. */
+/* The card's action row (#73 H2): aligned 1:1 with canonical <Button> Cast & Stamped
+   tokens across Jobs, Prep, and CV. The main move is the one filled accent in the row. */
 .tm-triage-btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  min-height: 38px; padding: 0 16px; border-radius: var(--tm-button-radius); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 38px; height: auto; padding: 0 16px; border-radius: var(--tm-button-radius); cursor: pointer;
   font-size: var(--tm-fs-body); font-weight: 600; white-space: nowrap;
-  border: 1px solid var(--tm-border-soft); background: transparent;
+  border: 1px solid var(--tm-border); background: var(--tm-surface);
   text-decoration: none;
-  transition: all var(--tm-dur-fast) var(--tm-ease);
+  transition: background var(--tm-dur) var(--tm-ease), color var(--tm-dur) var(--tm-ease), border-color var(--tm-dur) var(--tm-ease), box-shadow var(--tm-dur) var(--tm-ease), transform var(--tm-dur-fast) var(--tm-ease);
 }
+.tm-triage-btn:active:not(:disabled) { transform: translateY(1px); }
+.tm-triage-btn:focus-visible { outline: 2px solid var(--tm-int-border); outline-offset: 2px; }
 .tm-triage-skip { color: var(--tm-interactive-rest); }
-.tm-triage-skip:hover { border-color: var(--tm-int-border); color: var(--tm-interactive); }
+.tm-triage-skip:hover { border-color: var(--tm-int-border); background: var(--tm-hover); color: var(--tm-interactive); }
 .tm-triage-btn[aria-expanded="true"],
 .tm-triage-btn[aria-pressed="true"] {
   border-color: var(--tm-interactive);
   background: var(--tm-interactive);
   color: var(--tm-interactive-fg);
 }
-.tm-triage-share { color: var(--tm-text-muted); }
-.tm-triage-share:hover { border-color: var(--tm-border); color: var(--tm-text); }
+.tm-triage-share { color: var(--tm-interactive-rest); }
+.tm-triage-share:hover { border-color: var(--tm-int-border); background: var(--tm-hover); color: var(--tm-interactive); }
 .tm-triage-tailor {
   border-color: var(--tm-interactive); background: var(--tm-interactive);
   color: var(--tm-interactive-fg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 0 rgba(0, 0, 0, 0.08);
 }
 .tm-triage-tailor:hover, .tm-triage-tailor:focus-visible {
   border-color: var(--tm-interactive-hover); background: var(--tm-interactive-hover);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 6px rgba(0, 0, 0, 0.10);
 }
 @media (prefers-reduced-motion: reduce) {
   .tm-triage-btn { transition: none; }

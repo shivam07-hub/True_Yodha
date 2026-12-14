@@ -100,9 +100,9 @@
     order: 5; flex: 1 1 100%; min-width: 0;
   }
   .cvb-v2-reqpill { order: 6; flex: 1 1 100%; text-align: center; }
-  .cvb-v2-applybtn { order: 7; flex: 2; padding: 11px 13px; min-height: 44px; }
-  .cvb-v2-secondarybtn { order: 8; flex: 1; padding: 11px 13px; min-height: 44px; }
-  .cvb-dl-split { order: 7; flex: 2; }
+  .cvb-v2-applybtn { order: 7; flex: 1 1 auto; min-width: 0; padding: 0 13px; min-height: 44px; }
+  .cvb-v2-secondarybtn { order: 8; flex: 1 1 auto; min-width: 0; padding: 0 12px; min-height: 44px; }
+  .cvb-dl-split { order: 7; flex: 1 1 100%; min-width: 0; }
   .cvb-dl-split > .cvb-v2-applybtn,
   .cvb-dl-split > .cvb-v2-secondarybtn { flex: 1; order: initial; }
   .cvb-dl-caret { min-height: 44px; width: 40px; }

@@ -15,7 +15,9 @@
 
 import { useEffect, useState } from "react"
 
+import { Button } from "@/components/ui/button"
 import type { WeaveStep } from "@/lib/cv/weave-steps"
+import { Icon } from "./icons"
 import { WeaveExtrasCard } from "./weave-extras-card"
 import { WeaveRoleCard } from "./weave-role-card"
 
@@ -52,9 +54,11 @@ export function WeaveReview({
           <>
             <p className="tw-err" role="alert">{error}</p>
             <div className="tw-review-actions">
-              <button type="button" className="tw-btn tw-btn-primary" onClick={onDone}>
-                Back to the paper
-              </button>
+              <div className="cvb-gs-actions-right">
+                <Button size="sm" onClick={onDone}>
+                  Back to the paper
+                </Button>
+              </div>
             </div>
           </>
         ) : (
@@ -68,7 +72,7 @@ export function WeaveReview({
 
   return (
     <div className="tw-review">
-      <div className="tw-review-strip mono" aria-label="Steps">
+      <div className="tw-review-strip" aria-label="Steps">
         {steps.map((s, i) => (
           <span
             key={s.kind === "extras" ? "extras" : s.role.role_index}
@@ -95,28 +99,34 @@ export function WeaveReview({
       )}
 
       {error && <p className="tw-err" role="alert">{error}</p>}
-      {offerAll ? (
-        <div className="tw-review-actions">
-          <button type="button" className="tw-btn tw-btn-ghost" onClick={() => setStepping(true)}>
-            Review each
-          </button>
-          <button type="button" className="tw-btn tw-btn-primary" onClick={onTakeAll}>
-            Take all
-          </button>
+      <div className="tw-review-actions">
+        {idx > 0 && (
+          <Button variant="neutral" size="sm" className="cvb-gs-back-btn" onClick={onBack}>
+            <Icon name="chevron-left" size={13} /> Back
+          </Button>
+        )}
+        <div className="cvb-gs-actions-right">
+          {offerAll ? (
+            <>
+              <Button variant="neutral" size="sm" onClick={() => setStepping(true)}>
+                Review each
+              </Button>
+              <Button size="sm" onClick={onTakeAll}>
+                <Icon name="check" size={13} stroke={2.5} /> Take all
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="neutral" size="sm" onClick={() => onDecide("keep")}>
+                Keep mine
+              </Button>
+              <Button size="sm" onClick={() => onDecide("take")}>
+                <Icon name="check" size={13} stroke={2.5} /> Take this
+              </Button>
+            </>
+          )}
         </div>
-      ) : (
-        <div className="tw-review-actions">
-          <button type="button" className="tw-btn tw-btn-ghost" onClick={() => onDecide("keep")}>
-            Keep mine
-          </button>
-          <button type="button" className="tw-btn tw-btn-primary" onClick={() => onDecide("take")}>
-            Take this
-          </button>
-        </div>
-      )}
-      {idx > 0 && (
-        <button type="button" className="tw-back" onClick={onBack}>← Back</button>
-      )}
+      </div>
     </div>
   )
 }

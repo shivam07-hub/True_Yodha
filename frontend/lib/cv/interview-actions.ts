@@ -13,15 +13,15 @@ export interface InterviewActions {
   weaveNowLabel: string | null
 }
 
-/** The one label for starting a weave. */
+/** The one label for starting a tailored CV draft. */
 export function startLabel(): string {
-  return "Weave now"
+  return "Tailor CV now"
 }
 
 export function interviewActions(index: number, total: number): InterviewActions {
   const last = index >= total - 1
   return {
-    skipLabel: last ? "Skip & weave" : "Skip",
+    skipLabel: last ? "Skip & tailor CV" : "Skip",
     weaveNowLabel: last ? null : startLabel(),
   }
 }
