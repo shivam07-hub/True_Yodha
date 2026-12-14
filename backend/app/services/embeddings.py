@@ -62,6 +62,10 @@ def _get_client() -> AsyncOpenAI:
             f"{EMBED_MODEL} is billed to OpenRouter, which pays only for a person "
             "on Myro — see llm_spender."
         )
+    if llm_budget.openrouter_circuit_open():
+        raise EmbeddingError(
+            f"{EMBED_MODEL} skipped: OpenRouter insufficient-credits circuit is open."
+        )
     if _client is None:
         if not settings.openrouter_api_key:
             raise EmbeddingError(
@@ -72,6 +76,8 @@ def _get_client() -> AsyncOpenAI:
             api_key=settings.openrouter_api_key,
             base_url=_OR_BASE,
             default_headers=_OR_HEADERS,
+            timeout=settings.llm_request_timeout_seconds,
+            max_retries=0,
         )
     return _client
 
@@ -108,6 +114,9 @@ async def _embed_batch(batch: list[str]) -> list[list[float]]:
         except EmbeddingError:
             raise  # contract violation is not retryable
         except Exception as exc:
+            if llm_budget.is_insufficient_credits(exc):
+                llm_budget.trip_openrouter_circuit()
+                raise EmbeddingError("OpenRouter insufficient credits (402)") from exc
             if llm_budget.is_transient(exc) and attempt < max_retries:
                 delay = llm_budget.backoff_delay(attempt, llm_budget.retry_after_seconds(exc))
                 logger.warning(

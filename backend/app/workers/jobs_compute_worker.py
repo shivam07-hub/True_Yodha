@@ -24,7 +24,7 @@ from rq import Connection, Worker
 from app.services import cv_workflow, skill_floor_pipeline
 from app.services.background import registry
 from app.services.background.dispatch import LANE_BULK, LANE_FAST
-from app.services.job_refresh._redis_state import get_redis_connection, queue_name
+from app.services.job_refresh._redis_state import get_redis_connection
 from app.security import install_sensitive_log_filter
 
 # `uvicorn.error` because Railway only surfaces that logger's records — an INFO
@@ -83,9 +83,8 @@ def run() -> None:
         os.getenv("RAILWAY_DEPLOYMENT_ID", ""), os.getenv("RAILWAY_REPLICA_ID", "")
     )
     connection = get_redis_connection()
-    # Priority order: fast lane (a user is waiting) → bulk → legacy refresh queue
-    # (until Job Refresh is ported onto the generalized seam).
-    queues = [LANE_FAST, LANE_BULK, queue_name()]
+    # Priority order: fast lane (a user is waiting, incl. job_refresh) → bulk.
+    queues = [LANE_FAST, LANE_BULK]
     with Connection(connection):
         worker = Worker(queues)
         # Install RQ's handlers first, then chain ours in front of them.

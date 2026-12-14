@@ -23,11 +23,13 @@ from typing import Any
 
 from app.config import settings
 from app.security import ServiceUnavailable
-from app.services.job_refresh import _pipeline, _xp_charge
-from app.services.job_refresh import _failure
+from app.services import llm_spender
+from app.services.background import dispatch as bg_dispatch
+from app.services.job_refresh import _failure, _pipeline, _xp_charge
 from app.services.job_refresh.types import (
     PROGRESS_LABELS,
     QUEUED_STRANDED_SECONDS,
+    SEARCH_FAILED,
     SEARCH_RETRYING,
     SEARCH_UNAVAILABLE,
     RefreshLifecycle,
@@ -37,6 +39,8 @@ from app.services.job_refresh.types import (
 )
 
 _log = logging.getLogger(__name__)
+
+JOB_REFRESH_JOB_TYPE = "job_refresh"
 
 # In-process state for inline dispatch (tests + local dev).
 _inline_state: dict[str, dict[str, Any]] = {}
@@ -75,11 +79,10 @@ def _has_active_refresh_worker() -> bool:
     try:
         from rq import Worker
 
-        from app.services.job_refresh._redis_state import get_redis_connection, queue_name
+        from app.services.job_refresh._redis_state import get_redis_connection
 
-        target = queue_name()
         workers = Worker.all(connection=get_redis_connection())
-        return any(target in worker.queue_names() for worker in workers)
+        return any(bg_dispatch.LANE_FAST in worker.queue_names() for worker in workers)
     except Exception as exc:
         _log.error("Refresh worker liveness check failed: %s", exc)
         return False
@@ -93,15 +96,20 @@ def _enqueue_refresh_rq(
     excluded_job_ids: list[str],
     xp_charged: int,
 ) -> str:
-    from app.services.job_refresh._redis_state import enqueue_pipeline
-
-    return enqueue_pipeline(
-        user_id=user_id,
-        ticket_id=ticket_id,
-        batch_week=batch_week,
-        excluded_job_ids=excluded_job_ids,
-        xp_charged=xp_charged,
+    correlation_id = f"{user_id}:{ticket_id}"
+    bg_dispatch.enqueue(
+        bg_dispatch.LANE_FAST,
+        JOB_REFRESH_JOB_TYPE,
+        payload={
+            "user_id": user_id,
+            "ticket_id": ticket_id,
+            "batch_week": str(batch_week),
+            "excluded_job_ids": list(excluded_job_ids),
+            "xp_charged": int(xp_charged),
+        },
+        correlation_id=correlation_id,
     )
+    return f"{JOB_REFRESH_JOB_TYPE}:{correlation_id}"
 
 
 # ── State persistence ──────────────────────────────────────────────────
@@ -332,8 +340,54 @@ async def _run_inline(
     excluded_job_ids: list[str],
     xp_charged: int,
 ) -> RefreshState:
-    """Run pipeline on the event loop (tests + local)."""
-    return await _run_pipeline(user_id, ticket_id, batch_week, excluded_job_ids, xp_charged)
+    """Run pipeline on the event loop (tests + local), billed to `user_id`."""
+    with llm_spender.billed_to(user_id):
+        return await _run_pipeline(user_id, ticket_id, batch_week, excluded_job_ids, xp_charged)
+
+
+@bg_dispatch.handler(JOB_REFRESH_JOB_TYPE)
+async def _handle_job_refresh(payload: dict[str, Any], allow_retry: bool) -> None:  # noqa: ARG001
+    """Fast Work Lane handler. `background.dispatch._invoke` enters
+    `llm_spender.billed_to(payload['user_id'])` around this handler."""
+    await _run_pipeline(
+        user_id=str(payload["user_id"]),
+        ticket_id=str(payload["ticket_id"]),
+        batch_week=date.fromisoformat(str(payload["batch_week"])),
+        excluded_job_ids=list(payload.get("excluded_job_ids") or []),
+        xp_charged=int(payload.get("xp_charged") or 0),
+    )
+
+
+@bg_dispatch.failure_handler(JOB_REFRESH_JOB_TYPE)
+async def _handle_job_refresh_failure(payload: dict[str, Any]) -> None:
+    """Instant refund + terminal state if RQ abandons or kills a live Match Run."""
+    user_id = str(payload.get("user_id") or "")
+    ticket_id = str(payload.get("ticket_id") or "")
+    if not user_id or not ticket_id:
+        return
+    current = read_state(user_id, ticket_id)
+    if current is not None and current.state not in _LIVE_STATES:
+        return
+    xp_charged = current.xp_charged if current is not None else int(payload.get("xp_charged") or 0)
+    batch_week = (
+        current.batch_week
+        if current is not None
+        else date.fromisoformat(str(payload.get("batch_week") or date.today()))
+    )
+    new_balance = await _xp_charge.refund(user_id, xp_charged)
+    error_msg = SEARCH_UNAVAILABLE if payload.get("_abandoned") else SEARCH_FAILED
+    _write_state(
+        user_id,
+        _state(
+            ticket_id,
+            "failed",
+            batch_week,
+            refund=xp_charged,
+            new_coin_balance=new_balance,
+            error=error_msg,
+            xp_charged=xp_charged,
+        ),
+    )
 
 
 # ── Public dispatch ────────────────────────────────────────────────────
@@ -453,30 +507,6 @@ async def abandon_stranded(
         user_id, ticket_id, queued_for,
     )
     return failed
-
-
-def run_pipeline_worker(
-    user_id: str,
-    ticket_id: str,
-    batch_week_iso: str,
-    excluded_job_ids: list[str],
-    xp_charged: int,
-) -> dict[str, Any]:
-    """Entry point invoked by the RQ worker process. Must be picklable + sync.
-
-    Same ticket, same retry, same named failure as the inline path.
-    """
-    batch_week = date.fromisoformat(batch_week_iso)
-    final = asyncio.run(
-        _run_pipeline(user_id, ticket_id, batch_week, excluded_job_ids, xp_charged)
-    )
-    return _serialize(final)
-
-
-def _serialize(state: RefreshState) -> dict[str, Any]:
-    payload = asdict(state)
-    payload["batch_week"] = str(state.batch_week)
-    return payload
 
 
 def clear_inline_state() -> None:

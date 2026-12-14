@@ -23,6 +23,7 @@ from typing import Any, AsyncIterator
 
 from openai import (
     APIConnectionError,
+    APIStatusError,
     APITimeoutError,
     InternalServerError,
     RateLimitError,
@@ -202,3 +203,93 @@ def backoff_delay(attempt: int, advised: float | None = None) -> float:
     if advised is not None:
         return min(cap, max(computed, advised))
     return computed
+
+
+# ── OpenRouter 402 Insufficient-Credits Circuit Breaker ──────────────────────────
+# When OpenRouter's wallet runs dry, every request fails with HTTP 402. Without a
+# circuit breaker, a 4-tier OpenRouter ladder burns 4 sequential round trips on
+# EVERY call across web and worker replicas before falling through to Groq.
+_OR_CIRCUIT_KEY = "llm:circuit:openrouter_402"
+_OR_CIRCUIT_TTL_SECONDS = 60.0
+_OR_REDIS_SYNC_INTERVAL = 2.0
+
+_or_circuit_until: float = 0.0
+_or_redis_checked_at: float = 0.0
+_sync_redis: Any = None
+_sync_redis_url: str = ""
+
+
+def _get_sync_redis() -> Any:
+    global _sync_redis, _sync_redis_url
+    url = settings.redis_url.strip()
+    if not url:
+        return None
+    if _sync_redis is None or _sync_redis_url != url:
+        from redis import Redis
+
+        _sync_redis = Redis.from_url(
+            url,
+            decode_responses=True,
+            socket_connect_timeout=0.2,
+            socket_timeout=0.2,
+        )
+        _sync_redis_url = url
+    return _sync_redis
+
+
+def is_insufficient_credits(exc: BaseException) -> bool:
+    """True when the provider refused the call due to HTTP 402 / empty balance."""
+    status = getattr(exc, "status_code", None)
+    if status == 402:
+        return True
+    if isinstance(exc, APIStatusError) and exc.status_code == 402:
+        return True
+    msg = str(exc).lower()
+    return "insufficient credits" in msg and "402" in msg
+
+
+def trip_openrouter_circuit(ttl_seconds: float = _OR_CIRCUIT_TTL_SECONDS) -> None:
+    """Open the OpenRouter 402 circuit locally and across replicas via Redis."""
+    global _or_circuit_until
+    ttl = max(1.0, float(ttl_seconds))
+    _or_circuit_until = max(_or_circuit_until, time.monotonic() + ttl)
+    try:
+        conn = _get_sync_redis()
+        if conn is not None:
+            conn.set(_OR_CIRCUIT_KEY, "1", ex=max(1, int(round(ttl))))
+    except Exception:  # pragma: no cover — local monotonic circuit still protects this process
+        _log.debug("llm_budget: failed to publish 402 circuit to Redis", exc_info=True)
+
+
+def openrouter_circuit_open() -> bool:
+    """True while OpenRouter is tripped on 402 Insufficient credits."""
+    global _or_circuit_until, _or_redis_checked_at
+    now = time.monotonic()
+    if now < _or_circuit_until:
+        return True
+    if settings.redis_url.strip() and (now - _or_redis_checked_at) >= _OR_REDIS_SYNC_INTERVAL:
+        _or_redis_checked_at = now
+        try:
+            conn = _get_sync_redis()
+            if conn is not None:
+                pttl = conn.pttl(_OR_CIRCUIT_KEY)
+                if isinstance(pttl, (int, float)) and pttl > 0:
+                    _or_circuit_until = now + (float(pttl) / 1000.0)
+                    return True
+        except Exception:  # pragma: no cover — fail open so a Redis blip never blocks OpenRouter
+            _log.debug("llm_budget: failed to read 402 circuit from Redis", exc_info=True)
+    return False
+
+
+def reset_openrouter_circuit() -> None:
+    """Clear local (and best-effort Redis) 402 circuit state for tests / recovery."""
+    global _or_circuit_until, _or_redis_checked_at
+    _or_circuit_until = 0.0
+    _or_redis_checked_at = 0.0
+    try:
+        conn = _get_sync_redis()
+        if conn is not None:
+            conn.delete(_OR_CIRCUIT_KEY)
+    except Exception:
+        pass
+

@@ -4,17 +4,13 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import date
 from typing import Any
 
 from redis import Redis
-from rq import Queue
 
 from app.config import settings
 
 _STATE_TTL_SECONDS = 24 * 3600
-_QUEUE_NAME = "jobs_compute"
-_JOB_TIMEOUT = 15 * 60
 
 
 def _connection() -> Redis:
@@ -62,31 +58,6 @@ def delete_state(key: str) -> None:
     conn.delete(key)
 
 
-def enqueue_pipeline(
-    *,
-    user_id: str,
-    ticket_id: str,
-    batch_week: date,
-    excluded_job_ids: list[str],
-    xp_charged: int,
-) -> str:
-    conn = _rq_connection()
-    queue = Queue(_QUEUE_NAME, connection=conn)
-    job = queue.enqueue(
-        "app.services.job_refresh._dispatch.run_pipeline_worker",
-        user_id,
-        ticket_id,
-        str(batch_week),
-        excluded_job_ids,
-        int(xp_charged),
-        job_id=f"job_refresh:{user_id}:{ticket_id}",
-        job_timeout=_JOB_TIMEOUT,
-        result_ttl=3600,
-        failure_ttl=24 * 3600,
-    )
-    return job.get_id()
-
-
 def cancel_pipeline(user_id: str, ticket_id: str) -> None:
     """Drop a queued RQ job so a late runner cannot complete a refunded ticket."""
     from rq.exceptions import NoSuchJobError
@@ -104,10 +75,6 @@ def cancel_pipeline(user_id: str, ticket_id: str) -> None:
         logging.getLogger(__name__).exception(
             "cancel_pipeline failed user=%s ticket=%s", user_id, ticket_id
         )
-
-
-def queue_name() -> str:
-    return _QUEUE_NAME
 
 
 def get_redis_connection() -> Redis:

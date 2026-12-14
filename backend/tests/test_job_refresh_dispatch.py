@@ -357,3 +357,77 @@ def test_live_index_ignores_a_stale_ticket_clearing_a_newer_one(monkeypatch: pyt
     assert _dispatch.user_has_live_refresh("u") is True
     _dispatch._write_state("u", _dispatch._state("t2", "failed", week, error="x"))
     assert _dispatch.user_has_live_refresh("u") is False
+
+
+def test_job_refresh_runs_on_fast_work_lane_and_bills_real_user(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Manual Myro Search must run on the fast Work Lane inside `billed_to(user_id)`
+    so real seekers can reach OpenRouter while test accounts stay on $0 Groq."""
+    from app.services import llm_spender
+    from app.services.background import dispatch as bg_dispatch, registry
+
+    assert "job_refresh" in registry.registered_job_types()
+
+    real_user = "11111111-1111-1111-1111-111111111111"
+    test_user = "22222222-2222-2222-2222-222222222222"
+    monkeypatch.setattr(llm_spender, "test_account_ids", lambda: frozenset({test_user}))
+    monkeypatch.setattr(_dispatch.settings, "redis_url", "")
+    _dispatch.clear_inline_state()
+
+    seen_openrouter_allowed: dict[str, bool] = {}
+
+    async def fake_pipeline_run(user_id: str, *_args: Any, **_kwargs: Any) -> MatchComputeOutcome:
+        seen_openrouter_allowed[user_id] = llm_spender.openrouter_allowed()
+        return MatchComputeOutcome(kind="written", matches_written=4, batch_week=date(2026, 6, 1))
+
+    monkeypatch.setattr(_dispatch._pipeline, "run", fake_pipeline_run)
+
+    for uid in (real_user, test_user):
+        payload = {
+            "user_id": uid,
+            "ticket_id": f"ticket-{uid[:4]}",
+            "batch_week": "2026-06-01",
+            "excluded_job_ids": [],
+            "xp_charged": 0,
+        }
+        asyncio.run(bg_dispatch._invoke("job_refresh", payload, allow_retry=True))
+
+    assert seen_openrouter_allowed == {real_user: True, test_user: False}
+    done_state = _dispatch.read_state(real_user, "ticket-1111")
+    assert done_state is not None and done_state.state == "done"
+    assert done_state.matches_written == 4
+
+
+def test_abandoned_job_refresh_on_work_lane_refunds_and_fails_live_ticket(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services.background import dispatch as bg_dispatch
+
+    monkeypatch.setattr(_dispatch.settings, "redis_url", "")
+    _dispatch.clear_inline_state()
+    week = date(2026, 6, 1)
+    _dispatch._write_state("u-aban", _dispatch._state("t-aban", "computing", week, xp_charged=50))
+
+    refunds: list[int] = []
+
+    async def fake_refund(_uid: str, amount: int) -> int:
+        refunds.append(amount)
+        return 450
+
+    monkeypatch.setattr(_dispatch._xp_charge, "refund", fake_refund)
+    fn = bg_dispatch._FAILURE_HANDLERS["job_refresh"]
+    asyncio.run(
+        fn(
+            {
+                "user_id": "u-aban",
+                "ticket_id": "t-aban",
+                "batch_week": "2026-06-01",
+                "xp_charged": 50,
+                "_abandoned": True,
+            }
+        )
+    )
+    final = _dispatch.read_state("u-aban", "t-aban")
+    assert final is not None and final.state == "failed"
+    assert final.error == SEARCH_UNAVAILABLE
+    assert refunds == [50]
+

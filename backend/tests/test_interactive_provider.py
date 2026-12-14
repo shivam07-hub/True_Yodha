@@ -8,6 +8,7 @@ from __future__ import annotations
 from app.services import llm_provider
 from app.services.llm_provider import (
     FREE_OR_TIER_COUNT,
+    GEMINI_FALLBACK_MODEL,
     GROQ_FALLBACK_MODEL,
     JUDGMENT_OR_TIERS,
     OR_TIERS,
@@ -17,6 +18,7 @@ from app.services.llm_provider import (
     get_interactive_provider,
     get_judgment_provider,
     get_paid_jobs_provider,
+    get_vision_provider,
     get_writer_provider,
 )
 
@@ -49,7 +51,8 @@ def test_interactive_provider_uses_paid_openrouter_before_direct_fallback():
             tier[0] for tier in OR_TIERS[FREE_OR_TIER_COUNT:]
         ]
         assert entries[paid_tier_count][1] == GROQ_FALLBACK_MODEL
-        assert entries[paid_tier_count + 1][1] == "gemini-2.0-flash-lite"
+        assert entries[paid_tier_count + 1][1] == GEMINI_FALLBACK_MODEL
+        assert GEMINI_FALLBACK_MODEL == "gemini-2.5-flash-lite"
         return True
 
     assert _with_all_keys(check)
@@ -103,6 +106,7 @@ def test_judgment_provider_never_includes_a_small_model():
         leaked = ids & _JUDGMENT_UNSAFE_MODELS
         assert not leaked, f"Small model leaked onto the judgment lane: {leaked}"
         # Gemini flash-lite is too small to judge — must be absent (outage → fail, not guess).
+        assert GEMINI_FALLBACK_MODEL not in ids
         assert "gemini-2.0-flash-lite" not in ids
         return True
 
@@ -153,7 +157,8 @@ def test_writer_provider_never_includes_a_small_model():
         ids = _judgment_model_ids(get_writer_provider())
         leaked = ids & _JUDGMENT_UNSAFE_MODELS
         assert not leaked, f"Small model leaked onto the writer lane: {leaked}"
-        assert "gemini-2.0-flash-lite" not in ids     # too small to write, like judgment
+        assert GEMINI_FALLBACK_MODEL not in ids     # too small to write, like judgment
+        assert "gemini-2.0-flash-lite" not in ids
         return True
 
     assert _with_all_keys(check)
@@ -216,3 +221,30 @@ def test_every_lane_reaches_groq_with_reasoning_low():
             assert all(e[2] == {"reasoning_effort": "low"} for e in groq), build.__name__
 
     _with_all_keys(check)
+
+
+def test_strong_lanes_try_groq_before_expensive_kimi_last_resort():
+    """Tier 2c ($0.12/M) leads, $0 Groq 120B backs it up, and 5.7x expensive
+    kimi-k2.6 ($0.75/$2.50/M) sits only as the final emergency backstop."""
+    def check():
+        for build in (get_judgment_provider, get_writer_provider, get_blocking_judgment_provider):
+            lead_models = [entry[1] for entry in build()._providers]
+            groq_idx = lead_models.index(GROQ_FALLBACK_MODEL)
+            kimi_idx = next(i for i, m in enumerate(lead_models) if "kimi" in m)
+            assert groq_idx < kimi_idx, (build.__name__, lead_models)
+        return True
+
+    assert _with_all_keys(check)
+
+
+def test_vision_provider_uses_bounded_client_and_gemini_2_5():
+    def check():
+        provider = get_vision_provider()
+        assert provider._providers[0][1] == GEMINI_FALLBACK_MODEL
+        for client, _model, _extra in provider._providers:
+            assert client.max_retries == 0
+            assert client.timeout == llm_provider.settings.llm_request_timeout_seconds
+        return True
+
+    assert _with_all_keys(check)
+

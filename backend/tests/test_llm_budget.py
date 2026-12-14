@@ -272,3 +272,62 @@ def test_stream_complete_fails_fast_on_daily_tpd_rate_limit(monkeypatch):
     with pytest.raises(LLMProviderError):
         asyncio.run(consume())
     assert a.chat.completions.calls == 1
+
+
+def _insufficient_credits_402() -> Exception:
+    from openai import APIStatusError
+
+    req = httpx.Request("POST", "https://openrouter.ai/api/v1/chat/completions")
+    resp = httpx.Response(402, request=req)
+    return APIStatusError("Insufficient credits", response=resp, body={"error": {"code": 402}})
+
+
+class _UrlClient(_Client):
+    def __init__(self, base_url: str, behaviour):
+        super().__init__(behaviour)
+        self.base_url = base_url
+
+
+def test_openrouter_402_trips_circuit_and_skips_remaining_or_tiers(monkeypatch):
+    from app.services import embeddings, llm_spender
+
+    monkeypatch.setattr(llm_budget.settings, "redis_url", "")
+    llm_budget.reset_openrouter_circuit()
+    monkeypatch.setattr(llm_spender, "openrouter_allowed", lambda: True)
+
+    or_t1 = _UrlClient("https://openrouter.ai/api/v1", lambda _n: _insufficient_credits_402())
+    or_t2 = _UrlClient("https://openrouter.ai/api/v1", lambda _n: _insufficient_credits_402())
+    or_t3 = _UrlClient("https://openrouter.ai/api/v1", lambda _n: _insufficient_credits_402())
+    groq = _UrlClient("https://api.groq.com/openai/v1", lambda _n: _msg("from-groq"))
+
+    provider = LLMProvider([
+        (or_t1, "or-1", {"models": ["or-1"]}),
+        (or_t2, "or-2", {"models": ["or-2"]}),
+        (or_t3, "or-3", {"models": ["or-3"]}),
+        (groq, "groq-1", None),
+    ])
+
+    try:
+        # First call hits OpenRouter tier 1, sees 402, trips circuit, and skips or_t2 & or_t3
+        out1 = asyncio.run(provider.complete([{"role": "user", "content": "hi"}]))
+        assert out1 == "from-groq"
+        assert or_t1.chat.completions.calls == 1
+        assert or_t2.chat.completions.calls == 0
+        assert or_t3.chat.completions.calls == 0
+        assert groq.chat.completions.calls == 1
+        assert llm_budget.openrouter_circuit_open() is True
+
+        # Second call while circuit is open does not touch OpenRouter at all
+        out2 = asyncio.run(provider.complete([{"role": "user", "content": "again"}]))
+        assert out2 == "from-groq"
+        assert or_t1.chat.completions.calls == 1
+        assert groq.chat.completions.calls == 2
+
+        # Embeddings also short-circuit cleanly while OpenRouter is out of credits
+        monkeypatch.setattr(embeddings.settings, "openrouter_api_key", "sk-or-test")
+        monkeypatch.setattr(embeddings, "_client", None)
+        with pytest.raises(embeddings.EmbeddingError, match="circuit|credits"):
+            asyncio.run(embeddings.embed_texts(["career story"]))
+    finally:
+        llm_budget.reset_openrouter_circuit()
+

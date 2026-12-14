@@ -120,6 +120,18 @@ GROQ_FALLBACK_MODEL = "openai/gpt-oss-120b"
 # Low effort fits the answer inside the budgets the callers already set.
 GROQ_FALLBACK_EXTRA: dict = {"reasoning_effort": "low"}
 
+# Gemini 2.0 flash-lite 404s on Google's OpenAI-compatible v1beta endpoint;
+# 2.5 flash-lite is the active low-latency multimodal/non-judgment fallback.
+GEMINI_FALLBACK_MODEL = "gemini-2.5-flash-lite"
+
+# 5.7x more expensive than Tier 2c ($0.75/M in, $2.50/M out vs $0.12/M). Kept on
+# the strong judgment/writer sets, but placed AFTER direct Groq gpt-oss-120b so a
+# Tier 2c blip falls to $0 Groq before burning Kimi credits.
+_LAST_RESORT_STRONG_MODELS = frozenset({
+    "moonshotai/kimi-k2.6",
+    "moonshotai/kimi-k2.5",
+})
+
 # OR_TIERS[0:FREE_OR_TIER_COUNT] are free tiers.
 # get_cv_upload_provider() skips these to avoid free-tier exhaustion on the
 # user-blocking CV upload path.
@@ -192,16 +204,15 @@ class LLMProvider:
 
     def _billable(self) -> list[_ProviderEntry]:
         """The ladder minus OpenRouter when no person on Myro asked for this
-        call — see `llm_spender`. Decided per call, not when the ladder is
-        built: a provider is often built before anyone knows whose call it is."""
-        if llm_spender.openrouter_allowed():
+        call — see `llm_spender` — or when OpenRouter's 402 circuit is open."""
+        if llm_spender.openrouter_allowed() and not llm_budget.openrouter_circuit_open():
             return self._providers
         return [entry for entry in self._providers if not _bills_openrouter(entry[0])]
 
     async def complete(
         self,
         messages: list[dict],
-        max_tokens: int = 4096,
+        max_tokens: int = 2048,
         temperature: float | None = None,
     ) -> str:
         """
@@ -225,7 +236,7 @@ class LLMProvider:
     async def complete_with_metadata(
         self,
         messages: list[dict],
-        max_tokens: int = 4096,
+        max_tokens: int = 2048,
         temperature: float | None = None,
     ) -> LLMCompletion:
         """Complete once and retain the actual model and elapsed time."""
@@ -233,6 +244,8 @@ class LLMProvider:
         safe_messages = sanitize_ai_messages(messages)
         max_retries = int(settings.llm_transient_retries)
         for client, model, extra_body in self._billable():
+            if _bills_openrouter(client) and llm_budget.openrouter_circuit_open():
+                continue
             logger.info("LLM provider: trying %s", model)
             kwargs: dict = dict(model=model, max_tokens=max_tokens, messages=safe_messages)
             if temperature is not None:
@@ -255,6 +268,13 @@ class LLMProvider:
                     logger.warning("LLM provider %s returned empty response — trying next", model)
                     break  # empty is not retryable on the same model
                 except Exception as exc:
+                    if _bills_openrouter(client) and llm_budget.is_insufficient_credits(exc):
+                        llm_budget.trip_openrouter_circuit()
+                        logger.warning(
+                            "LLM provider %s returned 402 Insufficient credits — opening OpenRouter circuit for 60s",
+                            model,
+                        )
+                        break
                     # Only a 429 is worth retrying the SAME provider (with backoff /
                     # Retry-After). A timeout / dropped connection / 5xx means it is
                     # stalled or down — retrying it just burns the user's wait, so
@@ -282,7 +302,7 @@ class LLMProvider:
     async def stream_complete(
         self,
         messages: list[dict],
-        max_tokens: int = 4096,
+        max_tokens: int = 2048,
         temperature: float | None = None,
     ) -> AsyncIterator[str]:
         """Yield content deltas as they stream from the first provider to emit one.
@@ -300,6 +320,8 @@ class LLMProvider:
         safe_messages = sanitize_ai_messages(messages)
         max_retries = int(settings.llm_transient_retries)
         for client, model, extra_body in self._billable():
+            if _bills_openrouter(client) and llm_budget.openrouter_circuit_open():
+                continue
             logger.info("LLM stream: trying %s", model)
             kwargs: dict = dict(
                 model=model, max_tokens=max_tokens, messages=safe_messages, stream=True
@@ -331,6 +353,13 @@ class LLMProvider:
                         raise LLMProviderError(
                             f"Stream interrupted on {model}"
                         ) from exc
+                    if _bills_openrouter(client) and llm_budget.is_insufficient_credits(exc):
+                        llm_budget.trip_openrouter_circuit()
+                        logger.warning(
+                            "LLM stream %s returned 402 Insufficient credits — opening OpenRouter circuit for 60s",
+                            model,
+                        )
+                        break
                     if llm_budget.is_rate_limited(exc) and attempt < max_retries:
                         if llm_budget.is_long_rate_limit(exc):
                             logger.warning(
@@ -378,7 +407,7 @@ def _append_fast_direct(providers: list[_ProviderEntry]) -> None:
     if settings.google_api_key:
         providers.append((
             _make_client(settings.google_api_key, _GEMINI_BASE),
-            "gemini-2.0-flash-lite",
+            GEMINI_FALLBACK_MODEL,
             None,
         ))
 
@@ -391,7 +420,7 @@ def _build_provider(or_tiers: list[list[str]]) -> LLMProvider:
     if settings.google_api_key:
         providers.append((
             _make_client(settings.google_api_key, _GEMINI_BASE),
-            "gemini-2.0-flash-lite",
+            GEMINI_FALLBACK_MODEL,
             None,
         ))
     return LLMProvider(providers)
@@ -435,24 +464,32 @@ def get_paid_jobs_provider() -> LLMProvider:
     return provider
 
 
+def _split_strong_tiers(tiers: list[list[str]]) -> tuple[list[list[str]], list[list[str]]]:
+    """Separate normal strong tiers ($0–$0.15/M) from 5.7x last-resort tiers ($0.75+/M)."""
+    primary = [t for t in tiers if not any(m in _LAST_RESORT_STRONG_MODELS for m in t)]
+    last_resort = [t for t in tiers if any(m in _LAST_RESORT_STRONG_MODELS for m in t)]
+    return primary, last_resort
+
+
 def get_judgment_provider() -> LLMProvider:
     """Strong-only lane for every JUDGMENT call — triage, 5/6-axis eval, verdicts,
     agent picks. This is THE model floor for [[feedback_no_cheap_models_judgment]].
 
-    Strong tiers in cost order: a strong FREE tier first whenever one is live
-    (none since 2026-10-20), then strong PAID (llama-3.3-70b, gpt-4o-mini), the
-    last resort (kimi-k2), and Groq gpt-oss-120b direct. It NEVER falls to a small
-    model: the cheap paid tiers (gemma / granite / nano / glm-flash) are excluded by
-    ``JUDGMENT_OR_TIERS`` and Gemini flash-lite is deliberately omitted — so a total
-    strong-model outage fails the run (→ refund + honest retry) rather than emitting a
-    confidently-wrong shortlist. Every surface that ranks/judges routes through this;
-    callers no longer pass a provider into a judgment path.
+    Strong tiers in cost order: a strong FREE tier first whenever one is live,
+    then strong low-cost PAID (llama-3.3-70b, gpt-4o-mini), direct $0 Groq
+    gpt-oss-120b, and finally the expensive OpenRouter emergency backstop
+    (kimi-k2). It NEVER falls to a small model: the cheap paid tiers (gemma /
+    granite / nano / glm-flash) are excluded by ``JUDGMENT_OR_TIERS`` and Gemini
+    flash-lite is deliberately omitted — so a total strong-model outage fails the
+    run (→ refund + honest retry) rather than emitting a confidently-wrong shortlist.
     """
+    primary, last_resort = _split_strong_tiers(JUDGMENT_OR_TIERS)
     providers: list[_ProviderEntry] = []
-    _append_openrouter_tiers(providers, JUDGMENT_OR_TIERS)
-    # Groq gpt-oss-120b only (strong). NOT Gemini flash-lite — too small to judge.
+    _append_openrouter_tiers(providers, primary)
+    # Groq gpt-oss-120b direct ($0, 120B) runs before 5.7x expensive Kimi last resort.
     if settings.groq_api_key:
         providers.append(_groq_entry())
+    _append_openrouter_tiers(providers, last_resort)
     return LLMProvider(providers)
 
 
@@ -496,12 +533,14 @@ def get_blocking_judgment_provider() -> LLMProvider:
 
 
 def _strong_paid_first_provider() -> LLMProvider:
-    """The shared strong paid-first chain: WRITER_OR_TIERS (paid strong → free
-    strong, small models structurally excluded) + Groq gpt-oss-120b direct."""
+    """The shared strong paid-first chain: primary WRITER_OR_TIERS (paid strong → free
+    strong, small models structurally excluded) + Groq gpt-oss-120b direct + Kimi last resort."""
+    primary, last_resort = _split_strong_tiers(WRITER_OR_TIERS)
     providers: list[_ProviderEntry] = []
-    _append_openrouter_tiers(providers, WRITER_OR_TIERS)
+    _append_openrouter_tiers(providers, primary)
     if settings.groq_api_key:
         providers.append(_groq_entry())
+    _append_openrouter_tiers(providers, last_resort)
     return LLMProvider(providers)
 
 
@@ -514,21 +553,20 @@ _VISION_OR_MODELS = ["openai/gpt-4o-mini", "google/gemma-3-12b-it"]
 def get_vision_provider() -> LLMProvider:
     """Provider chain restricted to vision-capable models.
 
-    Gemini 2.0 flash-lite (cheap, multimodal) leads; OpenRouter gpt-4o-mini /
-    gemma-3 backstop it. Falls back to the standard chain only if no vision creds
-    exist (the caller will then fail cleanly on a non-vision model rather than
-    silently mis-parsing — image upload simply won't be offered without creds).
+    Gemini 2.5 flash-lite (cheap, multimodal) leads; OpenRouter gpt-4o-mini /
+    gemma-3 backstop it. Uses `_make_client` so timeouts and `max_retries=0`
+    match every other lane instead of falling back to the 600s SDK default.
     """
     providers: list[_ProviderEntry] = []
     if settings.google_api_key:
         providers.append((
-            AsyncOpenAI(api_key=settings.google_api_key, base_url=_GEMINI_BASE),
-            "gemini-2.0-flash-lite",
+            _make_client(settings.google_api_key, _GEMINI_BASE),
+            GEMINI_FALLBACK_MODEL,
             None,
         ))
     if settings.openrouter_api_key:
         providers.append((
-            AsyncOpenAI(api_key=settings.openrouter_api_key, base_url=_OR_BASE, default_headers=_OR_HEADERS),
+            _make_client(settings.openrouter_api_key, _OR_BASE, _OR_HEADERS),
             _VISION_OR_MODELS[0],
             {"models": _VISION_OR_MODELS},
         ))

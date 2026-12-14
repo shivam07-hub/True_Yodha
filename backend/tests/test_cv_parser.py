@@ -357,6 +357,7 @@ Built a responsive website for a college project using browser technologies.
         from app.services import llm_provider
         from app.services.llm_provider import (
             FREE_OR_TIER_COUNT,
+            GEMINI_FALLBACK_MODEL,
             GROQ_FALLBACK_MODEL,
             OR_TIERS,
             get_cv_upload_provider,
@@ -376,11 +377,31 @@ Built a responsive website for a college project using browser technologies.
                 tier[0] for tier in OR_TIERS[FREE_OR_TIER_COUNT:]
             ]
             assert models[paid_tier_count] == GROQ_FALLBACK_MODEL
-            assert models[paid_tier_count + 1] == "gemini-2.0-flash-lite"
+            assert models[paid_tier_count + 1] == GEMINI_FALLBACK_MODEL
         finally:
             llm_provider.settings.groq_api_key = original_groq
             llm_provider.settings.google_api_key = original_google
             llm_provider.settings.openrouter_api_key = original_openrouter
+
+    @pytest.mark.asyncio
+    async def test_reparse_structured_only_reserves_proportional_max_tokens(self, monkeypatch) -> None:
+        seen_budgets: list[int] = []
+
+        class _FakeProvider:
+            async def complete(self, messages, max_tokens: int = 2048, temperature=None):  # noqa: ANN001
+                seen_budgets.append(max_tokens)
+                return '{"summary": "Analyst", "education": [], "experience": [], "projects": [], "skills_line": null, "certs": []}'
+
+        monkeypatch.setattr(cv_parser, "get_llm_provider", lambda: _FakeProvider())
+        short_cv = "Financial Analyst intern at Barclays. " * 25  # ~950 chars
+        dense_cv = "Senior Quantitative Strategist bullet item. " * 400  # >15,000 chars
+
+        out_short = await cv_parser.reparse_structured_only(short_cv)
+        out_dense = await cv_parser.reparse_structured_only(dense_cv)
+
+        assert out_short.ok and out_dense.ok
+        assert seen_budgets[0] <= 3500  # short CV never over-reserves 12,000 tokens
+        assert seen_budgets[1] == cv_parser._STRUCTURED_MAX_OUTPUT_TOKENS  # dense CV still gets full 12,000 ceiling
 
     def test_cv_skill_provider_excludes_judgment_unsafe_models(self) -> None:
         from app.services import llm_provider

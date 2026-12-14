@@ -765,6 +765,14 @@ Rules:
   - Do NOT invent fields, dates, or bullets."""
 
 
+def _structured_output_budget(input_chars: int) -> int:
+    """Size output token reservation to the CV's actual length so OpenRouter
+    does not pre-reserve 12,000 output tokens on a 1-page student CV, while a
+    dense 15k-char CV still receives the full `_STRUCTURED_MAX_OUTPUT_TOKENS` ceiling."""
+    scaled = int(max(0, input_chars) * 0.75) + 1200
+    return min(_STRUCTURED_MAX_OUTPUT_TOKENS, max(2048, scaled))
+
+
 async def reparse_structured_only(raw_text: str) -> ModelOutcome:
     """Re-parse existing cv_raw_text to fill cv_structured (lazy backfill).
 
@@ -775,6 +783,7 @@ async def reparse_structured_only(raw_text: str) -> ModelOutcome:
 
     ledger: dict[str, str] = {}
     truncated = sanitize_cv_text_for_ai(raw_text, ledger=ledger)[:_CV_TEXT_CHAR_LIMIT]
+    output_budget = _structured_output_budget(len(truncated))
     messages = [
         {"role": "system", "content": _STRUCTURED_ONLY_PROMPT},
         {"role": "user", "content": (
@@ -783,14 +792,8 @@ async def reparse_structured_only(raw_text: str) -> ModelOutcome:
         )},
     ]
     try:
-        # 4096 was too tight for the job it is given. The prompt asks for every
-        # bullet of every role VERBATIM from up to _CV_TEXT_CHAR_LIMIT (15k) chars
-        # of input, so a dense CV's JSON does not fit in 4k output tokens and
-        # arrives truncated — which reads downstream as "unparseable JSON", i.e.
-        # as a provider fault rather than a budget we set. Output must be able to
-        # exceed the input it is restructuring.
         raw = await get_llm_provider().complete(
-            messages, max_tokens=_STRUCTURED_MAX_OUTPUT_TOKENS, temperature=0
+            messages, max_tokens=output_budget, temperature=0
         )
     except LLMProviderError:
         logger.error("Structured re-parse: all providers failed")
