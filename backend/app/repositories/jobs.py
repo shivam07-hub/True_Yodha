@@ -3069,18 +3069,18 @@ class JobsRepository:
         limit: int = 18,
     ) -> list[dict[str, Any]]:
         """$0-LLM deterministic /market discovery rows across:
-        (1) Followed Companies -> (2) Deterministic Pile -> (3) 1-per-company Verified MNCs."""
+        (1) Followed Companies -> (2) Deterministic Pile -> (3) 1-per-company Verified MNCs.
+
+        Bounded to <=3 concurrent sections via `run_concurrently` (READ_CONTRACT_MAX_SECTIONS)
+        and reuses the 15-min shared MNC pool outside the wave when warm.
+        """
+        from app.services.concurrent_reads import run_concurrently
         from app.services.matching import deterministic_feed
 
         if limit <= 0:
             return []
-        try:
-            dismissed = set(self.get_dismissed_job_card_ids(user_id))
-        except Exception:
-            dismissed = set()
-        excluded = set(exclude_job_ids) | dismissed
-        skill_keys = self.user_skill_keys(user_id)
 
+        base_excluded = set(exclude_job_ids)
         followed_names = sorted(
             {
                 *(getattr(the_pile, "companies", None) or ()),
@@ -3096,71 +3096,64 @@ class JobsRepository:
         pile_followed_ids = [
             str(jid)
             for jid in (getattr(the_pile, "followed", None) or [])
-            if str(jid) and str(jid) not in excluded
+            if str(jid) and str(jid) not in base_excluded
         ][:30]
-        pile_rest_ids = [
-            str(jid)
-            for jid in (getattr(the_pile, "rest", None) or [])
-            if str(jid) and str(jid) not in excluded
-        ][:35]
+        pile_rest_ids = (
+            [
+                str(jid)
+                for jid in (getattr(the_pile, "rest", None) or [])
+                if str(jid) and str(jid) not in base_excluded
+            ][:35]
+            if include_non_followed
+            else []
+        )
         pile_rank_by_id: dict[str, int] = {
             jid: idx for idx, jid in enumerate([*pile_followed_ids, *pile_rest_ids])
         }
 
-        def _fetch_by_ids(ids: list[str]) -> list[dict[str, Any]]:
-            if not ids:
-                return []
+        def _read_user_context() -> tuple[set[str], set[str]]:
             try:
-                rows = (
-                    live_only(self._admin_db.table("jobs").select(self._FEED_COLUMNS))
-                    .in_("job_id", ids)
-                    .execute()
-                ).data or []
-            except APIError:
-                return []
-            for row in rows:
-                _hydrate_location_fields(row)
-            by_id = {str(r.get("job_id")): r for r in rows if r.get("job_id")}
-            return [by_id[jid] for jid in ids if jid in by_id]
+                dismissed_ids = set(self.get_dismissed_job_card_ids(user_id))
+            except Exception:
+                dismissed_ids = set()
+            return dismissed_ids, self.user_skill_keys(user_id)
 
-        # 1. Followed-company live candidates (Pile followed IDs + direction-scoped + recent live).
-        followed_jobs: list[dict[str, Any]] = _fetch_by_ids(pile_followed_ids)
-        if followed_names:
-            capped_companies = followed_names[:15]
-            if target_families:
+        def _read_pile_and_followed() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+            combined_ids = list(dict.fromkeys([*pile_followed_ids, *pile_rest_ids]))
+            by_id: dict[str, dict[str, Any]] = {}
+            if combined_ids:
                 try:
-                    dir_rows = (
+                    rows = (
                         live_only(self._admin_db.table("jobs").select(self._FEED_COLUMNS))
-                        .in_("company_name", capped_companies)
-                        .in_("role_family", target_families[:5])
-                        .order("first_seen", desc=True)
-                        .limit(30)
+                        .in_("job_id", combined_ids)
                         .execute()
                     ).data or []
-                    for r in dir_rows:
+                except APIError:
+                    rows = []
+                for row in rows:
+                    _hydrate_location_fields(row)
+                    if row.get("job_id"):
+                        by_id[str(row["job_id"])] = row
+
+            f_jobs = [by_id[jid] for jid in pile_followed_ids if jid in by_id]
+            p_jobs = [by_id[jid] for jid in pile_rest_ids if jid in by_id]
+
+            if followed_names and len(f_jobs) < 6:
+                try:
+                    recent_followed = (
+                        live_only(self._admin_db.table("jobs").select(self._FEED_COLUMNS))
+                        .in_("company_name", followed_names[:15])
+                        .order("first_seen", desc=True)
+                        .limit(35)
+                        .execute()
+                    ).data or []
+                    for r in recent_followed:
                         _hydrate_location_fields(r)
-                    followed_jobs.extend(dir_rows)
+                    f_jobs.extend(recent_followed)
                 except APIError:
                     pass
-            try:
-                recent_followed = (
-                    live_only(self._admin_db.table("jobs").select(self._FEED_COLUMNS))
-                    .in_("company_name", capped_companies)
-                    .order("first_seen", desc=True)
-                    .limit(30)
-                    .execute()
-                ).data or []
-                for r in recent_followed:
-                    _hydrate_location_fields(r)
-                followed_jobs.extend(recent_followed)
-            except APIError:
-                pass
 
-        # 2. Deterministic Pile candidates (materialized `user_piles` or `role_family` fallback).
-        pile_jobs: list[dict[str, Any]] = []
-        if include_non_followed:
-            pile_jobs = _fetch_by_ids(pile_rest_ids)
-            if not pile_jobs and target_families:
+            if include_non_followed and not p_jobs and target_families:
                 try:
                     fam_rows = (
                         live_only(self._admin_db.table("jobs").select(self._FEED_COLUMNS))
@@ -3171,45 +3164,60 @@ class JobsRepository:
                     ).data or []
                     for r in fam_rows:
                         _hydrate_location_fields(r)
-                    pile_jobs = fam_rows
+                    p_jobs = fam_rows
                 except APIError:
-                    pile_jobs = []
+                    p_jobs = []
+            return f_jobs, p_jobs
 
-        # 3. 15-min cached Verified MNC Top Openings pool across core India cohorts.
-        mnc_jobs: list[dict[str, Any]] = []
-        if include_non_followed:
-            cached_mnc = deterministic_feed.get_cached_mnc_pool()
-            if cached_mnc is None:
-                fetched_mnc: list[dict[str, Any]] = []
+        cached_mnc = deterministic_feed.get_cached_mnc_pool() if include_non_followed else []
+
+        def _read_mnc_pool() -> list[dict[str, Any]]:
+            fetched_mnc: list[dict[str, Any]] = []
+            try:
+                fetched_mnc = (
+                    live_only(self._admin_db.table("jobs").select(self._FEED_COLUMNS))
+                    .eq("location_country", "India")
+                    .in_("role_family", list(deterministic_feed.COHORT_FAMILIES))
+                    .order("first_seen", desc=True)
+                    .limit(120)
+                    .execute()
+                ).data or []
+            except APIError:
+                fetched_mnc = []
+            distinct_cos = {
+                str(r.get("company_name") or "").strip().casefold()
+                for r in fetched_mnc
+                if r.get("company_name")
+            }
+            if len(distinct_cos) < 12:
                 try:
-                    fetched_mnc = (
+                    broad_mnc = (
                         live_only(self._admin_db.table("jobs").select(self._FEED_COLUMNS))
-                        .eq("location_country", "India")
-                        .in_("role_family", list(deterministic_feed.COHORT_FAMILIES))
                         .order("first_seen", desc=True)
-                        .limit(120)
+                        .limit(80)
                         .execute()
                     ).data or []
+                    fetched_mnc.extend(broad_mnc)
                 except APIError:
-                    fetched_mnc = []
-                distinct_cos = {str(r.get("company_name") or "").strip().casefold() for r in fetched_mnc if r.get("company_name")}
-                if len(distinct_cos) < 12:
-                    try:
-                        broad_mnc = (
-                            live_only(self._admin_db.table("jobs").select(self._FEED_COLUMNS))
-                            .order("first_seen", desc=True)
-                            .limit(80)
-                            .execute()
-                        ).data or []
-                        fetched_mnc.extend(broad_mnc)
-                    except APIError:
-                        pass
-                for r in fetched_mnc:
-                    _hydrate_location_fields(r)
-                deterministic_feed.set_cached_mnc_pool(fetched_mnc)
-                cached_mnc = fetched_mnc
-            mnc_jobs = cached_mnc
+                    pass
+            for r in fetched_mnc:
+                _hydrate_location_fields(r)
+            deterministic_feed.set_cached_mnc_pool(fetched_mnc)
+            return fetched_mnc
 
+        sections: dict[str, Any] = {
+            "user_context": _read_user_context,
+            "pile_and_followed": _read_pile_and_followed,
+        }
+        if include_non_followed and cached_mnc is None:
+            sections["mnc_pool"] = _read_mnc_pool
+
+        wave = run_concurrently(sections, label="jobs.deterministic_feed")
+        dismissed, skill_keys = wave["user_context"]
+        followed_jobs, pile_jobs = wave["pile_and_followed"]
+        mnc_jobs = wave["mnc_pool"] if "mnc_pool" in wave else (cached_mnc or [])
+
+        excluded = base_excluded | dismissed
         return deterministic_feed.select_three_tier_rows(
             followed_jobs=followed_jobs,
             pile_jobs=pile_jobs,

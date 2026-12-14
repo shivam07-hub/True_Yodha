@@ -265,7 +265,8 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
     ranked_count = len(vetted_cards)
 
     discovery_cards: list[dict[str, Any]] = []
-    if hasattr(repo, "discover_deterministic_feed") and (ranked_count == 0 or bool(followed_companies)):
+    needs_followed_discovery = followed_unread > 0 or (not pile_ready and bool(followed_companies))
+    if hasattr(repo, "discover_deterministic_feed") and (ranked_count == 0 or needs_followed_discovery):
         discovery_rows = repo.discover_deterministic_feed(
             user_id,
             profile,
