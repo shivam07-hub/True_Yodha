@@ -187,6 +187,12 @@ def test_published_list_reads_only_cached_pile_never_scans_on_http_read(
     )
     monkeypatch.setattr(judgment_meter, "can_judge", lambda _u: True)
     monkeypatch.setattr(list_reading, "read_target", lambda _u, _c: 1)
+    from app.services.background import debounce
+    from app.services.job_refresh import _dispatch as refresh_dispatch
+
+    monkeypatch.setattr(debounce.settings, "redis_url", "")
+    debounce._LOCAL_CLAIMS.clear()
+    monkeypatch.setattr(refresh_dispatch, "user_has_live_refresh", lambda _u: False)
 
     class _CachedRepo:
         def __init__(self, cached_row: dict[str, Any] | None, stack: list[dict[str, Any]]) -> None:
@@ -208,9 +214,9 @@ def test_published_list_reads_only_cached_pile_never_scans_on_http_read(
         def get_candidate_job_ids_for_roles(self, *_a: Any, **_kw: Any) -> list[str]:
             raise AssertionError("HTTP read path must NEVER run live_pile / title_scan!")
 
-    # 1. Cold cache with direction set -> reading=True, pile_exhausted=False, zero scans.
+    # 1. Cold cache with direction set and no active run -> reading=False (honest idle), zero scans.
     _cards, j_cold = published_list.assemble(_CachedRepo(None, []), "u1")
-    assert j_cold["reading"] is True
+    assert j_cold["reading"] is False
     assert j_cold["pile_exhausted"] is False
 
     # 2. Cached pile with 2 roles, 1 judged (list full at target=1) -> can_read_more=True.

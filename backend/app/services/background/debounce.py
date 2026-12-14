@@ -69,6 +69,35 @@ def claim(key: str, ttl_seconds: int) -> bool:
         return False
 
 
+def is_claimed(key: str) -> bool:
+    """True while a `claim(key, ttl)` window is currently active."""
+    url = settings.redis_url.strip()
+    if not url:
+        now = time.monotonic()
+        _sweep_local(now)
+        return _LOCAL_CLAIMS.get(key, 0.0) > now
+    try:
+        from redis import Redis
+
+        return bool(Redis.from_url(url, decode_responses=True).exists(f"claim:{key}"))
+    except Exception:
+        return False
+
+
+def renew_claim(key: str, ttl_seconds: int) -> None:
+    """Extend an in-flight claim so a multi-tick chain cannot overlap itself."""
+    url = settings.redis_url.strip()
+    if not url:
+        _LOCAL_CLAIMS[key] = time.monotonic() + ttl_seconds
+        return
+    try:
+        from redis import Redis
+
+        Redis.from_url(url, decode_responses=True).set(f"claim:{key}", "1", ex=ttl_seconds)
+    except Exception:
+        pass
+
+
 def acquire_lease(key: str, ttl_seconds: int) -> str | None:
     """Acquire a releasable, owner-safe lease and return its opaque token."""
     token = secrets.token_urlsafe(24)

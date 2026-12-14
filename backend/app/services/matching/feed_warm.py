@@ -243,10 +243,10 @@ def _cached_evals(repo: Any, user_id: str, job_ids: list[str]) -> dict[str, Any]
 
 
 def _continue_drain(user_id: str, baseline_version_id: int | None, announce: bool) -> None:
-    """Queue the next batch without taking the claim the first POST already holds —
-    only while the person is on Myro. Every continuation passes here: a tick that
-    finished, a tick that moved to a newer CV, and a tick a deploy killed."""
+    """Queue the next batch while renewing the `feed_warm:{user_id}` claim so a
+    chain lasting >180s can never spawn overlapping worker chains across replicas."""
     from app.services import presence
+    from app.services.background import debounce
 
     if not presence.is_present(user_id):
         logger.warning("metric feed_warm.paused_absent user=%s", user_id)
@@ -254,6 +254,7 @@ def _continue_drain(user_id: str, baseline_version_id: int | None, announce: boo
     if not judgment_meter.can_judge(user_id):
         logger.warning("metric feed_warm.paused_out_of_coins user=%s stage=continue", user_id)
         return
+    debounce.renew_claim(f"feed_warm:{user_id}", _WARM_CLAIM_SECONDS)
     background.enqueue(
         background.LANE_FAST,
         "feed_warm",
@@ -370,10 +371,15 @@ async def run_feed_warm(
         ]
 
     # List Reading (ADR-0027): the pile is read only while the list is short of
-    # its target — 15 good jobs, or more after Read more. The cards already on
-    # the list are re-read either way, and so is the followed-company block.
+    # its target — 15 good jobs, or more after Read more — and capped at 3x target
+    # evaluations so a 1–5% clear-rate direction never drains 300+ jobs unattended.
     cleared = published_list.cleared_current(repo, user_id, profile)
-    full = cleared >= list_reading.read_target(user_id, eval_ctx)
+    target = list_reading.read_target(user_id, eval_ctx)
+    already_judged = sum(
+        1 for jid in the_pile.ids if onboarding_service.eval_matches_context(cached.get(jid), eval_ctx)
+    )
+    attempt_ceiling = max(45, target * 3)
+    full = cleared >= target or already_judged >= attempt_ceiling
     followed = unread(the_pile.followed)
     rest = [] if full else unread(the_pile.rest)
     if full:

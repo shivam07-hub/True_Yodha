@@ -114,10 +114,16 @@ export function MarketJobsTab(props: MarketJobsTabProps) {
   useEffect(() => {
     if (settled) onFeedSettled?.()
   }, [settled, onFeedSettled])
-  // J1: the brain warms the fit-top shortlist AFTER J0 has painted, then the feed
-  // re-reads and the leading cards arrive ranked. Never on the arrival path — see
-  // the "Jobs paints its J0 feed before secondary compute" contract test.
-  const { accepted: warmAccepted, watch: watchWarm } = useFeedWarm({ token, scope, settled })
+  // User-pulled search (ADR-0027 amended): arrival on /market serves the $0
+  // deterministic feed (Followed Companies -> Deterministic Pile -> Verified MNCs)
+  // and never auto-starts a background LLM drain on mount. `watchWarm` remains
+  // wired for an explicit user-clicked `readMore`.
+  const { accepted: warmAccepted, watch: watchWarm } = useFeedWarm({
+    token,
+    scope,
+    settled,
+    enabled: false,
+  })
   // Read more (ADR-0027): a full list stopped reading; the person asks for the
   // next list's worth, and the feed is re-read while that drain runs.
   const readMore = useCallback(async () => {

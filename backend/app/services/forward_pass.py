@@ -634,39 +634,28 @@ def ensure_title_filter(user_id: str, profile: dict[str, Any]) -> bool:
 
 
 def on_profile_read(user_id: str, profile: dict[str, Any]) -> None:
-    """What `/users/me` — the shell on every authed page — can put right.
+    """What `/users/me` — the shell on every authed page — can put right without
+    auto-starting multi-job LLM searches.
 
-    First, a Yes the judge never rated is queued for its rating; it rebuilds no
-    list, so nothing below it can make it redundant. Then the passes, in
-    order. A family no live job carries leaves the scope; a catch-all cannot
-    stay the main role; a direction whose Match Run
-    never landed gets that run; and a list judged under rules, facts or a CV
-    that have since moved is read again. Each earlier pass enqueues a run that
-    rebuilds the list, so it returns before the later ones rather than queueing
-    the same work twice.
+    User-pulled search rule (ADR-0027 amended): `/users/me` never auto-enqueues
+    `initial_match` or `list_reread` LLM evaluations; seekers browse the $0
+    deterministic feed first and pull 'Run Myro Search' explicitly. A Yes the
+    judge never rated is still queued so the North Star application counter holds,
+    dead families and catch-all primaries are healed, and the 1-shot Title Filter
+    for the deterministic Pile is drafted once per direction hash.
     """
     judge_unrated_yeses(user_id)
-    # First of the direction passes: a dead family could otherwise be promoted
-    # to primary, restored from the snapshot, or handed a run.
     if retire_dead_families(user_id, profile):
         return
     if _promote_catch_all_primary(user_id, profile):
         return
-    # Before the match pass: restoring the scope IS a direction change, and
-    # `commit` enqueues its own run. Finishing an outstanding run first would
-    # run it against the empty scope we are about to fill.
     if restore_scope_from_snapshot(user_id, profile):
-        return
-    if finish_outstanding_match(user_id, profile):
         return
     from app.services.matching import match_freshness
 
-    # A direction saved inside the grace has its own run in flight; the list
-    # being re-read would be the one they just left.
     if match_freshness.state(profile) == "running":
         return
     ensure_title_filter(user_id, profile)
-    reread_list(user_id)
 
 
 def _promote_catch_all_primary(user_id: str, profile: dict[str, Any]) -> bool:

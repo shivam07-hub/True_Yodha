@@ -170,8 +170,8 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
     drain re-reads them. A returning person sees the list they were judged
     for, not nothing (Verdict Currency, #55 S1).
     """
-    from app.services import deal_breakers, direction, onboarding_service
-    from app.services.matching import judgment_meter, list_reading, pile, targeting, verdict_currency
+    from app.services import deal_breakers, direction
+    from app.services.matching import judgment_meter, pile, targeting, verdict_currency
 
     profile = targeting.for_ranking(repo, user_id).ranking_profile()
     latest = (
@@ -224,22 +224,27 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
         if not worth_showing(row.get("overall_score"), row.get("recommendation"))
     ]
     judged = {str(row.get("job_id")) for row in current}
+    all_stack_ids = {str(row.get("job_id")) for row in stack if row.get("job_id")}
     read = sum(1 for job_id in pool if job_id in judged)
     pending = max(0, len(pool) - read)
     followed_unread = sum(1 for job_id in the_pile.followed if job_id not in judged)
-    # List Reading (ADR-0027): the pile is read until the list holds its target,
-    # then waits for scroll to ask for the next 15. Stale cards on the list are
-    # always re-read, and so are jobs at followed companies (#72 M0), full list or not.
-    target = list_reading.read_target(user_id, onboarding_service.eval_context_key(profile))
-    full = len(kept(profile, current)) >= target
-    would_read = (not pile_ready) or bool(rereading) or followed_unread > 0 or (pending > 0 and not full)
-    out_of_coins = would_read and not judgment_meter.can_judge(user_id)
-    reading = would_read and not out_of_coins
-    can_read_more = (pending > 0 and out_of_coins) or (
-        pending > 0 and full and not rereading and followed_unread == 0
-    )
+    # User-Pulled List Reading (ADR-0027 amended): `/market` never auto-starts an
+    # LLM drain on mount or scroll. `reading` is True ONLY when a search or
+    # explicit `read_more` drain is actually in flight for this user.
+    from app.services.background import debounce
+    from app.services.job_refresh._dispatch import user_has_live_refresh
+
+    actively_reading = user_has_live_refresh(user_id) or debounce.is_claimed(f"feed_warm:{user_id}")
+    has_unjudged_pile = bool(rereading) or followed_unread > 0 or pending > 0
+    out_of_coins = bool(visible) and has_unjudged_pile and not judgment_meter.can_judge(user_id)
+    reading = actively_reading and not out_of_coins
+    can_read_more = (not reading) and bool(visible) and has_unjudged_pile and not out_of_coins
     pile_exhausted = pile_ready and aim.is_set and pending == 0 and not rereading and followed_unread == 0
-    cause = None if reading or cv_replaced or out_of_coins else larger_cut(len(pool), len(visible))
+    cause = (
+        None
+        if reading or cv_replaced or out_of_coins or not visible
+        else larger_cut(len(pool), len(visible))
+    )
     skills = skill_lines(skipped) if cause == "skills" else []
     text = notice(
         reading=reading,
@@ -249,9 +254,26 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
         out_of_coins=out_of_coins,
     )
     floor = deal_breakers.read(profile).pay_floor_lpa
-    cards = [_card(row, floor, followed=the_pile.companies) for row in shown] + [
-        _card(row, floor, rereading=True, followed=the_pile.companies) for row in rereading
+    followed_companies = the_pile.companies
+    if not followed_companies and hasattr(repo, "get_followed_company_names"):
+        followed_companies = frozenset(repo.get_followed_company_names(user_id))
+    vetted_cards = [_card(row, floor, followed=followed_companies) for row in shown] + [
+        _card(row, floor, rereading=True, followed=followed_companies) for row in rereading
     ]
+    ranked_count = len(vetted_cards)
+
+    discovery_cards: list[dict[str, Any]] = []
+    if hasattr(repo, "discover_deterministic_feed") and (ranked_count == 0 or bool(followed_companies)):
+        discovery_rows = repo.discover_deterministic_feed(
+            user_id,
+            profile,
+            the_pile,
+            exclude_job_ids=all_stack_ids | {str(c.get("job_id")) for c in vetted_cards},
+            include_non_followed=(ranked_count == 0),
+        )
+        discovery_cards = [_card(row, floor, followed=followed_companies) for row in discovery_rows]
+
+    cards = vetted_cards + discovery_cards
     return cards, {
         "reading": reading,
         "can_read_more": can_read_more,
@@ -259,7 +281,8 @@ def assemble(repo: Any, user_id: str) -> tuple[list[dict[str, Any]], dict[str, A
         "pile_exhausted": pile_exhausted,
         "read": read,
         "pending": pending,
-        "cleared": len(visible),
+        "cleared": ranked_count,
+        "ranked_count": ranked_count,
         "notice": text,
         "cause": cause,
         "skills": skills,
@@ -318,7 +341,13 @@ def _card(
         "pay_below_floor": below_floor(floor, me.ctc_high_lpa),
         "rereading": rereading,
         # The company published only a title, so the verdict was read off it.
-        "title_only": not has_description(job.get("job_description")),
+        # Deterministic feed rows omit `job_description` over the wire (`_FEED_COLUMNS`)
+        # and mark `_description_omitted_on_feed` so we don't mislabel them title-only.
+        "title_only": (
+            False
+            if job.get("_description_omitted_on_feed")
+            else not has_description(job.get("job_description"))
+        ),
         "followed_company": (job.get("company_name") or "").strip() in followed,
         **hosted_fields(job),
     }

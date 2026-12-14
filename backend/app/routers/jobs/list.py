@@ -379,10 +379,11 @@ def job_feed(
         )
         with timed("serialize"):
             items = [JobFeedItem(**row) for row in rows]
+    ranked_count = int(judgment.pop("ranked_count", len(items)))
     return JobFeedResponse(
         jobs=items,
         shortlist_size=0,
-        ranked_count=len(items),
+        ranked_count=ranked_count,
         judgment=judgment,
     )
 

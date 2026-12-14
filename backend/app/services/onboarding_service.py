@@ -594,14 +594,13 @@ async def refresh_target_result(payload: dict[str, Any], allow_retry: bool) -> N
         profile = UsersRepository(db).get_profile(user_id) or {}
         has_target = bool(direction.of(profile).titles)
         if has_target:
-            # FAST lane: the user is already on Market after Direction. Match
-            # fills the feed in the background — do not invent a waiting room.
-            background.enqueue(
-                background.LANE_FAST,
-                "initial_match",
-                payload={"user_id": user_id, "force_context_refresh": True},
-                correlation_id=f"target-match:{user_id}",
-            )
+            # Build the $0 deterministic Pile (`user_piles`) so `/market` immediately
+            # shows Followed Companies + Deterministic Pile matches; full 5-axis
+            # Career-Ops LLM evaluation waits until the user pulls 'Run Myro Search'.
+            from app.repositories.jobs import JobsRepository
+            from app.services.matching import pile
+
+            await pile.ensure_for_worker(JobsRepository(db, db), user_id, profile)
 
 
 def _candidate_skills(

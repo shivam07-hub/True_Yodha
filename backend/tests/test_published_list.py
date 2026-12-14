@@ -279,28 +279,48 @@ def test_a_full_list_stops_reading_and_offers_more(monkeypatch) -> None:
     assert judgment["pending"] == 300
 
 
-def test_a_list_short_of_forty_keeps_reading_and_offers_nothing(monkeypatch) -> None:
+def test_a_list_short_of_forty_waits_for_user_pull_until_warm_runs(monkeypatch) -> None:
+    from app.services.background import debounce
     from app.services.matching import list_reading
     from app.services.matching.published_list import assemble
 
     monkeypatch.setattr(list_reading.settings, "redis_url", "")
+    monkeypatch.setattr(debounce.settings, "redis_url", "")
     list_reading._LOCAL.clear()
-    _, judgment = assemble(_pile(cleared=12, unread=300), "u1")
-    assert judgment["reading"] is True
-    assert judgment["can_read_more"] is False
+    debounce._LOCAL_CLAIMS.clear()
+    # Idle: never claims `reading=True` without an active run/claim.
+    _, idle_judgment = assemble(_pile(cleared=12, unread=300), "u1")
+    assert idle_judgment["reading"] is False
+    assert idle_judgment["can_read_more"] is True
+
+    # Active warm claim: reports `reading=True` honestly while worker runs.
+    debounce.claim("feed_warm:u1", 180)
+    try:
+        _, active_judgment = assemble(_pile(cleared=12, unread=300), "u1")
+        assert active_judgment["reading"] is True
+        assert active_judgment["can_read_more"] is False
+    finally:
+        debounce._LOCAL_CLAIMS.clear()
 
 
-def test_after_read_more_the_full_list_reads_again(monkeypatch) -> None:
+def test_after_read_more_claim_the_full_list_reports_reading(monkeypatch) -> None:
     from app.services import onboarding_service
+    from app.services.background import debounce
     from app.services.matching import list_reading
     from app.services.matching.published_list import assemble
 
     monkeypatch.setattr(list_reading.settings, "redis_url", "")
+    monkeypatch.setattr(debounce.settings, "redis_url", "")
     list_reading._LOCAL.clear()
+    debounce._LOCAL_CLAIMS.clear()
     ctx = onboarding_service.eval_context_key({**_PROFILE, "target_roles": ["Data Analytics"], "baseline_version_id": 7})
     list_reading.ask_for_more("u1", ctx, cleared=40)
-    _, judgment = assemble(_pile(cleared=40, unread=300), "u1")
-    assert judgment["reading"] is True and judgment["can_read_more"] is False
+    debounce.claim("feed_warm:u1", 180)
+    try:
+        _, judgment = assemble(_pile(cleared=40, unread=300), "u1")
+        assert judgment["reading"] is True and judgment["can_read_more"] is False
+    finally:
+        debounce._LOCAL_CLAIMS.clear()
 
 
 def test_nothing_left_to_read_offers_nothing(monkeypatch) -> None:
@@ -342,18 +362,28 @@ def _full_list_with_followed(followed_pool: list[str]) -> _FollowedPileRepo:
     return _FollowedPileRepo(stack, pool, followed_pool)
 
 
-def test_a_full_list_keeps_reading_jobs_at_followed_companies(monkeypatch) -> None:
-    """Shivam, 2026-12-02: a followed company's job is read even when the list
-    already holds its 40, so the list says it is still reading and does not
-    offer Read more over the top of that."""
+def test_a_full_list_offers_evaluating_followed_companies_without_fake_reading_state(monkeypatch) -> None:
+    """ADR-0027 amended: unread followed-company roles keep `can_read_more=True`
+    even on a 40-card list, and `reading` is True only while a worker claim runs."""
+    from app.services.background import debounce
     from app.services.matching import list_reading
     from app.services.matching.published_list import assemble
 
     monkeypatch.setattr(list_reading.settings, "redis_url", "")
+    monkeypatch.setattr(debounce.settings, "redis_url", "")
     list_reading._LOCAL.clear()
-    _, judgment = assemble(_full_list_with_followed(["at-acme"]), "u1")
-    assert judgment["reading"] is True
-    assert judgment["can_read_more"] is False
+    debounce._LOCAL_CLAIMS.clear()
+    _, idle = assemble(_full_list_with_followed(["at-acme"]), "u1")
+    assert idle["reading"] is False
+    assert idle["can_read_more"] is True
+
+    debounce.claim("feed_warm:u1", 180)
+    try:
+        _, active = assemble(_full_list_with_followed(["at-acme"]), "u1")
+        assert active["reading"] is True
+        assert active["can_read_more"] is False
+    finally:
+        debounce._LOCAL_CLAIMS.clear()
 
 
 def test_once_followed_jobs_are_read_a_full_list_offers_more_again(monkeypatch) -> None:

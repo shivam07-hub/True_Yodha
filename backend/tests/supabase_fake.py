@@ -50,10 +50,18 @@ def _matches_filter(row: dict[str, Any], op: str, col: str, val: Any, *, strict:
     if op == "is":
         if val == "null" or val is None:
             return actual is None
+        if val == "true":
+            return actual is True
+        if val == "false":
+            return actual is False
         return actual is val
     if op == "not_is":
         if val == "null" or val is None:
             return actual is not None
+        if val == "true":
+            return actual is not True
+        if val == "false":
+            return actual is not False
         return actual is not val
     if op == "gt":
         return actual is not None and actual > val

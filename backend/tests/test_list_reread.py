@@ -146,17 +146,16 @@ def test_the_door_claims_and_enqueues_only(monkeypatch: pytest.MonkeyPatch) -> N
     assert enqueued == [("list_reread", {"user_id": uid})]
 
 
-def test_a_direction_inside_its_grace_is_not_reread(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_profile_read_never_auto_enqueues_list_reread(monkeypatch: pytest.MonkeyPatch) -> None:
     from app.services import forward_pass
 
     calls: list[str] = []
     monkeypatch.setattr(forward_pass, "reread_list", lambda uid: calls.append(uid) or True)
     just_now = datetime.now(timezone.utc).isoformat()
     forward_pass.on_profile_read(_uid(), {**_DIRECTION, "target_updated_at": just_now})
-    assert calls == []
     forward_pass.on_profile_read("u-covered", {**_DIRECTION, "target_updated_at": "2026-10-01T00:00:00+00:00",
                                                "last_match_run_at": "2026-10-01T00:05:00+00:00"})
-    assert calls == ["u-covered"]
+    assert calls == []
 
 
 class _Clicks:
