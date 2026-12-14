@@ -4,8 +4,10 @@ import * as React from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 
 import { ScreenRunning } from "../components/preflight/screen-running"
-import { BackgroundWorkStripView } from "../components/shell/background-work-strip"
-import { resolveTopStripBanner } from "../lib/active-work"
+import {
+  BackgroundWorkStripView,
+  resolveTopStripBanner,
+} from "../components/shell/background-work-strip"
 
 test("resolveTopStripBanner returns null when no background work is active", () => {
   const banner = resolveTopStripBanner({
@@ -27,7 +29,7 @@ test("resolveTopStripBanner returns null when no background work is active", () 
   assert.equal(renderToStaticMarkup(<BackgroundWorkStripView banner={null} variant="desktop" />), "")
 })
 
-test("live Myro Search surfaces exact role position and latest company in the top strip", () => {
+test("live Myro Search surfaces exact role position, latest company, and concurrent background work count", () => {
   const banner = resolveTopStripBanner({
     jobRefresh: {
       state: "computing",
@@ -43,20 +45,32 @@ test("live Myro Search surfaces exact role position and latest company in the to
     },
     gateOpen: false,
     cvUpload: null,
-    serverItems: [],
+    serverItems: [
+      {
+        kind: "cv_structure",
+        job_type: "cv_structured_enrich",
+        title: "Structuring your CV",
+        detail: "Formatting sections and bullets for Tailor",
+        href: "/cv",
+        done: null,
+        total: null,
+        latest: null,
+        ticket_id: null,
+      },
+    ],
     pathname: "/cv",
   })
   assert.ok(banner)
   assert.equal(banner.state, "running")
   assert.match(banner.headline, /7 of 15/)
-  assert.equal(banner.detail, "Barclays · Business Analyst")
+  assert.equal(banner.detail, "Barclays · Business Analyst · +1 more running")
   assert.equal(banner.actionLabel, "View progress")
 
   const html = renderToStaticMarkup(
     <BackgroundWorkStripView banner={banner} variant="desktop" onAction={() => {}} />,
   )
   assert.match(html, /7 of 15/)
-  assert.match(html, /Barclays · Business Analyst/)
+  assert.match(html, /Barclays · Business Analyst · \+1 more running/)
   assert.match(html, /View progress/)
 })
 

@@ -80,11 +80,11 @@ export function ScreenRunning({
       ) : null}
 
       {onExplore ? (
-        <div style={{ marginTop: 20, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+        <div className="pf-run-explore">
           <Button variant="neutral" size="md" onClick={onExplore}>
             Explore Myro while I search →
           </Button>
-          <span style={{ fontSize: "var(--tm-fs-caption)", color: "var(--tm-text-muted)" }}>
+          <span className="pf-run-explore-note">
             Live progress stays pinned in the top bar
           </span>
         </div>
@@ -112,12 +112,12 @@ export function ScreenDone({
         </div>
       </div>
       <div className="pf-chips">
-        <button type="button" className="pf-btn pf-btn-primary tm-control-focus" onClick={onSeeMatches}>
+        <Button variant="solid" size="md" onClick={onSeeMatches}>
           See {formatCount(matches)} matches
-        </button>
-        <button type="button" className="pf-btn pf-btn-outline tm-control-focus" onClick={onRunAgain}>
+        </Button>
+        <Button variant="neutral" size="md" onClick={onRunAgain}>
           Run it again
-        </button>
+        </Button>
       </div>
     </>
   )

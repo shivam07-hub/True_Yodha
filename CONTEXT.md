@@ -1731,7 +1731,7 @@ The lane is a claim about **whether someone is waiting**, not about how heavy th
 
 ## Active Work
 
-The shell-wide visibility seam (`app/services/background/active_work.py`, `GET /users/me/active-work`, `frontend/lib/active-work.ts`, `<BackgroundWorkStrip />`) that surfaces every running user-scoped Background Job right beneath `<AuthedTopStrip>` (desktop) and `<MobileTopBar>` (phone).
+The shell-wide visibility seam (`app/services/background/active_work.py`, `GET /users/me/active-work` / `users.activeWork`, `frontend/components/shell/background-work-strip.tsx`, and `frontend/lib/hooks/use-job-refresh.ts`) that surfaces every running user-scoped Background Job right beneath `<AuthedTopStrip>` (desktop) and `<MobileTopBar>` (phone).
 - **Never hidden, never trapping:** `background.dispatch._invoke` brackets every user-visible job in `active_work.track(user_id, job_type)` (Redis hash + 15-min TTL backstop, 0 Postgres queries) and merges live `JobRefresh` progress (`done`, `total`, latest `revealed` company/title).
 - **1-second start beat on Myro Search:** clicking Run in `<PreflightGate>` opens `<ScreenRunning>` for 1s so the seeker sees the run kick off, then unlocks **`Explore Myro while I search →`** (and `×` / `Escape`) to collapse the modal into the Top Background-Work Strip across all routes without aborting the SSE stream (`useJobRefreshStore`).
 - **Zero-height and zero-poll when idle:** `<BackgroundWorkStrip>` returns `null` (`--tm-work-strip-h: 0px`) and disables `refetchInterval` when no work is active, preserving `/market` desktop (`≤365px`) and 375px phone (`≤406px`) first-card fold budgets.

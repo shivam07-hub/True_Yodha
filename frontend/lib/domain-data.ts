@@ -4,6 +4,7 @@ type JobId = string | null | undefined
 
 export const dataKeys = {
   profile: () => ["profile"] as const,
+  activeWork: () => ["active-work"] as const,
   titleFilter: (trackId?: number | null) => ["title-filter", trackId ?? 0] as const,
   coinHistory: () => ["coin-history"] as const,
   /** Prices, whether a sale is open, and when a Human Check comes back. */
@@ -110,9 +111,8 @@ export function invalidateCvData(queryClient: QueryClient): void {
   queryClient.invalidateQueries({ queryKey: dataKeys.onboarding() })
   invalidateScoreMapData(queryClient)
   // A new CV re-scores every job → the market feed + the brain's ranked shortlist
-  // are both stale. Invalidate so the next /market visit re-warms and re-ranks.
+  // are both stale. Invalidate so the next /market visit re-loads the fresh feed.
   queryClient.invalidateQueries({ queryKey: ["jobFeed"] })
-  queryClient.invalidateQueries({ queryKey: ["jobFeedWarm"] })
 }
 
 /**

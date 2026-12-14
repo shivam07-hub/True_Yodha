@@ -527,9 +527,29 @@ export interface UpdateTitleFilterPayload {
   seniority_boost: string[]
 }
 
+export interface ActiveWorkItem {
+  kind: string
+  job_type: string
+  title: string
+  detail: string
+  href: string
+  done: number | null
+  total: number | null
+  latest: string | null
+  ticket_id: string | null
+}
+
+export interface ActiveWorkResponse {
+  items: ActiveWorkItem[]
+}
+
 export const users = {
   me: (token: string) =>
     request<UserProfile>("/users/me", {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+  activeWork: (token: string) =>
+    request<ActiveWorkResponse>("/users/me/active-work", {
       headers: { Authorization: `Bearer ${token}` },
     }),
   deleteAccount: (token: string) =>

@@ -1,41 +1,32 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQueryClient } from "@tanstack/react-query"
 import "@/components/dashboard/dashboard.css"
-import { useMyroSearch } from "@/lib/hooks/use-myro-search"
+import { Button } from "@/components/ui/button"
 import { useParticleMoment } from "@/components/particle"
-import { jobs, users, type MatchHealth } from "@/lib/api"
+import { announceBackgroundWorkCheck } from "@/components/shell/background-work-strip"
+import { jobs, type MatchHealth } from "@/lib/api"
 import { dataKeys } from "@/lib/domain-data"
 import { useJobMatches } from "@/lib/hooks/use-job-matches"
+import { useMyroSearch } from "@/lib/hooks/use-myro-search"
 import { openRefreshGate } from "@/store/refreshGateStore"
 import { useLaneYields } from "@/store/matchRunStore"
 
-
 /**
- * Myro Search host on Jobs (/market). Owns the whole new-inventory → search flow:
- *   - keeps the shared matches cache (dataKeys.jobs()) warm: the new-roles line
- *     under the search box and the feed cards' "why you fit" read it passively;
- *     this is that cache's only populator on /market;
- *   - hosts the consent gate, including the ?search=1 deep-link handoff from the
- *     notification bell;
- *   - shows in-progress status and fires the every-successful-refresh celebration.
+ * Myro Search host on Jobs (/market). Owns the new-inventory → search flow:
+ *   - keeps the shared matches cache (`dataKeys.jobs()`) warm;
+ *   - hosts `<PreflightGate>`, including the `?search=1` deep-link handoff;
+ *   - fires the successful-refresh celebration;
+ *   - surfaces a free recovery retry strictly when a prior AI pass failed or degraded.
  */
 export function MatchesRefreshBanner({ token }: { token: string | null }) {
-  // Shared Myro Search wiring (VM + gate). This banner layers the /market-only
-  // extras on top: progress line, celebration. The new-roles count is a line
-  // under the search box now (`NewRolesLine`, #73 H3).
   const { refreshVm, gate } = useMyroSearch(token)
   const fireMoment = useParticleMoment()
   const yieldLane = useLaneYields()
 
-  // Warms dataKeys.jobs(); the Loop Bar's Capture "N new" badge + "next" fit read
-  // this cache. Called for its cache side-effect (the bar is the renderer now) —
-  // and here also for match_health (the Career-Ops vetting trust banner below).
   const { data: matchesData } = useJobMatches(token, !yieldLane)
 
-  // Celebration fires on the done-transition, only when matches were actually
-  // written (a "0 new" finish never fakes a payoff). Ref guards the edge.
   const firedRef = useRef(false)
   useEffect(() => {
     if (refreshVm.state === "done" && (refreshVm.matchesWritten ?? 0) > 0) {
@@ -48,9 +39,6 @@ export function MatchesRefreshBanner({ token }: { token: string | null }) {
     }
   }, [refreshVm.state, refreshVm.matchesWritten, fireMoment])
 
-  // Deep-link handoff: the bell (and any off-market prompt) sends the user here
-  // with ?search=1 because the gate only mounts on this page. Fires once, then
-  // scrubs the param so a refresh or a back-nav doesn't reopen the modal.
   useEffect(() => {
     if (typeof window === "undefined") return
     const params = new URLSearchParams(window.location.search)
@@ -70,50 +58,35 @@ export function MatchesRefreshBanner({ token }: { token: string | null }) {
 }
 
 /**
- * The honest Career-Ops vetting banner. When the matcher's LLM pass fails, the
- * user is either looking at un-vetted overlap picks (`overlap_only`) or an empty
- * feed that should have matched (`failed`). We say so — a silent degradation
- * depreciates trust — and offer a FREE re-vet (undelivered work ≠ paid refresh).
- * On retry we poll the matches cache until Career Ops lands a verdict.
+ * Honest Career-Ops failure recovery banner. Shown ONLY when an attempted AI
+ * vetting pass actually failed (`failed`) or degraded to un-vetted overlap
+ * (`overlap_only`). Un-searched directions are normal on a user-pulled platform
+ * (`ADR-0027` amended) and never trigger a warning banner here.
  */
 export function MatchVettingBanner({ token, health }: { token: string | null; health?: MatchHealth }) {
   const queryClient = useQueryClient()
   const [retrying, setRetrying] = useState(false)
-  // The profile read every authed page already makes. `match_run_outstanding`
-  // is the one fact rows cannot show: the /market warmer writes `user_job_matches`
-  // too, so a stack of rows looks identical whether or not a Match Run ever ran
-  // for the direction this person chose.
-  const { data: profile } = useQuery({
-    queryKey: dataKeys.profile(),
-    queryFn: () => users.me(token!),
-    enabled: !!token,
-    staleTime: 60_000,
-  })
-  const staleDirection = health === "stale_direction" || !!profile?.match_run_outstanding
 
-  // While retrying, re-check the matches cache until health leaves the failed/
-  // un-vetted states (Career Ops landed) or we time out — never spins forever.
   useEffect(() => {
     if (!retrying || !token) return
     let ticks = 0
     const id = window.setInterval(() => {
       ticks += 1
-      queryClient.invalidateQueries({ queryKey: dataKeys.jobs() })
+      void queryClient.invalidateQueries({ queryKey: dataKeys.jobs() })
       if (ticks >= 15) {
-        setRetrying(false)   // ~60s cap; the user can trigger again
+        setRetrying(false)
       }
     }, 4000)
     return () => window.clearInterval(id)
   }, [retrying, token, queryClient])
 
-  // Stop the poll the moment the feed becomes vetted (or is being computed).
   useEffect(() => {
-    if (retrying && health && health !== "failed" && health !== "overlap_only" && health !== "stale_direction") {
+    if (retrying && health && health !== "failed" && health !== "overlap_only") {
       setRetrying(false)
     }
   }, [retrying, health])
 
-  const needsBanner = health === "overlap_only" || health === "failed" || staleDirection
+  const needsBanner = health === "overlap_only" || health === "failed"
   if (!needsBanner && !retrying) return null
 
   async function onRetry() {
@@ -121,8 +94,9 @@ export function MatchVettingBanner({ token, health }: { token: string | null; he
     setRetrying(true)
     try {
       await jobs.retryMatches(token)
+      announceBackgroundWorkCheck()
     } catch {
-      setRetrying(false)   // let them try again; never leave a stuck spinner
+      setRetrying(false)
     }
   }
 
@@ -132,20 +106,13 @@ export function MatchVettingBanner({ token, health }: { token: string | null; he
       <span>
         {retrying
           ? "Re-checking these with Myro Ops…"
-          : staleDirection
-            ? "No search has run for the direction you chose."
-            : failed
-              ? "Myro Ops couldn’t rank your matches. Your matches aren’t AI-vetted yet."
-              : "These matches aren’t AI-vetted yet — Myro Ops couldn’t finish."}
+          : failed
+            ? "Myro Ops couldn’t rank your matches. Your matches aren’t AI-vetted yet."
+            : "These matches aren’t AI-vetted yet — Myro Ops couldn’t finish."}
       </span>
-      <button
-        type="button"
-        className="db-vetting-retry"
-        onClick={onRetry}
-        disabled={retrying}
-      >
-        {retrying ? "Retrying…" : staleDirection ? "Search now — free" : "Retry — free"}
-      </button>
+      <Button variant="neutral" size="sm" loading={retrying} onClick={onRetry}>
+        {retrying ? "Retrying…" : "Retry — free"}
+      </Button>
     </div>
   )
 }

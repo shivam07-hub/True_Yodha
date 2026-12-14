@@ -45,13 +45,12 @@ export function PileScrollFoot({
   if (canLoadMore) {
     return (
       <div
-        className="tm-feed-listend"
+        className="tm-feed-listend tm-feed-listend--action"
         role="status"
         aria-live="polite"
         data-pile-scroll="more"
-        style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}
       >
-        <span>{judgment.pending} more matching roles in your pile</span>
+        <span className="tabular-nums">{judgment.pending} more matching roles in your pile</span>
         <Button
           variant="neutral"
           size="sm"
@@ -70,7 +69,7 @@ export function PileScrollFoot({
 
   if (judgment.pile_exhausted && judgment.read > 0) {
     return (
-      <div className="tm-feed-listend" data-pile-scroll="end">
+      <div className="tm-feed-listend tabular-nums" data-pile-scroll="end">
         End of your pile · {judgment.read} matching {judgment.read === 1 ? "role" : "roles"} checked
       </div>
     )
