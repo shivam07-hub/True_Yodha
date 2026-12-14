@@ -183,6 +183,29 @@ def _sync_live(user_id: str, state: RefreshState) -> None:
             _inline_live.pop(user_id, None)
 
 
+def read_live_state(user_id: str) -> RefreshState | None:
+    """Return the user's live (`queued` or `computing`) RefreshState, if any."""
+    try:
+        ticket_id: str | None = None
+        if _is_async_mode():
+            from app.services.job_refresh._redis_state import get_state
+
+            raw = get_state(_live_key(user_id))
+            ticket_id = str(raw["ticket_id"]) if (raw and raw.get("ticket_id")) else None
+        else:
+            with _inline_lock:
+                ticket_id = _inline_live.get(user_id)
+        if not ticket_id:
+            return None
+        state = read_state(user_id, ticket_id)
+        if state is not None and state.state in _LIVE_STATES:
+            return state
+        return None
+    except Exception:
+        _log.warning("live-refresh state unreadable user=%s", user_id, exc_info=True)
+        return None
+
+
 def user_has_live_refresh(user_id: str) -> bool:
     """True while this user has a queued or computing Match Run.
 

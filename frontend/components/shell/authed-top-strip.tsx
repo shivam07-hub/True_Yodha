@@ -17,6 +17,7 @@ import { MyrologyOptInPrompt } from "@/components/myrology-optin-prompt"
 import { ThemeControl } from "@/components/ui/theme-control"
 import { Button } from "@/components/ui/button"
 import { AccountLegalLinks } from "@/components/shell/account-legal-links"
+import { BackgroundWorkStrip } from "@/components/shell/background-work-strip"
 import { useIsAndroidApp } from "@/lib/platform/use-android-app"
 import { FeedbackHub, openFeedbackHub, type FeedbackCategory } from "@/components/feedback"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -232,6 +233,7 @@ export function AuthedTopStrip({ model, mountFeedbackHub = false }: AuthedTopStr
           </div>
         </div>
       </header>
+      <BackgroundWorkStrip variant="desktop" />
 
       {showSettings && <SettingsModal open={showSettings} onClose={() => setShowSettings(false)} profile={profile} profileLoading={profileLoading} initialTab={settingsTab} />}
       <MyrologyOptInPrompt

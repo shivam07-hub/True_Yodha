@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { emitLoopStep, jobs, type JobFeedItem } from "@/lib/api"
+import { announceBackgroundWorkCheck } from "@/lib/active-work"
 import { useJobFeed } from "./use-job-feed"
 import { useFeedWarm } from "./use-feed-warm"
 import { usePulses } from "@/lib/hooks/use-pulses"
@@ -128,7 +129,10 @@ export function MarketJobsTab(props: MarketJobsTabProps) {
   // next list's worth, and the feed is re-read while that drain runs.
   const readMore = useCallback(async () => {
     const res = await jobs.readMore(token)
-    if (res.pending) watchWarm()
+    if (res.pending) {
+      announceBackgroundWorkCheck()
+      watchWarm()
+    }
   }, [token, watchWarm])
 
   // The brain's picks sit at the top; a quiet divider marks where the ranked

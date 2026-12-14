@@ -229,7 +229,10 @@ async def _invoke(job_type: str, payload: dict[str, Any], *, allow_retry: bool) 
     try:
         # A job is billed to the user its payload names, or to nobody: an
         # in-process job must not inherit the request that queued it.
-        with llm_spender.billed_to(payload.get("user_id")):
+        from app.services.background import active_work
+
+        uid = payload.get("user_id")
+        with llm_spender.billed_to(uid), active_work.track(uid, job_type):
             await fn(payload, allow_retry)
     except TransientJobError:
         raise  # RQ path: signal retry

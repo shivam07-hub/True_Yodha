@@ -14,6 +14,7 @@
 
 import { useMemo } from "react"
 
+import { Button } from "@/components/ui/button"
 import { formatCount } from "@/lib/format"
 import type { RevealedJob } from "@/lib/hooks/use-job-refresh"
 
@@ -37,12 +38,16 @@ export function ScreenRunning({
   done,
   total,
   revealed,
+  onExplore,
 }: {
   lifecycle: "queued" | "computing"
   label: string | null
   done: number | null
   total: number | null
   revealed: RevealedJob[]
+  /** Unlocked 1s after the search starts so the user sees it kick off, then
+   *  can collapse the modal into the Top Background-Work Strip and browse freely. */
+  onExplore?: () => void
 }) {
   const jobs = useMemo(() => revealed.filter(readable), [revealed])
   const tape = useMemo(() => jobs.slice(-TAPE_LIMIT).reverse(), [jobs])
@@ -72,6 +77,17 @@ export function ScreenRunning({
             </li>
           ))}
         </ul>
+      ) : null}
+
+      {onExplore ? (
+        <div style={{ marginTop: 20, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+          <Button variant="neutral" size="md" onClick={onExplore}>
+            Explore Myro while I search →
+          </Button>
+          <span style={{ fontSize: "var(--tm-fs-caption)", color: "var(--tm-text-muted)" }}>
+            Live progress stays pinned in the top bar
+          </span>
+        </div>
       ) : null}
     </div>
   )

@@ -1724,12 +1724,17 @@ The product-level invariant the whole Background Job system serves: **once a use
 ## Work Lane
 
 A named RQ queue carrying Background Jobs at one urgency. Exactly two:
-- **fast** — a user is staring at a loading screen: CV upload parse+score, paid Job Refresh, **the initial match-compute**, **CV layout enrichment** (`cv_structured_enrich`: a named write. Display is a Durable Answer and is not gated on this job).
-- **bulk** — nobody is waiting: skill-edit re-tag.
+- **fast** — a user is waiting on or tracking the output: CV upload parse+score, user-pulled Job Refresh (`job_refresh`), **CV layout enrichment** (`cv_structured_enrich`), single-job Fit Check (`job_brain_eval`), Title Filter draft (`draft_title_filter`), and lazy story banking (`story_ingest`).
+- **bulk** — nobody is waiting: skill-edit re-tag, corpus Stage A `skill_floor_drain`.
 
-The lane is a claim about **whether someone is waiting**, not about how heavy the work is. Filing a watched job under bulk is how it ends up behind an unwatched queue — which is exactly what put the layout parse, and briefly the initial match, on the wrong side of a user's spinner.
+The lane is a claim about **whether someone is waiting**, not about how heavy the work is. A Job Runner listens to lanes in priority order `[fast, bulk]` (the legacy `jobs_compute` queue was retired 2026-12-14 when `JobRefresh` moved onto `fast`, ensuring every user-pulled search executes inside `llm_spender.billed_to(user_id)`).
 
-A Job Runner listens to lanes in priority order `[fast, bulk]` — RQ pops fast first, only touching bulk when fast is empty. A flood of bulk work can never delay a waiting user.
+## Active Work
+
+The shell-wide visibility seam (`app/services/background/active_work.py`, `GET /users/me/active-work`, `frontend/lib/active-work.ts`, `<BackgroundWorkStrip />`) that surfaces every running user-scoped Background Job right beneath `<AuthedTopStrip>` (desktop) and `<MobileTopBar>` (phone).
+- **Never hidden, never trapping:** `background.dispatch._invoke` brackets every user-visible job in `active_work.track(user_id, job_type)` (Redis hash + 15-min TTL backstop, 0 Postgres queries) and merges live `JobRefresh` progress (`done`, `total`, latest `revealed` company/title).
+- **1-second start beat on Myro Search:** clicking Run in `<PreflightGate>` opens `<ScreenRunning>` for 1s so the seeker sees the run kick off, then unlocks **`Explore Myro while I search →`** (and `×` / `Escape`) to collapse the modal into the Top Background-Work Strip across all routes without aborting the SSE stream (`useJobRefreshStore`).
+- **Zero-height and zero-poll when idle:** `<BackgroundWorkStrip>` returns `null` (`--tm-work-strip-h: 0px`) and disables `refetchInterval` when no work is active, preserving `/market` desktop (`≤365px`) and 375px phone (`≤406px`) first-card fold budgets.
 
 ## Job Runner
 
@@ -1752,7 +1757,10 @@ A GET still never waits on a model. A permanent outcome is not a verdict: the su
 
 ## Provider Budget
 
-A single global ceiling on concurrent LLM calls, shared across all Job Runners and web requests — a Redis token bucket. A caller must take a token before calling the provider and returns it after. Total in-flight provider calls stay bounded no matter how many Job Runners exist, so scaling Runners for reliability never raises 429 risk. Lives behind `LLMProvider.complete` — every LLM caller (parse, score, polish, rank, vision) inherits it unchanged. Paired with rate-limit-aware retry+backoff inside `complete` (classify 429/5xx/timeout vs hard-fail; honour `Retry-After`).
+A single global ceiling on concurrent LLM calls, shared across all Job Runners and web requests — a Redis leased semaphore (`llm_budget.provider_slot`). Lives behind `LLMProvider` and `embeddings` alongside:
+- **60s OpenRouter `402` circuit breaker** (`llm_budget.openrouter_circuit_open` / `trip_openrouter_circuit`, synced across replicas via Redis) so an empty OpenRouter wallet skips straight to Groq/Gemini after 1 call instead of hammering 3–4 OpenRouter tiers per request.
+- **Cost-ordered strong ladder (`ADR-0017` floor preserved):** Tier 2c (`llama-3.3-70b` / `gpt-4o-mini`) leads, `$0` direct Groq `gpt-oss-120b` (`reasoning_effort="low"`) backs it up, and 5.7× `kimi-k2.6` sits strictly last as an emergency backstop; `gemini-2.5-flash-lite` serves non-judgment and multimodal fallbacks via bounded `_make_client`.
+- **Lazy Career Story Reservoir (`forward_pass.on_story_reservoir_needed`):** baseline CV story extraction (`story_ingest` + OpenRouter embeddings) runs lazily when a seeker enters Tailor, Prep Room, or Stories rather than fanning out on every CV upload or plain `/cv` view.
 
 ## Overload Policy
 

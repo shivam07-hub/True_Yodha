@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import "@/components/dashboard/dashboard.css"
 import { useMyroSearch } from "@/lib/hooks/use-myro-search"
-import { refreshIsLive } from "@/lib/hooks/use-job-refresh"
 import { useParticleMoment } from "@/components/particle"
 import { jobs, users, type MatchHealth } from "@/lib/api"
 import { dataKeys } from "@/lib/domain-data"
@@ -49,8 +48,6 @@ export function MatchesRefreshBanner({ token }: { token: string | null }) {
     }
   }, [refreshVm.state, refreshVm.matchesWritten, fireMoment])
 
-  const isRefreshing = refreshIsLive(refreshVm.state)
-
   // Deep-link handoff: the bell (and any off-market prompt) sends the user here
   // with ?search=1 because the gate only mounts on this page. Fires once, then
   // scrubs the param so a refresh or a back-nav doesn't reopen the modal.
@@ -66,11 +63,6 @@ export function MatchesRefreshBanner({ token }: { token: string | null }) {
 
   return (
     <>
-      {isRefreshing && refreshVm.progressLabel ? (
-        <div className="db db-stale" style={{ marginTop: 14 }} role="status" aria-live="polite">
-          <span>{refreshVm.progressLabel}</span>
-        </div>
-      ) : null}
       <MatchVettingBanner token={token} health={matchesData?.match_health} />
       {gate}
     </>

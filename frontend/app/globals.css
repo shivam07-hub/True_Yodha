@@ -465,6 +465,92 @@
 .tm-mobile-topbar { display: none; }
 .tm-mobile-bottomnav { display: none; }
 
+:root {
+  --tm-work-strip-h: 0px;
+}
+html[data-work-strip="open"] {
+  --tm-work-strip-h: 38px;
+}
+
+/* ── Global Background-Work Top Strip ─────────────────────────── */
+.tm-work-strip {
+  box-sizing: border-box;
+  width: 100%;
+  background: var(--tm-int-bg-wash);
+  border-bottom: 1px solid var(--tm-border-soft);
+  color: var(--tm-text);
+  font-size: var(--tm-fs-caption);
+  font-variant-numeric: tabular-nums;
+}
+.tm-work-strip--desktop {
+  position: sticky;
+  top: var(--tm-desktop-nav-h);
+  z-index: 19;
+}
+.tm-work-strip--mobile {
+  display: none;
+}
+.tm-work-strip-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 4px var(--tm-page-px);
+}
+.tm-work-strip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--tm-interactive);
+}
+.tm-work-strip-dot[data-state="running"] {
+  animation: tm-work-pulse 1.6s ease-out infinite;
+}
+.tm-work-strip-dot[data-state="done"] {
+  background: var(--tm-success);
+}
+@keyframes tm-work-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tm-work-strip-dot[data-state="running"] { animation: none; }
+}
+.tm-work-strip-copy {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tm-work-strip-headline {
+  font-weight: 600;
+  color: var(--tm-text);
+}
+.tm-work-strip-detail {
+  color: var(--tm-text-muted);
+}
+.tm-work-strip-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.tm-work-strip-track {
+  width: 100%;
+  height: 2px;
+  background: var(--tm-border-faint);
+  overflow: hidden;
+}
+.tm-work-strip-fill {
+  width: 100%;
+  height: 100%;
+  background: var(--tm-interactive);
+  transform-origin: left center;
+  transition: transform 180ms ease-out;
+}
+
 /* App top bar — desktop only */
 .tm-app-topbar {
   box-sizing: border-box;
@@ -751,9 +837,9 @@
     padding-bottom: 0.75rem;
   }
 
-  /* Push scrollable content clear of fixed bars */
+  /* Push scrollable content clear of fixed bars (+ optional 38px active work strip) */
   .tm-main-scroll {
-    padding-top: calc(var(--tm-mobile-topbar-h) + env(safe-area-inset-top)) !important;
+    padding-top: calc(var(--tm-mobile-topbar-h) + var(--tm-work-strip-h, 0px) + env(safe-area-inset-top)) !important;
     padding-bottom: calc(var(--tm-mobile-bottomnav-h) + 24px + env(safe-area-inset-bottom)) !important;
     /* Was `var(--mm-bg, #191918)` — a workaround for the chrome/content split,
        and the single line that caused it to be VISIBLE on every non-mm surface.
@@ -841,13 +927,27 @@
    app route are untouched. */
 @media (max-width: 768px) {
   html[data-app-chrome="mobile"] body {
-    padding-top: calc(var(--tm-mobile-topbar-h) + env(safe-area-inset-top));
+    padding-top: calc(var(--tm-mobile-topbar-h) + var(--tm-work-strip-h, 0px) + env(safe-area-inset-top));
     padding-bottom: calc(var(--tm-mobile-bottomnav-h) + env(safe-area-inset-bottom));
   }
 
   /* Belt: the desktop strip is a desktop strip. AppShell and the public bar
      both gate it in JS now; this makes a third place impossible. */
   .tm-app-topbar { display: none; }
+  .tm-work-strip--desktop { display: none; }
+  .tm-work-strip--mobile {
+    display: block;
+    position: fixed;
+    top: calc(var(--tm-mobile-topbar-h) + env(safe-area-inset-top));
+    left: 0;
+    right: 0;
+    z-index: 29;
+  }
+  .tm-work-strip-inner {
+    min-height: 36px;
+    padding: 2px var(--tm-mobile-page-px);
+    gap: 8px;
+  }
 }
 
 /* ── Mobile: /login layout collapse ───────────────────────────── */

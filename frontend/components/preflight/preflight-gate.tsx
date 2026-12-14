@@ -93,15 +93,36 @@ export function PreflightGate({
    *  history; everything after it is something the user just did. */
   const [logBase, setLogBase] = useState<number | null>(null)
   const [starting, setStarting] = useState(false)
+  const [canExploreWhileRunning, setCanExploreWhileRunning] = useState(false)
 
-  // Reset ephemeral state on every open — the order stays in the cache.
+  // Reset ephemeral state on every open — unless re-opening onto an already-live run.
   useEffect(() => {
     if (!open) return
     resetTurns()
-    setStarting(false); setMode("canvas"); setLogBase(null)
+    setStarting(false)
+    setLogBase(null)
+    if (refreshVm.state === "queued" || refreshVm.state === "computing") {
+      setMode("running")
+      setCanExploreWhileRunning(true)
+    } else if (refreshVm.state === "done") {
+      setMode("done")
+    } else {
+      setMode("canvas")
+      setCanExploreWhileRunning(false)
+    }
     const t = setTimeout(() => dialogRef.current?.focus(), 30)
     return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, resetTurns])
+
+  // Stream view stays open for 1s after clicking Run so the user sees it kick off,
+  // then unlocks "Explore Myro while I search →" (collapsing progress into TopStrip).
+  useEffect(() => {
+    if (!open || mode !== "running") return
+    if (canExploreWhileRunning) return
+    const timer = setTimeout(() => setCanExploreWhileRunning(true), 1_000)
+    return () => clearTimeout(timer)
+  }, [open, mode, canExploreWhileRunning])
 
   // A refresh's own state drives the wait modes. A failure returns to the
   // canvas so the user can try again — sitting on a frozen log was the trap.
@@ -129,11 +150,24 @@ export function PreflightGate({
     void client.invalidateQueries({ queryKey: ["jobFeed"] })
   }, [client, setHold])
 
+  const minimizeToTopStrip = useCallback(() => {
+    setHold(false)
+    close()
+  }, [close, setHold])
+
+  const isModalClosable =
+    !starting && (!refreshIsLive(refreshVm.state) || canExploreWhileRunning)
+
   const requestClose = useCallback(() => {
-    if (refreshIsLive(refreshVm.state)) return
+    if (starting) return
+    if (refreshIsLive(refreshVm.state)) {
+      if (!canExploreWhileRunning) return
+      minimizeToTopStrip()
+      return
+    }
     if (refreshVm.state === "done") releaseAfterRun()
     close()
-  }, [close, refreshVm.state, releaseAfterRun])
+  }, [canExploreWhileRunning, close, minimizeToTopStrip, refreshVm.state, releaseAfterRun, starting])
 
   useEffect(() => {
     if (!open) return
@@ -174,7 +208,7 @@ export function PreflightGate({
   const run = useCallback(async () => {
     if (!token || starting) return
     if (order && visibleConflicts(order).length > 0) return
-    setStarting(true); setError(null)
+    setStarting(true); setError(null); setCanExploreWhileRunning(false)
     try {
       const result = await preflight.run(token)
       refreshVm.attach(result)
@@ -218,7 +252,7 @@ export function PreflightGate({
             balance={balance}
             starting={starting}
             error={error}
-            closable={!refreshIsLive(refreshVm.state)}
+            closable={isModalClosable}
             onClose={requestClose}
             onSaySomething={saySomething}
             onProposeTopic={proposeTopic}
@@ -235,7 +269,7 @@ export function PreflightGate({
           <>
             <PreflightHeader
               onClose={requestClose}
-              closable={!refreshIsLive(refreshVm.state)}
+              closable={isModalClosable}
             />
             <div className="pf-body">
               {/* `/preflight/order` runs ~8s on a cold read, and the shell used
@@ -252,6 +286,7 @@ export function PreflightGate({
                   done={refreshVm.progressDone}
                   total={refreshVm.progressTotal}
                   revealed={refreshVm.revealed}
+                  onExplore={canExploreWhileRunning ? minimizeToTopStrip : undefined}
                 />
               ) : null}
 

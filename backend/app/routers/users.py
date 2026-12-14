@@ -2,6 +2,7 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.concurrency import run_in_threadpool
+from pydantic import BaseModel
 from supabase import Client
 
 from app.database import get_supabase_admin
@@ -109,6 +110,33 @@ def get_me(
             profile["cv_upload_error_code"] = latest_job.get("error_code")
 
     return UserProfileResponse(**profile)
+
+
+class ActiveWorkItemResponse(BaseModel):
+    kind: str
+    job_type: str
+    title: str
+    detail: str
+    href: str
+    done: int | None = None
+    total: int | None = None
+    latest: str | None = None
+    ticket_id: str | None = None
+
+
+class ActiveWorkResponse(BaseModel):
+    items: list[ActiveWorkItemResponse]
+
+
+@router.get("/me/active-work", response_model=ActiveWorkResponse)
+def get_active_work(
+    principal: Principal = Depends(get_principal),
+) -> ActiveWorkResponse:
+    """Active background work running for the signed-in user (0 Postgres queries)."""
+    from app.services.background import active_work
+
+    raw_items = active_work.list_for_user(principal.id)
+    return ActiveWorkResponse(items=[ActiveWorkItemResponse(**item) for item in raw_items])
 
 
 @router.delete("/me", response_model=AccountDeletionResponse)

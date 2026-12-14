@@ -15,6 +15,7 @@ import "./redesign/redesign.css"
 import { SettingsModal, type Tab as SettingsTab } from "@/components/settings-modal"
 import { MyroLogo } from "@/components/myro-logo"
 import { NotificationBell } from "@/components/nav/notification-bell"
+import { BackgroundWorkStrip } from "@/components/shell/background-work-strip"
 import { jobs as jobsApi } from "@/lib/api"
 import { dataKeys } from "@/lib/domain-data"
 import { useAuth } from "@/lib/hooks/use-auth"
@@ -166,6 +167,7 @@ export function MobileTopBar() {
   }, [isDesktop])
 
   return (
+    <>
     <header className="tm-mobile-topbar mm-root" style={{ alignItems: "center", background: "var(--mm-bg)", borderBottom: "1px solid var(--tm-border-faint)" }}>
       <Link href="/market" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none", minWidth: 0 }}>
         <MyroLogo size={24} decorative />
@@ -215,6 +217,8 @@ export function MobileTopBar() {
         />
       )}
     </header>
+    <BackgroundWorkStrip variant="mobile" />
+    </>
   )
 }
 
