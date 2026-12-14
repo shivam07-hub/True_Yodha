@@ -38,9 +38,14 @@ class QueryRecord:
 
 
 def _matches_filter(row: dict[str, Any], op: str, col: str, val: Any, *, strict: bool) -> bool:
-    if not strict and col not in row:
+    if not strict and op != "or" and col not in row:
         return True
     actual = row.get(col)
+    if op == "or":
+        return any(
+            str(row.get(name)) == wanted
+            for name, _, wanted in (term.split(".", 2) for term in str(val).split(","))
+        )
     if op == "eq":
         return actual == val
     if op == "neq":
@@ -50,6 +55,8 @@ def _matches_filter(row: dict[str, Any], op: str, col: str, val: Any, *, strict:
     if op == "is":
         if val == "null" or val is None:
             return actual is None
+        if val in ("true", "false"):
+            return actual is (val == "true")
         return actual is val
     if op == "not_is":
         if val == "null" or val is None:
@@ -145,6 +152,11 @@ class _FakeQuery:
 
     def is_(self, col: str, val: Any) -> "_FakeQuery":
         self._filters.append(("is", col, val))
+        return self
+
+    def or_(self, terms: str) -> "_FakeQuery":
+        """PostgREST `or=(a.eq.x,b.eq.y)`; equality terms only."""
+        self._filters.append(("or", "", terms))
         return self
 
     def gt(self, col: str, val: Any) -> "_FakeQuery":

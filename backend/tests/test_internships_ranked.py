@@ -1,0 +1,99 @@
+"""The Internships list is ordered for the person reading it (#73 (2))."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from app.services.internships import list_internships
+from tests.supabase_fake import InMemorySupabase
+
+
+def _job(job_id: str, day: int, *skills: str, family: str = "Finance", **extra: Any) -> dict[str, Any]:
+    return {
+        "job_id": job_id,
+        "job_title": "Intern",
+        "company_name": "Acme",
+        "employment_kind": "internship",
+        "seniority_level": "intern",
+        "listing_venue": "career_page",
+        "is_active": True,
+        "listing_confidence": "active",
+        "first_seen": 20261200 + day,
+        "main_skills": list(skills),
+        "role_family": family,
+        **extra,
+    }
+
+
+JOBS = [
+    _job("newest_finance", 9, "Accounting"),
+    _job("video", 5, "Accounting", "Video Editing", "Python"),
+    _job("python", 3, "Python"),
+    _job("media", 2, family="Media Production"),
+    _job("closed", 8, "Video Editing", is_active=False),
+]
+
+
+def _db(*skills: str, families: list[str] | None = None, dismissed: tuple[str, ...] = (), jobs=JOBS):
+    return InMemorySupabase(
+        {
+            "jobs": [dict(job) for job in jobs],
+            "user_skills": [
+                {"user_id": "u1", "matched_level": 1, "skills": {"display_name": s}} for s in skills
+            ],
+            "user_profiles": [{"id": "u1", "target_roles": families or []}],
+            "user_dismissed_job_cards": [{"user_id": "u1", "job_id": j} for j in dismissed],
+        }
+    )
+
+
+def _ids(cards: list[dict[str, Any]]) -> list[str]:
+    return [card["job_id"] for card in cards]
+
+
+def test_signed_out_reads_newest_first() -> None:
+    assert _ids(list_internships(_db())) == ["newest_finance", "video", "python", "media"]
+
+
+def test_more_matching_skills_come_first_and_nothing_is_hidden() -> None:
+    db = _db("Video Editing", "Python (Programming Language)")
+
+    cards = list_internships(db, user_id="u1")
+
+    assert _ids(cards) == ["video", "python", "newest_finance", "media"]
+    assert cards[0]["matched_skills"] == ["Video Editing", "Python"]
+    assert cards[0]["matched_skill_count"] == 2
+    assert cards[0]["skills"] == ["Video Editing", "Python", "Accounting"]
+
+
+def test_two_people_see_two_orders() -> None:
+    editor = list_internships(_db("Video Editing"), user_id="u1")
+    accountant = list_internships(_db("Accounting"), user_id="u1")
+
+    assert _ids(editor)[0] == "video"
+    assert _ids(accountant)[:2] == ["newest_finance", "video"]
+
+
+def test_the_target_role_breaks_a_tie_on_skills() -> None:
+    cards = list_internships(_db(families=["Media Production"]), user_id="u1")
+
+    assert _ids(cards) == ["media", "newest_finance", "video", "python"]
+    assert cards[0]["target_role_match"] == 1
+    assert cards[1]["target_role_match"] == 0
+
+
+def test_no_skills_and_no_target_reads_newest_first() -> None:
+    assert _ids(list_internships(_db(), user_id="u1")) == ["newest_finance", "video", "python", "media"]
+
+
+def test_dismissed_cards_leave_before_the_cut() -> None:
+    cards = list_internships(_db(dismissed=("newest_finance",)), user_id="u1", limit=2)
+
+    assert _ids(cards) == ["video", "python"]
+
+
+def test_an_old_match_beats_every_newer_row_past_the_first_page() -> None:
+    newer = [_job(f"new{i}", 9, "Accounting") for i in range(1200)]
+    db = _db("Video Editing", jobs=[*newer, _job("old_match", 1, "Video Editing")])
+
+    assert _ids(list_internships(db, user_id="u1", limit=1)) == ["old_match"]
