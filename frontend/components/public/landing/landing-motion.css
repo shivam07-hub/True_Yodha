@@ -18,6 +18,20 @@
     animation-play-state: paused;
   }
 
+  .lp-outcomes-rail[data-motion="running"] .lp-outcomes-rail-track {
+    will-change: transform;
+  }
+
+  .lp-outcomes-rail-track {
+    animation: lp-company-rail-run 72s linear infinite;
+  }
+
+  .lp-outcomes-rail:hover .lp-outcomes-rail-track,
+  .lp-outcomes-rail:focus-within .lp-outcomes-rail-track,
+  .lp-outcomes-rail[data-motion="paused"] .lp-outcomes-rail-track {
+    animation-play-state: paused;
+  }
+
   @keyframes lp-company-rail-run {
     from { transform: translateX(0); }
     to { transform: translateX(-50%); }

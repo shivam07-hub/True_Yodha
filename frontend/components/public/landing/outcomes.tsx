@@ -1,6 +1,7 @@
 "use client"
 
-import type { ReactNode } from "react"
+import { useRef, useState, type ReactNode } from "react"
+import { useAllowLoopingMotion } from "@/lib/hooks/use-allow-looping-motion"
 import { LINKEDIN_PATH } from "../linkedin"
 import { uploadDestination, type RolePick } from "./role-picker"
 import { SectionTitle } from "./section-title"
@@ -18,16 +19,10 @@ export interface FeaturedOutcome {
   name: string
   tierLabel: string
   roleLine: string
-  educationLine: string
+  educationLine?: string
   artefact: string
   quote: string
   linkedinUrl: string | null
-}
-
-export interface CohortVoice {
-  rungLabel: string
-  quote: string
-  attribution: string
 }
 
 /**
@@ -108,20 +103,37 @@ export const FEATURED_OUTCOMES: readonly FeaturedOutcome[] = [
   },
 ]
 
-export const COHORT_VOICES: readonly CohortVoice[] = [
+export const COHORT_OUTCOMES: readonly FeaturedOutcome[] = [
   {
-    rungLabel: "Live MNC Portals",
-    quote: "Live scraping directly from company career portals: never change this, it is your greatest advantage.",
-    attribution: "Media & Journalism candidate · June cohort",
+    name: "Media & Journalism Candidate",
+    tierLabel: "Base CV & Live Portals",
+    roleLine: "Consented June Cohort · Direct ATS Verification",
+    artefact: "64,990+ live verified MNC openings",
+    quote:
+      "Live scraping directly from company career portals: never change this, it is your greatest advantage.",
+    linkedinUrl: null,
   },
   {
-    rungLabel: "Gap → Skill Prep",
-    quote: "Turns a rejection signal into a clear skill-gap and learning path right after the CV score.",
-    attribution: "Engineering intern candidate · June cohort",
+    name: "Engineering Intern Candidate",
+    tierLabel: "Gap Score → Skill Prep",
+    roleLine: "Consented June Cohort · 10-Domain CV Benchmark",
+    artefact: "Instant gap diagnosis → Preparation Room",
+    quote:
+      "Turns a rejection signal into a clear skill-gap and learning path right after the CV score.",
+    linkedinUrl: null,
   },
 ]
 
+export const OUTCOME_RAIL_CARDS: readonly FeaturedOutcome[] = [
+  ...FEATURED_OUTCOMES,
+  ...COHORT_OUTCOMES,
+]
+
 export function OutcomePyramidSection({ action }: { action?: ReactNode }) {
+  const railRef = useRef<HTMLDivElement | null>(null)
+  const allowLoopingMotion = useAllowLoopingMotion(railRef)
+  const [touchPaused, setTouchPaused] = useState(false)
+
   return (
     <section className="lp-chapter" data-bridge-step aria-label="Outcomes across the career pyramid">
       <div className="lp-wrap">
@@ -151,52 +163,70 @@ export function OutcomePyramidSection({ action }: { action?: ReactNode }) {
             </li>
           ))}
         </ol>
-
-        <div className="lp-outcomes-grid">
-          {FEATURED_OUTCOMES.map((person) => (
-            <figure key={person.name} className="lp-outcome-card">
-              <figcaption className="lp-outcome-head">
-                <span className="lp-outcome-tier">{person.tierLabel}</span>
-                <h3 className="lp-outcome-name">
-                  {person.linkedinUrl ? (
-                    <a
-                      href={person.linkedinUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={`${person.name} on LinkedIn`}
-                    >
-                      {person.name}
-                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                        <path fill="currentColor" d={LINKEDIN_PATH} />
-                      </svg>
-                    </a>
-                  ) : (
-                    <span>{person.name}</span>
-                  )}
-                </h3>
-                <p className="lp-outcome-role">{person.roleLine}</p>
-                <p className="lp-outcome-edu">{person.educationLine}</p>
-                <p className="lp-outcome-artefact">{person.artefact}</p>
-              </figcaption>
-              <blockquote className="lp-outcome-quote">
-                <p>&ldquo;{person.quote}&rdquo;</p>
-              </blockquote>
-            </figure>
-          ))}
-        </div>
-
-        <ul className="lp-cohort-voices" role="list">
-          {COHORT_VOICES.map((voice) => (
-            <li key={voice.rungLabel} className="lp-cohort-voice">
-              <span className="lp-cohort-tag">{voice.rungLabel}</span>
-              <p className="lp-cohort-quote">&ldquo;{voice.quote}&rdquo;</p>
-              <span className="lp-cohort-by">{voice.attribution}</span>
-            </li>
-          ))}
-        </ul>
-
-        {action ? <div className="lp-chapter-action">{action}</div> : null}
       </div>
+
+      <div
+        ref={railRef}
+        className="lp-outcomes-rail"
+        data-motion={allowLoopingMotion && !touchPaused ? "running" : "paused"}
+        onPointerDown={(e) => {
+          if (e.pointerType === "touch" && !(e.target as HTMLElement).closest("a")) {
+            setTouchPaused((prev) => !prev)
+          }
+        }}
+      >
+        <div className="lp-outcomes-rail-scroll">
+          <div className="lp-outcomes-rail-track">
+            {[0, 1].map((copy) => (
+              <div
+                key={copy}
+                className="lp-outcomes-rail-loop"
+                aria-hidden={copy === 1 ? true : undefined}
+              >
+                {OUTCOME_RAIL_CARDS.map((person) => (
+                  <figure key={`${copy}-${person.name}`} className="lp-outcome-card">
+                    <figcaption className="lp-outcome-head">
+                      <span className="lp-outcome-tier">{person.tierLabel}</span>
+                      <h3 className="lp-outcome-name">
+                        {person.linkedinUrl ? (
+                          <a
+                            href={person.linkedinUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label={copy === 0 ? `${person.name} on LinkedIn` : undefined}
+                            tabIndex={copy === 1 ? -1 : undefined}
+                          >
+                            {person.name}
+                            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                              <path fill="currentColor" d={LINKEDIN_PATH} />
+                            </svg>
+                          </a>
+                        ) : (
+                          <span>{person.name}</span>
+                        )}
+                      </h3>
+                      <p className="lp-outcome-role">{person.roleLine}</p>
+                      {person.educationLine ? (
+                        <p className="lp-outcome-edu">{person.educationLine}</p>
+                      ) : null}
+                      <p className="lp-outcome-artefact">{person.artefact}</p>
+                    </figcaption>
+                    <blockquote className="lp-outcome-quote">
+                      <p>&ldquo;{person.quote}&rdquo;</p>
+                    </blockquote>
+                  </figure>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {action ? (
+        <div className="lp-wrap">
+          <div className="lp-chapter-action">{action}</div>
+        </div>
+      ) : null}
     </section>
   )
 }

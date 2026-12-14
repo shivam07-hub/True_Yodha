@@ -1,6 +1,6 @@
 "use client"
 
-import { Fragment } from "react"
+import { Fragment, type ReactNode } from "react"
 import Image from "next/image"
 import { useQuery } from "@tanstack/react-query"
 import { humanCheckSlots, type HumanCheckSlots } from "@/lib/api"
@@ -43,21 +43,18 @@ interface LandingReviewerProps {
  * check sells in every state (Q16, ENG3). A failed read hides the line; it
  * never shows a count it did not read.
  */
-export function LandingReviewer({ pick }: LandingReviewerProps) {
-  const { data: slots } = useQuery({
-    queryKey: ["landing", "human-check"],
-    queryFn: () => humanCheckSlots.get(),
-    staleTime: MINUTE,
-    refetchOnWindowFocus: false,
-    retry: 1,
-  })
-
+export function ReviewerSection({
+  slots,
+  action,
+}: {
+  slots: HumanCheckSlots | null
+  action?: ReactNode
+}) {
   return (
     <section className="lp-chapter" data-bridge-step aria-label="Meet your reviewer">
       <div className="lp-wrap">
         <div className="lp-section-head">
           <SectionTitle>Meet your reviewer</SectionTitle>
-          <p className="lp-section-sub">Every paid review is read by one person.</p>
         </div>
 
         <div className="lp-reviewer">
@@ -88,13 +85,30 @@ export function LandingReviewer({ pick }: LandingReviewerProps) {
 
         {slots ? <SlotsLine slots={slots} /> : null}
 
-        <div className="lp-chapter-action">
-          <LandingUploadButton source="landing_reviewer" destination={uploadDestination(pick)}>
-            Apply with your CV
-          </LandingUploadButton>
-        </div>
+        {action ? <div className="lp-chapter-action">{action}</div> : null}
       </div>
     </section>
+  )
+}
+
+export function LandingReviewer({ pick }: LandingReviewerProps) {
+  const { data: slots } = useQuery({
+    queryKey: ["landing", "human-check"],
+    queryFn: () => humanCheckSlots.get(),
+    staleTime: MINUTE,
+    refetchOnWindowFocus: false,
+    retry: 1,
+  })
+
+  return (
+    <ReviewerSection
+      slots={slots ?? null}
+      action={
+        <LandingUploadButton source="landing_reviewer" destination={uploadDestination(pick)}>
+          Apply with your CV
+        </LandingUploadButton>
+      }
+    />
   )
 }
 

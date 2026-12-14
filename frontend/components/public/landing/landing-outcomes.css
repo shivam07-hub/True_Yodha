@@ -1,6 +1,6 @@
 /* Outcome Pyramid chapter: stepped funnel from Selected at the apex down to
-   Base CV gap scoring, followed by verified alumni cards with LinkedIn links
-   and concrete CV artefacts. Strict monochrome + one interactive accent. */
+   Base CV gap scoring, followed by a right-to-left compositor rail of verified
+   alumni and cohort outcome cards. Strict monochrome + one interactive accent. */
 
 .lp-pyramid {
   display: flex;
@@ -8,7 +8,7 @@
   align-items: center;
   gap: 8px;
   max-width: 960px;
-  margin: 0 0 32px;
+  margin: 0 0 28px;
   padding: 0;
   list-style: none;
 }
@@ -62,21 +62,46 @@
   line-height: 1.5;
 }
 
-/* ── Verified alumni cards (2×2 hairline grid, no decorative hover) ── */
-.lp-outcomes-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin: 0 0 20px;
+/* ── Right-to-left outcomes marquee rail ── */
+.lp-outcomes-rail {
+  margin: 0 0 24px;
+}
+
+.lp-outcomes-rail-scroll {
+  display: flex;
+  max-width: 100%;
+  padding: 0 0 4px;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, black 4%, black 96%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, black 4%, black 96%, transparent);
+}
+
+.lp-outcomes-rail-track,
+.lp-outcomes-rail-loop {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  width: max-content;
+}
+
+.lp-outcomes-rail-track {
+  gap: 0;
+}
+
+.lp-outcomes-rail-loop {
+  gap: 14px;
+  padding-right: 14px;
 }
 
 .lp-outcome-card {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
+  width: 380px;
   margin: 0;
-  padding: 20px;
+  padding: 18px;
   border: 1px solid var(--lp-border);
   border-radius: 8px;
   background: var(--lp-surface);
@@ -85,7 +110,7 @@
 .lp-outcome-head {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .lp-outcome-tier {
@@ -133,20 +158,20 @@
   color: var(--lp-text);
   font-size: var(--tm-fs-body);
   font-weight: 500;
-  line-height: 1.45;
+  line-height: 1.4;
 }
 
 .lp-outcome-edu {
   margin: 0;
   color: var(--lp-muted);
   font-size: var(--tm-fs-caption);
-  line-height: 1.45;
+  line-height: 1.4;
 }
 
 .lp-outcome-artefact {
   align-self: flex-start;
-  margin: 8px 0 0;
-  padding: 4px 10px;
+  margin: 6px 0 0;
+  padding: 3px 9px;
   border: 1px solid var(--lp-border-strong);
   border-radius: 4px;
   background: var(--lp-surface-2);
@@ -159,46 +184,11 @@
 
 .lp-outcome-quote {
   margin: 0;
-  padding-top: 14px;
+  padding-top: 12px;
   border-top: 1px solid var(--lp-border);
 }
 
 .lp-outcome-quote p {
-  max-width: 64ch;
-  margin: 0;
-  color: var(--lp-text);
-  font-size: var(--tm-fs-body);
-  line-height: 1.55;
-  text-wrap: pretty;
-}
-
-/* ── Base cohort voices strip ── */
-.lp-cohort-voices {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin: 0 0 24px;
-  padding: 16px 0;
-  border-top: 1px solid var(--lp-border);
-  border-bottom: 1px solid var(--lp-border);
-  list-style: none;
-}
-
-.lp-cohort-voice {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.lp-cohort-tag {
-  color: var(--lp-muted);
-  font-family: var(--lp-mono);
-  font-size: var(--tm-fs-caption);
-  line-height: 1.4;
-}
-
-.lp-cohort-quote {
-  max-width: 60ch;
   margin: 0;
   color: var(--lp-text);
   font-size: var(--tm-fs-body);
@@ -206,16 +196,23 @@
   text-wrap: pretty;
 }
 
-.lp-cohort-by {
-  color: var(--lp-muted);
-  font-size: var(--tm-fs-caption);
-  line-height: 1.4;
+@media (max-width: 720px) {
+  .lp-pyramid { align-items: stretch; margin-bottom: 22px; }
+  .lp-pyramid-tier { width: 100%; padding: 12px 14px; }
+  .lp-outcome-card { width: 304px; padding: 15px; }
 }
 
-@media (max-width: 720px) {
-  .lp-pyramid { align-items: stretch; }
-  .lp-pyramid-tier { width: 100%; padding: 12px 14px; }
-  .lp-outcomes-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-  .lp-outcome-card { padding: 16px; }
-  .lp-cohort-voices { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+@media (prefers-reduced-motion: reduce) {
+  .lp-outcomes-rail-scroll {
+    gap: 14px;
+    padding-inline: var(--lp-page-px);
+    overflow-x: auto;
+    mask-image: none;
+    -webkit-mask-image: none;
+    scrollbar-width: thin;
+  }
+
+  .lp-outcomes-rail-loop:nth-child(2) {
+    display: none;
+  }
 }
