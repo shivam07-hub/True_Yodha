@@ -114,6 +114,19 @@
 .gc-sweep-document h2 { margin: 0 70px 12px 0; font-size: var(--tm-fs-body); }
 .gc-sweep-document pre { max-height: 600px; margin: 0; overflow: auto; white-space: pre-wrap; color: var(--gc-ink); font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .gc-empty { padding: 36px; color: var(--gc-muted); text-align: center; font-size: var(--tm-fs-caption); }
+.gc-comp-list { display: grid; gap: 16px; }
+.gc-comp-card { padding: 18px 20px; border-top: 3px solid var(--gc-blue); display: grid; gap: 14px; }
+.gc-comp-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.gc-comp-head h2 { margin: 0 0 3px; font-size: var(--tm-fs-heading); font-weight: 600; color: var(--gc-ink); text-wrap: balance; }
+.gc-comp-head a { color: var(--gc-blue); text-decoration: none; }
+.gc-comp-head a:hover { text-decoration: underline; }
+.gc-comp-grid { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; }
+.gc-comp-grid dt { margin-bottom: 3px; color: var(--gc-muted); font-size: var(--tm-fs-caption); font-weight: 600; }
+.gc-comp-grid dd { margin: 0; color: var(--gc-ink); font-size: var(--tm-fs-body); text-wrap: pretty; }
+.gc-comp-details summary { text-transform: none; }
+.gc-comp-detail-body { padding: 4px 14px 14px; display: grid; gap: 14px; }
+.gc-comp-beats { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--gc-ink); font-size: var(--tm-fs-caption); }
+.gc-comp-detail-body h3 { margin: 0 0 4px; font-size: var(--tm-fs-body); font-weight: 600; color: var(--gc-ink); text-wrap: balance; }
 .gc-gate { min-height: 100dvh; display: grid; place-items: center; background: var(--gc-bg, #f1f5f9); color: var(--gc-ink, #1e293b); }
 .gc-gate-card { width: min(380px, calc(100% - 32px)); padding: 30px; border: 1px solid var(--gc-line, #e2e8f0); border-radius: 14px; background: #fff; text-align: center; }
 .gc-gate-card > span { width: 32px; height: 32px; margin: 0 auto 14px; display: grid; place-items: center; border-radius: 9px; background: #1e3a5f; color: #fff; font-weight: 600; }
@@ -128,6 +141,7 @@
 @media (max-width: 900px) {
   .gc-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .gc-charts { grid-template-columns: 1fr; }
+  .gc-comp-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 700px) {

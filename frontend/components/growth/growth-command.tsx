@@ -12,6 +12,7 @@ import {
 import { dataKeys } from "@/lib/domain-data"
 import { getAccessToken } from "@/lib/session"
 import { GrowthCharts } from "./growth-charts"
+import { GrowthCompetitions } from "./growth-competitions"
 import { GrowthFilters, type GrowthFilterState } from "./growth-filters"
 import { GrowthIssues } from "./growth-issues"
 import {
@@ -21,7 +22,7 @@ import {
 import { GrowthSweeps } from "./growth-sweeps"
 import { GrowthTable } from "./growth-table"
 
-type GrowthTab = "pipeline" | "issues" | "sweeps"
+type GrowthTab = "pipeline" | "issues" | "sweeps" | "competitions"
 
 const INITIAL_FILTERS: GrowthFilterState = {
   channel: "all",
@@ -179,6 +180,9 @@ export function GrowthCommand() {
         <Tab active={tab === "sweeps"} onClick={() => setTab("sweeps")}>
           Seeding sweeps
         </Tab>
+        <Tab active={tab === "competitions"} onClick={() => setTab("competitions")}>
+          Competitions
+        </Tab>
       </nav>
 
       {tab === "pipeline" ? (
@@ -227,6 +231,9 @@ export function GrowthCommand() {
       ) : null}
       {tab === "sweeps" ? (
         <div className="gc-wrap"><GrowthSweeps sweeps={data.sweeps} /></div>
+      ) : null}
+      {tab === "competitions" ? (
+        <div className="gc-wrap"><GrowthCompetitions /></div>
       ) : null}
     </main>
   )

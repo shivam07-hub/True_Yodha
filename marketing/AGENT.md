@@ -20,6 +20,7 @@ needs a tool built.
 | Who we reach, invites, seeding, partner briefs (Myro's voice) | [OUTREACH.md](OUTREACH.md) |
 | Everything sent as Shivam: his profile posts, one-to-one notes, referral asks | [SHIVAM_VOICE.md](SHIVAM_VOICE.md) · [REFERRAL_ASKS.md](REFERRAL_ASKS.md) |
 | Every post and message as a tracker row | `/admin/growth` (`growth_*`) |
+| Competitor intelligence, teardowns, and showcase benchmarks | [COMPETITORS.md](COMPETITORS.md) · `/admin/growth` (`Competitions` tab) · `~/Myro-local/marketing/competitors/` |
 
 **It may commit by itself** to `marketing/**`, `frontend/content/newsletter/**`,
 `frontend/public/newsletter/**` and `scripts/newsletter-carousel-specs/**`.
