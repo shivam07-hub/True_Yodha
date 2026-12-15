@@ -1,10 +1,12 @@
 /**
  * TailorWeave — "Tailor with Mentor" for one job.
  *
- * Overlay opens on the loom. Interview POST fires once after coverage has
- * settled. Timeout is not an empty list — retry stays on the loom. A current
- * proposal skips to Accept. Each Take lands on the paper now (Google Docs).
- * A weave the POST stopped waiting for is waited on, never re-run.
+ * Step 1 ("start"): Showcase Picker — every non-empty subsection on the CV,
+ * solid blue when selected, neutral when deselected (hides on this job's CV
+ * only, Master CV untouched), with live 1-page fit guidance.
+ * Step 2 ("interview"): Skippable quick JD gap picks with Recommended options.
+ * Step 3 ("review"): Per-section red/green diff review with inline bullet
+ * editing, `+ Keep on CV` rescue for dropped bullets, and 1-click `Take all`.
  */
 "use client"
 
@@ -13,12 +15,19 @@ import { createPortal } from "react-dom"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { MyroMark } from "@/components/myro-mark"
 import { Button } from "@/components/ui/button"
-import { cv as cvApi, type WeaveProposal } from "@/lib/api"
-import { interviewActions, openingRun, startLabel } from "@/lib/cv/interview-actions"
+import { cv as cvApi, type CVStructured, type WeaveProposal } from "@/lib/api"
+import { interviewActions } from "@/lib/cv/interview-actions"
+import {
+  buildShowcaseItems,
+  estimateShowcaseFit,
+  loomRolesFromShowcase,
+  scopeFromShowcase,
+  type ShowcaseItem,
+} from "@/lib/cv/weave-showcase"
 import { weaveWaitVerdict } from "@/lib/cv/weave-wait"
 import { useRunWait } from "@/lib/hooks/use-run-wait"
 import { runOutcomeUnseen } from "@/lib/run-wait"
-import { buildSteps } from "@/lib/cv/weave-steps"
+import { buildSteps, firstUndecidedStep } from "@/lib/cv/weave-steps"
 import { useXPStore } from "@/store/xpStore"
 import { Icon } from "./icons"
 import { MentorThinking, WeaveLoom } from "./mentor-thinking"
@@ -26,6 +35,7 @@ import { TailorInterview, type InterviewDraftState } from "./tailor-interview"
 import { useTailorGateRefresh } from "./use-tailor-gate"
 import { useWeaveLanding } from "./use-weave-landing"
 import { WeaveReview } from "./weave-review"
+import { WeaveShowcasePicker } from "./weave-showcase-picker"
 import { FullJdPanel } from "./word-diff-view"
 
 type Act = "loom" | "interview" | "start" | "review"
@@ -45,14 +55,16 @@ interface TailorWeaveProps {
   company: string
   jobTitle: string
   jdText?: string
-  loomRoles: string[]
+  cv: CVStructured
+  hiddenItems: Set<string>
+  onSetItemsHidden: (iids: string[], hide: boolean) => void
+  loomRoles?: string[]
   /** Playground coverage has a result — interview may share that cache. */
   coverageSettled: boolean
   coverageFailed?: boolean
   onRetryCoverage?: () => void
-  /** Opened by a press on a control that showed the price. Only then does a
-   *  weave start by itself; otherwise the start act shows the price. */
-  pricedPress?: boolean
+  /** Opened from `✓ Tailored` in the header to re-coordinate sections. */
+  recoordinate?: boolean
   /** What the paper says today — shown as the "was" on the extras card. */
   currentSummary?: string
   currentSkillsLine?: string
@@ -61,12 +73,15 @@ interface TailorWeaveProps {
 }
 
 export function TailorWeave({
-  token, jobId, company, jobTitle, jdText = "", loomRoles,
-  coverageSettled, coverageFailed = false, onRetryCoverage, pricedPress = false,
+  token, jobId, company, jobTitle, jdText = "",
+  cv, hiddenItems, onSetItemsHidden, loomRoles,
+  coverageSettled, coverageFailed = false, onRetryCoverage,
+  recoordinate = false,
   currentSummary = "", currentSkillsLine = "",
   onApplied, onClose,
 }: TailorWeaveProps) {
-  const [act, setAct] = useState<Act>("loom")
+  const [act, setAct] = useState<Act>("start")
+  const [forcePicker, setForcePicker] = useState(recoordinate)
   const [error, setError] = useState<string | null>(null)
   const [proposal, setProposal] = useState<WeaveProposal | null>(null)
   const [stale, setStale] = useState(false)
@@ -80,13 +95,17 @@ export function TailorWeave({
   const [answers, setAnswers] = useState<{ requirement: string; text: string }[]>([])
   const [draftsByIdx, setDraftsByIdx] = useState<Record<number, InterviewDraftState>>({})
 
+  const showcaseItems = useMemo(() => buildShowcaseItems(cv, hiddenItems), [cv, hiddenItems])
+  const showcaseFit = useMemo(() => estimateShowcaseFit(cv, hiddenItems), [cv, hiddenItems])
+  const showcaseScope = useMemo(() => scopeFromShowcase(showcaseItems), [showcaseItems])
+  const selectedSectionCount = showcaseFit.selectedCount
+
   const steps = useMemo(() => buildSteps(proposal), [proposal])
   const refreshTrackGate = useTailorGateRefresh()
   const landing = useWeaveLanding({
-    token, jobId, steps,
+    token, jobId, steps, hiddenItems,
     onApplied: versionId => { onApplied(versionId); refreshTrackGate() },
   })
-
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -112,8 +131,18 @@ export function TailorWeave({
   const staleDraft = Boolean(existing.data?.purchased && existing.data.stale)
   const weavingNow = Boolean(existing.data?.weaving)
 
-  // The landed proposal is seeded by the effect below, from the read the wait
-  // wrote into `existing`.
+  const existingUndecided = useMemo(() => {
+    if (!currentProposal) return false
+    const built = buildSteps(currentProposal)
+    const at = firstUndecidedStep(built, {
+      decidedRoles: existing.data?.decided_roles ?? [],
+      extrasDecided: Boolean(existing.data?.extras_decided),
+    })
+    return at < built.length
+  }, [currentProposal, existing.data])
+
+  const alreadyTailored = Boolean(recoordinate || (currentProposal && !existingUndecided))
+
   const waitFailed = useCallback(() => setError("Mentor couldn't finish this draft."), [])
   const wait = useRunWait({
     token, jobId, entry: "cv-weave", action: "cv_weave",
@@ -124,7 +153,7 @@ export function TailorWeave({
   const startWait = wait.start
 
   useEffect(() => {
-    if (seeded.current || !existing.isSuccess || !currentProposal) return
+    if (forcePicker || seeded.current || !existing.isSuccess || !currentProposal || !existingUndecided) return
     seeded.current = true
     setProposal(currentProposal)
     setStale(false)
@@ -135,35 +164,47 @@ export function TailorWeave({
       extrasDecided: Boolean(existing.data.extras_decided),
     })
     setAct("review")
-  }, [existing.isSuccess, currentProposal, existing.data, landing])
+  }, [forcePicker, existing.isSuccess, currentProposal, existingUndecided, existing.data, landing])
 
   const interview = useQuery({
     queryKey: ["cv-weave-interview", jobId],
     queryFn: () => cvApi.weave.interview(token, jobId),
     enabled: coverageSettled && !coverageFailed && existing.isFetched
-      && !currentProposal && !staleDraft && !weavingNow && act !== "review",
+      && !alreadyTailored && !existingUndecided && !weavingNow && act !== "review",
     staleTime: 60_000,
     retry: false,
   })
   const questions = interview.data?.questions ?? []
 
   const runWeave = useMutation({
-    mutationFn: (opts: { refresh: boolean; answersOverride?: { requirement: string; text: string }[] }) =>
-      cvApi.weave.run(token, jobId, opts.answersOverride ?? answers, { refresh: opts.refresh }),
+    mutationFn: (opts: {
+      refresh: boolean
+      force?: boolean
+      answersOverride?: { requirement: string; text: string }[]
+    }) =>
+      cvApi.weave.run(token, jobId, opts.answersOverride ?? answers, {
+        refresh: opts.refresh,
+        force: opts.force,
+        selectedRoles: showcaseScope.selectedRoles,
+        selectedProjects: showcaseScope.selectedProjects,
+        includeSummary: showcaseScope.includeSummary,
+        includeSkillsLine: showcaseScope.includeSkillsLine,
+      }),
     onMutate: () => { setError(null); setJdOpen(false); setAct("loom") },
     onSuccess: res => {
+      weaveStarted.current = false
       if (res.new_coin_balance != null && !res.cached) {
         applyXpChange({ newBalance: res.new_coin_balance, action: "cv_weave" })
       }
       setProposal(res.proposal)
       setStale(res.stale)
+      setForcePicker(false)
+      seeded.current = true
       landing.reset()
       setAct("review")
     },
     onError: (e: Error) => {
       setAct("loom")
-      // A timeout is not a failure: the server may still be weaving, and a
-      // Retry then would pay for a second run. Read the cache instead.
       if (runOutcomeUnseen(e)) startWait()
       else setError(e.message)
     },
@@ -174,66 +215,48 @@ export function TailorWeave({
       cvApi.weave.answer(token, { requirement: body.requirement, answer: body.answer, jobId, final: body.final }),
   })
 
-  const weaveMutate = runWeave.mutate
-  const weaving = runWeave.isPending
-
   useEffect(() => {
-    if (currentProposal || act === "review") return
-    // A run for this job is already working (a reload, a second tab).
+    if (act === "review") return
     if (weavingNow) {
       if (!weaveStarted.current) {
         weaveStarted.current = true
         startWait()
+        setAct("loom")
       }
       return
     }
     if (coverageFailed) {
       setError("Could not read this job. Retry from here.")
-      return
+      setAct("loom")
     }
-    if (!coverageSettled || !existing.isFetched) return
-    if (!staleDraft) {
-      if (interview.isError) {
-        const msg = interview.error instanceof Error ? interview.error.message : "Could not read this job."
-        setError(msg)
-        return
-      }
-      if (!interview.isSuccess) return
-    }
-    // "Tailor CV now" already left the interview; do not put it back on screen.
-    if (weaveStarted.current || weaving) return
-    // A run charges, so it starts here only after a priced press (openingRun).
-    const next = openingRun({
-      questions: staleDraft ? 0 : interview.data?.questions.length ?? 0,
-      staleDraft,
-      pricedPress,
-    })
-    if (next === "start") {
-      setAct("start")
-      return
-    }
-    if (next === "interview") {
-      setAct("interview")
-      return
-    }
-    weaveStarted.current = true
-    weaveMutate({ refresh: next === "refresh" })
-  }, [
-    coverageSettled, coverageFailed, currentProposal, staleDraft, weavingNow,
-    existing.isFetched, interview.isSuccess, interview.isError, interview.data,
-    interview.error, act, weaving, weaveMutate, startWait, pricedPress,
-  ])
-
+  }, [weavingNow, coverageFailed, act, startWait])
 
   const loomLines = useMemo(() => {
-    const uniqueRoles = Array.from(new Set(loomRoles.map(r => r.trim()).filter(Boolean)))
+    const chosen = loomRolesFromShowcase(showcaseItems)
+    const fallback = (loomRoles ?? []).map(r => r.trim()).filter(Boolean)
+    const uniqueRoles = Array.from(new Set(chosen.length > 0 ? chosen : fallback))
     return [
       "Reading the job's language",
       "Matching your banked stories",
-      ...uniqueRoles.slice(0, 4).map(r => `Weaving ${r}`),
+      ...uniqueRoles.slice(0, 6).map(r => `Weaving ${r}`),
       "Checking every number survives",
     ]
-  }, [loomRoles])
+  }, [showcaseItems, loomRoles])
+
+  function handleToggleShowcase(item: ShowcaseItem) {
+    onSetItemsHidden(item.itemIds, item.selected)
+  }
+
+  function openQuestionsFromStart() {
+    if (questions.length === 0) {
+      pressStart()
+      return
+    }
+    setProbe(null)
+    setJdOpen(false)
+    setQIdx(0)
+    setAct("interview")
+  }
 
   /** Tailor with the answers banked so far — saving any checked picks or draft
    *  on the current question first so jumping straight to tailoring never drops work. */
@@ -251,14 +274,22 @@ export function TailorWeave({
     }
     weaveStarted.current = true
     setAct("loom")
-    runWeave.mutate({ refresh: stale, answersOverride: nextAnswers })
+    runWeave.mutate({
+      refresh: staleDraft || stale || alreadyTailored,
+      force: alreadyTailored,
+      answersOverride: nextAnswers,
+    })
   }
 
-  /** The start act's one button: the person pressed the price. */
+  /** Step 1 direct weave button (Skip & Tailor CV now / Tailor CV now / Re-tailor selected). */
   function pressStart() {
     if (weaveStarted.current || runWeave.isPending) return
     weaveStarted.current = true
-    runWeave.mutate({ refresh: staleDraft || stale })
+    setAct("loom")
+    runWeave.mutate({
+      refresh: staleDraft || stale || alreadyTailored,
+      force: alreadyTailored,
+    })
   }
 
   function advanceInterview(nextAnswers?: { requirement: string; text: string }[]) {
@@ -269,9 +300,12 @@ export function TailorWeave({
   }
 
   function goBackInterview() {
-    if (qIdx <= 0) return
     setProbe(null)
     setJdOpen(false)
+    if (qIdx <= 0) {
+      setAct("start")
+      return
+    }
     setQIdx(i => i - 1)
   }
 
@@ -295,22 +329,25 @@ export function TailorWeave({
   function retryLoom() {
     setError(null)
     weaveStarted.current = false
-    if (coverageFailed) onRetryCoverage?.()
-    else if (interview.isError) void interview.refetch()
-    else runWeave.mutate({ refresh: staleDraft || stale })
+    if (coverageFailed) {
+      setAct("start")
+      onRetryCoverage?.()
+    } else if (interview.isError) {
+      setAct("start")
+      void interview.refetch()
+    } else {
+      runWeave.mutate({
+        refresh: staleDraft || stale || alreadyTailored,
+        force: alreadyTailored,
+      })
+    }
   }
 
   const q = questions[qIdx]
   const actions = interviewActions(qIdx, questions.length)
   const headerSub = [company, jobTitle].filter(Boolean).join(" · ")
-  // Show the calm preparing card while reading coverage/interview — reserve
-  // WeaveLoom strictly for when Mentor is actually rewriting roles.
   const weavingActive = runWeave.isPending || wait.waiting || weavingNow || weaveStarted.current
 
-  // To <body>: the app shell's <main> is its own stacking context (z-index 2),
-  // so inside it the phone's top bar and bottom nav painted over the overlay —
-  // the close button under the score chip, Take all under the nav (U4, 375px).
-  // Mounted only on a click or an auto-open, never during server render.
   return createPortal(
     <div className="tw-backdrop" role="dialog" aria-modal="true" aria-label="Tailor with Mentor" onClick={onClose}>
       <div className="tw-modal" data-act={act} onClick={e => e.stopPropagation()}>
@@ -339,7 +376,9 @@ export function TailorWeave({
                   <div className="cvb-gs-error-card" role="alert">
                     <p className="cvb-gs-error-msg">{error}</p>
                     <div className="cvb-gs-error-actions">
-                      <Button variant="neutral" size="sm" onClick={onClose}>Close</Button>
+                      <Button variant="neutral" size="sm" onClick={() => { setError(null); setAct("start") }}>
+                        Back to sections
+                      </Button>
                       <Button size="sm" onClick={retryLoom}>Retry</Button>
                     </div>
                   </div>
@@ -372,11 +411,13 @@ export function TailorWeave({
                 question={q}
                 index={qIdx}
                 total={questions.length}
+                selectedSectionCount={selectedSectionCount}
                 banking={bankAnswer.isPending}
                 skipLabel={actions.skipLabel}
                 weaveNowLabel={actions.weaveNowLabel ?? undefined}
                 onWeaveNow={actions.weaveNowLabel ? currentText => startWeave(currentText) : undefined}
-                onBack={qIdx > 0 ? goBackInterview : undefined}
+                onBack={goBackInterview}
+                backLabel={qIdx === 0 ? "Back to sections" : "Back"}
                 hasFullJd={Boolean(jdText.trim())}
                 onOpenJd={() => setJdOpen(true)}
                 initialState={draftsByIdx[qIdx]}
@@ -389,16 +430,19 @@ export function TailorWeave({
           )}
 
           {act === "start" && (
-            <div className="tw-start">
-              <span className="tw-start-k">Mentor will tailor these roles for {company || "this role"}</span>
-              <ul className="tw-start-roles">
-                {Array.from(new Set(loomRoles)).slice(0, 4).map(role => <li key={role}>{role}</li>)}
-              </ul>
-              <div className="tw-start-actions">
-                <Button variant="neutral" size="sm" onClick={onClose}>Cancel</Button>
-                <Button size="sm" onClick={pressStart}>{startLabel()}</Button>
-              </div>
-            </div>
+            <WeaveShowcasePicker
+              company={company}
+              items={showcaseItems}
+              fit={showcaseFit}
+              questionCount={questions.length}
+              interviewLoading={!coverageSettled || interview.isFetching}
+              alreadyTailored={alreadyTailored}
+              weaving={runWeave.isPending}
+              onToggleItem={handleToggleShowcase}
+              onNextQuestions={openQuestionsFromStart}
+              onTailorNow={pressStart}
+              onClose={onClose}
+            />
           )}
 
           {act === "review" && proposal && (
@@ -406,11 +450,20 @@ export function TailorWeave({
               steps={steps}
               idx={landing.idx}
               originals={landing.originals}
+              editedByRole={landing.editedByRole}
+              keptDroppedByRole={landing.keptDroppedByRole}
+              editedSummary={landing.editedSummary}
+              editedSkillsLine={landing.editedSkillsLine}
               currentSummary={currentSummary}
               currentSkillsLine={currentSkillsLine}
               error={error ?? landing.error}
               saving={landing.saving}
               onToggleOriginal={landing.toggleOriginal}
+              onEditBullet={landing.editBullet}
+              onToggleKeepDropped={landing.toggleKeepDropped}
+              onEditSummary={landing.setEditedSummary}
+              onEditSkillsLine={landing.setEditedSkillsLine}
+              onEditSections={() => { setForcePicker(true); setAct("start") }}
               onDecide={landing.decide}
               onTakeAll={landing.takeAll}
               onBack={landing.undoLast}

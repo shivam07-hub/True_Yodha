@@ -30,17 +30,18 @@ export function interviewActions(index: number, total: number): InterviewActions
 export type OpeningRun = "interview" | "run" | "refresh" | "start"
 
 /**
- * A weave run can open the job's pass, so the overlay starts one by itself
- * only when the person pressed for it: the header's "Tailor with Mentor"
- * (Shivam, 2026-11-17). An auto-open, a `?mentor=1` link or the hand-over from
- * an empty gap deck lands on "start": one button to press. Questions are asked
- * either way.
+ * Every fresh or re-coordinated Tailor session opens on Step 1 ("start" —
+ * Showcase Picker) so the user sees all CV subsections and chooses what goes on
+ * this CV before Mentor asks gaps or weaves. Nothing charges until the user
+ * presses to weave from Step 1 or Step 2.
  */
 export function openingRun(opts: {
   questions: number
   staleDraft: boolean
   pricedPress: boolean
+  showcaseConfirmed?: boolean
 }): OpeningRun {
+  if (!opts.showcaseConfirmed) return "start"
   if (opts.staleDraft) return opts.pricedPress ? "refresh" : "start"
   if (opts.questions > 0) return "interview"
   return opts.pricedPress ? "run" : "start"

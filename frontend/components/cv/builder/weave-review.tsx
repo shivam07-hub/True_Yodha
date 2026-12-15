@@ -22,18 +22,46 @@ import { WeaveExtrasCard } from "./weave-extras-card"
 import { WeaveRoleCard } from "./weave-role-card"
 
 export function WeaveReview({
-  steps, idx, originals, currentSummary, currentSkillsLine,
-  error, saving, onToggleOriginal, onDecide, onTakeAll, onBack, onDone,
+  steps,
+  idx,
+  originals,
+  currentSummary,
+  currentSkillsLine,
+  editedByRole = {},
+  keptDroppedByRole = {},
+  editedSummary = null,
+  editedSkillsLine = null,
+  error,
+  saving,
+  onToggleOriginal,
+  onEditBullet,
+  onToggleKeepDropped,
+  onEditSummary,
+  onEditSkillsLine,
+  onEditSections,
+  onDecide,
+  onTakeAll,
+  onBack,
+  onDone,
 }: {
   steps: WeaveStep[]
   idx: number
   originals: Set<number>
   currentSummary: string
   currentSkillsLine: string
+  editedByRole?: Record<number, Record<number, string>>
+  keptDroppedByRole?: Record<number, number[]>
+  editedSummary?: string | null
+  editedSkillsLine?: string | null
   error: string | null
   /** A landing is still being written. */
   saving: boolean
   onToggleOriginal: (i: number) => void
+  onEditBullet?: (roleIndex: number, bulletIndex: number, text: string | null) => void
+  onToggleKeepDropped?: (roleIndex: number, droppedIndex: number) => void
+  onEditSummary?: (text: string | null) => void
+  onEditSkillsLine?: (text: string | null) => void
+  onEditSections?: () => void
   onDecide: (action: "take" | "keep") => void
   onTakeAll: () => void
   onBack: () => void
@@ -72,15 +100,22 @@ export function WeaveReview({
 
   return (
     <div className="tw-review">
-      <div className="tw-review-strip" aria-label="Steps">
-        {steps.map((s, i) => (
-          <span
-            key={s.kind === "extras" ? "extras" : s.role.role_index}
-            className="tw-review-dot"
-            data-state={i < idx ? "done" : i === idx ? "now" : "todo"}
-          />
-        ))}
-        <span className="tw-review-count">{idx + 1} / {steps.length}</span>
+      <div className="tw-review-head">
+        <div className="tw-review-strip" aria-label="Steps">
+          {steps.map((s, i) => (
+            <span
+              key={s.kind === "extras" ? "extras" : s.role.role_index}
+              className="tw-review-dot"
+              data-state={i < idx ? "done" : i === idx ? "now" : "todo"}
+            />
+          ))}
+          <span className="tw-review-count">{idx + 1} / {steps.length}</span>
+        </div>
+        {onEditSections && (
+          <Button variant="outline" size="sm" onClick={onEditSections}>
+            Edit sections
+          </Button>
+        )}
       </div>
 
       {step.kind === "extras" ? (
@@ -89,12 +124,20 @@ export function WeaveReview({
           skillsLine={step.skillsLine}
           currentSummary={currentSummary}
           currentSkillsLine={currentSkillsLine}
+          editedSummary={editedSummary}
+          editedSkillsLine={editedSkillsLine}
+          onEditSummary={onEditSummary}
+          onEditSkillsLine={onEditSkillsLine}
         />
       ) : (
         <WeaveRoleCard
           role={step.role}
           originalIndexes={originals}
           onToggleOriginal={onToggleOriginal}
+          editedBullets={editedByRole[step.role.role_index]}
+          keptDropped={keptDroppedByRole[step.role.role_index]}
+          onEditBullet={onEditBullet ? (bi, txt) => onEditBullet(step.role.role_index, bi, txt) : undefined}
+          onToggleKeepDropped={onToggleKeepDropped ? di => onToggleKeepDropped(step.role.role_index, di) : undefined}
         />
       )}
 

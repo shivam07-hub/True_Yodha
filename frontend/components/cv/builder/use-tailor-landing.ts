@@ -66,6 +66,9 @@ export function useTailorLanding(opts: {
   // The overlay was opened by a press on a control that showed the price.
   // Only then may it start a charged weave by itself (openingRun).
   const [pricedPress, setPricedPress] = useState(false)
+  // Re-opened after tailoring settled so the user can toggle active CV sections
+  // for free or explicitly re-tailor their selection (D6).
+  const [recoordinate, setRecoordinate] = useState(false)
   const mentorOpened = useRef(false)
   // A room's door names the gaps session directly; it opens once, before any
   // Mentor auto-open could pick another overlay. Not before the coverage is in:
@@ -80,6 +83,7 @@ export function useTailorLanding(opts: {
     mentorOpened.current = true
     setFocusGap(gapsFocus)
     setPricedPress(false)
+    setRecoordinate(false)
     setOverlay("gaps")
   }, [gapsFocus, scoreKnown])
   useEffect(() => {
@@ -93,31 +97,37 @@ export function useTailorLanding(opts: {
     if (auto) markAuto(opts.jobId)
     setFocusGap(null)
     setPricedPress(false)
-    const next = overlayFor(step)
+    setRecoordinate(false)
+    const next = opts.mentorRequested ? "weave" : overlayFor(step)
     if (next) emitLoopStep(opts.token, "mentor_opened", opts.jobId, auto ? "auto" : "link")
     setOverlay(next)
   }, [opts.mentorRequested, ready, gapsFocus, step, facts, opts.token, opts.jobId])
 
   const weaveOpens = weaveGet.isSuccess && !(facts.proposal === "current" && facts.acceptComplete)
-  const showLead = !(ready && step === "paper")
+  const tailored = Boolean(weaveGet.isSuccess && facts.proposal === "current" && facts.acceptComplete)
+  // Keep the header Tailor control always visible (D6): before tailoring it
+  // launches Step 1 Showcase Picker; once tailored it re-opens the picker so
+  // users can toggle sections on/off for free or re-tailor.
+  const showLead = true
   const leadCharges = ready && willCharge(step)
 
   return {
     overlay,
     focusGap,
     pricedPress,
+    recoordinate,
+    tailored,
     showLead,
     onHeader: () => {
-      const next = overlayFor(weaveGet.isSuccess ? step : "proof")
       setFocusGap(null)
-      setPricedPress(leadCharges)
-      if (next) {
-        emitLoopStep(opts.token, "mentor_opened", opts.jobId, "cv_header")
-        setOverlay(next)
-      }
+      setPricedPress(leadCharges || !tailored)
+      setRecoordinate(tailored)
+      emitLoopStep(opts.token, "mentor_opened", opts.jobId, "cv_header")
+      setOverlay("weave")
     },
     openGapsMap: (requirement?: string) => {
       setFocusGap(requirement ?? null)
+      setRecoordinate(false)
       setOverlay("gaps")
     },
     // An empty first deck has nothing to accept. Open the weave offer.
@@ -128,11 +138,13 @@ export function useTailorLanding(opts: {
     openWeave: weaveOpens ? () => {
       setFocusGap(null)
       setPricedPress(false)
+      setRecoordinate(false)
       setOverlay("weave")
     } : undefined,
     close: () => {
       setOverlay(null)
       setFocusGap(null)
+      setRecoordinate(false)
     },
     refresh: () => { void weaveGet.refetch() },
   }

@@ -1485,6 +1485,8 @@ export interface WeaveBullet {
 }
 export interface WeaveRole {
   role_index: number
+  section?: "experience" | "projects"
+  section_index?: number | null
   role: string
   company: string
   changed: boolean
@@ -1499,6 +1501,7 @@ export interface WeaveRole {
 }
 export interface WeaveProposal {
   fingerprint: string
+  scope_key?: string
   summary: string | null
   skills_line: string | null
   roles: WeaveRole[]
@@ -2028,11 +2031,32 @@ export const cv = {
     /** The socket gives up at 60s; the run can take longer and charges on
      *  delivery. A timeout is read off `get` (`lib/cv/weave-wait.ts`), never
      *  retried — the server refuses a second run while one works. */
-    run: (token: string, jobId: string, answers: { requirement: string; text: string }[], opts?: { refresh?: boolean }) =>
+    run: (
+      token: string,
+      jobId: string,
+      answers: { requirement: string; text: string }[],
+      opts?: {
+        refresh?: boolean
+        force?: boolean
+        selectedRoles?: number[]
+        selectedProjects?: number[]
+        includeSummary?: boolean
+        includeSkillsLine?: boolean
+      },
+    ) =>
       request<WeaveRunResponse>("/cv/weave", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ job_id: jobId, answers, refresh: opts?.refresh ?? false }),
+        body: JSON.stringify({
+          job_id: jobId,
+          answers,
+          refresh: opts?.refresh ?? false,
+          force: opts?.force ?? false,
+          ...(opts?.selectedRoles !== undefined ? { selected_roles: opts.selectedRoles } : {}),
+          ...(opts?.selectedProjects !== undefined ? { selected_projects: opts.selectedProjects } : {}),
+          ...(opts?.includeSummary !== undefined ? { include_summary: opts.includeSummary } : {}),
+          ...(opts?.includeSkillsLine !== undefined ? { include_skills_line: opts.includeSkillsLine } : {}),
+        }),
         timeoutMs: LLM_REQUEST_TIMEOUT_MS,
       }),
     get: (token: string, jobId: string) =>
@@ -2046,10 +2070,20 @@ export const cv = {
       opts?: {
         acceptSummary?: boolean
         acceptSkillsLine?: boolean
+        editedSummary?: string | null
+        editedSkillsLine?: string | null
         decidedRoles?: number[]
         roleIndex?: number | null
         action?: "take" | "keep" | "undo" | "extras"
         originalPointers?: number[]
+        editedBullets?: Record<number, string>
+        keptDropped?: number[]
+        roleOverrides?: Record<number, {
+          original_indexes?: number[]
+          edited_bullets?: Record<number, string>
+          kept_dropped?: number[]
+        }>
+        hiddenItems?: string[]
       },
     ) =>
       request<{ version_id: number }>("/cv/weave/apply", {
@@ -2061,9 +2095,15 @@ export const cv = {
           // Default FALSE: the CV-wide lines land only on their own card's yes.
           accept_summary: opts?.acceptSummary ?? false,
           accept_skills_line: opts?.acceptSkillsLine ?? false,
+          edited_summary: opts?.editedSummary ?? null,
+          edited_skills_line: opts?.editedSkillsLine ?? null,
           role_index: opts?.roleIndex ?? null,
           action: opts?.action ?? null,
           original_pointers: opts?.originalPointers ?? [],
+          edited_bullets: opts?.editedBullets ?? {},
+          kept_dropped: opts?.keptDropped ?? [],
+          ...(opts?.roleOverrides ? { role_overrides: opts.roleOverrides } : {}),
+          ...(opts?.hiddenItems !== undefined ? { hidden_items: opts.hiddenItems } : {}),
         }),
       }),
   },

@@ -131,25 +131,116 @@
   background: linear-gradient(to top, var(--tm-bg) 78%, transparent);
 }
 
-/* ── act: start ────────────────────────────────────────────────────────── */
-/* An opening nobody priced lands here: what Mentor rewrites, and one button
-   to start. Nothing charges until it is pressed. */
-.tw-modal[data-act="start"] .tw-stage { display: flex; flex-direction: column; }
-.tw-start { display: flex; flex-direction: column; gap: 14px; flex: 1; }
+/* ── act: start (Step 1 · Showcase Picker) ─────────────────────────────── */
+.tw-modal[data-act="start"] .tw-stage { padding-bottom: 0; }
+.tw-start { display: flex; flex-direction: column; gap: 14px; min-height: 100%; }
+.tw-start-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.tw-start-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
 .tw-start-k {
   font-size: var(--tm-fs-body); font-weight: 600;
+  color: var(--tm-text);
+}
+.tw-start-hint {
+  margin: 0;
+  font-size: var(--tm-fs-caption);
+  color: var(--tm-text-muted);
+  line-height: 1.45;
+}
+.tw-fit-pill {
+  flex: none;
+  display: inline-flex; align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--tm-radius-pill);
+  font-size: var(--tm-fs-caption); font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--tm-success-wash);
+  color: var(--tm-success-text);
+}
+.tw-fit-pill[data-fits="false"] {
+  background: var(--tm-warning-wash);
+  color: var(--tm-warning-text);
+}
+.tw-guard-note {
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: var(--tm-button-radius);
+  background: var(--tm-warning-wash);
+  color: var(--tm-warning-text);
+  font-size: var(--tm-fs-caption);
+  font-weight: 600;
+}
+.tw-sec-group { display: flex; flex-direction: column; gap: 6px; }
+.tw-sec-label {
+  font-size: var(--tm-fs-caption);
+  font-weight: 600;
   color: var(--tm-text-muted);
 }
-.tw-start-roles { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-.tw-start-roles li {
-  font-size: var(--tm-fs-body); font-weight: 600; color: var(--tm-text); line-height: 1.4;
-  padding: 10px 12px; border-radius: var(--tm-radius-lg);
-  background: var(--tm-surface); border: 1px solid var(--tm-border-soft);
+.tw-pick-list { display: flex; flex-direction: column; gap: 7px; }
+.tw-pick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.tw-pick-btn {
+  width: 100%;
+  height: auto;
+  min-height: 42px;
+  padding: 10px 12px;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  white-space: normal;
+  text-align: left;
+}
+.tw-pick-left {
+  display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;
+}
+.tw-pick-check {
+  flex: none;
+  width: 18px; height: 18px;
+  display: grid; place-items: center;
+  border-radius: 5px;
+  border: 1.5px solid var(--tm-border);
+  background: var(--tm-bg);
+  font-size: var(--tm-fs-caption);
+  line-height: 1;
+}
+.tw-pick-btn[data-picked="true"] .tw-pick-check {
+  border-color: currentColor;
+  background: transparent;
+  color: inherit;
+}
+.tw-pick-copy {
+  display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1;
+}
+.tw-pick-title {
+  font-size: var(--tm-fs-body);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.tw-pick-sub {
+  font-size: var(--tm-fs-caption);
+  font-weight: 500;
+  opacity: 0.84;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.tw-pick-tag {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: var(--tm-radius-pill);
+  font-size: var(--tm-fs-caption);
+  font-weight: 600;
+  background: var(--tm-surface-2);
+  color: var(--tm-text-muted);
+}
+.tw-pick-btn[data-picked="true"] .tw-pick-tag {
+  background: var(--tm-overlay-soft);
+  color: inherit;
 }
 .tw-start-actions {
-  display: flex; justify-content: flex-end; gap: 8px;
-  position: sticky; bottom: 0; padding: 12px 0 2px;
-  background: linear-gradient(to top, var(--tm-bg) 78%, transparent);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  position: sticky; bottom: 0; z-index: 2; padding: 12px 0 16px; margin-top: auto;
+  border-top: 1px solid var(--tm-border-soft);
+  background: var(--tm-bg);
 }
 
 /* ── act: loom (the signature) ─────────────────────────────────────────── */
@@ -159,6 +250,7 @@
 
 /* ── act: review (per-role accept) ─────────────────────────────────────── */
 .tw-review { display: flex; flex-direction: column; gap: 16px; }
+.tw-review-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .tw-review-strip { display: flex; align-items: center; gap: 6px; }
 .tw-review-dot {
   width: 8px; height: 8px; border-radius: var(--tm-button-radius); background: var(--tm-border-soft);
@@ -203,18 +295,35 @@ button.tw-prov-chip:hover { color: var(--tm-text); border-color: var(--tm-int-bo
 
 .tw-dropped { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--tm-border-faint); }
 .tw-dropped-label {
-  font-family: var(--tm-font-mono); font-size: var(--tm-fs-caption); letter-spacing: 0.06em;
-  text-transform: uppercase; color: var(--tm-text-faint);
+  font-size: var(--tm-fs-caption); font-weight: 600; color: var(--tm-text-muted);
 }
-.tw-dropped ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.tw-dropped li { font-size: var(--tm-fs-caption); line-height: 1.5; color: var(--tm-text-faint); text-decoration: line-through; text-decoration-color: var(--tm-border); }
+.tw-dropped ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tw-dropped-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.tw-dropped-text {
+  font-size: var(--tm-fs-caption); line-height: 1.5; color: var(--tm-text-muted);
+  text-decoration: line-through; text-decoration-color: var(--tm-border);
+}
+.tw-dropped-row[data-kept="true"] .tw-dropped-text {
+  color: var(--tm-text);
+  text-decoration: none;
+}
+.tw-keep-dropped { height: 28px; padding: 0 10px; }
+.tw-edit-chip { height: 24px; padding: 0 8px; font-size: var(--tm-fs-caption); }
+.tw-inline-edit-wrap { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+.tw-inline-textarea { min-height: 64px; }
+.tw-inline-edit-actions { display: flex; justify-content: flex-end; gap: 6px; }
 
 /* The CV-wide lines: their own card, so a summary is never landed unseen. */
 .tw-extra { margin-bottom: 14px; }
 .tw-extra:last-of-type { margin-bottom: 0; }
+.tw-extra-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px;
+}
 .tw-extra-label {
   display: block; font-size: var(--tm-fs-caption); font-weight: 600;
-  color: var(--tm-text-muted); margin-bottom: 5px;
+  color: var(--tm-text-muted);
 }
 
 .tw-settled-sub { margin: 6px 0 0; font-size: var(--tm-fs-caption); color: var(--tm-text-muted); }
@@ -277,6 +386,8 @@ button.tw-prov-chip:hover { color: var(--tm-text); border-color: var(--tm-int-bo
   .tw-backdrop { padding: 0; }
   .tw-modal, .tw-modal[data-act="review"] { width: 100%; height: 100%; max-height: none; border-radius: 0; border: none; }
   .tw-stage { padding: 14px 16px 20px; }
+  .tw-pick-grid { grid-template-columns: 1fr; }
+  .tw-dropped-row { flex-direction: column; align-items: flex-start; }
   .tw-review-actions { position: sticky; bottom: 0; padding: 10px 0;
     background: linear-gradient(to top, var(--tm-bg) 78%, transparent); }
 }

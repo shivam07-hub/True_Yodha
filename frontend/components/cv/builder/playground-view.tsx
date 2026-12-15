@@ -43,6 +43,7 @@ import { printCvPage } from "@/lib/cv/print-cv"
 import { masterFilename } from "@/lib/cv/download-master"
 import { addBulletToRole, replaceLineText, roleRefAt } from "@/lib/cv/line-edit"
 import { DEFAULT_TEMPLATE, isCVTemplate, type CVTemplate } from "@/lib/cv/templates"
+import { buildShowcaseItems } from "@/lib/cv/weave-showcase"
 import { hasCvContent, latestBaseline } from "@/lib/cv/durable-answer"
 import { usePlaygroundModel } from "./use-playground-model"
 import { useTailorLanding } from "./use-tailor-landing"
@@ -339,7 +340,11 @@ export function PlaygroundView({
       ? false
       : !allVersions.some(v => v.job_id === jobId)
 
-  const leadDone = gapCount === 0 || sessionSurfaced > 0
+  const activeSectionCount = useMemo(
+    () => buildShowcaseItems(cv, hiddenItems).filter(i => i.selected).length,
+    [cv, hiddenItems],
+  )
+  const leadDone = tailor.tailored || gapCount === 0 || sessionSurfaced > 0
   const sheetDownloaded = downloadedSheet === sheetKey
 
   const header = (
@@ -351,7 +356,7 @@ export function PlaygroundView({
         proof={m.proof}
         delta={provedGain}
         canApply
-        leadLabel={tailor.showLead ? (leadDone ? "✓ Tailored" : "Tailor with Mentor") : undefined}
+        leadLabel={tailor.showLead ? (leadDone ? `✓ Tailored · ${activeSectionCount} ${activeSectionCount === 1 ? "section" : "sections"}` : "Tailor with Mentor") : undefined}
         leadDone={leadDone}
         onLead={tailor.showLead ? tailor.onHeader : undefined}
         primaryLabel={pdfBusy ? "Preparing…" : sheetDownloaded ? "✓ Downloaded" : "Download CV"}
@@ -535,10 +540,13 @@ export function PlaygroundView({
           company={m.company}
           jobTitle={m.jobTitle}
           jdText={m.jdText}
+          cv={cv}
+          hiddenItems={hiddenItems}
+          onSetItemsHidden={playground.setItemsHidden}
           loomRoles={cv.experience.map(e => e.company || e.role).filter(Boolean)}
           coverageSettled={coverageQuery.isSuccess}
           coverageFailed={coverageQuery.isError}
-          pricedPress={tailor.pricedPress}
+          recoordinate={tailor.recoordinate}
           currentSummary={cv.summary ?? ""}
           currentSkillsLine={cv.skills_line ?? ""}
           onRetryCoverage={() => void coverageQuery.refetch()}

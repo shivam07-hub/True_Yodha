@@ -94,11 +94,18 @@ def _vec(raw: Any) -> list[float] | None:
 
 
 def cv_bullet_rows(cv_structured: dict | None) -> list[tuple[str, str]]:
-    """(bullet, host-role label) for every experience bullet on the CV."""
+    """(bullet, host-role/project label) for every experience and project bullet on the CV."""
     rows: list[tuple[str, str]] = []
     for block in (cv_structured or {}).get("experience") or []:
         label = " · ".join(p for p in (block.get("role"), block.get("company")) if p)
         for b in block.get("bullets") or []:
+            text = str(b or "").strip()
+            if text:
+                rows.append((text, label))
+    for proj in (cv_structured or {}).get("projects") or []:
+        name = str(proj.get("name") or "").strip()
+        label = f"Project · {name}" if name else "Project"
+        for b in proj.get("bullets") or []:
             text = str(b or "").strip()
             if text:
                 rows.append((text, label))

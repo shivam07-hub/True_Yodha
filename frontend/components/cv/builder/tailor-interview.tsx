@@ -36,6 +36,8 @@ interface TailorInterviewProps {
   onSubmit: (text: string, final: boolean) => void
   onSkip: () => void
   onBack?: () => void
+  backLabel?: string
+  selectedSectionCount?: number
   /** Jump straight to tailoring — receives the current question's composed text
    *  so checked picks or typed words are never discarded. */
   onWeaveNow?: (currentText?: string) => void
@@ -49,6 +51,7 @@ interface TailorInterviewProps {
 
 export function TailorInterview({
   question: q, index, total, banking, skipLabel, onSubmit, onSkip, onBack,
+  backLabel = "Back", selectedSectionCount,
   onWeaveNow, weaveNowLabel, hasFullJd = false, onOpenJd,
   initialState, onStateChange, probe,
 }: TailorInterviewProps) {
@@ -93,7 +96,10 @@ export function TailorInterview({
     <div className="tw-int">
       <div className="tw-int-progress">
         <div className="tw-int-progress-head">
-          <span className="tw-int-count">Question {index + 1} of {total}</span>
+          <span className="tw-int-count">
+            Question {index + 1} of {total}
+            {selectedSectionCount != null ? ` · ${selectedSectionCount} CV ${selectedSectionCount === 1 ? "section" : "sections"} selected` : ""}
+          </span>
           {onWeaveNow && weaveNowLabel && (
             <Button
               variant="outline"
@@ -180,7 +186,7 @@ export function TailorInterview({
       <div className="tw-int-actions">
         {onBack && (
           <Button variant="neutral" size="sm" className="cvb-gs-back-btn" onClick={onBack}>
-            <Icon name="chevron-left" size={13} /> Back
+            <Icon name="chevron-left" size={13} /> {backLabel}
           </Button>
         )}
         <div className="cvb-gs-actions-right">

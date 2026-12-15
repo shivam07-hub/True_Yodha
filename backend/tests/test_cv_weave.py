@@ -506,13 +506,15 @@ class _CVRepo:
     def job_document(self, _u, _j):
         return self.draft
 
-    def update_job_draft(self, version_id, _u, *, cv_structured, body_text, title=None):
+    def update_job_draft(self, version_id, _u, *, cv_structured, body_text, title=None, hidden_items=None, section_order=None):
         self.draft = {
             **(self.draft or {}),
             "id": version_id,
             "cv_structured": cv_structured,
             "body_text": body_text,
             "title": title,
+            **({"hidden_items": hidden_items} if hidden_items is not None else {}),
+            **({"section_order": section_order} if section_order is not None else {}),
         }
         return self.draft
 
@@ -1584,3 +1586,223 @@ def test_weave_prompt_instructs_jd_mirrored_candidate_pitch():
     assert "highest-leverage JD proof FIRST" in cv_weave._TASK
     assert "CARRY-THROUGH (unbreakable)" in cv_weave._TASK
     assert "ACCOUNTING (unbreakable)" in cv_weave._TASK
+
+
+def test_weave_includes_selected_projects_and_skips_deselected_subsections():
+    """Selected projects are woven with full honesty guards alongside selected
+    experience roles, while deselected roles/projects/summary stay untouched."""
+    cv_with_projects = {
+        **json.loads(json.dumps(CV)),
+        "projects": [
+            {"name": "Campus Bot", "dates": "2020", "bullets": ["Built a Slack bot for 20 students."]},
+            {"name": "Enterprise AI GTM Engine", "dates": "2024", "bullets": [
+                "Designed outbound AI sales playbook generating 14 enterprise demos.",
+                "Tracked CRM notes weekly.",
+            ]},
+        ],
+    }
+    scope = cv_weave.WeaveScope(
+        selected_roles=(0,),
+        selected_projects=(1,),
+        include_summary=False,
+        include_skills_line=True,
+    )
+    captured_prompts: list[str] = []
+
+    class _Provider:
+        async def complete(self, messages, max_tokens=2400):
+            captured_prompts.append(messages[-1]["content"])
+            return json.dumps({
+                "summary": "Should be ignored because include_summary is False",
+                "skills_line": "GTM, Sales",
+                "roles": [
+                    {
+                        "role_index": 0,
+                        "why": "Leads with multi-cloud sales.",
+                        "bullets": [{
+                            "text": "Drove $500K in enterprise GCP, AWS, and Azure platform sales across Capgemini client discovery.",
+                            "from": [0, 1], "story_ids": [], "used_answer": False,
+                        }],
+                        "dropped": [],
+                    },
+                    {
+                        "role_index": 3,
+                        "why": "Highlights outbound AI sales pipeline.",
+                        "bullets": [{
+                            "text": "Built outbound AI GTM sales playbook generating 14 enterprise demos.",
+                            "from": [0], "story_ids": [], "used_answer": False,
+                        }],
+                        "dropped": [1],
+                    },
+                ],
+            })
+
+    proposal = _run(cv_weave.weave(
+        job_title="GTM Manager",
+        company="Meesho",
+        jd_text="Own enterprise AI GTM sales.",
+        coverage_items=_coverage(),
+        cv_structured=cv_with_projects,
+        stories=[],
+        answers=[],
+        scope=scope,
+        provider=_Provider(),
+    ))
+    assert proposal is not None
+    assert len(captured_prompts) == 1
+    assert "Capgemini" in captured_prompts[0]
+    assert "Enterprise AI GTM Engine" in captured_prompts[0]
+    assert "JLL" not in captured_prompts[0]
+    assert "Campus Bot" not in captured_prompts[0]
+    assert proposal["summary"] is None
+    assert proposal["skills_line"] == "GTM, Sales"
+
+    changed = [r for r in proposal["roles"] if r["changed"]]
+    assert [(r["role_index"], r["section"], r["section_index"]) for r in changed] == [
+        (0, "experience", 0),
+        (3, "projects", 1),
+    ]
+
+    composed = cv_weave.compose_weave(
+        cv_with_projects, proposal, {0, 3},
+        accept_summary=False, accept_skills_line=True,
+    )
+    assert composed["experience"][0]["bullets"] == [
+        "Drove $500K in enterprise GCP, AWS, and Azure platform sales across Capgemini client discovery."
+    ]
+    assert composed["experience"][1]["bullets"] == cv_with_projects["experience"][1]["bullets"]
+    assert composed["projects"][0]["bullets"] == ["Built a Slack bot for 20 students."]
+    assert composed["projects"][1]["bullets"] == [
+        "Built outbound AI GTM sales playbook generating 14 enterprise demos."
+    ]
+
+
+def test_land_role_supports_inline_edited_bullets_and_rescued_dropped_lines():
+    """Users can tweak a proposed bullet inline and rescue a 'Left out' line
+    right inside WeaveReview without losing provenance or undo."""
+    cv_with_projects = {
+        **json.loads(json.dumps(CV)),
+        "projects": [
+            {"name": "AI Playbook", "dates": "2024", "bullets": [
+                "Built outbound playbook for 14 accounts.",
+                "Maintained internal wiki.",
+            ]},
+        ],
+    }
+    parsed = {
+        "summary": None,
+        "skills_line": None,
+        "roles": [{
+            "role_index": 2,
+            "why": "Focuses on outbound accounts.",
+            "bullets": [{
+                "text": "Owned outbound AI playbook across 14 enterprise accounts.",
+                "from": [0], "story_ids": [], "used_answer": False,
+            }],
+            "dropped": [1],
+        }],
+    }
+    proposal = cv_weave.build_proposal(cv_with_projects, parsed, [], [], _coverage())
+    assert proposal is not None
+
+    landed = cv_weave.land_role(
+        cv_with_projects,
+        proposal,
+        2,
+        action="take",
+        master=cv_with_projects,
+        edited_bullets={0: "Spearheaded outbound AI GTM playbook across 14 enterprise accounts."},
+        kept_dropped=[0],
+    )
+    assert landed["projects"][0]["bullets"] == [
+        "Spearheaded outbound AI GTM playbook across 14 enterprise accounts.",
+        "Maintained internal wiki.",
+    ]
+
+    undone = cv_weave.land_role(
+        landed, proposal, 2, action="undo", master=cv_with_projects,
+    )
+    assert undone["projects"][0]["bullets"] == cv_with_projects["projects"][0]["bullets"]
+
+
+def test_router_scoped_weave_and_apply_persists_hidden_items_and_inline_edits(monkeypatch):
+    """HTTP contract: POST /cv/weave forwards showcase scope (re-running when
+    scope changes), and POST /cv/weave/apply persists hidden_items, inline
+    edited bullets, and rescued dropped lines on the job draft."""
+    from app.config import settings
+    from app.main import app
+    from app.routers.cv import weave as weave_router
+
+    monkeypatch.setattr(settings, "redis_url", "")
+    jobs_repo, cv_repo, charges = _JobsRepo(), _CVRepo(), []
+    _seed_coverage(jobs_repo)
+    client = _client(monkeypatch, jobs_repo, cv_repo, charges)
+    seen_scopes = []
+
+    async def _weave(**kwargs):
+        scope = kwargs.get("scope")
+        seen_scopes.append(scope)
+        role0 = {
+            **_REWORKED_ROLE,
+            "section": "experience",
+            "section_index": 0,
+            "dropped_lines": ["Connected with clients at Capgemini to understand their cloud service needs"],
+        }
+        prop = _reworked_proposal(roles=[role0], changed_roles=1)
+        prop["scope_key"] = cv_weave.scope_fingerprint(scope)
+        if scope and not scope.include_summary:
+            prop["summary"] = None
+        return prop
+
+    async def _material(_u, _reqs, cap=12):
+        return []
+
+    monkeypatch.setattr(weave_router.cv_weave, "weave", _weave)
+    monkeypatch.setattr(weave_router.cv_weave_interview, "gather_story_material", _material)
+    try:
+        r1 = client.post("/cv/weave", json={
+            "job_id": "j1",
+            "selected_roles": [0],
+            "selected_projects": [],
+            "include_summary": False,
+            "include_skills_line": True,
+        })
+        assert r1.status_code == 200, r1.text
+        assert r1.json()["proposal"]["summary"] is None
+        assert len(seen_scopes) == 1
+        assert seen_scopes[0] == cv_weave.WeaveScope(
+            selected_roles=(0,), selected_projects=(), include_summary=False, include_skills_line=True,
+        )
+
+        # Changing showcase scope invalidates the old scope_key and weaves fresh.
+        r2 = client.post("/cv/weave", json={
+            "job_id": "j1",
+            "selected_roles": [0, 1],
+            "selected_projects": [],
+            "include_summary": True,
+            "include_skills_line": True,
+        })
+        assert r2.status_code == 200, r2.text
+        assert r2.json()["cached"] is False
+        assert len(seen_scopes) == 2
+
+        apply_res = client.post("/cv/weave/apply", json={
+            "job_id": "j1",
+            "accepted_roles": [0],
+            "decided_roles": [0],
+            "role_index": 0,
+            "action": "take",
+            "edited_bullets": {"0": "Closed $500K in enterprise GCP, AWS, and Azure cloud deals."},
+            "kept_dropped": [0],
+            "hidden_items": ["exp_bullet:100:deadbeef"],
+        })
+        assert apply_res.status_code == 200, apply_res.text
+        saved = cv_repo.created[-1]
+        assert saved.hidden_items == ["exp_bullet:100:deadbeef"]
+        assert saved.cv_structured["experience"][0]["bullets"] == [
+            "Closed $500K in enterprise GCP, AWS, and Azure cloud deals.",
+            "Connected with clients at Capgemini to understand their cloud service needs",
+        ]
+    finally:
+        app.dependency_overrides.clear()
+

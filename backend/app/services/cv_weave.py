@@ -24,6 +24,7 @@ get_writer_provider() inside this module; no caller can lower the floor.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 import hashlib
 import json
 import logging
@@ -53,29 +54,106 @@ CACHE_PROMPT_KEY = DeepeningKey.CV_WEAVE
 
 # ── source shape ───────────────────────────────────────────────────────────────
 
+@dataclass(frozen=True)
+class WeaveScope:
+    """Which subsections of the CV the user chose to weave for this job.
+    `None` on `selected_roles` / `selected_projects` means all blocks in that section."""
+    selected_roles: tuple[int, ...] | None = None
+    selected_projects: tuple[int, ...] | None = None
+    include_summary: bool = True
+    include_skills_line: bool = True
+
+
+def scope_fingerprint(scope: WeaveScope | None) -> str:
+    """Empty string for the default all-sections weave so legacy caches hit;
+    deterministic hash whenever the user narrowed the showcase scope."""
+    if scope is None or (
+        scope.selected_roles is None
+        and scope.selected_projects is None
+        and scope.include_summary
+        and scope.include_skills_line
+    ):
+        return ""
+    payload = {
+        "roles": sorted(set(scope.selected_roles)) if scope.selected_roles is not None else None,
+        "projects": sorted(set(scope.selected_projects)) if scope.selected_projects is not None else None,
+        "summary": bool(scope.include_summary),
+        "skills": bool(scope.include_skills_line),
+    }
+    raw = json.dumps(payload, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:12]
+
+
 def experience_blocks(cv_structured: dict | None) -> list[dict[str, Any]]:
-    """The CV's experience roles with indexed bullets — the weave's unit of work
-    AND the per-role accept unit (L2)."""
+    """The CV's experience roles with indexed bullets — preserved for callers
+    that inspect experience specifically."""
     blocks: list[dict[str, Any]] = []
     for i, block in enumerate((cv_structured or {}).get("experience") or []):
         blocks.append({
             "index": i,
+            "section": "experience",
+            "section_index": i,
             "role": str(block.get("role") or ""),
             "company": str(block.get("company") or ""),
             "dates": str(block.get("dates") or ""),
             "bullets": [str(b or "").strip() for b in block.get("bullets") or [] if str(b or "").strip()],
+            "selected": True,
+        })
+    return blocks
+
+
+def weaveable_blocks(
+    cv_structured: dict | None,
+    scope: WeaveScope | None = None,
+) -> list[dict[str, Any]]:
+    """All bulleted blocks Mentor can weave — Experience roles first, followed
+    by Projects — indexed continuously so `role_index` stays a single int key."""
+    allowed_roles = set(scope.selected_roles) if (scope and scope.selected_roles is not None) else None
+    allowed_projects = set(scope.selected_projects) if (scope and scope.selected_projects is not None) else None
+    blocks: list[dict[str, Any]] = []
+    for i, block in enumerate((cv_structured or {}).get("experience") or []):
+        blocks.append({
+            "index": i,
+            "section": "experience",
+            "section_index": i,
+            "role": str(block.get("role") or ""),
+            "company": str(block.get("company") or ""),
+            "dates": str(block.get("dates") or ""),
+            "bullets": [str(b or "").strip() for b in block.get("bullets") or [] if str(b or "").strip()],
+            "selected": allowed_roles is None or i in allowed_roles,
+        })
+    offset = len(blocks)
+    for pi, proj in enumerate((cv_structured or {}).get("projects") or []):
+        blocks.append({
+            "index": offset + pi,
+            "section": "projects",
+            "section_index": pi,
+            "role": str(proj.get("name") or "Project"),
+            "company": "Project",
+            "dates": str(proj.get("dates") or ""),
+            "bullets": [str(b or "").strip() for b in proj.get("bullets") or [] if str(b or "").strip()],
+            "selected": allowed_projects is None or pi in allowed_projects,
         })
     return blocks
 
 
 def source_fingerprint(cv_structured: dict | None) -> str:
-    """Stable hash of the experience section a proposal was drafted from. Apply
+    """Stable hash of the weaveable paper a proposal was drafted from. Apply
     refuses on mismatch — a proposal must never land on a CV it wasn't written
     for (the master can change between weave and apply)."""
-    basis = [
+    basis: list[dict[str, Any]] = [
         {"role": b["role"], "company": b["company"], "bullets": b["bullets"]}
         for b in experience_blocks(cv_structured)
     ]
+    project_rows = [
+        {
+            "project": str(p.get("name") or ""),
+            "bullets": [str(b or "").strip() for b in (p.get("bullets") or []) if str(b or "").strip()],
+        }
+        for p in ((cv_structured or {}).get("projects") or [])
+    ]
+    if any(r["bullets"] for r in project_rows):
+        basis.extend(project_rows)
     raw = json.dumps(basis, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
 
@@ -141,7 +219,10 @@ def _requirements_digest(items: list[CoverageItem]) -> str:
 def _blocks_digest(blocks: list[dict[str, Any]]) -> str:
     parts = []
     for b in blocks:
-        head = f"ROLE {b['index']}: {b['role']} · {b['company']}"
+        if b.get("section") == "projects":
+            head = f"PROJECT {b['index']} (return as role_index={b['index']}): {b['role']}"
+        else:
+            head = f"ROLE {b['index']}: {b['role']} · {b['company']}"
         if b["dates"]:
             head += f" ({b['dates']})"
         lines = [head] + [f"  [{i}] {t}" for i, t in enumerate(b["bullets"])]
@@ -387,23 +468,29 @@ def restore_sole_proof(
     if not proofs:
         return
     blocks = [
-        {"index": i, "bullets": [str(text) for text in (block.get("bullets") or [])]}
-        for i, block in enumerate(source.get("experience") or [])
+        {"index": b["index"], "bullets": b["bullets"]}
+        for b in weaveable_blocks(source)
     ]
     sole = sole_proof_texts(blocks, proofs)
     if not sole:
         return
-    dest_blocks = dest.get("experience") or []
-    present = {str(text) for block in dest_blocks for text in (block.get("bullets") or [])}
-    for i, block in enumerate(source.get("experience") or []):
-        if i >= len(dest_blocks):
-            continue
-        bullets = dest_blocks[i].setdefault("bullets", [])
-        for text in block.get("bullets") or []:
-            line = str(text)
-            if line in sole and line not in present:
-                bullets.append(line)
-                present.add(line)
+    present = {
+        str(text)
+        for sec in ("experience", "projects")
+        for block in (dest.get(sec) or [])
+        for text in (block.get("bullets") or [])
+    }
+    for sec in ("experience", "projects"):
+        dest_blocks = dest.get(sec) or []
+        for i, block in enumerate(source.get(sec) or []):
+            if i >= len(dest_blocks):
+                continue
+            bullets = dest_blocks[i].setdefault("bullets", [])
+            for text in block.get("bullets") or []:
+                line = str(text)
+                if line in sole and line not in present:
+                    bullets.append(line)
+                    present.add(line)
 
 
 def lead_proven_tools(skills_line: str, requirements: list[str]) -> str:
@@ -458,15 +545,16 @@ def build_proposal(
     stories: list[StoryMaterial],
     answers: list[dict[str, str]],
     coverage_items: list[CoverageItem],
+    *,
+    scope: WeaveScope | None = None,
 ) -> dict | None:
-    """Every experience role, in CV order, changed or not — the per-role accept
-    stepper renders straight from this. Guard-failing roles fall back to their
-    original bullets (changed=False + guarded flag), and so does a role the
-    model handed back untouched (`edit_kind` "none") — `changed` answers "is
-    there something here for the user to decide", nothing else. None when not
-    one role survives AND there's no summary/skills change — a worthless
-    artifact must not be delivered (or charged for)."""
-    blocks = experience_blocks(cv_structured)
+    """Every weaveable block (experience roles + projects), in CV order, changed
+    or not — the accept stepper renders straight from this. Guard-failing blocks
+    fall back to their original bullets (changed=False + guarded flag), and so
+    does an unselected block or one the model handed back untouched (`edit_kind`
+    "none"). None when not one block survives AND there's no summary/skills
+    change — a worthless artifact must not be delivered (or charged for)."""
+    blocks = weaveable_blocks(cv_structured, scope)
     titles = {s.id: s.title for s in stories}
     allowed_text = " ".join(
         [s.pointer + " " + s.result + " " + " ".join(s.metric_values) for s in stories]
@@ -480,9 +568,11 @@ def build_proposal(
     changed_count = 0
     sole = sole_proof_texts(blocks, [item.proof_lines for item in coverage_items])
     for b in blocks:
-        entry = by_index.get(b["index"])
+        entry = by_index.get(b["index"]) if b.get("selected", True) else None
         base = {
             "role_index": b["index"],
+            "section": b["section"],
+            "section_index": b["section_index"],
             "role": b["role"],
             "company": b["company"],
             "changed": False,
@@ -498,16 +588,10 @@ def build_proposal(
             if refusal is None:
                 kind = edit_kind(b["bullets"], [nb["text"] for nb in entry["bullets"]], entry["dropped"])
                 if kind == "none":
-                    # The model handed back this role's own lines, untouched.
-                    # There is nothing here to decide — a card asking the user
-                    # to approve their own words is a step that costs trust.
                     roles_out.append(base)
                     continue
                 base["changed"] = True
                 base["edit_kind"] = kind
-                # A trim reworded NOTHING, so the model's rework rationale would
-                # be describing work it did not do. The card states the fact
-                # instead, from the data.
                 why = entry["why"] if kind == "rewrite" else ""
                 base["why"] = "" if _why_overclaims(why, coverage_items) else why
                 base["bullets"] = [
@@ -521,9 +605,6 @@ def build_proposal(
                 ]
                 base["dropped_lines"] = [b["bullets"][i] for i in entry["dropped"]]
                 kept = [item["text"] for item in base["bullets"]]
-                # A line a new bullet was written from is carried, not lost — the
-                # model may also list it as dropped (the original goes), and
-                # putting it back printed the bullet twice (U4, 2026-10-22).
                 carried = {line for item in base["bullets"] for line in item["from_lines"]}
                 for text in list(base["dropped_lines"]):
                     if text in sole and text not in kept and text not in carried:
@@ -542,37 +623,49 @@ def build_proposal(
                     "metric cv_weave.role_guard_failed role_index=%d rule=%s", b["index"], refusal,
                 )
         roles_out.append(base)
-    raw_summary = parsed.get("summary")
-    summary = raw_summary.strip() if isinstance(raw_summary, str) and raw_summary.strip() else None
-    if not extras_guard_ok(summary, own_material):
-        summary = None
-        logger.warning("metric cv_weave.extras_guard_failed field=summary")
-    company = _current_company(cv_structured)
-    existing = str((cv_structured or {}).get("summary") or "")
-    if coverage_items and company and not names_seat(
-        summary or existing, company, _current_role(cv_structured),
-    ):
-        seated = seat_lead(cv_structured, summary or existing)
-        if extras_guard_ok(seated, own_material):
-            summary = seated
+    allow_summary = scope is None or scope.include_summary
+    allow_skills = scope is None or scope.include_skills_line
+
+    summary: str | None = None
+    if allow_summary:
+        raw_summary = parsed.get("summary")
+        summary = raw_summary.strip() if isinstance(raw_summary, str) and raw_summary.strip() else None
+        if not extras_guard_ok(summary, own_material):
+            summary = None
+            logger.warning("metric cv_weave.extras_guard_failed field=summary")
+        company = _current_company(cv_structured)
+        existing = str((cv_structured or {}).get("summary") or "")
+        if coverage_items and company and not names_seat(
+            summary or existing, company, _current_role(cv_structured),
+        ):
+            seated = seat_lead(cv_structured, summary or existing)
+            if extras_guard_ok(seated, own_material):
+                summary = seated
+
     reqs = [item.requirement for item in coverage_items]
-    skills_line = parsed.get("skills_line")
-    if not isinstance(skills_line, str) or not skills_line.strip():
-        current_skills = (cv_structured or {}).get("skills_line")
-        skills_line = current_skills if isinstance(current_skills, str) else None
-        if isinstance(skills_line, str):
-            ordered = lead_proven_tools(skills_line, reqs)
-            skills_line = None if ordered == skills_line else ordered
-    elif reqs:
-        skills_line = lead_proven_tools(skills_line, reqs)
-    if not extras_guard_ok(skills_line if isinstance(skills_line, str) else None, own_material):
-        skills_line = None
-        logger.warning("metric cv_weave.extras_guard_failed field=skills_line")
+    skills_line: str | None = None
+    if allow_skills:
+        raw_skills = parsed.get("skills_line")
+        if not isinstance(raw_skills, str) or not raw_skills.strip():
+            current_skills = (cv_structured or {}).get("skills_line")
+            candidate_skills = current_skills if isinstance(current_skills, str) else None
+            if isinstance(candidate_skills, str):
+                ordered = lead_proven_tools(candidate_skills, reqs)
+                skills_line = None if ordered == candidate_skills else ordered
+        elif reqs:
+            skills_line = lead_proven_tools(raw_skills.strip(), reqs)
+        else:
+            skills_line = raw_skills.strip()
+        if not extras_guard_ok(skills_line if isinstance(skills_line, str) else None, own_material):
+            skills_line = None
+            logger.warning("metric cv_weave.extras_guard_failed field=skills_line")
+
     if changed_count == 0 and not summary and not skills_line:
         logger.warning("metric cv_weave.nothing_survived roles=%d", len(roles_out))
         return None
     return {
         "fingerprint": source_fingerprint(cv_structured),
+        "scope_key": scope_fingerprint(scope),
         "summary": summary,
         "skills_line": skills_line,
         "roles": roles_out,
@@ -594,32 +687,43 @@ async def weave(
     stories: list[StoryMaterial],
     answers: list[dict[str, str]],
     brief: JobBrief | None = None,
+    scope: WeaveScope | None = None,
     provider: LLMProvider | None = None,
 ) -> dict | None:
     """One weave pass → the proposal dict, or None on provider/parse/guard-total
     failure (the router then charges nothing). `provider` is a test-only
     override — the writer floor is owned here."""
-    blocks = experience_blocks(cv_structured)
-    if not any(b["bullets"] for b in blocks):
-        logger.warning("cv_weave: no experience bullets to weave")
+    all_blocks = weaveable_blocks(cv_structured, scope)
+    selected_blocks = [b for b in all_blocks if b.get("selected", True) and b["bullets"]]
+    if not selected_blocks:
+        logger.warning("cv_weave: no selected experience or project bullets to weave")
         return None
     provider = provider or get_writer_provider()
     messages = _build_messages(
-        job_title, company, jd_text, coverage_items, blocks, stories, answers, brief,
+        job_title, company, jd_text, coverage_items, selected_blocks, stories, answers, brief,
     )
     try:
         raw = await provider.complete(messages, max_tokens=_MAX_TOKENS)
     except LLMProviderError:
         logger.warning("cv_weave: all providers failed")
         return None
-    parsed = parse_weave_response(raw or "", blocks)
+    parsed = parse_weave_response(raw or "", selected_blocks)
     if parsed is None:
         logger.warning("cv_weave: unparseable proposal")
         return None
-    return build_proposal(cv_structured, parsed, stories, answers, coverage_items)
+    return build_proposal(cv_structured, parsed, stories, answers, coverage_items, scope=scope)
 
 
 # ── apply (compose the accepted CV) ────────────────────────────────────────────
+
+def _target_location(entry: dict, fallback_index: int) -> tuple[str, int]:
+    sec = str(entry.get("section") or "experience")
+    if sec not in ("experience", "projects"):
+        sec = "experience"
+    raw_idx = entry.get("section_index")
+    idx = raw_idx if isinstance(raw_idx, int) and raw_idx >= 0 else fallback_index
+    return sec, idx
+
 
 def compose_weave(
     cv_structured: dict,
@@ -628,39 +732,69 @@ def compose_weave(
     *,
     accept_summary: bool = True,
     accept_skills_line: bool = True,
+    edited_summary: str | None = None,
+    edited_skills_line: str | None = None,
+    role_overrides: dict[int, dict[str, Any]] | None = None,
     proofs: list[list[str]] | None = None,
 ) -> dict:
-    """cv_structured for the tailored version: accepted+changed roles take their
-    proposed bullets, everything else carries over verbatim. Pure."""
+    """cv_structured for the tailored version: accepted+changed roles/projects
+    take their proposed bullets (plus any inline user edits or rescued lines),
+    everything else carries over verbatim. Pure."""
     next_cv = json.loads(json.dumps(cv_structured))
-    by_index = {r["role_index"]: r for r in proposal.get("roles") or []}
-    for i, block in enumerate(next_cv.get("experience") or []):
-        entry = by_index.get(i)
-        if entry and entry.get("changed") and i in accepted_roles:
-            block["bullets"] = [b["text"] for b in entry["bullets"]]
+    overrides = role_overrides or {}
+    for entry in proposal.get("roles") or []:
+        ri = entry.get("role_index")
+        if not isinstance(ri, int) or not entry.get("changed") or ri not in accepted_roles:
+            continue
+        sec, sec_idx = _target_location(entry, ri)
+        target_list = next_cv.get(sec) or []
+        if 0 <= sec_idx < len(target_list):
+            ov = overrides.get(ri) or {}
+            target_list[sec_idx]["bullets"] = _take_bullets(
+                entry,
+                set(ov.get("original_indexes") or ()),
+                edited_bullets=ov.get("edited_bullets"),
+                kept_dropped=ov.get("kept_dropped"),
+            )
     if accept_summary and proposal.get("summary"):
-        next_cv["summary"] = proposal["summary"]
+        custom_sum = (edited_summary or "").strip()
+        next_cv["summary"] = custom_sum or proposal["summary"]
     if accept_skills_line and proposal.get("skills_line"):
-        next_cv["skills_line"] = proposal["skills_line"]
+        custom_sk = (edited_skills_line or "").strip()
+        next_cv["skills_line"] = custom_sk or proposal["skills_line"]
     restore_sole_proof(cv_structured, next_cv, proofs)
     return next_cv
 
 
-def _take_bullets(entry: dict, original_indexes: set[int]) -> list[str]:
-    """Mentor's line, unless this pointer was flipped back to original.
-
-    A MERGED line restores as the several lines it merged, not as one glued
-    sentence. `from_lines` kept that structure all along; joining it with a
-    space was throwing it away and writing a run-on onto the CV — with no way
-    back, since the merge is the only record of what the lines were.
-    """
+def _take_bullets(
+    entry: dict,
+    original_indexes: set[int],
+    *,
+    edited_bullets: dict[int, str] | None = None,
+    kept_dropped: list[int] | None = None,
+) -> list[str]:
+    """Mentor's line, unless flipped back to original or inline-edited by the user,
+    followed by any dropped lines the user explicitly chose to keep on the CV."""
+    edits = {
+        int(k): str(v).strip()[:MAX_BULLET_CHARS]
+        for k, v in (edited_bullets or {}).items()
+        if str(v or "").strip()
+    }
     out: list[str] = []
     for i, b in enumerate(entry.get("bullets") or []):
         if i in original_indexes:
             from_lines = [str(x) for x in (b.get("from_lines") or []) if str(x).strip()]
             out.extend(from_lines or [str(b.get("text") or "")])
+        elif i in edits:
+            out.append(edits[i])
         else:
             out.append(str(b.get("text") or ""))
+    dropped_lines = [str(x or "").strip() for x in (entry.get("dropped_lines") or [])]
+    for di in dict.fromkeys(kept_dropped or []):
+        if isinstance(di, int) and 0 <= di < len(dropped_lines):
+            rescued = dropped_lines[di]
+            if rescued and rescued not in out:
+                out.append(rescued)
     return out
 
 
@@ -672,22 +806,21 @@ def land_extras(
     master: dict,
     accept_summary: bool = False,
     accept_skills_line: bool = False,
+    edited_summary: str | None = None,
+    edited_skills_line: str | None = None,
 ) -> dict:
-    """Land the CV-WIDE lines on the working draft.
-
-    Their own decision, never a passenger on a role's Keep/Take: a summary the
-    user has not read must not reach a CV a hiring manager will. `undo` puts the
-    master's own lines back, the same way a role's undo does.
-    """
+    """Land the CV-WIDE lines on the working draft."""
     next_cv = json.loads(json.dumps(cv_structured))
     if action == "undo":
         next_cv["summary"] = (master or {}).get("summary")
         next_cv["skills_line"] = (master or {}).get("skills_line")
         return next_cv
     if accept_summary and proposal.get("summary"):
-        next_cv["summary"] = proposal["summary"]
+        custom_sum = (edited_summary or "").strip()
+        next_cv["summary"] = custom_sum or proposal["summary"]
     if accept_skills_line and proposal.get("skills_line"):
-        next_cv["skills_line"] = proposal["skills_line"]
+        custom_sk = (edited_skills_line or "").strip()
+        next_cv["skills_line"] = custom_sk or proposal["skills_line"]
     return next_cv
 
 
@@ -699,25 +832,32 @@ def land_role(
     action: str,
     master: dict,
     original_indexes: list[int] | None = None,
+    edited_bullets: dict[int, str] | None = None,
+    kept_dropped: list[int] | None = None,
     proofs: list[list[str]] | None = None,
 ) -> dict:
-    """Patch one role onto the working draft. Take writes Mentor's bullets
-    (per-pointer original puts the old line back); undo restores the master's;
-    keep leaves the line. Extras are NOT touched here — `land_extras` owns
-    them, on their own decision."""
+    """Patch one role or project onto the working draft. Take writes Mentor's
+    bullets (plus per-pointer original, inline user edits, and rescued dropped
+    lines); undo restores the master's; keep leaves the paper as-is."""
     next_cv = json.loads(json.dumps(cv_structured))
     by_index = {r["role_index"]: r for r in proposal.get("roles") or []}
-    blocks = next_cv.get("experience") or []
-    master_blocks = (master or {}).get("experience") or []
+    entry = by_index.get(role_index)
+    sec, sec_idx = _target_location(entry or {}, role_index)
+    blocks = next_cv.get(sec) or []
+    master_blocks = (master or {}).get(sec) or []
     originals = set(original_indexes or [])
-    if 0 <= role_index < len(blocks):
+    if 0 <= sec_idx < len(blocks):
         if action == "take":
-            entry = by_index.get(role_index)
             if entry and entry.get("changed"):
-                blocks[role_index]["bullets"] = _take_bullets(entry, originals)
-        elif action == "undo" and role_index < len(master_blocks):
-            blocks[role_index]["bullets"] = [
-                str(b) for b in (master_blocks[role_index].get("bullets") or [])
+                blocks[sec_idx]["bullets"] = _take_bullets(
+                    entry,
+                    originals,
+                    edited_bullets=edited_bullets,
+                    kept_dropped=kept_dropped,
+                )
+        elif action == "undo" and sec_idx < len(master_blocks):
+            blocks[sec_idx]["bullets"] = [
+                str(b) for b in (master_blocks[sec_idx].get("bullets") or [])
             ]
     if action == "take":
         restore_sole_proof(cv_structured, next_cv, proofs)

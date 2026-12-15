@@ -114,6 +114,8 @@ class WeaveBullet(BaseModel):
 
 class WeaveRole(BaseModel):
     role_index: int
+    section: str = "experience"
+    section_index: int | None = None
     role: str
     company: str
     changed: bool
@@ -128,6 +130,7 @@ class WeaveRole(BaseModel):
 
 class WeaveProposal(BaseModel):
     fingerprint: str
+    scope_key: str = ""
     summary: str | None = None
     skills_line: str | None = None
     roles: list[WeaveRole]
@@ -146,6 +149,11 @@ class WeaveRunRequest(BaseModel):
     job_id: str
     answers: list[WeaveAnswerIn] = Field(default_factory=list)
     refresh: bool = False
+    force: bool = False
+    selected_roles: list[int] | None = None
+    selected_projects: list[int] | None = None
+    include_summary: bool = True
+    include_skills_line: bool = True
 
 
 class WeaveRunResponse(BaseModel):
@@ -179,11 +187,17 @@ class WeaveApplyRequest(BaseModel):
     # only when the user was shown it and said yes.
     accept_summary: bool = False
     accept_skills_line: bool = False
+    edited_summary: str | None = None
+    edited_skills_line: str | None = None
     role_index: int | None = None
     # "extras" decides the CV-wide summary / skills line — its own card in the
     # stepper, never a passenger on a role's Keep/Take (ADR-0016).
     action: Literal["take", "keep", "undo", "extras"] | None = None
     original_pointers: list[int] = Field(default_factory=list)
+    edited_bullets: dict[int, str] = Field(default_factory=dict)
+    kept_dropped: list[int] = Field(default_factory=list)
+    role_overrides: dict[int, dict] | None = None
+    hidden_items: list[str] | None = None
 
 
 class WeaveApplyResponse(BaseModel):
@@ -432,6 +446,22 @@ async def run_weave(
         )
 
 
+def _request_scope(body: WeaveRunRequest) -> cv_weave.WeaveScope | None:
+    if (
+        body.selected_roles is None
+        and body.selected_projects is None
+        and body.include_summary
+        and body.include_skills_line
+    ):
+        return None
+    return cv_weave.WeaveScope(
+        selected_roles=tuple(body.selected_roles) if body.selected_roles is not None else None,
+        selected_projects=tuple(body.selected_projects) if body.selected_projects is not None else None,
+        include_summary=body.include_summary,
+        include_skills_line=body.include_skills_line,
+    )
+
+
 async def _claimed_run(
     body: WeaveRunRequest,
     background_tasks: BackgroundTasks,
@@ -442,10 +472,17 @@ async def _claimed_run(
     jobs_repo: JobsRepository,
 ) -> WeaveRunResponse:
     # Read under the claim: a run that finished a moment ago has written its
-    # proposal, and a refresh against the paper it was written for is the same
-    # run asked twice.
+    # proposal, and a refresh against the paper + scope it was written for is the
+    # same run asked twice (unless `force` explicitly asked for a fresh pass).
+    scope = _request_scope(body)
+    scope_key = cv_weave.scope_fingerprint(scope)
     hit = _load_cache(jobs_repo, user.id, body.job_id)
-    if hit is not None and (not body.refresh or hit[0].fingerprint == current_fp):
+    if (
+        hit is not None
+        and not body.force
+        and (hit[0].scope_key or "") == scope_key
+        and (not body.refresh or hit[0].fingerprint == current_fp)
+    ):
         cached, cache = hit
         balance = await xp_service.get_xp_balance(user.id)
         return WeaveRunResponse(
@@ -477,6 +514,7 @@ async def _claimed_run(
             stories=stories,
             answers=answers,
             brief=brief,
+            scope=scope,
         )
 
     proposal = await paid_run.bounded(_draft(), user.id, body.job_id, cv_weave.CACHE_PROMPT_KEY)
@@ -567,6 +605,8 @@ def apply_weave(
             source, proposal.model_dump(), action="take", master=master,
             accept_summary=body.accept_summary,
             accept_skills_line=body.accept_skills_line,
+            edited_summary=body.edited_summary,
+            edited_skills_line=body.edited_skills_line,
         )
     elif body.action == "undo" and body.role_index is None:
         # undo with no role is the extras card stepping back: the master's own
@@ -581,6 +621,8 @@ def apply_weave(
             source, proposal.model_dump(), body.role_index,
             action=body.action, master=master,
             original_indexes=body.original_pointers,
+            edited_bullets=body.edited_bullets,
+            kept_dropped=body.kept_dropped,
             proofs=proofs,
         )
     else:
@@ -594,16 +636,27 @@ def apply_weave(
             source, proposal.model_dump(), set(accepted),
             accept_summary=body.accept_summary,
             accept_skills_line=body.accept_skills_line,
+            edited_summary=body.edited_summary,
+            edited_skills_line=body.edited_skills_line,
+            role_overrides=body.role_overrides,
             proofs=proofs,
         )
     composed = drop_invented(master, composed)
-    body_text = cv_compose.render_deterministic(composed)
+    explicit_hidden = list(dict.fromkeys(body.hidden_items)) if body.hidden_items is not None else None
+    effective_hidden = (
+        explicit_hidden
+        if explicit_hidden is not None
+        else ((draft or {}).get("hidden_items") if draft else (baseline.get("hidden_items") or []))
+    )
+    body_text = cv_compose.render_deterministic(composed, hidden_items=effective_hidden)
     if draft:
         # The draft already carries its title — naming it again would cost a
         # jobs read on every Keep/Take to rewrite the same string.
+        draft_kwargs: dict = {"cv_structured": composed, "body_text": body_text}
+        if explicit_hidden is not None:
+            draft_kwargs["hidden_items"] = explicit_hidden
         version = cv_repo.update_job_draft(
-            int(draft["id"]), user.id,
-            cv_structured=composed, body_text=body_text,
+            int(draft["id"]), user.id, **draft_kwargs,
         )
     else:
         job = _job_or_404(jobs_repo, user.id, body.job_id)
@@ -614,6 +667,7 @@ def apply_weave(
             parent_version_id=int(baseline["id"]),
             body_text=body_text,
             cv_structured=composed,
+            hidden_items=list(effective_hidden or []),
             title=title,
         ))
     vid = int(version["id"])

@@ -58,6 +58,7 @@ export interface CVPlaygroundState {
   // Editing
   hiddenItems: Set<string>
   toggleItem: (iid: string) => void
+  setItemsHidden: (iids: string[], hide: boolean) => void
   sectionOrder: SectionKey[]
   setSectionOrder: (order: SectionKey[]) => void
   /** Patch THIS job's working draft. `phrasing` names the one line a reword
@@ -289,6 +290,18 @@ export function useCVPlayground({ token, jobId, enabled }: UseCVPlaygroundArgs):
     })
   }, [])
 
+  const setItemsHidden = useCallback((iids: string[], hide: boolean) => {
+    if (iids.length === 0) return
+    setHiddenItems(prev => {
+      const next = new Set(prev)
+      for (const iid of iids) {
+        if (hide) next.add(iid)
+        else next.delete(iid)
+      }
+      return next
+    })
+  }, [])
+
   const livePreviewText = useMemo(() => {
     if (structured) return renderDeterministic(structured, hiddenItems)
     return currentBaseline?.body_text?.trim() ?? ""
@@ -503,6 +516,7 @@ export function useCVPlayground({ token, jobId, enabled }: UseCVPlaygroundArgs):
     selectVersion,
     hiddenItems,
     toggleItem,
+    setItemsHidden,
     sectionOrder,
     setSectionOrder,
     patchJobCv,
