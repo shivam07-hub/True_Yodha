@@ -1,5 +1,5 @@
 # Skill Floor Queue — Stage A and Stage B bookkeeping off the `jobs` row
-### S1 live 2026-12-09 (`20261209120000`, `20261209121000`) · S2 waits on Shivam (BACKLOG R14) · measurements in ARCHITECTURE_READ_PATH.md §42–46
+### S1 live 2026-12-09 (`20261209120000`, `20261209121000`) · S2 live 2026-12-15 (`20261215151000`) · measurements in ARCHITECTURE_READ_PATH.md §42–46
 
 ## The problem, measured
 
@@ -97,9 +97,15 @@ Rollback: re-apply each function's previous migration. The `jobs` columns are
 still there and still current for everything except leases, which expire in
 15 minutes.
 
-**S2 — contract (destructive: Shivam's call).** Drop the five bookkeeping
-columns from `jobs` and their 4 partial indexes. Run it after S1 has drained one
-real scrape. Rollback is re-adding the columns and copying back from the queue.
+**S2 — contract (live 2026-12-15, `20261215151000_skill_floor_queue_s2_contract.sql`).**
+After S1 drained `9,101 / 9,101` post-S1 scraped jobs (`2026-12-14T01:50:43Z`,
+`count_jobs_awaiting_stage_a() = 0`, `0` callers in `pg_stat_statements`),
+dropped the remaining 4 Stage A bookkeeping columns (`has_skill_floor`,
+`skill_floor_attempted_at`, `skill_floor_claimed_at`, `skill_floor_claimed_by`)
+and 3 partial indexes (`idx_jobs_missing_skill_floor`,
+`idx_jobs_skill_floor_pending`, `idx_jobs_floorless_live`, ~4.7 MB) from
+`public.jobs` (Stage B's `skill_judged_at` was retired earlier on 2026-12-11).
+Rollback is re-adding the columns and copying back from `public.skill_floor_queue`.
 
 ## Tests
 

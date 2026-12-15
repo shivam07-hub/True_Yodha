@@ -148,13 +148,13 @@ a place to keep knowledge.
 
 ## WHAT WE ARE WORKING ON
 
-Detail and proof gates: [BACKLOG.md](BACKLOG.md) — organized into **Click-Click-Click User Loop (`L1–L5`)**, **Reliability (`R1–R3`)**, and **Distribution & Revenue (`G1–G3`)**. **Never close a UI/UX loop item without desktop + 375px screenshots; never close a reliability item without live DB/latency proof.**
+Detail and proof gates: [BACKLOG.md](BACKLOG.md) — organized into **Click-Click-Click User Loop (`L1–L5`)**, **Reliability (`R1, R3`)**, and **Distribution & Revenue (`G1–G3`)**. **Never close a UI/UX loop item without desktop + 375px screenshots; never close a reliability item without live DB/latency proof.**
 
 **Live baseline (2026-12-13, own accounts excluded):** 1,160 real users (58 in last 30d) · **₹198 verified revenue ever** (2 payments) · **64,990 live verified jobs across 271 companies**.
 
 Three active pillars (2026-12-13, Shivam):
 1. **Click-Click-Click User Loop (`L1–L5`)** — Upload → Find (`/market` above-the-fold, `#75` scroll, Saved bugs) → CV Builder visual overhaul & 1-click Tailor → Apply → Prepare (`#67`), every step closed only with screenshot proof.
-2. **Reliability & Zero-Alert Ops (`R1–R3`)** — clear slow reads on Micro (`#16`), apply `20261213140000_retire_live_pile.sql`, drop `R14` unused columns after scrape proof, keep daily scraper healthy (`T6`).
+2. **Reliability & Zero-Alert Ops (`R1, R3`)** — clear remaining `slow_200` reads on Micro (`#16`), keep daily scraper healthy & improve Workday role-family coverage (`T6`).
 3. **Distribution & Revenue (`G1–G3`)** — Google Play Store launch (`#61 S9`), B2B Data & AI Sales Engine ([marketing/REVENUE_AGENT.md](marketing/REVENUE_AGENT.md)), live ₹199 checkout proof (`#56`) + `/mcp/open` directory submit (`#63`).
 
 ---

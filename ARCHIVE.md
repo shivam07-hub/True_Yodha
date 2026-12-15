@@ -6,6 +6,11 @@
 
 ---
 
+## 2026-12-15 — R2 DB & Migration Cleanup (B1–B4 / R14 Skill Floor Queue S2) closed
+
+- Verified Scripts **B1–B3** live in Supabase (`2026-12-13T18:27:37Z` `pg_stat_statements_reset()`): retired `public.live_pile` (`#75 T5`), `public.jobs_india`, `company_skill_run_facts`, `job_versions`, `job_postings`, `location_rule_violations`, batch-verifier tables/RPCs (`job_listing_verifications`, `job_listing_verification_runs`, `claim_job_listing_verification_batch`, `record_job_listing_verification`, `enqueue_job_listing_verification`), `match_jobs_semantic`, and 4 replaced `jobs` indexes (`86.9 MB`).
+- Applied **B4 (`R14` Skill Floor Queue S2)** live via `20261215151000_skill_floor_queue_s2_contract.sql` after post-S1 daily scrapes drained `9,101 / 9,101` new jobs (`100%`, `count_jobs_awaiting_stage_a() = 0`): dropped the remaining 4 duplicate Stage A bookkeeping columns (`has_skill_floor`, `skill_floor_attempted_at`, `skill_floor_claimed_at`, `skill_floor_claimed_by`) and 3 partial indexes (`~4.7 MB`) from `public.jobs` (`2,015 MB → 2,010 MB`, zero advisor regressions).
+
 ## 2026-12-13 — 15-min `job-listing-verifier` Railway cron retired
 
 - Deleted Railway cron service `job-listing-verifier` (`62b216d5`) and removed `dead_man:listing_verifier` from `/health` and the daily Notice closer (Shivam, 2026-12-13). Live 30d data proved scraper `source_missing` already accounts for 90.7% of listing closures, and over 11 days without the cron the on-demand user Intent Gate (`app/services/job_liveness.py`) measured 97.9% live (184 live / 4 closed). On-demand Intent Gate stays active.
