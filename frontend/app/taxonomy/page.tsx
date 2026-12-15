@@ -88,7 +88,7 @@ export default function TaxonomyPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <PublicTopNav showSignIn />
+      <PublicTopNav />
       <main style={{ flex: 1 }}>
         <TaxonomyBrowser />
       </main>

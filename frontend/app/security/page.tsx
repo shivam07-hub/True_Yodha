@@ -50,7 +50,7 @@ export default function SecurityPage() {
       }}
     >
 
-      <PublicTopNav showSignIn />
+      <PublicTopNav />
 
       {/* Hero */}
       <header className="relative overflow-hidden px-4 lg:px-8 pt-16 lg:pt-20 pb-12">

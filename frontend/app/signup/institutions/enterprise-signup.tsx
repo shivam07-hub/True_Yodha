@@ -66,7 +66,6 @@ export function EnterpriseSignup({
           below, so the nav must not duplicate it. */}
       <PublicTopNav
         active={mode === "institutions" ? "institutions" : undefined}
-        showSignIn
       />
 
       {!lockMode && (

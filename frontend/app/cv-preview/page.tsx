@@ -155,7 +155,7 @@ export default function CvPreviewPage() {
 
   return (
     <div className="tm-landing">
-      <PublicTopNav active="home" showSignIn />
+      <PublicTopNav active="home" />
       <main>
         {!hydrated ? null : scoring ? (
           <div>

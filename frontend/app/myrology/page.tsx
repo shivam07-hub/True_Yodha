@@ -63,7 +63,7 @@ export default function MyrologyPage() {
         <BrandParticles density={0.9} accent="#B084FF" />
       </div>
 
-      <PublicTopNav showSignIn />
+      <PublicTopNav />
 
       <MyrologyProvider>
       <MyrologyBody>

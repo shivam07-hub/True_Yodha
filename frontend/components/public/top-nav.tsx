@@ -16,7 +16,6 @@ export type PublicNavPage = "intel" | "newsletter" | "home" | "privacy" | "signu
 
 interface PublicTopNavProps {
   active?: PublicNavPage
-  showSignIn?: boolean
   /**
    * Replaces the right-side primary CTA (Sign up / Go to app) with a custom
    * node. Sole sanctioned per-surface variation in the public nav — /institutions
@@ -51,7 +50,7 @@ const STATIC_NAV_ITEMS: {
     Icon: NAV_ICON[r.nav.treatment as "mail" | "grad"],
   }))
 
-export function PublicTopNav({ active, showSignIn, authSlot }: PublicTopNavProps) {
+export function PublicTopNav({ active, authSlot }: PublicTopNavProps) {
   // Passive session read — useSession NEVER redirects (useAuth does), so a
   // logged-out visitor stays on the marketing page. All hooks stay top-level so
   // the branch below can't change hook order.
@@ -70,7 +69,7 @@ export function PublicTopNav({ active, showSignIn, authSlot }: PublicTopNavProps
   // the marketing bar below.
   if (token) return <AuthedTopStripStandalone />
 
-  const signIn = showSignIn ? (
+  const signIn = (
     <Link
       href="/login"
       className={primary === "signin" ? "tm-public-nav-signup" : "tm-public-nav-signin"}
@@ -82,7 +81,7 @@ export function PublicTopNav({ active, showSignIn, authSlot }: PublicTopNavProps
     >
       {primary === "signin" ? "Sign in" : "Sign in →"}
     </Link>
-  ) : null
+  )
   const signUp = authSlot ?? (
     <Link
       href="/signup"

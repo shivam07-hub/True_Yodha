@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function InternshipApplyPage({ params }: { params: { id: string } }) {
   return (
     <div className="tm-page-canvas" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column" }}>
-      <PublicTopNav showSignIn />
+      <PublicTopNav />
       <div style={{ flex: 1 }}>
         <InternshipApplyForm jobId={params.id} />
         <PublicFooter commons />
