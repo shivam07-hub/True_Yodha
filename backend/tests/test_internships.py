@@ -10,7 +10,6 @@ from app.services.internships import (
     is_intern_job,
     require_paid,
     review_hosted,
-    without_dismissed,
 )
 
 
@@ -287,12 +286,6 @@ def test_intern_card_carries_stipend_not_career_band() -> None:
     item = JobFeedItem(**card)
     assert item.listing_venue == "myro"
     assert item.stipend_low_inr == 5000
-
-
-def test_without_dismissed_drops_skipped_interns() -> None:
-    cards = [{"job_id": "keep"}, {"job_id": "gone"}]
-    assert without_dismissed(cards, {"gone"}) == [{"job_id": "keep"}]
-    assert without_dismissed(cards, set()) == cards
 
 
 # ── Apply here is a Yes (CONTEXT → Application Yes) ─────────────────────────

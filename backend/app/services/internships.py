@@ -14,7 +14,9 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from app.repositories.live_list import internship_rows
+from app.repositories.live_list import internship_rank_rows, internship_rows, internship_rows_by_id
+from app.services import direction
+from app.services.concurrent_reads import run_concurrently
 from app.services.job_importer import company_industry
 from app.services.listing_liveness import live_only
 from app.services.listing_time import CARD_COLUMNS, HOSTED_COLUMNS, verdict as listing_time
@@ -191,21 +193,87 @@ def dismissed_job_ids(db: Any, user_id: str) -> set[str]:
     return {str(row["job_id"]) for row in rows if row.get("job_id")}
 
 
-def without_dismissed(
-    cards: list[dict[str, Any]],
-    dismissed: set[str],
+def list_internships(
+    db: Any, *, venue: str | None = None, user_id: str | None = None, limit: int = 60
 ) -> list[dict[str, Any]]:
-    if not dismissed:
-        return cards
-    return [card for card in cards if str(card.get("job_id") or "") not in dismissed]
-
-
-def list_internships(db: Any, *, venue: str | None = None, limit: int = 60) -> list[dict[str, Any]]:
-    rows = internship_rows(db, venue=venue, limit=limit)
+    """Signed out: newest first. Signed in: without the cards they dismissed,
+    and the Internships list is ordered for them (`_ranked`)."""
+    if user_id and venue != "myro":
+        return _ranked(db, user_id, limit)
+    dismissed = dismissed_job_ids(db, user_id) if user_id else set()
     now = datetime.now(timezone.utc)
     # Myro Supported (venue="myro") is every Myro opening, jobs included. The
     # Internships list is internships only: a Myro job lives on Jobs.
-    return [intern_card(row, now=now) for row in rows if venue == "myro" or is_intern_job(row)]
+    return [
+        intern_card(row, now=now)
+        for row in internship_rows(db, venue=venue, limit=limit)
+        if (venue == "myro" or is_intern_job(row)) and str(row.get("job_id")) not in dismissed
+    ]
+
+
+def _ranked(db: Any, user_id: str, limit: int) -> list[dict[str, Any]]:
+    """Every open internship, ordered before the cut: most of their skills
+    first, then their target role, then newest. It orders and never filters."""
+    read = run_concurrently(
+        {
+            "rows": lambda: internship_rank_rows(db),
+            "person": lambda: _skills_and_families(db, user_id),
+            "dismissed": lambda: dismissed_job_ids(db, user_id),
+        },
+        label="internships.ranked",
+    )
+    names, families = read["person"]
+    open_rows = [
+        row for row in read["rows"]
+        if is_intern_job(row) and str(row.get("job_id")) not in read["dismissed"]
+    ]
+    # Stable, and the rows arrive newest first, so a tie stays newest first.
+    open_rows.sort(
+        key=lambda row: (len(_matched(row, names)), _in_families(row, families)), reverse=True
+    )
+    ids = [str(row["job_id"]) for row in open_rows[:limit]]
+    full = {str(row["job_id"]): row for row in internship_rows_by_id(db, ids)}
+    now = datetime.now(timezone.utc)
+    return [_card_for(full[job_id], names, families, now=now) for job_id in ids if job_id in full]
+
+
+def _skills_and_families(db: Any, user_id: str) -> tuple[set[str], set[str]]:
+    # Imported here: the jobs repository imports this module's `hosted_fields`.
+    from app.repositories.jobs import JobsRepository
+
+    repo = JobsRepository(db, db)
+    names: set[str] = set()
+    for row in repo.get_user_skills_with_taxonomy(user_id):
+        name = str((row.get("skills") or {}).get("display_name") or "").strip().lower()
+        # A posting names the skill with or without the part in brackets, the
+        # same two names `hosted_internships_for` matches on.
+        names.update(n for n in (name, name.split("(")[0].strip()) if n)
+    families = direction.of(repo.get_list_columns(user_id)).families
+    return names, {family.casefold() for family in families}
+
+
+def _matched(row: dict[str, Any], names: set[str]) -> list[str]:
+    skills = (str(s).strip() for s in (row.get("main_skills") or []))
+    return list(dict.fromkeys(s for s in skills if s.lower() in names))
+
+
+def _in_families(row: dict[str, Any], families: set[str]) -> bool:
+    return str(row.get("role_family") or "").casefold() in families
+
+
+def _card_for(
+    row: dict[str, Any], names: set[str], families: set[str], *, now: datetime
+) -> dict[str, Any]:
+    matched = _matched(row, names)
+    # Matched skills lead, so the eight a card shows are the ones it counts.
+    rest = [s for s in (str(s).strip() for s in (row.get("main_skills") or [])) if s and s not in matched]
+    return {
+        **intern_card(row, now=now),
+        "skills": (matched + rest)[:8],
+        "matched_skills": matched[:8],
+        "matched_skill_count": len(matched[:8]),
+        "target_role_match": int(_in_families(row, families)),
+    }
 
 
 def get_internship(db: Any, job_id: str) -> dict[str, Any] | None:

@@ -33,14 +33,12 @@ from app.services.hosted_review_mail import alert_reviewer, poster_email, tell_p
 from app.services.internship_reach import reach
 from app.services.internships import (
     UnpaidInternshipError,
-    dismissed_job_ids,
     get_internship,
     insert_hosted,
     internships_for,
     list_internships,
     pending_reviews,
     review_hosted,
-    without_dismissed,
 )
 from app.services.job_projection import to_application
 
@@ -55,9 +53,11 @@ def get_internships(
 ) -> InternshipsResponse:
     if venue not in (None, "", "myro"):
         raise HTTPException(status_code=400, detail="venue must be myro when set")
-    cards = list_internships(db, venue="myro" if venue == "myro" else None)
-    if principal:
-        cards = without_dismissed(cards, dismissed_job_ids(db, principal.id))
+    cards = list_internships(
+        db,
+        venue="myro" if venue == "myro" else None,
+        user_id=principal.id if principal else None,
+    )
     return InternshipsResponse(jobs=[JobFeedItem(**card) for card in cards])
 
 
