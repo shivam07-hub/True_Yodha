@@ -126,6 +126,7 @@ export function PublicTopNav({ active, authSlot }: PublicTopNavProps) {
           <Activity className="tm-public-nav-glyph" size={18} aria-hidden="true" />
           <span className="tm-public-nav-livedot" aria-hidden="true" />
           <span className="tm-public-nav-label">Live Job Data</span>
+          <span className="tm-public-nav-short">Live</span>
         </Link>
       </div>
 
