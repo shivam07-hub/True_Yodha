@@ -22,3 +22,12 @@ export const SCORE_TIERS: ReadonlyArray<ScoreTier> = [
 export function tierForScore(score: number): ScoreTier {
   return SCORE_TIERS.find((t) => score >= t.min) ?? SCORE_TIERS[SCORE_TIERS.length - 1]
 }
+
+/** "7.2 points to Emerging", or null at the top tier. One decimal, because a float
+ *  subtraction gives 7.199999999999999, and never "0 points" short of the tier. */
+export function pointsToNextTier(score: number): string | null {
+  const { next, nextLabel } = tierForScore(score)
+  if (next == null) return null
+  const points = Math.max(0.1, Math.round((next - score) * 10) / 10)
+  return `${points} ${points === 1 ? "point" : "points"} to ${nextLabel}`
+}
