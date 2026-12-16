@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { useHomeBootstrap } from "@/lib/hooks/use-home-bootstrap"
 import { useJobMatches } from "@/lib/hooks/use-job-matches"
 import { useAuth } from "@/lib/hooks/use-auth"
-import { tierForScore } from "@/lib/score-tiers"
+import { pointsToNextTier, tierForScore } from "@/lib/score-tiers"
 import { useXPStore } from "@/store/xpStore"
 import { useMobileUI } from "./mobile-ui"
 import { useIsAndroidApp } from "@/lib/platform/use-android-app"
@@ -46,6 +46,7 @@ export function ProfileSurface({ token }: { token: string }) {
   const data = boot.data
   const score = data?.score?.total_score ?? 0
   const tier = tierForScore(score)
+  const toNext = pointsToNextTier(score)
   const dates = data?.practice_activity?.dates ?? []
   const streak = currentStreak(dates)
   const sessions = dates.length
@@ -96,7 +97,7 @@ export function ProfileSurface({ token }: { token: string }) {
           </div>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: "var(--tm-fs-heading)", fontWeight: 600, letterSpacing: "-0.01em" }}>{tier.label}</div>
-            {tier.next != null && <div style={{ fontSize: "var(--tm-fs-caption)", color: "var(--mm-faint)", marginTop: 2 }}>{Math.max(0, tier.next - score)} points to {tier.nextLabel}</div>}
+            {toNext != null && <div style={{ fontSize: "var(--tm-fs-caption)", color: "var(--mm-faint)", marginTop: 2 }}>{toNext}</div>}
             <div style={{ display: "flex", gap: 12, marginTop: 8, fontSize: "var(--tm-fs-caption)", color: "var(--mm-muted)", fontVariantNumeric: "tabular-nums" }}>
               <span><b style={{ color: "var(--mm-text)" }}>{sessions}</b> sessions</span>
               <span><b style={{ color: "var(--mm-text)" }}>{streak}d</b> streak</span>
