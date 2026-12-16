@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 export default function InternshipsPage() {
   return (
     <div className="tm-page-canvas" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column" }}>
-      <PublicTopNav showSignIn />
+      <PublicTopNav />
       <div style={{ flex: 1 }}>
         <InternshipsSurface />
         <PublicFooter commons />

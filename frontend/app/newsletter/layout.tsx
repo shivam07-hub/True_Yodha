@@ -5,7 +5,7 @@ import { PublicFooter } from "@/components/public/public-footer"
 export default function NewsletterLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="tm-page-canvas" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column" }}>
-      <PublicTopNav active="newsletter" showSignIn />
+      <PublicTopNav active="newsletter" />
       <main style={{ flex: 1 }}>{children}</main>
       <PublicFooter />
     </div>

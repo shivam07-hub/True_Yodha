@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 export default function IntelPage() {
   return (
     <div className="tm-page-canvas" style={{ height: "100dvh", width: "100vw", maxWidth: "100vw", display: "flex", flexDirection: "column", position: "relative", overflow: "hidden" }}>
-      <PublicTopNav active="intel" showSignIn />
+      <PublicTopNav active="intel" />
       <div style={{ flex: 1, width: "100%", minWidth: 0, overflowY: "auto", overflowX: "hidden", position: "relative", zIndex: 2 }}>
         <Suspense fallback={<IntelSkeleton />}>
           <IntelSurface />

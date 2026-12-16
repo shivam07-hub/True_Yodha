@@ -71,7 +71,7 @@ export function LandingPage() {
       className="tm-landing"
       data-scrolled={scrolled ? "true" : "false"}
     >
-      <PublicTopNav active="home" showSignIn />
+      <PublicTopNav active="home" />
       <BridgeRail />
 
       <main>
