@@ -47,6 +47,13 @@ Upload your CV and pick a job: paste it, save it with the Chrome extension, or c
 Every week we publish what India's MNC openings ask for, read from the employers' own career pages.
 ```
 
+## YouTube — @myrojobs
+
+Created 2026-12-17 under `himirko41@gmail.com` (`UCi503NP4RALeZmKSoaDiKwg`, URL `https://www.youtube.com/@myrojobs`). Mirrors the LinkedIn/Instagram positioning:
+- **Name:** Myro Career Intelligence · **Handle:** `@myrojobs` · **Contact email:** `hi@myro.co.in`
+- **Channel link:** `Upload your CV, match MNC jobs` → `https://www.himyro.com/?utm_source=youtube&utm_medium=social&utm_campaign=yt-bio`
+- **Brand assets (offline):** `~/Myro-local/video-studio/Brand/youtube-avatar-800x800.png` & `youtube-banner-2560x1440.png`
+
 ## Posted so far
 
 Newest first. The top seven are marked done in the Distribution Tracker with their
@@ -54,6 +61,7 @@ live links and captions as posted.
 
 | Date | Post |
 |---|---|
+| 17 Dec | [Myro Owl EP 01 — 9.1% vs Year 3 Jump](https://www.instagram.com/myrojobs/reel/DhBljDPSCNC/) (Issue 027 engineering jobs data, Dark Weeknd Noir 3D owl animated in Veo 3 + HyperFrames with Shivam's voice & Suno synth-pop), posted on `@myrojobs` with Share to Facebook ON and `Comment "REPORT"` DM CTA + hashtags in first comment. Cross-posted on YouTube Shorts: [SxH7Tcc2ZQ8](https://youtube.com/shorts/SxH7Tcc2ZQ8) (`@myrojobs`). LinkedIn held 1–2 weeks per Shivam (2026-12-17) |
 | 26 Nov | [Branch banking post](https://www.instagram.com/myrojobs/p/DgMOQ6ckas1/), issue 024 reworked as a six-slide story with no dates, posted by Claude in Chrome as @myrojobs (switched from pathak__07 and back), Original crop, one caption, hashtags as the first comment. Same day on the LinkedIn company page: [the same six as a document](https://www.linkedin.com/feed/update/urn:li:ugcPost:7531571199383019520/), with the upload link in the first comment. Tracker rows carry variant `branch-post` on issue 024's campaign |
 | 22 Nov, 05:00 | [Issue 026 carousel, reposted](https://www.instagram.com/myrojobs/p/DgBaSReEtrV/) with the hook cover, five bands and two type sizes, posted by Claude in Chrome as @myrojobs, hashtags as the first comment, not shared to Facebook. Same morning on the LinkedIn company page: [issue 026 as a document](https://www.linkedin.com/feed/update/urn:li:ugcPost:7530051124012449792/), the first one LinkedIn offers to boost, with the link in the first comment |
 | 21 Nov | [Issue 026 carousel](https://www.instagram.com/myrojobs/p/DgAw1OqIwA-/), first version, no hook on the cover. To be archived in the app (instagram.com offers only Delete) |
