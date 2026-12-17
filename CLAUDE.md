@@ -123,8 +123,8 @@ Jobs come from the scraper repo (Shivam's); this repo only reads them.
 | **What we sell: the ₹199 Apply Pack and its Human Check (CV or LinkedIn)** | [OFFERING.md](OFFERING.md) |
 | Locked decisions + data model | [DECISIONS.md](DECISIONS.md) |
 | Servers, domains, env, DNS, deploy order | [INFRA.md](INFRA.md) |
-| Open work, hard cap ≤5 rows (Revenue, Play Store, P0 only) | [BACKLOG.md](BACKLOG.md) |
-| **Revenue & Backlog Operator: B2B data/AI sales engine, Play Store push, backlog minimalism** | [REVENUE_AGENT.md](marketing/REVENUE_AGENT.md) · skill `revenue-backlog-operator` |
+| Open work, hard cap ≤5 rows (Revenue & P0 only) | [BACKLOG.md](BACKLOG.md) |
+| **Revenue & Backlog Operator: B2B data/AI sales engine, backlog minimalism** | [REVENUE_AGENT.md](marketing/REVENUE_AGENT.md) · skill `revenue-backlog-operator` |
 | **Marketing agent: what it owns, who approves, who posts · the golden thread every issue is a chapter of (our Future of Jobs report) · which newsletter next · what goes out when · how Myro sounds and looks · who we reach · tracked competitors** | [AGENT.md](marketing/AGENT.md) · [SHIVAM_VOICE.md](marketing/SHIVAM_VOICE.md) · [INDIA_JOBS_REPORT.md](marketing/INDIA_JOBS_REPORT.md) · [NEWSLETTER_QUEUE.md](marketing/NEWSLETTER_QUEUE.md) · [MARKETING_SCHEDULE.md](marketing/MARKETING_SCHEDULE.md) · [BRAND.md](marketing/BRAND.md) · [OUTREACH.md](marketing/OUTREACH.md) · [COMPETITORS.md](marketing/COMPETITORS.md) |
 | **Specs built from** (Cursor stopped 2026-11-23; all Claude's) | `specs/ARCHITECTURE_*.md` — RETURN_LOOP #55 · PAYMENTS #56 · FRONT_DOOR #57 · CV_TIER_A #58 · GOLDEN_DIGEST #59 · SKILL_EVIDENCE #60 · APK #61 · RETENTION #62 · MCP #63 · BRAND_DISTRIBUTION #64 · TARGET_PAY #65 · LANDING_STORY #66 · ONE_PREP #67 · AI_PRICING #68 · MEANING_TEST #69 · JOB_VECTORS #70 · PERSON_VECTOR #71 · MEANING_ORDER #72 · ONE_HOME #73 · TITLE_SCAN #75 |
 | **Prep = one ladder, four steps** | [UNIFIED_PREP_V2.md](specs/UNIFIED_PREP_V2.md) |
@@ -148,14 +148,14 @@ a place to keep knowledge.
 
 ## WHAT WE ARE WORKING ON
 
-Detail and proof gates: [BACKLOG.md](BACKLOG.md) — organized into **Click-Click-Click User Loop (`L1–L5`)**, **Reliability (`R1, R3`)**, and **Distribution & Revenue (`G1–G3`)**. **Never close a UI/UX loop item without desktop + 375px screenshots; never close a reliability item without live DB/latency proof.**
+Detail and proof gates: [BACKLOG.md](BACKLOG.md) — organized into **Click-Click-Click User Loop (`L1–L5`)**, **Reliability (`R1, R3`)**, and **Distribution & Revenue (`G2–G3`)**. **Never close a UI/UX loop item without desktop + 375px screenshots; never close a reliability item without live DB/latency proof.**
 
 **Live baseline (2026-12-13, own accounts excluded):** 1,160 real users (58 in last 30d) · **₹198 verified revenue ever** (2 payments) · **64,990 live verified jobs across 271 companies**.
 
-Three active pillars (2026-12-13, Shivam):
+Three active pillars (updated 2026-12-18, Shivam):
 1. **Click-Click-Click User Loop (`L1–L5`)** — Upload → Find (`/market` above-the-fold, `#75` scroll, Saved bugs) → CV Builder visual overhaul & 1-click Tailor → Apply → Prepare (`#67`), every step closed only with screenshot proof.
 2. **Reliability & Zero-Alert Ops (`R1, R3`)** — clear remaining `slow_200` reads on Micro (`#16`), keep daily scraper healthy & improve Workday role-family coverage (`T6`).
-3. **Distribution & Revenue (`G1–G3`)** — Google Play Store launch (`#61 S9`), B2B Data & AI Sales Engine ([marketing/REVENUE_AGENT.md](marketing/REVENUE_AGENT.md)), live ₹199 checkout proof (`#56`) + `/mcp/open` directory submit (`#63`).
+3. **Distribution & Revenue (`G2–G3`)** — B2B Data & AI Sales Engine ([marketing/REVENUE_AGENT.md](marketing/REVENUE_AGENT.md)), live ₹199 checkout proof (`#56`), free distribution (`@myrojobs` Reels/Shorts + `/mcp/open` `#63`). Google Play Store (`G1`) parked 2026-12-18 until product generates revenue.
 
 ---
 

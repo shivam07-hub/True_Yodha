@@ -6,6 +6,13 @@
 
 ---
 
+## 2026-12-18 — Parked: Google Play Store Launch (`G1` / `#61 S8–S9`)
+
+Shivam paused the Google Play Store launch before paying the $25 registration fee: no Play Store spend until Myro generates revenue first. Everything already built stays intact at ₹0 carrying cost so Play Store launch can resume in minutes once revenue lands:
+- Signed TWA bundle (`com.himyro.app`, targetSdk 36, `startUrl: /market?shell=android`) and permanent upload keystore archived offline in `~/Myro-local/android/` (`build-twa/app-release-bundle.aab`, `Myro-v1.0.0.apk`, `himyro-upload.keystore`).
+- `frontend/public/.well-known/assetlinks.json` and `/terms#delete-account` (`S8`) stay live on `main`.
+- Organization D-U-N-S verified (₹0 via Apple lookup) and Play Console Organization signup completed right up to the final Terms / $25 payment screen.
+
 ## 2026-12-15 — R2 DB & Migration Cleanup (B1–B4 / R14 Skill Floor Queue S2) closed
 
 - Verified Scripts **B1–B3** live in Supabase (`2026-12-13T18:27:37Z` `pg_stat_statements_reset()`): retired `public.live_pile` (`#75 T5`), `public.jobs_india`, `company_skill_run_facts`, `job_versions`, `job_postings`, `location_rule_violations`, batch-verifier tables/RPCs (`job_listing_verifications`, `job_listing_verification_runs`, `claim_job_listing_verification_batch`, `record_job_listing_verification`, `enqueue_job_listing_verification`), `match_jobs_semantic`, and 4 replaced `jobs` indexes (`86.9 MB`).
