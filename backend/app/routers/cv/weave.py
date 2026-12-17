@@ -30,6 +30,7 @@ from app.repositories.career_reservoir import (
     CareerReservoirRepository,
     get_career_reservoir_repository,
 )
+from app.repositories.career_profile import CareerProfileRepository, get_career_profile_repository
 from app.repositories.cv import CVVersionsRepository, CVVersionWriteSpec, get_token_cv_repository
 from app.repositories.cv_dump import CvDumpRepository, get_cv_dump_repository
 from app.repositories.jobs import JobsRepository, get_token_jobs_repository
@@ -52,6 +53,8 @@ from app.services import (
 from app.services import inferred_description
 from app.services.llm_provider import get_blocking_judgment_provider
 from app.services.matching.paper_facts import proof_sets
+from app.schemas.career_profile import CareerProfile
+from app.services import cv_claims
 from app.services.cv_role_guard import drop_invented
 from app.services.cv_structured_shape import has_content
 
@@ -80,12 +83,40 @@ class WeaveQuestion(BaseModel):
     options: list[WeaveOption]
 
 
+class WeaveClaimOption(BaseModel):
+    id: str
+    label: str
+
+
+class WeaveClaim(BaseModel):
+    """A claim on the CV only its owner can settle (`cv_claims`), asked once."""
+    key: str
+    kind: str
+    subject: str
+    company: str
+    line: str
+    question: str
+    options: list[WeaveClaimOption]
+
+
+class WeaveClaimRequest(BaseModel):
+    key: str = Field(max_length=40)
+    answer: str = Field(max_length=40)
+
+
+class WeaveClaimResponse(BaseModel):
+    key: str
+    answer: str
+
+
 class WeaveInterviewRequest(BaseModel):
     job_id: str
 
 
 class WeaveInterviewResponse(BaseModel):
     questions: list[WeaveQuestion]
+    #: Claims on the CV not yet settled, asked before the JD questions.
+    claims: list[WeaveClaim] = Field(default_factory=list)
     requirements_total: int
     #: How many asks this JD leaves unproven — the TRUE count, which can exceed
     #: `len(questions)`: the interview is capped (cv_weave_interview.MAX_QUESTIONS)
@@ -306,6 +337,7 @@ async def weave_interview(
     jobs_repo: JobsRepository = Depends(get_token_jobs_repository),
     cv_repo: CVVersionsRepository = Depends(get_token_cv_repository),
     reservoir_repo: CareerReservoirRepository = Depends(get_career_reservoir_repository),
+    profiles: CareerProfileRepository = Depends(get_career_profile_repository),
 ) -> WeaveInterviewResponse:
     """The questions Mentor asks before weaving — only the asks the user's
     stories + CV could not prove, each with mined candidate answers (L7)."""
@@ -320,7 +352,10 @@ async def weave_interview(
     words = await inferred_description.working_description(jobs_repo, job)
     rows = await _coverage_rows(user.id, body.job_id, words.text, jobs_repo, cv_structured)
     questions = await cv_weave_interview.build_interview(user.id, rows, cv_structured)
+    profile, _ = profiles.get(user.id)
+    claims = cv_claims.detect(cv_structured, profile.get("claims"))
     return WeaveInterviewResponse(
+        claims=[WeaveClaim(**{**c.__dict__, "options": [WeaveClaimOption(**o) for o in c.options]}) for c in claims],
         questions=[
             WeaveQuestion(
                 requirement=q.requirement, status=q.status,
@@ -331,6 +366,29 @@ async def weave_interview(
         requirements_total=len(rows),
         unproven=sum(1 for r in rows if r.status != "covered"),
     )
+
+
+@router.post("/weave/claim", response_model=WeaveClaimResponse)
+def settle_claim(
+    body: WeaveClaimRequest,
+    user: CurrentUser = Depends(get_current_user),
+    cv_repo: CVVersionsRepository = Depends(get_token_cv_repository),
+    profiles: CareerProfileRepository = Depends(get_career_profile_repository),
+) -> WeaveClaimResponse:
+    """Keep one claim's answer in the career profile. The claim is read off the
+    caller's own master CV by key, so only a claim the CV makes can be settled,
+    and it is never asked again."""
+    baseline = _baseline_or_409(cv_repo, user.id)
+    question = cv_claims.find(baseline.get("cv_structured") or {}, body.key)
+    if question is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "That line is no longer on your CV.")
+    profile, _ = profiles.get(user.id)
+    try:
+        claims = cv_claims.record(profile.get("claims"), question, body.answer)
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Pick one of the answers shown.") from exc
+    profiles.write(user.id, CareerProfile(**{**profile, "claims": claims}).model_dump(exclude_none=True))
+    return WeaveClaimResponse(key=body.key, answer=body.answer)
 
 
 @router.post("/weave/answer", response_model=WeaveAnswerResponse)
@@ -422,6 +480,7 @@ async def run_weave(
     user: CurrentUser = Depends(get_current_user),
     jobs_repo: JobsRepository = Depends(get_token_jobs_repository),
     cv_repo: CVVersionsRepository = Depends(get_token_cv_repository),
+    profiles: CareerProfileRepository = Depends(get_career_profile_repository),
 ) -> WeaveRunResponse:
     """The weave: a press on the job's pass (DECISIONS ENG8), counted only after
     a deliverable proposal exists and only when it reworks a role
@@ -443,6 +502,7 @@ async def run_weave(
     ):
         return await _claimed_run(
             body, background_tasks, user, job, cv_structured, current_fp, jobs_repo,
+            profiles.get(user.id)[0].get("claims"),
         )
 
 
@@ -470,6 +530,7 @@ async def _claimed_run(
     cv_structured: dict,
     current_fp: str,
     jobs_repo: JobsRepository,
+    claims: dict | None = None,
 ) -> WeaveRunResponse:
     # Read under the claim: a run that finished a moment ago has written its
     # proposal, and a refresh against the paper + scope it was written for is the
@@ -515,6 +576,7 @@ async def _claimed_run(
             answers=answers,
             brief=brief,
             scope=scope,
+            claims=claims,
         )
 
     proposal = await paid_run.bounded(_draft(), user.id, body.job_id, cv_weave.CACHE_PROMPT_KEY)

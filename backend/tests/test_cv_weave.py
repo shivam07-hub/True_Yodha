@@ -519,8 +519,13 @@ class _CVRepo:
         return self.draft
 
 
-def _client(monkeypatch, jobs_repo, cv_repo, charge_calls):
+def _client(monkeypatch, jobs_repo, cv_repo, charge_calls, profiles=None):
     from fastapi.testclient import TestClient
+
+    from app.repositories.career_profile import CareerProfileRepository, get_career_profile_repository
+    from tests.supabase_fake import InMemorySupabase
+
+    profiles = profiles or CareerProfileRepository(InMemorySupabase())
 
     from app.deps import CurrentUser, get_current_user
     from app.main import app
@@ -559,6 +564,7 @@ def _client(monkeypatch, jobs_repo, cv_repo, charge_calls):
     app.dependency_overrides[get_token_jobs_repository] = lambda: jobs_repo
     app.dependency_overrides[get_token_cv_repository] = lambda: cv_repo
     app.dependency_overrides[get_career_reservoir_repository] = lambda: object()
+    app.dependency_overrides[get_career_profile_repository] = lambda: profiles
     return TestClient(app)
 
 
@@ -1961,3 +1967,115 @@ def test_a_skills_line_of_what_the_cv_states_is_shown():
               "roles": []}
     proposal = cv_weave.build_proposal(CV_REAL, parsed, [], [], [])
     assert proposal["skills_line"] == "Enterprise GTM, Data & AI, Microsoft/Snowflake co-sell, Stakeholder mapping"
+
+
+# ── claims its owner settled (cv_claims, 2026-12-18) ──────────────────────────
+
+def _signed_claims(company="Capgemini"):
+    from app.services import cv_claims
+    q = next(q for q in cv_claims.detect({"experience": [{"company": company, "bullets": [CAPGEMINI_LINES[1]]}]}))
+    return cv_claims.record({}, q, "signed_drove")
+
+
+def test_a_rewrite_may_not_upgrade_a_proposal_its_owner_never_called_signed():
+    entry = _entry("Expanded Data & AI capacity by ~200 resources and signed $2M+ multi-year contracts, "
+                   "including a cross-BU pitch for an Energy MNC.", [0], [])
+    assert cv_weave.role_guard_refusal([CAPGEMINI_LINES[1]], entry, "") == "claim_upgraded"
+
+
+def test_a_confirmed_signature_lets_the_rewrite_say_so_at_that_employer_only():
+    from app.services import cv_claims
+    entry = _entry("Expanded Data & AI capacity by ~200 resources and signed $2M+ multi-year contracts, "
+                   "including a cross-BU pitch for an Energy MNC.", [0], [])
+    claims = _signed_claims()
+    here = cv_claims.allowed_words(claims, "Capgemini")
+    elsewhere = cv_claims.allowed_words(claims, "JLL")
+    assert cv_weave.role_guard_refusal([CAPGEMINI_LINES[1]], entry, "", "", here) is None
+    assert cv_weave.role_guard_refusal([CAPGEMINI_LINES[1]], entry, "", "", elsewhere) == "claim_upgraded"
+
+
+def test_the_weave_is_told_what_its_owner_confirmed():
+    good = json.dumps({"summary": None, "skills_line": None, "roles": [_role(1, [
+        "Built the GTM strategy for EV charging and MaaS platforms for a South Korean client.",
+    ], [[0]])]})
+    provider = _ScriptedProvider(good)
+    _run(cv_weave.weave(
+        job_title="Azure Specialist", company="Microsoft", jd_text="Sell Azure.", coverage_items=[],
+        cv_structured=CV_REAL, stories=[], answers=[], provider=provider, claims=_signed_claims(),
+    ))
+    prompt = provider.calls[0][-1]["content"]
+    assert "What the candidate confirmed about their own claims" in prompt
+    assert "$2M+ was signed and they drove it" in prompt
+
+
+class _ClaimsCVRepo(_CVRepo):
+    def latest_baseline(self, _u):
+        return {"id": 7, "cv_structured": json.loads(json.dumps(CV_REAL))}
+
+
+def _interview_client(monkeypatch, cv_repo, profiles):
+    from app.routers.cv import weave as weave_router
+
+    async def _rows(*_a, **_k):
+        return []
+
+    async def _no_questions(*_a, **_k):
+        return []
+
+    monkeypatch.setattr(weave_router, "_coverage_rows", _rows)
+    monkeypatch.setattr(weave_router.cv_weave_interview, "build_interview", _no_questions)
+    return _client(monkeypatch, _JobsRepo(), cv_repo, [], profiles)
+
+
+def test_router_asks_a_claim_once_and_keeps_the_answer(monkeypatch):
+    from app.main import app
+    from app.repositories.career_profile import CareerProfileRepository
+    from tests.supabase_fake import InMemorySupabase
+
+    profiles = CareerProfileRepository(InMemorySupabase())
+    client = _interview_client(monkeypatch, _ClaimsCVRepo(), profiles)
+    try:
+        first = client.post("/cv/weave/interview", json={"job_id": "j1"}).json()
+        assert [(c["kind"], c["subject"]) for c in first["claims"]] == [("deal", "$2M+")]
+        key = first["claims"][0]["key"]
+
+        assert client.post("/cv/weave/claim", json={"key": key, "answer": "nonsense"}).status_code == 422
+        assert client.post("/cv/weave/claim", json={"key": "gone", "answer": "proposal"}).status_code == 404
+        saved = client.post("/cv/weave/claim", json={"key": key, "answer": "signed_drove"})
+        assert saved.status_code == 200
+
+        stored, _ = profiles.get("u1")
+        assert stored["claims"][key]["answer"] == "signed_drove"
+        again = client.post("/cv/weave/interview", json={"job_id": "j1"}).json()
+        assert again["claims"] == []
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_router_weave_reads_the_settled_claims(monkeypatch):
+    from app.main import app
+    from app.repositories.career_profile import CareerProfileRepository
+    from app.routers.cv import weave as weave_router
+    from tests.supabase_fake import InMemorySupabase
+
+    profiles = CareerProfileRepository(InMemorySupabase())
+    profiles.write("u1", {"claims": _signed_claims()})
+    jobs_repo = _JobsRepo()
+    _seed_coverage(jobs_repo)
+    seen: dict = {}
+
+    async def _weave(**kwargs):
+        seen.update(kwargs)
+        return _reworked_proposal()
+
+    async def _material(_u, _reqs, cap=12):
+        return []
+
+    client = _client(monkeypatch, jobs_repo, _CVRepo(), [], profiles)
+    monkeypatch.setattr(weave_router.cv_weave, "weave", _weave)
+    monkeypatch.setattr(weave_router.cv_weave_interview, "gather_story_material", _material)
+    try:
+        assert client.post("/cv/weave", json={"job_id": "j1"}).status_code == 200
+        assert seen["claims"] == _signed_claims() or set(seen["claims"]) == set(_signed_claims())
+    finally:
+        app.dependency_overrides.clear()

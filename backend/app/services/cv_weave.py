@@ -46,7 +46,7 @@ from app.services.deepening_keys import DeepeningKey
 from app.services.jd_brief import JobBrief, digest as brief_digest
 from app.services.jd_coverage import CoverageItem
 from app.services.jd_reflection import names_a_tool
-from app.services import myro_voice
+from app.services import cv_claims, myro_voice
 from app.services.llm_provider import LLMProvider, LLMProviderError, get_writer_provider
 
 # Every failure line is WARNING: the app namespace has no INFO handler
@@ -190,6 +190,9 @@ _TASK = (
     "survive into your output. Never invent metrics, tools, or claims absent from "
     "the CV, banked stories, or interview answers — and never move a tool or "
     "client into a role whose own lines do not name it.\n"
+    "CLAIMS (unbreakable): a claim keeps the verb its line uses — a proposal stays "
+    "a proposal, a move stays a move, co-built stays co-built — unless the "
+    "candidate's confirmed facts say otherwise; then use exactly what they confirmed.\n"
     "ACCOUNTING (unbreakable): within each role, every original bullet index must "
     "appear either in some new line's \"from\" list or in that role's \"dropped\" "
     "list. Nothing vanishes silently.\n"
@@ -273,6 +276,7 @@ def _build_messages(
     stories: list[StoryMaterial],
     answers: list[dict[str, str]],
     brief: JobBrief | None = None,
+    claims_digest: str = "",
 ) -> list[dict[str, str]]:
     parts = [
         f"Target job: {job_title or 'the role'} at {company or 'the company'}",
@@ -291,6 +295,8 @@ def _build_messages(
         f"Job description:\n{(jd_text or '').strip()[:_MAX_JD_CHARS]}",
         f"The candidate's CV experience:\n{_blocks_digest(blocks)}",
     ]
+    if claims_digest:
+        parts.append("What the candidate confirmed about their own claims:\n" + claims_digest)
     if stories:
         parts.append("The candidate's banked career stories (verified material):\n" + _stories_digest(stories))
     if answers:
@@ -540,7 +546,7 @@ def extras_guard_ok(text: str | None, allowed_text: str) -> bool:
 _TAG_LEAK = re.compile(r"\b(?:UN)?PROVEN\b|\bPARTIAL\b|\((?:partly |not )?proven\)")
 
 
-def summary_guard_ok(text: str | None, own_material: str, cv_text: str = "") -> bool:
+def summary_guard_ok(text: str | None, own_material: str, cv_text: str = "", claim_words: str = "") -> bool:
     """The summary's floor: the extras law, plus no name the person's material or
     CV never states ("Digital Native customers" for someone who sold to
     enterprises) and no requirement mark copied out of the prompt."""
@@ -550,6 +556,7 @@ def summary_guard_ok(text: str | None, own_material: str, cv_text: str = "") -> 
     return (
         extras_guard_ok(body, own_material)
         and not gains_foreign_names("", body, f"{own_material} {cv_text}")
+        and not cv_claims.upgrades(f"{own_material} {cv_text}", body, claim_words)
         and not _TAG_LEAK.search(body)
     )
 
@@ -589,6 +596,7 @@ def allowed_material(stories: list[StoryMaterial], answers: list[dict[str, str]]
 
 def role_guard_refusal(
     old_bullets: list[str], entry: dict[str, Any], allowed_text: str, header: str = "",
+    claim_words: str = "",
 ) -> str | None:
     """The structural honesty floor, per role: the law a rewrite broke, or None
     when it broke none. Source = the old lines this entry claims (dropped lines
@@ -605,6 +613,9 @@ def role_guard_refusal(
     # another role.
     if gains_foreign_names(" ".join(old_bullets) + " " + header, new, allowed_text):
         return "name_added"
+    # "pitched" may not become "won", nor "moved" "selected", unless confirmed.
+    if cv_claims.upgrades(" ".join(old_bullets), new, claim_words):
+        return "claim_upgraded"
     if loses_metrics(src, new):
         return "number_lost"
     if loses_substance(src, new):
@@ -622,6 +633,7 @@ def build_proposal(
     coverage_items: list[CoverageItem],
     *,
     scope: WeaveScope | None = None,
+    claims: dict[str, Any] | None = None,
 ) -> dict | None:
     """Every weaveable block (experience roles + projects), in CV order, changed
     or not — the accept stepper renders straight from this. Guard-failing blocks
@@ -656,7 +668,10 @@ def build_proposal(
             "dropped_lines": [],
         }
         if entry and b["bullets"]:
-            refusal = role_guard_refusal(b["bullets"], entry, allowed_text, _header(b))
+            refusal = role_guard_refusal(
+                b["bullets"], entry, allowed_text, _header(b),
+                cv_claims.allowed_words(claims, b["company"]),
+            )
             if refusal is None:
                 kind = edit_kind(b["bullets"], [nb["text"] for nb in entry["bullets"]], entry["dropped"])
                 if kind == "none":
@@ -702,7 +717,9 @@ def build_proposal(
     if allow_summary:
         raw_summary = parsed.get("summary")
         summary = raw_summary.strip() if isinstance(raw_summary, str) and raw_summary.strip() else None
-        if not summary_guard_ok(summary, own_material, _cv_text(cv_structured)):
+        if not summary_guard_ok(
+            summary, own_material, _cv_text(cv_structured), cv_claims.allowed_words(claims),
+        ):
             summary = None
             logger.warning("metric cv_weave.extras_guard_failed field=summary")
         company = _current_company(cv_structured)
@@ -763,6 +780,7 @@ async def weave(
     brief: JobBrief | None = None,
     scope: WeaveScope | None = None,
     provider: LLMProvider | None = None,
+    claims: dict[str, Any] | None = None,
 ) -> dict | None:
     """One weave pass → the proposal dict, or None on provider/parse/guard-total
     failure (the router then charges nothing). `provider` is a test-only
@@ -775,6 +793,7 @@ async def weave(
     provider = provider or get_writer_provider()
     messages = _build_messages(
         job_title, company, jd_text, coverage_items, selected_blocks, stories, answers, brief,
+        cv_claims.digest(claims),
     )
     try:
         raw = await provider.complete(messages, max_tokens=_MAX_TOKENS)
@@ -785,7 +804,7 @@ async def weave(
     if parsed is None:
         logger.warning("cv_weave: unparseable proposal")
         return None
-    note, refused = repair_note(parsed, selected_blocks, allowed_material(stories, answers))
+    note, refused = repair_note(parsed, selected_blocks, allowed_material(stories, answers), claims)
     if refused:
         # A refused role used to fall back to its original lines in silence — on a
         # real CV, the current role, the one the job reads first (2026-12-14). One
@@ -802,14 +821,16 @@ async def weave(
         if repaired:
             fixed = {e["role_index"]: e for e in repaired["roles"] if e["role_index"] in refused}
             parsed["roles"] = [fixed.get(e["role_index"], e) for e in parsed["roles"]]
-    return build_proposal(cv_structured, parsed, stories, answers, coverage_items, scope=scope)
+    return build_proposal(cv_structured, parsed, stories, answers, coverage_items, scope=scope, claims=claims)
 
 
 def _header(block: dict[str, Any]) -> str:
     return f"{block.get('role') or ''} {block.get('company') or ''}"
 
 
-def repair_note(parsed: dict, blocks: list[dict[str, Any]], allowed_text: str) -> tuple[str, list[int]]:
+def repair_note(
+    parsed: dict, blocks: list[dict[str, Any]], allowed_text: str, claims: dict[str, Any] | None = None,
+) -> tuple[str, list[int]]:
     """The correction for every role the guards would refuse, in the model's terms:
     which names or figures it dropped, which it brought in. ("", []) when none."""
     by_index = {b["index"]: b for b in blocks}
@@ -819,7 +840,8 @@ def repair_note(parsed: dict, blocks: list[dict[str, Any]], allowed_text: str) -
         block = by_index.get(entry["role_index"])
         if not block:
             continue
-        refusal = role_guard_refusal(block["bullets"], entry, allowed_text, _header(block))
+        claim_words = cv_claims.allowed_words(claims, block["company"])
+        refusal = role_guard_refusal(block["bullets"], entry, allowed_text, _header(block), claim_words)
         if refusal is None:
             continue
         refused.append(entry["role_index"])
@@ -833,6 +855,12 @@ def repair_note(parsed: dict, blocks: list[dict[str, Any]], allowed_text: str) -
         added = added_names(" ".join(olds) + " " + _header(block), new, allowed_text)
         if added:
             problems.append("you added " + ", ".join(added) + ", which this role's own lines never name — remove it")
+        upgraded = cv_claims.upgrades(" ".join(olds), new, claim_words)
+        if upgraded:
+            problems.append(
+                "you wrote " + ", ".join(f'"{w}"' for w in upgraded)
+                + ", which the candidate never confirmed — keep the verb their line uses"
+            )
         if refusal == "foreign_number":
             problems.append("you wrote a figure the candidate never stated — use only their figures")
         lines.append(f"ROLE {entry['role_index']}: " + "; ".join(problems or [refusal]))

@@ -91,7 +91,7 @@ test("WeaveShowcasePicker renders all CV subsections, solid-blue aria-pressed st
   assert.equal((footer.match(/data-slot="button"/g) ?? []).length, 3, "strict <=3-button footer law")
   assert.match(footer, /Cancel/)
   assert.match(footer, /Tailor CV now/)
-  assert.match(footer, /Next \(2 gaps\)/)
+  assert.match(footer, /Next \(2 questions\)/)
 })
 
 test("WeaveShowcasePicker renders free Done + Re-tailor selected when re-opened after tailoring (D6)", () => {

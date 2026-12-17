@@ -1466,8 +1466,20 @@ export interface WeaveQuestion {
   status: "weak" | "gap"
   options: WeaveOption[]
 }
+/** A claim on the CV only its owner can settle (was the $2M+ signed? whose
+ *  €500K+ target?) — asked once, kept in the career profile (`cv_claims`). */
+export interface WeaveClaim {
+  key: string
+  kind: "deal" | "target" | "built" | "move"
+  subject: string
+  company: string
+  line: string
+  question: string
+  options: { id: string; label: string }[]
+}
 export interface WeaveInterviewResponse {
   questions: WeaveQuestion[]
+  claims?: WeaveClaim[]
   requirements_total: number
   unproven: number
 }
@@ -2018,6 +2030,13 @@ export const cv = {
         headers: { Authorization: `Bearer ${token}` },
         body: JSON.stringify({ job_id: jobId }),
         timeoutMs: LLM_REQUEST_TIMEOUT_MS,
+      }),
+    /** Keep one claim's answer; never asked again. */
+    claim: (token: string, body: { key: string; answer: string }) =>
+      request<{ key: string; answer: string }>("/cv/weave/claim", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify(body),
       }),
     answer: (token: string, body: { requirement: string; answer: string; jobId?: string; final?: boolean }) =>
       request<WeaveAnswerResponse>("/cv/weave/answer", {

@@ -4,7 +4,9 @@
  * Step 1 ("start"): Showcase Picker — every non-empty subsection on the CV,
  * solid blue when selected, neutral when deselected (hides on this job's CV
  * only, Master CV untouched), with live 1-page fit guidance.
- * Step 2 ("interview"): Skippable quick JD gap picks with Recommended options.
+ * Step 2a ("claims"): one-tap answers to the claims only the owner can settle
+ * (signed or a proposal? whose target?), asked once — tailoring keeps to them.
+ * Step 2b ("interview"): Skippable quick JD gap picks with Recommended options.
  * Step 3 ("review"): Per-section red/green diff review with inline bullet
  * editing, `+ Keep on CV` rescue for dropped bullets, and 1-click `Take all`.
  */
@@ -12,10 +14,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { useMutation, useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { MyroMark } from "@/components/myro-mark"
 import { Button } from "@/components/ui/button"
-import { cv as cvApi, type CVStructured, type WeaveProposal } from "@/lib/api"
+import { cv as cvApi, type CVStructured, type WeaveInterviewResponse, type WeaveProposal } from "@/lib/api"
 import { interviewActions } from "@/lib/cv/interview-actions"
 import {
   buildShowcaseItems,
@@ -31,6 +33,7 @@ import { buildSteps, firstUndecidedStep } from "@/lib/cv/weave-steps"
 import { useXPStore } from "@/store/xpStore"
 import { Icon } from "./icons"
 import { MentorThinking, WeaveLoom } from "./mentor-thinking"
+import { TailorClaims } from "./tailor-claims"
 import { TailorInterview, type InterviewDraftState } from "./tailor-interview"
 import { useTailorGateRefresh } from "./use-tailor-gate"
 import { useWeaveLanding } from "./use-weave-landing"
@@ -38,7 +41,7 @@ import { WeaveReview } from "./weave-review"
 import { WeaveShowcasePicker } from "./weave-showcase-picker"
 import { FullJdPanel } from "./word-diff-view"
 
-type Act = "loom" | "interview" | "start" | "review"
+type Act = "loom" | "claims" | "interview" | "start" | "review"
 
 function upsertAnswer(
   prev: { requirement: string; text: string }[],
@@ -175,6 +178,20 @@ export function TailorWeave({
     retry: false,
   })
   const questions = interview.data?.questions ?? []
+  const claims = interview.data?.claims ?? []
+  const queryClient = useQueryClient()
+
+  /** Each answer is kept on its own; a claim answered is dropped from this
+   *  interview so a reopen never asks it again. */
+  const saveClaims = useMutation({
+    mutationFn: (picked: Record<string, string>) =>
+      Promise.all(Object.entries(picked).map(([key, answer]) => cvApi.weave.claim(token, { key, answer }))),
+    onSettled: (_res, _err, picked) => {
+      queryClient.setQueryData<WeaveInterviewResponse>(["cv-weave-interview", jobId], prev =>
+        prev ? { ...prev, claims: (prev.claims ?? []).filter(c => !(c.key in picked)) } : prev)
+      openJdQuestions()
+    },
+  })
 
   const runWeave = useMutation({
     mutationFn: (opts: {
@@ -248,6 +265,15 @@ export function TailorWeave({
   }
 
   function openQuestionsFromStart() {
+    if (claims.length > 0) {
+      setJdOpen(false)
+      setAct("claims")
+      return
+    }
+    openJdQuestions()
+  }
+
+  function openJdQuestions() {
     if (questions.length === 0) {
       pressStart()
       return
@@ -395,6 +421,17 @@ export function TailorWeave({
             )
           )}
 
+          {act === "claims" && claims.length > 0 && (
+            <TailorClaims
+              claims={claims}
+              saving={saveClaims.isPending}
+              nextLabel={questions.length > 0 ? "Save & next" : "Save & tailor CV"}
+              onSave={picked => saveClaims.mutate(picked)}
+              onSkip={openJdQuestions}
+              onBack={() => setAct("start")}
+            />
+          )}
+
           {act === "interview" && q && (
             jdOpen && jdText.trim() ? (
               <FullJdPanel
@@ -434,7 +471,7 @@ export function TailorWeave({
               company={company}
               items={showcaseItems}
               fit={showcaseFit}
-              questionCount={questions.length}
+              questionCount={questions.length + claims.length}
               interviewLoading={!coverageSettled || interview.isFetching}
               alreadyTailored={alreadyTailored}
               weaving={runWeave.isPending}

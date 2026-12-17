@@ -183,7 +183,7 @@ export function WeaveShowcasePicker({
                 {weaving ? "Tailoring…" : startLabel()}
               </Button>
               <Button variant="solid" size="sm" onClick={onNextQuestions}>
-                Next ({questionCount} {questionCount === 1 ? "gap" : "gaps"}) <Icon name="arrow-right" size={12} />
+                Next ({questionCount} {questionCount === 1 ? "question" : "questions"}) <Icon name="arrow-right" size={12} />
               </Button>
             </>
           ) : (

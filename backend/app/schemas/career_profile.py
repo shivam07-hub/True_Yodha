@@ -14,6 +14,20 @@ from __future__ import annotations
 from pydantic import BaseModel, ConfigDict, Field
 
 
+class ClaimFact(BaseModel):
+    """One CV claim its owner settled, once (`cv_claims`): was the $2M+ signed,
+    whose €500K+ target was it, who built the bot, were they selected."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    kind: str = Field(max_length=20)
+    subject: str = Field(max_length=120)
+    company: str = Field(default="", max_length=200)
+    line: str = Field(default="", max_length=600)
+    answer: str = Field(max_length=40)
+    at: str = Field(default="", max_length=40)
+
+
 class CareerProfile(BaseModel):
     """The recruiter fact-layer. All optional — progressive capture."""
 
@@ -45,6 +59,11 @@ class CareerProfile(BaseModel):
 
     # Free-text "anything else recruiters ask?" (lock L2).
     notes: str | None = Field(default=None, max_length=2000)
+
+    # CV claims settled by their owner, keyed by `cv_claims.claim_key`. Typed
+    # here because a profile save re-validates the whole record and drops what
+    # the schema does not name.
+    claims: dict[str, ClaimFact] | None = None
 
 
 class CareerProfileResponse(BaseModel):
