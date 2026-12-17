@@ -150,7 +150,7 @@ a place to keep knowledge.
 
 Detail and proof gates: [BACKLOG.md](BACKLOG.md) — organized into **Click-Click-Click User Loop (`L1–L5`)**, **Reliability (`R1, R3`)**, and **Distribution & Revenue (`G2–G3`)**. **Never close a UI/UX loop item without desktop + 375px screenshots; never close a reliability item without live DB/latency proof.**
 
-**Live baseline (2026-12-13, own accounts excluded):** 1,160 real users (58 in last 30d) · **₹198 verified revenue ever** (2 payments) · **64,990 live verified jobs across 271 companies**.
+**Live baseline (2026-12-18, flagged own/intern accounts excluded):** 1,166 unflagged profiles (`59` in last 30d; `10` flagged `is_test_account`, plus `22` audited obvious fake/intern/temp-mail accounts awaiting confirmation → `~1,144` before friends) · **₹0 verified external revenue ever** (the 2 May ₹99 rows are founder test account `shivam.mit20@gmail.com`) · **64,990 live verified jobs across 271 companies**.
 
 Three active pillars (updated 2026-12-18, Shivam):
 1. **Click-Click-Click User Loop (`L1–L5`)** — Upload → Find (`/market` above-the-fold, `#75` scroll, Saved bugs) → CV Builder visual overhaul & 1-click Tailor → Apply → Prepare (`#67`), every step closed only with screenshot proof.
