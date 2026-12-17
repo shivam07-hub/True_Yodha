@@ -8,6 +8,7 @@ import { ExperienceStep } from "@/components/onboarding/experience-step"
 import { JourneyProgress } from "@/components/onboarding/journey-progress"
 import {
   beginCVUpload,
+  CVUploadFailure,
   onboarding,
   recordCVUploadPickRejected,
 } from "@/lib/api"
@@ -22,6 +23,7 @@ export default function OnboardingPage() {
   const [busy, setBusy] = useState(false)
   const [transferPct, setTransferPct] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [failure, setFailure] = useState<{ code: string | null; retryable: boolean }>({ code: null, retryable: false })
 
   // Resolve the entry destination ONCE from the first fetch (Slice 1 fix — do
   // NOT make this reactive to background refetches, that raced returning users
@@ -52,6 +54,7 @@ export default function OnboardingPage() {
     if (!token) return
     setBusy(true)
     setError(null)
+    setFailure({ code: null, retryable: false })
     setTransferPct(0)
     try {
       const { initial } = await beginCVUpload(token, file, "pdf_upload", setTransferPct)
@@ -65,6 +68,7 @@ export default function OnboardingPage() {
       router.push("/onboarding/result")
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "The CV could not be accepted.")
+      if (reason instanceof CVUploadFailure) setFailure({ code: reason.code, retryable: reason.retryable })
       setBusy(false)
       setTransferPct(null)
     }
@@ -115,6 +119,8 @@ export default function OnboardingPage() {
             token={token}
             busy={busy}
             error={error}
+            errorCode={failure.code}
+            retryable={failure.retryable}
             progressPct={transferPct}
             onUpload={(file) => void handleUpload(file)}
             onReject={({ file, code, message }) => {
