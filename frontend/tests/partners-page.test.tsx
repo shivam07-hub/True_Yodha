@@ -11,7 +11,7 @@ const CALENDLY_URL = "https://calendly.com/himyro/myro-discovery"
 const EMAIL = "hello@himyro.com"
 
 describe("Partners welcome page (/partners)", () => {
-  it("renders all 3 welcome PDF download links and each file exists in public/downloads", () => {
+  it("renders all 3 Year-End welcome PDF download links and each file exists in public/downloads", () => {
     const html = renderToStaticMarkup(React.createElement(PartnersWelcomePage))
     const expectedPdfs = [
       "/downloads/myro-intro-deck.pdf",
@@ -24,14 +24,17 @@ describe("Partners welcome page (/partners)", () => {
       assert.ok(fs.existsSync(diskPath), `Expected PDF file to exist on disk: ${diskPath}`)
       assert.ok(fs.statSync(diskPath).size > 50_000, `Expected non-empty PDF: ${diskPath}`)
     }
+    assert.ok(html.includes("Year-End"), "Expected Year-End brief framing on /partners")
   })
 
-  it("exposes Calendly and email CTAs with zero phone numbers", () => {
+  it("exposes 2027 next-brief CTA, Calendly link, and email with zero phone numbers or internal FDE jargon", () => {
     const html = renderToStaticMarkup(React.createElement(PartnersWelcomePage))
     assert.ok(html.includes(CALENDLY_URL), "Expected Calendly booking link")
     assert.ok(html.includes(`mailto:${EMAIL}`), "Expected hello@himyro.com mailto link")
+    assert.ok(html.includes("2027"), "Expected 2027 next-brief interest CTA")
     assert.ok(!html.includes("tel:"), "Phone tel: links must not appear on /partners")
     assert.ok(!/\+91[\s-]?\d{5}/.test(html), "Phone numbers must not appear on /partners")
+    assert.ok(!/forward-deployed|\bfde\b/i.test(html), "Internal FDE ops model must not appear on public /partners")
   })
 
   it("is wired into the single site-routes registry (footer + route coverage)", () => {
