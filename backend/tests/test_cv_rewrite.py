@@ -521,3 +521,43 @@ def test_weave_instruction_forbids_robotic_trailing_clause():
     prompt = cv_rewrite._weave_instruction(["Data Management"])
     assert "SMALLEST possible edit" in prompt
     assert "NEVER tack" in prompt
+
+
+# ── typographic variants, invented names, filler tails (replayed 2026-12-18) ──
+
+def test_a_non_breaking_hyphen_or_a_spaced_unit_is_not_lost_substance():
+    src = "Secured $2M+ multi-year proposals, including a cross-BU pitch; revenue from ₹10L to ₹2Cr+."
+    new = "Secured $2M+ multi‑year proposals, including a cross‑BU pitch; revenue from ₹10 L to ₹2 Cr+."
+    assert cv_rewrite.loses_substance(src, new) is False
+    assert cv_rewrite.dropped_specifics(src, new) == []
+
+
+def test_a_name_the_source_never_states_is_named_as_added():
+    src = "Developed the GTM strategy for EV charging and MaaS platforms for a South Korean client."
+    new = "Developed the GTM strategy for EV charging and MaaS platforms, positioning Azure-based data services."
+    assert cv_rewrite.added_names(src, new) == ["Azure"]
+    assert cv_rewrite.gains_foreign_names(src, new, allowed_text="I sold Azure there") is False
+
+
+def test_a_capital_opening_a_clause_is_grammar_not_a_name():
+    src = "Owned the India GTM plan for South Central Europe GCC clients."
+    new = "Owned the India GTM plan for South‑Central Europe GCC clients; Led weekly reviews."
+    assert cv_rewrite.added_names(src, new) == []
+
+
+def test_a_filler_tail_is_cut_and_a_tail_with_a_figure_is_kept():
+    assert cv_rewrite.strip_filler_tail(
+        "Cut spend ~30% through Azure pipeline optimisation, strengthening Data Management."
+    ) == "Cut spend ~30% through Azure pipeline optimisation."
+    with_figure = "Ran 12 showcases, demonstrating a 40% lift in demos."
+    assert cv_rewrite.strip_filler_tail(with_figure) == with_figure
+
+
+def test_a_single_line_rewrite_never_ships_a_filler_tail():
+    out = cv_rewrite.finalize_rewrite(
+        "Cut client costs ~20% via expense‑tracking KPIs, strengthening Data Management.",
+        None, ["Data Management"],
+        source_bullet="Cut client costs by ~20% with enterprise expense-tracking KPIs.",
+    )
+    assert out["mode"] == "rewrite"
+    assert out["rewritten_text"] == "Cut client costs ~20% via expense-tracking KPIs."

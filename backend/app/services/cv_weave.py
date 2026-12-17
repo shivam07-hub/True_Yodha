@@ -31,7 +31,16 @@ import logging
 import re
 from typing import Any
 
-from app.services.cv_rewrite import gains_foreign_numbers, loses_metrics, loses_substance
+from app.services.cv_rewrite import (
+    added_names,
+    dropped_specifics,
+    gains_foreign_names,
+    gains_foreign_numbers,
+    loses_metrics,
+    loses_substance,
+    plain_text,
+    strip_filler_tail,
+)
 from app.services.cv_weave_interview import StoryMaterial
 from app.services.deepening_keys import DeepeningKey
 from app.services.jd_brief import JobBrief, digest as brief_digest
@@ -175,11 +184,12 @@ _TASK = (
     "answers into crisp action → scope → measurable-outcome lines where they "
     "genuinely belong (best-fit role)\n"
     "- drop only the weakest, least JD-relevant lines; never keyword-stuff or "
-    "tack on robotic trailing phrases\n"
+    "tack on robotic trailing phrases (\", demonstrating…\", \", showcasing…\")\n"
     "CARRY-THROUGH (unbreakable): every number and every named specific (clients, "
     "markets, products, technologies) from the lines you keep or merge MUST "
     "survive into your output. Never invent metrics, tools, or claims absent from "
-    "the CV, banked stories, or interview answers.\n"
+    "the CV, banked stories, or interview answers — and never move a tool or "
+    "client into a role whose own lines do not name it.\n"
     "ACCOUNTING (unbreakable): within each role, every original bullet index must "
     "appear either in some new line's \"from\" list or in that role's \"dropped\" "
     "list. Nothing vanishes silently.\n"
@@ -190,7 +200,8 @@ _TASK = (
     "summary/skills_line: actively tailor both to pitch the candidate directly "
     "against this JD's core asks whenever their proven experience supports a "
     "sharper fit (else null). The summary leads with the current seat, then the "
-    "highest-impact motions tagged PROVEN in the JD's own language. Do not leave "
+    "highest-impact motions the requirements list marks as proven, in the JD's own "
+    "language. Do not leave "
     "an unrelated opening in place of that. Front-load skills_line with the "
     "candidate's proven skills/tools that this JD prioritizes.\n"
     "\"why\" = one plain sentence addressed TO the candidate as \"you\", saying "
@@ -206,8 +217,10 @@ _SYSTEM = myro_voice.drafting_for_reader(_TASK)
 def _requirements_digest(items: list[CoverageItem]) -> str:
     lines = []
     for i in items:
-        tag = {"covered": "PROVEN", "weak": "PARTIAL", "gap": "UNPROVEN"}.get(i.status, i.status)
-        line = f"- [{tag}] {i.requirement}"
+        # Plain-language marks: an upper-case tag ("PROVEN") was copied into a live
+        # summary as a word ("PROVEN expertise in…", 2026-12-14).
+        tag = {"covered": "proven", "weak": "partly proven", "gap": "not proven"}.get(i.status, i.status)
+        line = f"- ({tag}) {i.requirement}"
         if i.story_pointer and i.status != "gap":
             line += f" (proven by: {i.story_pointer})"
         elif i.story_title and i.status != "gap":
@@ -336,7 +349,7 @@ def parse_weave_response(raw: str, blocks: list[dict[str, Any]]) -> dict | None:
             if not isinstance(b, dict):
                 ok = False
                 break
-            text = str(b.get("text") or "").strip().strip('"').strip()
+            text = strip_filler_tail(plain_text(str(b.get("text") or "")).strip().strip('"').strip())
             if not text:
                 ok = False
                 break
@@ -365,10 +378,12 @@ def parse_weave_response(raw: str, blocks: list[dict[str, Any]]) -> dict | None:
     if not roles_out and not summary and not skills_line:
         return None
     return {
-        "summary": str(summary).strip() if isinstance(summary, str) and summary.strip() else None,
-        "skills_line": str(skills_line).strip() if isinstance(skills_line, str) and skills_line.strip() else None,
+        "summary": plain_text(str(summary)).strip() if isinstance(summary, str) and summary.strip() else None,
+        "skills_line": plain_text(str(skills_line)).strip() if isinstance(skills_line, str) and skills_line.strip() else None,
         "roles": roles_out,
     }
+
+
 
 
 def edit_kind(old_bullets: list[str], new_texts: list[str], dropped: list[int]) -> str:
@@ -383,9 +398,10 @@ def edit_kind(old_bullets: list[str], new_texts: list[str], dropped: list[int]) 
       trim    — every surviving line is a verbatim original; some were dropped.
       rewrite — at least one line's wording changed.
     """
-    if new_texts == old_bullets and not dropped:
+    plain_old = [plain_text(b) for b in old_bullets]
+    if new_texts == plain_old and not dropped:
         return "none"
-    originals = set(old_bullets)
+    originals = set(plain_old)
     return "trim" if all(t in originals for t in new_texts) else "rewrite"
 
 
@@ -521,15 +537,74 @@ def extras_guard_ok(text: str | None, allowed_text: str) -> bool:
     return not gains_foreign_numbers("", body, allowed_text)
 
 
-def role_guard_refusal(old_bullets: list[str], entry: dict[str, Any], allowed_text: str) -> str | None:
+_TAG_LEAK = re.compile(r"\b(?:UN)?PROVEN\b|\bPARTIAL\b|\((?:partly |not )?proven\)")
+
+
+def summary_guard_ok(text: str | None, own_material: str, cv_text: str = "") -> bool:
+    """The summary's floor: the extras law, plus no name the person's material or
+    CV never states ("Digital Native customers" for someone who sold to
+    enterprises) and no requirement mark copied out of the prompt."""
+    body = (text or "").strip()
+    if not body:
+        return True
+    return (
+        extras_guard_ok(body, own_material)
+        and not gains_foreign_names("", body, f"{own_material} {cv_text}")
+        and not _TAG_LEAK.search(body)
+    )
+
+
+def skills_guard_ok(text: str | None, own_material: str, cv_text: str = "") -> bool:
+    """The skills line's floor: the extras law, plus no skill or tool the person's
+    material never names ("MEDDPICC qualification" on a CV that never says it,
+    2026-12-18 replay). Each item opens its own phrase, so its capital is grammar."""
+    body = (text or "").strip()
+    if not body:
+        return True
+    items = re.sub(r"\s*[,·|•]\s*", "; ", body)
+    return extras_guard_ok(body, own_material) and not gains_foreign_names(
+        "", items, f"{own_material} {cv_text}",
+    )
+
+
+def _cv_text(value: Any) -> str:
+    """Every string the person put on their CV — education, titles, skills — so a
+    summary may name what the CV names anywhere, not only in bullets."""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, dict):
+        return " ".join(_cv_text(v) for v in value.values())
+    if isinstance(value, list):
+        return " ".join(_cv_text(v) for v in value)
+    return ""
+
+
+def allowed_material(stories: list[StoryMaterial], answers: list[dict[str, str]]) -> str:
+    """The person's own words beyond the CV: banked stories and interview answers."""
+    return " ".join(
+        [s.pointer + " " + s.result + " " + " ".join(s.metric_values) for s in stories]
+        + [a.get("text") or "" for a in answers]
+    )
+
+
+def role_guard_refusal(
+    old_bullets: list[str], entry: dict[str, Any], allowed_text: str, header: str = "",
+) -> str | None:
     """The structural honesty floor, per role: the law a rewrite broke, or None
     when it broke none. Source = the old lines this entry claims (dropped lines
     excluded — dropping is allowed, mangling is not)."""
+    # Filler already on the paper ("…, strengthening Data Management") is not
+    # substance: cutting it is the fix, not a loss.
+    old_bullets = [strip_filler_tail(plain_text(b)) for b in old_bullets]
     referenced = sorted({i for b in entry["bullets"] for i in b["from"]})
     src = " ".join(old_bullets[i] for i in referenced)
     new = " ".join(b["text"] for b in entry["bullets"])
     if gains_foreign_numbers(src, new, allowed_text):
         return "foreign_number"
+    # Names may move between this role's own lines and its title, never in from
+    # another role.
+    if gains_foreign_names(" ".join(old_bullets) + " " + header, new, allowed_text):
+        return "name_added"
     if loses_metrics(src, new):
         return "number_lost"
     if loses_substance(src, new):
@@ -556,10 +631,7 @@ def build_proposal(
     change — a worthless artifact must not be delivered (or charged for)."""
     blocks = weaveable_blocks(cv_structured, scope)
     titles = {s.id: s.title for s in stories}
-    allowed_text = " ".join(
-        [s.pointer + " " + s.result + " " + " ".join(s.metric_values) for s in stories]
-        + [a.get("text") or "" for a in answers]
-    )
+    allowed_text = allowed_material(stories, answers)
     # The CV's own lines count as the user's material for the CV-WIDE extras: a
     # summary may restate a figure the CV already states, and nothing else.
     own_material = " ".join([allowed_text] + [t for b in blocks for t in b["bullets"]])
@@ -584,7 +656,7 @@ def build_proposal(
             "dropped_lines": [],
         }
         if entry and b["bullets"]:
-            refusal = role_guard_refusal(b["bullets"], entry, allowed_text)
+            refusal = role_guard_refusal(b["bullets"], entry, allowed_text, _header(b))
             if refusal is None:
                 kind = edit_kind(b["bullets"], [nb["text"] for nb in entry["bullets"]], entry["dropped"])
                 if kind == "none":
@@ -630,7 +702,7 @@ def build_proposal(
     if allow_summary:
         raw_summary = parsed.get("summary")
         summary = raw_summary.strip() if isinstance(raw_summary, str) and raw_summary.strip() else None
-        if not extras_guard_ok(summary, own_material):
+        if not summary_guard_ok(summary, own_material, _cv_text(cv_structured)):
             summary = None
             logger.warning("metric cv_weave.extras_guard_failed field=summary")
         company = _current_company(cv_structured)
@@ -656,7 +728,9 @@ def build_proposal(
             skills_line = lead_proven_tools(raw_skills.strip(), reqs)
         else:
             skills_line = raw_skills.strip()
-        if not extras_guard_ok(skills_line if isinstance(skills_line, str) else None, own_material):
+        if not skills_guard_ok(
+            skills_line if isinstance(skills_line, str) else None, own_material, _cv_text(cv_structured),
+        ):
             skills_line = None
             logger.warning("metric cv_weave.extras_guard_failed field=skills_line")
 
@@ -711,7 +785,66 @@ async def weave(
     if parsed is None:
         logger.warning("cv_weave: unparseable proposal")
         return None
+    note, refused = repair_note(parsed, selected_blocks, allowed_material(stories, answers))
+    if refused:
+        # A refused role used to fall back to its original lines in silence — on a
+        # real CV, the current role, the one the job reads first (2026-12-14). One
+        # turn naming exactly what broke the law recovers most of them.
+        logger.warning("metric cv_weave.repair_attempted roles=%s", ",".join(map(str, refused)))
+        try:
+            raw2 = await provider.complete(
+                messages + [{"role": "assistant", "content": raw or ""}, {"role": "user", "content": note}],
+                max_tokens=_MAX_TOKENS,
+            )
+        except LLMProviderError:
+            raw2 = None
+        repaired = parse_weave_response(raw2 or "", selected_blocks) if raw2 else None
+        if repaired:
+            fixed = {e["role_index"]: e for e in repaired["roles"] if e["role_index"] in refused}
+            parsed["roles"] = [fixed.get(e["role_index"], e) for e in parsed["roles"]]
     return build_proposal(cv_structured, parsed, stories, answers, coverage_items, scope=scope)
+
+
+def _header(block: dict[str, Any]) -> str:
+    return f"{block.get('role') or ''} {block.get('company') or ''}"
+
+
+def repair_note(parsed: dict, blocks: list[dict[str, Any]], allowed_text: str) -> tuple[str, list[int]]:
+    """The correction for every role the guards would refuse, in the model's terms:
+    which names or figures it dropped, which it brought in. ("", []) when none."""
+    by_index = {b["index"]: b for b in blocks}
+    lines: list[str] = []
+    refused: list[int] = []
+    for entry in parsed.get("roles") or []:
+        block = by_index.get(entry["role_index"])
+        if not block:
+            continue
+        refusal = role_guard_refusal(block["bullets"], entry, allowed_text, _header(block))
+        if refusal is None:
+            continue
+        refused.append(entry["role_index"])
+        olds = [strip_filler_tail(plain_text(b)) for b in block["bullets"]]
+        src = " ".join(olds[i] for i in sorted({i for b in entry["bullets"] for i in b["from"]}))
+        new = " ".join(b["text"] for b in entry["bullets"])
+        problems = []
+        lost = dropped_specifics(src, new)
+        if lost:
+            problems.append("you dropped " + ", ".join(lost) + " — keep every one")
+        added = added_names(" ".join(olds) + " " + _header(block), new, allowed_text)
+        if added:
+            problems.append("you added " + ", ".join(added) + ", which this role's own lines never name — remove it")
+        if refusal == "foreign_number":
+            problems.append("you wrote a figure the candidate never stated — use only their figures")
+        lines.append(f"ROLE {entry['role_index']}: " + "; ".join(problems or [refusal]))
+    if not refused:
+        return "", []
+    note = (
+        "Some roles broke the carry-through law and cannot be shown:\n"
+        + "\n".join(lines)
+        + "\nReturn the same JSON shape with ONLY those roles, corrected. Keep the same "
+        "\"from\"/\"dropped\" accounting, and set summary and skills_line to null."
+    )
+    return note, refused
 
 
 # ── apply (compose the accepted CV) ────────────────────────────────────────────

@@ -1806,3 +1806,158 @@ def test_router_scoped_weave_and_apply_persists_hidden_items_and_inline_edits(mo
     finally:
         app.dependency_overrides.clear()
 
+
+
+# ── 2026-12-18: replayed on a real CV — variants, invented names, repair turn ──
+
+CAPGEMINI_LINES = [
+    "Owned the India GTM plan for South Central Europe GCC clients, driving €500K+ revenue, with Microsoft, Snowflake, and Qlik.",
+    "Expanded Data & AI capacity by ~200 resources and $2M+ multi-year proposals, including a cross-BU pitch for an Energy MNC.",
+]
+CV_REAL = {
+    "contact": {"name": "S"},
+    "summary": "Old summary",
+    "skills_line": "Sales",
+    "experience": [
+        {"role": "GTM Business Development Manager", "company": "Capgemini", "dates": "2025–now",
+         "bullets": list(CAPGEMINI_LINES)},
+        {"role": "Management Consulting Intern", "company": "Accenture Strategy", "dates": "2023",
+         "bullets": ["Developed the GTM strategy for EV charging and MaaS platforms for a South Korean client."]},
+    ],
+    "education": [{"school": "IIM Lucknow", "degree": "MBA"}],
+}
+
+
+def _role(ri, texts, frm):
+    return {"role_index": ri, "why": "w",
+            "bullets": [{"text": t, "from": f, "story_ids": [], "used_answer": False} for t, f in zip(texts, frm)],
+            "dropped": []}
+
+
+def test_a_rewrite_in_typographic_variants_is_not_refused():
+    entry = _entry(
+        "Expanded Data & AI capacity by ~200 resources and $2M+ multi‑year proposals, "
+        "including a cross‑BU pitch for an Energy MNC.", [0], [])
+    assert cv_weave.role_guard_refusal([CAPGEMINI_LINES[1]], entry, "") is None
+
+
+def test_a_tool_moved_into_a_role_that_never_named_it_is_refused():
+    old = CV_REAL["experience"][1]["bullets"]
+    entry = _entry("Developed the GTM strategy for EV charging and MaaS platforms for a South Korean "
+                   "client, positioning Azure-based data services as the core enabler.", [0], [])
+    assert cv_weave.role_guard_refusal(old, entry, "") == "name_added"
+
+
+def test_a_woven_line_lands_without_its_filler_tail_or_odd_hyphens():
+    raw = json.dumps({"summary": None, "skills_line": None, "roles": [_role(1, [
+        "Developed the GTM strategy for EV charging and MaaS platforms for a South Korean client, "
+        "showcasing strategic advisory.",
+    ], [[0]])]})
+    parsed = cv_weave.parse_weave_response(raw, cv_weave.experience_blocks(CV_REAL))
+    assert parsed["roles"][0]["bullets"][0]["text"] == (
+        "Developed the GTM strategy for EV charging and MaaS platforms for a South Korean client."
+    )
+
+
+def test_a_hyphen_style_change_alone_is_not_an_edit():
+    old = ["Built consulting‑grade maturity frameworks."]
+    assert cv_weave.edit_kind(old, ["Built consulting-grade maturity frameworks."], []) == "none"
+
+
+def test_filler_already_on_the_paper_may_be_cut():
+    old = ["Cut spend ~30% through Azure pipeline optimisation, strengthening Data Management."]
+    entry = _entry("Cut spend ~30% through Azure pipeline optimisation for 50 clients.", [0], [])
+    assert cv_weave.role_guard_refusal(old, entry, "50 clients") is None
+
+
+def test_requirements_are_marked_in_words_the_summary_cannot_borrow():
+    digest = cv_weave._requirements_digest(_coverage())
+    assert "PROVEN" not in digest and "(proven)" in digest and "(not proven)" in digest
+
+
+def test_a_summary_carrying_a_requirement_mark_is_not_shown():
+    parsed = {"summary": "GTM manager. PROVEN expertise in Azure revenue growth.", "skills_line": None, "roles": []}
+    proposal = cv_weave.build_proposal(CV_REAL, parsed, [], [], [])
+    assert proposal is None or not proposal["summary"] or "PROVEN" not in proposal["summary"]
+
+
+def test_a_summary_naming_what_the_cv_never_states_is_not_shown():
+    parsed = {"summary": "GTM manager selling to Digital Native accounts.", "skills_line": "Sales, GTM", "roles": []}
+    proposal = cv_weave.build_proposal(CV_REAL, parsed, [], [], [])
+    assert proposal["summary"] is None
+
+
+def test_a_summary_may_name_what_the_education_states():
+    parsed = {"summary": "IIM Lucknow MBA selling Data & AI with Microsoft and Snowflake.",
+              "skills_line": None, "roles": []}
+    proposal = cv_weave.build_proposal(CV_REAL, parsed, [], [], [])
+    assert proposal["summary"] == "IIM Lucknow MBA selling Data & AI with Microsoft and Snowflake."
+
+
+class _ScriptedProvider:
+    def __init__(self, *raws):
+        self.raws, self.calls = list(raws), []
+
+    async def complete(self, messages, max_tokens=None):
+        self.calls.append(messages)
+        return self.raws.pop(0)
+
+
+def _weave(provider):
+    return _run(cv_weave.weave(
+        job_title="Azure Specialist", company="Microsoft", jd_text="Sell Azure.",
+        coverage_items=[], cv_structured=CV_REAL, stories=[], answers=[], provider=provider,
+    ))
+
+
+def test_a_refused_role_gets_one_turn_naming_what_it_dropped():
+    merged_badly = json.dumps({"summary": None, "skills_line": None, "roles": [_role(0, [
+        "Owned the India GTM plan driving €500K+ revenue with Microsoft; added ~200 resources and $2M+ "
+        "multi-year proposals for an Energy MNC.",
+    ], [[0, 1]])]})
+    fixed = json.dumps({"summary": None, "skills_line": None, "roles": [_role(0, [
+        "Owned the India GTM plan for South Central Europe GCC clients, driving €500K+ revenue with Microsoft, "
+        "Snowflake and Qlik.",
+        "Grew Data & AI capacity by ~200 resources with $2M+ multi-year proposals, including a cross-BU pitch "
+        "for an Energy MNC.",
+    ], [[0], [1]])]})
+    provider = _ScriptedProvider(merged_badly, fixed)
+    proposal = _weave(provider)
+    assert len(provider.calls) == 2
+    note = provider.calls[1][-1]["content"]
+    assert "ROLE 0" in note and "Snowflake" in note and "Qlik" in note
+    role0 = proposal["roles"][0]
+    assert role0["guarded"] is False and role0["edit_kind"] == "rewrite"
+
+
+def test_a_repair_that_still_breaks_the_law_falls_back_to_the_original():
+    bad = json.dumps({"summary": None, "skills_line": None, "roles": [_role(0, [
+        "Owned the India GTM plan with Microsoft and Azure; ~200 resources, €500K+, $2M+ proposals.",
+    ], [[0, 1]])]})
+    provider = _ScriptedProvider(bad, bad)
+    proposal = _weave(provider)
+    assert len(provider.calls) == 2
+    assert proposal is None or proposal["roles"][0]["guarded"] is True
+
+
+def test_no_repair_turn_when_every_role_passes():
+    good = json.dumps({"summary": None, "skills_line": None, "roles": [_role(1, [
+        "Built the GTM strategy for EV charging and MaaS platforms for a South Korean client.",
+    ], [[0]])]})
+    provider = _ScriptedProvider(good)
+    proposal = _weave(provider)
+    assert len(provider.calls) == 1
+    assert proposal["roles"][1]["edit_kind"] == "rewrite"
+
+
+def test_a_skills_line_naming_a_method_the_cv_never_states_is_not_shown():
+    parsed = {"summary": None, "skills_line": "Enterprise GTM, MEDDPICC qualification, Azure/GCP, Stakeholder mapping",
+              "roles": []}
+    assert cv_weave.build_proposal(CV_REAL, parsed, [], [], []) is None
+
+
+def test_a_skills_line_of_what_the_cv_states_is_shown():
+    parsed = {"summary": None, "skills_line": "Enterprise GTM, Data & AI, Microsoft/Snowflake co-sell, Stakeholder mapping",
+              "roles": []}
+    proposal = cv_weave.build_proposal(CV_REAL, parsed, [], [], [])
+    assert proposal["skills_line"] == "Enterprise GTM, Data & AI, Microsoft/Snowflake co-sell, Stakeholder mapping"

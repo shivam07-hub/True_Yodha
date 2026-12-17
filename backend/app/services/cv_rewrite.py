@@ -123,13 +123,39 @@ def gains_foreign_numbers(source: str, rewrite: str, allowed_text: str = "") -> 
 
 _TOKEN_RE = re.compile(r"[A-Za-z0-9][\w&+/-]*")
 
+# Models write the same specific in typographic variants: "cross‑BU" with a
+# non-breaking hyphen, "₹10 L" with a space, "South‑Central" for "South Central".
+# Compared raw, each read as a LOST entity and the whole role fell back to its
+# original lines (replayed 2026-12-18 on a real CV: 3 of 6 roles refused, two of
+# them on variants alone). Both sides are folded the same way before comparing.
+_HYPHENS = dict.fromkeys(map(ord, "‐‑‒−­"), "-")
+_SPACES = dict.fromkeys(map(ord, "    "), " ")
+_UNIT_GAP = re.compile(r"(\d)\s+(l|cr|k|m|mn|bn|lpa|lakh|crore)\b")
+
+
+def plain_text(text: str) -> str:
+    """Typographic hyphens and spaces as plain ASCII. A line that lands on a CV is
+    stored this way, so an export or an ATS never meets a non-breaking hyphen."""
+    return (text or "").translate(_HYPHENS).translate(_SPACES)
+
+
+def _hay(text: str) -> str:
+    """The comparison form: plain, lowercased, hyphens as spaces, a figure glued to
+    its unit ("10 l" → "10l"), whitespace collapsed."""
+    folded = plain_text(text).lower().replace("-", " ")
+    return " ".join(_UNIT_GAP.sub(r"\1\2", folded).split())
+
+
+def _entity_key(ent: str) -> str:
+    return _hay(ent)
+
 
 def _entities_in(text: str) -> set[str]:
     """Named specifics in a bullet: capitalized words (excluding each sentence's
     opening verb — grammar, not a name), acronyms (GCC, MNCs, KPIs) and mixed
     alphanumerics (B2B). Lowercased, plural 's' stripped, so 'MNCs' matches 'MNC'."""
     ents: set[str] = set()
-    for sentence in re.split(r"[.!?]+\s+", text or ""):
+    for sentence in re.split(r"[.!?]+\s+", plain_text(text)):
         for i, tok in enumerate(_TOKEN_RE.findall(sentence)):
             is_acronym = tok.isupper() and len(tok) >= 2
             has_upper_tail = any(c.isupper() for c in tok[1:])
@@ -145,8 +171,71 @@ def _entities_in(text: str) -> set[str]:
 
 def loses_substance(source: str, rewrite: str) -> bool:
     """True when the source names entities the rewrite dropped."""
-    hay = (rewrite or "").lower()
-    return any(ent not in hay for ent in _entities_in(source))
+    hay = _hay(rewrite)
+    return any(_entity_key(ent) not in hay for ent in _entities_in(source))
+
+
+# A trailing clause that only restates a quality the JD asks for adds no fact:
+# "…cut spend ~30% through Azure optimisation, strengthening Data Management."
+# The prompt has forbidden it since 2026-07 and it still shipped on live CVs, so
+# it is cut here. A tail carrying a figure is left for the number guards.
+_FILLER_TAIL = re.compile(
+    r",\s*(?:demonstrating|showcasing|illustrating|highlighting|underscoring|reflecting|"
+    r"strengthening|reinforcing|evidencing|exemplifying|signall?ing|proving)\b[^,;]*$",
+    re.IGNORECASE,
+)
+
+
+def strip_filler_tail(text: str) -> str:
+    body = text.rstrip().rstrip(".").rstrip()
+    m = _FILLER_TAIL.search(body)
+    if not m or re.search(r"\d", m.group(0)):
+        return text
+    kept = body[: m.start()].rstrip(" ,;")
+    return f"{kept}." if kept else text
+
+
+# ── no-invention guard for names (the mirror of loses_substance) ─────────────
+# Replayed 2026-12-18: tailoring to a Microsoft JD put "Azure" into a consulting
+# internship that never touched it, and "Azure adoption" into an enablement role.
+# Both passed, because the guards only looked for what a rewrite LOST. A named
+# specific (a tool, product, client, market) may appear in a rewrite only if the
+# person's own material already names it.
+
+_CLAUSE_SPLIT = re.compile(r"[.!?;:(–—]+\s*|\s+-\s+")
+
+
+def added_names(source: str, rewrite: str, allowed_text: str = "") -> list[str]:
+    """Named specifics in `rewrite` that neither `source` nor `allowed_text` names,
+    display-cased, in order. A capitalized word opening a clause is grammar, not a
+    name, unless it is an acronym or mixed-case (AWS, GitHub, B2B)."""
+    hay = _hay(f"{source} {allowed_text}")
+    out: list[str] = []
+    seen: set[str] = set()
+    for clause in _CLAUSE_SPLIT.split(plain_text(rewrite)):
+        # A compound is judged part by part: "Azure-focused" names Azure, nothing
+        # more; "Azure/GCP/AWS" names three things.
+        parts = [p for tok in _TOKEN_RE.findall(clause) for p in re.split(r"[-/]", tok) if p]
+        for i, tok in enumerate(parts):
+            is_acronym = sum(c.isupper() for c in tok) >= 2 and not any(c.islower() for c in tok)
+            has_upper_tail = any(c.isupper() for c in tok[1:])
+            if not (tok[0].isupper() or is_acronym or has_upper_tail) or tok == "I":
+                continue
+            if i == 0 and not (is_acronym or has_upper_tail):
+                continue
+            key = tok.lower()
+            if len(key) > 3:
+                key = key.rstrip("s")
+            key = _entity_key(key)
+            if key not in hay and key not in seen:
+                seen.add(key)
+                out.append(tok)
+    return out
+
+
+def gains_foreign_names(source: str, rewrite: str, allowed_text: str = "") -> bool:
+    """True when the rewrite names a specific the person's material never names."""
+    return bool(added_names(source, rewrite, allowed_text))
 
 
 def dropped_specifics(source: str, rewrite: str) -> list[str]:
@@ -155,11 +244,11 @@ def dropped_specifics(source: str, rewrite: str) -> list[str]:
     in source order, de-duplicated. Mirrors loses_substance / loses_metrics, but
     returns WHAT was lost — so Mentor can name the cost ("I'd drop the Capgemini
     detail") instead of a vague warning the user can't verify."""
-    hay = (rewrite or "").lower()
-    missing_ents = {ent for ent in _entities_in(source) if ent not in hay}
+    hay = _hay(rewrite)
+    missing_ents = {ent for ent in _entities_in(source) if _entity_key(ent) not in hay}
     out: list[str] = []
     seen: set[str] = set()
-    for tok in _TOKEN_RE.findall(source):
+    for tok in _TOKEN_RE.findall(plain_text(source)):
         norm = tok.lower()
         if len(norm) > 3:
             norm = norm.rstrip("s")
@@ -367,7 +456,7 @@ def finalize_rewrite(
     cleaned = clean_bullet_output(text)
     if cleaned is None:
         return {"mode": "error", "rationale": "No rewrite produced."}
-    text = cleaned
+    text = strip_filler_tail(plain_text(cleaned))
     allowed = " ".join([metric or "", *missing_keywords])
     if source_bullet and loses_metrics(source_bullet, text):
         return {
