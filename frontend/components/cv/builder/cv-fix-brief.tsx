@@ -17,6 +17,7 @@
  */
 "use client"
 
+import { Button } from "@/components/ui/button"
 import type { IssueBrief } from "./issue-model"
 import type { Severity } from "./cv-severity"
 
@@ -67,24 +68,26 @@ export function CvFixBrief({
 
       <div className="cvw-brief-acts">
         {onJump && (
-          <button type="button" className="cvw-rw-primary" onClick={onJump}>
+          <Button type="button" size="sm" className="cvw-rw-primary" onClick={onJump}>
             {jumpLabel ?? "Fix this line"}
-          </button>
+          </Button>
         )}
         {onRewrite && (
-          <button
+          <Button
             type="button"
+            variant={onJump ? "neutral" : "solid"}
+            size="sm"
             className={onJump ? "cvw-rw-ghost" : "cvw-rw-primary"}
             onClick={onRewrite}
-          >Rewrite with Mentor</button>
+          >Rewrite with Mentor</Button>
         )}
         {onEdit && (
-          <button type="button" className="cvw-rw-ghost" onClick={onEdit}>Edit it myself</button>
+          <Button type="button" variant="neutral" size="sm" className="cvw-rw-ghost" onClick={onEdit}>Edit it myself</Button>
         )}
         {onDismiss && (
-          <button type="button" className="cvw-rw-discard" onClick={onDismiss}>
+          <Button type="button" variant="dismiss" size="sm" className="cvw-rw-discard ml-auto" onClick={onDismiss}>
             Not for this line
-          </button>
+          </Button>
         )}
       </div>
     </div>

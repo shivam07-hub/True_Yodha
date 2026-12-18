@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import Link from "next/link"
 import { ExternalLink, FileText } from "lucide-react"
 import { CVUploadStep } from "@/components/cv/cv-upload-step"
@@ -30,7 +30,7 @@ export function ExperienceStep({ token, busy, error, errorCode = null, retryable
   const [description, setDescription] = useState("")
   // A file with no readable text will fail the same way again. The error already says
   // to type instead, so put the box where they are reading rather than make them find it.
-  useEffect(() => { if (errorCode === "unreadable_text") setDescribing(true) }, [errorCode, error])
+  const showDescribe = describing || errorCode === "unreadable_text"
   const words = description.trim().split(/\s+/).filter(Boolean).length
 
   return (
@@ -38,7 +38,7 @@ export function ExperienceStep({ token, busy, error, errorCode = null, retryable
     // page above this. Two rails on consecutive screens made progress look like
     // it reset when the user moved from upload to review.
     <CVUploadStep busy={busy} error={error} retryable={retryable} progressPct={progressPct} inputSource="onboarding_upload" showSteps={false} onUpload={onUpload} onReject={onReject}>
-      {describing && (
+      {showDescribe && (
         <div className="mt-5">
           <label htmlFor="experience-description" className="text-sm font-medium text-[var(--tm-text)]">Describe your experience instead</label>
           <textarea id="experience-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={6} placeholder="I work in product operations and have led..." className="tm-control-focus mt-2 w-full resize-y rounded-md border border-[var(--tm-border)] bg-[var(--tm-surface)] p-3 text-base leading-6 text-[var(--tm-text)] placeholder:text-[var(--tm-text-faint)]" />
@@ -59,7 +59,7 @@ export function ExperienceStep({ token, busy, error, errorCode = null, retryable
 
       {!busy && (
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-          {!describing && (
+          {!showDescribe && (
             <Button type="button" variant="outline" className="min-h-11" onClick={() => setDescribing(true)}>
               No CV? Describe your experience
             </Button>

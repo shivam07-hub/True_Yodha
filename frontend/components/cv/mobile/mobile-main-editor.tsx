@@ -263,7 +263,7 @@ function MobileEditorFrame({
 }
 
 /** The CV section an issue is about, so "Fix this line" lands where the line lives. */
-function sectionOf(issue: Issue): MobileCVSection | null {
+export function sectionOf(issue: Issue): MobileCVSection | null {
   if (issue.fix) {
     const kind = issue.fix.iid.split(":")[0]
     return kind === "summary" ? "summary" : kind === "proj_bullet" ? "projects" : "experience"
@@ -277,7 +277,7 @@ function sectionOf(issue: Issue): MobileCVSection | null {
  * rail (one scan, `useCvDiagnosis`), laid out as full-width rows. A row opens the
  * free brief; its button either applies the one-tap fix or opens the section.
  */
-function MobileFixQueue({ issues, onApply, onOpenSection, onDismiss }: {
+export function MobileFixQueue({ issues, onApply, onOpenSection, onDismiss }: {
   issues: Issue[]
   onApply: (issue: Issue) => void
   onOpenSection: (section: MobileCVSection) => void

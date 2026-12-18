@@ -50,7 +50,7 @@ export function CVUploadStep({ busy, error = null, retryable = false, inputSourc
   const [stalled, setStalled] = useState(false)
   // The last file that passed preflight, so Try again re-sends it instead of
   // making someone on a weak connection find and pick it a second time.
-  const lastFile = useRef<File | null>(null)
+  const [lastFile, setLastFile] = useState<File | null>(null)
 
   // A transfer that has not moved for this long is not "sending" any more — say so
   // while it is still going, instead of leaving 0% until it finally fails.
@@ -72,7 +72,7 @@ export function CVUploadStep({ busy, error = null, retryable = false, inputSourc
       ? file
       : new File([file], check.safeName, { type: check.mime })
     setFileError(null)
-    lastFile.current = safeFile
+    setLastFile(safeFile)
     onUpload(safeFile)
   }
 
@@ -159,8 +159,8 @@ export function CVUploadStep({ busy, error = null, retryable = false, inputSourc
         <p role="status" className="mt-3 text-sm text-[var(--tm-text-muted)]">Still sending. Your connection looks slow. Keep this page open.</p>
       )}
       {message && <p role="alert" className="mt-3 text-sm text-[var(--tm-danger)]">{message}</p>}
-      {!busy && !fileError && error && retryable && lastFile.current && (
-        <Button type="button" variant="outline" className="mt-3 min-h-12 w-full" onClick={() => onUpload(lastFile.current!)}>
+      {!busy && !fileError && error && retryable && lastFile && (
+        <Button type="button" variant="outline" className="mt-3 min-h-12 w-full" onClick={() => onUpload(lastFile)}>
           Try again
         </Button>
       )}
