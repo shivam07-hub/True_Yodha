@@ -39,6 +39,7 @@ export const SEVERITY_ORDER: readonly Severity[] = ["blocking", "weak", "optiona
 
 const CATEGORY_SEVERITY: Record<ContentCategory, Severity> = {
   unquantified: "blocking",
+  "scope-only": "weak",
   "weak-verb": "weak",
   buzzword: "weak",
   repetition: "weak",

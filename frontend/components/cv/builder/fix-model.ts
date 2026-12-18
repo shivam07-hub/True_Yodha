@@ -99,6 +99,10 @@ function contentCard(f: ContentFinding): { kind: V2FixKind; title: string } {
       kind: "Quantify",
       title: "Put a number on this line",
     },
+    "scope-only": {
+      kind: "Fix",
+      title: "This says how big it was, not what changed.",
+    },
     "weak-verb": {
       kind: "Verb",
       title: `${quote(first)} is a weak opener`,

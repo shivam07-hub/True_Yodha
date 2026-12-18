@@ -62,7 +62,7 @@ tailored versions then dropped it.
    and PDF carry it; reorder accepts it; the finding fires on the evidence above
    and not on a normal profile summary.
 
-## S2 · #51 — "says how big, not what changed"
+## S2 · #51 — "says how big, not what changed" (Built 2026-12-18)
 
 1. New pure module `frontend/lib/cv/outcome-classifier.ts`:
    `classify(line) → "outcome" | "scope" | "none"`.

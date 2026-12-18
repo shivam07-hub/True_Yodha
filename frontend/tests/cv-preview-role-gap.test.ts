@@ -27,7 +27,7 @@ function cv(bullets: string[][], summary: string | null = null): CVStructured {
 test("the rewrite row quotes the first flagged line and counts the other lines once", () => {
   const out = flaggedLines(
     cv([
-      ["Built weekly SQL sales reports for 12 regional managers", "Responsible for handling reports for the sales team"],
+      ["Built weekly SQL sales reports, cutting reporting lag 40%", "Responsible for handling reports for the sales team"],
       ["Responsible for various synergy-driven initiatives", "Helped with things"],
     ]),
   )

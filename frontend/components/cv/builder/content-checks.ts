@@ -17,12 +17,14 @@
 import type { CVStructured } from "@/lib/api"
 import { itemId } from "@/lib/cv-compose"
 import { findMisplacedSummaryAchievements } from "@/lib/cv/misplaced-achievements"
+import { classify } from "@/lib/cv/outcome-classifier"
 import { BUZZWORDS, WEAK_OPENERS } from "./cv-buzzwords"
 
 export type ContentCheckKind = "Cut" | "Quantify" | "Fix"
 export type ContentCategory =
   | "buzzword"
   | "unquantified"
+  | "scope-only"
   | "repetition"
   | "weak-verb"
   | "misplaced-section"
@@ -61,6 +63,7 @@ const CATEGORY_META: Record<ContentCategory, { kind: ContentCheckKind; label: st
   buzzword: { kind: "Cut", label: "Buzzwords & clichés" },
   "weak-verb": { kind: "Fix", label: "Weak openers" },
   unquantified: { kind: "Quantify", label: "Unquantified impact" },
+  "scope-only": { kind: "Fix", label: "Size without outcome" },
   repetition: { kind: "Fix", label: "Repeated phrases" },
   "misplaced-section": { kind: "Fix", label: "Misplaced achievements" },
 }
@@ -75,6 +78,7 @@ const CATEGORY_META: Record<ContentCategory, { kind: ContentCheckKind; label: st
  */
 const CATEGORY_PENALTY: Record<ContentCategory, number> = {
   unquantified: 3,
+  "scope-only": 2,
   buzzword: 2,
   "weak-verb": 2,
   repetition: 2,
@@ -313,6 +317,15 @@ export function runContentChecks(cv: CVStructured, hiddenIids?: Set<string>): Co
         category: "unquantified",
         offenders: [],
         detail: "Add a number to show scale",
+      })
+    } else if (classify(u.text) === "scope") {
+      findings.push({
+        ...u,
+        id: `scope-only:${refId(u)}`,
+        kind: "Fix",
+        category: "scope-only",
+        offenders: [],
+        detail: "This says how big it was, not what changed.",
       })
     }
   }

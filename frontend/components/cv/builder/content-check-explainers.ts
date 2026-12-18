@@ -92,6 +92,17 @@ export const CHECK_EXPLAINERS: Record<ContentCategory, CheckExplainer> = {
       after: "Rebuilt the signup flow with the design team, lifting completion from 54% to 71%.",
     },
   },
+  "scope-only": {
+    title: "Why pair size with what changed",
+    reasons: [
+      "Team counts, event totals, and years describe the seat you sat in.",
+      "Pair the size with the result it produced — cost cut, time saved, revenue won, or adoption gained.",
+    ],
+    example: {
+      before: "Ran 40 onboarding workshops for 600 enterprise users.",
+      after: "Ran 40 onboarding workshops for 600 users, lifting 30-day activation from 48% to 74%.",
+    },
+  },
   repetition: {
     title: "Why vary the phrasing",
     reasons: [
