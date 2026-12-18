@@ -1,10 +1,24 @@
+import json
+from pathlib import Path
+
 import pytest
 from fastapi import HTTPException
 
 from app.repositories.cv import CVVersionsRepository
 from app.routers.cv.structured import CVStructuredResponse
-from app.services import cv_parser
-from app.services.cv_structured_shape import CONTRACT_KEYS
+from app.services import cv_parser, cv_section_order
+from app.services.cv_structured_shape import (
+    _CONTENT_SECTIONS,
+    CONTRACT_KEYS,
+    OPTIONAL_ADDITIVE_DEFAULTS,
+    StructuredWriteRejected,
+    prepare_structured_for_write,
+)
+
+SHARED_CONTRACT = json.loads(
+    (Path(__file__).resolve().parents[2] / "frontend" / "lib" / "cv" / "structured-contract.json")
+    .read_text(encoding="utf-8")
+)
 
 
 def _minimal_payload() -> dict:
@@ -86,16 +100,59 @@ def test_normalize_survives_junk_without_raising() -> None:
 def test_write_seam_rejects_a_partial_payload() -> None:
     """No writer may persist half a payload — that is what made this permanent."""
     with pytest.raises(HTTPException) as exc:
-        CVVersionsRepository._reject_partial_structured({"contact": {}}, seam="test")
+        CVVersionsRepository._prepare_structured({"contact": {}}, seam="test", allow_empty=True)
     assert exc.value.status_code == 500
 
-    # Absent stays legal: NULL / {} is the "not parsed yet" state the read path
-    # rebuilds from body_text. Only half-written is banned.
-    CVVersionsRepository._reject_partial_structured({}, seam="test")
-    CVVersionsRepository._reject_partial_structured(None, seam="test")
-    CVVersionsRepository._reject_partial_structured(
-        CVStructuredResponse(**_minimal_payload()).model_dump(), seam="test"
-    )
+    # Absent stays legal where layout is a later write (a new upload): NULL / {}
+    # is the "not formatted yet" state the forward pass heals.
+    assert CVVersionsRepository._prepare_structured({}, seam="test", allow_empty=True) == {}
+    assert CVVersionsRepository._prepare_structured(None, seam="test", allow_empty=True) == {}
+
+
+def test_write_seam_refuses_to_replace_a_cv_with_an_empty_one() -> None:
+    """A complete payload with nothing in it would overwrite a real CV, and the
+    `body_text` rendered from it, with nothing. 12 job documents on prod were
+    minted this way from baselines whose layout never arrived (2026-12-19)."""
+    empty_shell = CVStructuredResponse(**_minimal_payload()).model_dump()
+    for seam_input in (empty_shell, {}, None):
+        with pytest.raises(HTTPException) as exc:
+            CVVersionsRepository._prepare_structured(seam_input, seam="test", allow_empty=False)
+        assert exc.value.status_code == 409
+
+    with pytest.raises(StructuredWriteRejected) as rejected:
+        prepare_structured_for_write(empty_shell, allow_empty=False)
+    assert rejected.value.reason == "empty_content"
+
+    real = {**empty_shell, "certs": ["AWS SAA"]}
+    assert prepare_structured_for_write(real, allow_empty=False) == real
+
+
+def test_a_writer_that_predates_a_new_section_still_saves() -> None:
+    """An open tab from before `achievements` shipped sends the older keys. That
+    is a valid CV, not a corrupt one: fill the new section, keep everything else."""
+    older_client = {
+        "contact": {"name": "Ada"},
+        **_minimal_payload(),
+        "summary": "Engineer who ships.",
+    }
+    assert "achievements" not in older_client
+
+    prepared = prepare_structured_for_write(older_client, allow_empty=False)
+
+    assert prepared["achievements"] == []
+    assert prepared["summary"] == "Engineer who ships."
+    assert prepared["contact"] == {"name": "Ada"}
+
+
+def test_the_contract_is_one_definition_in_both_languages() -> None:
+    """`structured-contract.json` is read by this test and by
+    `frontend/tests/cv-structured-contract.test.ts`. A section added on one side
+    only fails here (or there) instead of on a user's CV."""
+    assert set(SHARED_CONTRACT["contractKeys"]) == CONTRACT_KEYS
+    assert list(SHARED_CONTRACT["contentSections"]) == list(_CONTENT_SECTIONS)
+    assert set(SHARED_CONTRACT["optionalAdditiveKeys"]) == set(OPTIONAL_ADDITIVE_DEFAULTS)
+    content_keys = {k for k in cv_section_order.SECTION_KEYS if k != "contact"}
+    assert content_keys <= CONTRACT_KEYS
 
 
 def test_one_contract_shared_by_the_model_the_shape_module_and_the_parser() -> None:

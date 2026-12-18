@@ -1,0 +1,6 @@
+{
+  "_doc": "The CV Structured Contract, one definition read by both languages. Python: backend/app/services/cv_structured_shape.py (tests/test_cv_structured_contract.py). TypeScript: frontend/lib/cv/durable-answer.ts (tests/cv-structured-contract.test.ts). Add a section here, then in both modules; each test fails until they agree. specs/ARCHITECTURE_CV_RESILIENCE_AND_PERF.md D1.",
+  "contractKeys": ["contact", "summary", "education", "experience", "projects", "skills_line", "achievements", "certs"],
+  "contentSections": ["summary", "education", "experience", "projects", "skills_line", "achievements", "certs"],
+  "optionalAdditiveKeys": ["achievements"]
+}

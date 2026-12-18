@@ -5,18 +5,23 @@ export const CV_LAYOUT_WAIT_TIMEOUT_MS = 45_000
 
 export type CvLayoutReadiness = "none" | "ready" | "preparing" | "stalled"
 
-/** True when a payload is a CV we can show or edit, not an identity header. */
+/** The sections that make a payload a CV. `contact` is excluded: an identity
+ *  header alone is what a failed or half-finished write looks like. Mirrors
+ *  `_CONTENT_SECTIONS` in backend `cv_structured_shape.py`; both are held to
+ *  `structured-contract.json`. */
+export const CV_CONTENT_SECTIONS = [
+  "summary", "education", "experience", "projects", "skills_line", "achievements", "certs",
+] as const satisfies readonly (keyof CVStructured)[]
+
+/** True when a payload is a CV we can show or edit, not an identity header.
+ *  The one frontend answer to "do we have a CV?" — never truthiness. */
 export function hasCvContent(value: CVStructured | null | undefined): value is CVStructured {
   if (!value) return false
-  return Boolean(
-    value.summary?.trim()
-    || value.skills_line?.trim()
-    || (value.experience ?? []).length
-    || (value.projects ?? []).length
-    || (value.education ?? []).length
-    || (value.achievements ?? []).length
-    || (value.certs ?? []).length,
-  )
+  return CV_CONTENT_SECTIONS.some((key) => {
+    const section = value[key]
+    if (typeof section === "string") return section.trim().length > 0
+    return Array.isArray(section) && section.length > 0
+  })
 }
 
 export function latestBaseline(versions: CVVersion[] | undefined): CVVersion | null {

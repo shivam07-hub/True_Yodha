@@ -13,6 +13,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import type { ApplicationResponse, CVStructured, CVVersion, UserProfile } from "@/lib/api"
 import { cv as cvApi } from "@/lib/api"
+import { hasCvContent } from "@/lib/cv/durable-answer"
 import { MasterCVPanel } from "./library-master"
 import { TailoredCVPanel } from "./tailored-cv-panel"
 import { FinishTailoringLane } from "./finish-tailoring-lane"
@@ -87,7 +88,10 @@ export function CvTabView({
     if (versions.length === 0) return null
     return [...versions].sort((a, b) => b.id - a.id)[0]
   }, [tailoredVersionsQuery.data])
-  const tailoredStructured = tailoredVersion?.cv_structured ?? null
+  // An empty tailored row (seeded from a baseline whose layout never arrived)
+  // is not a CV: show the honest "no tailored copy" line, never a blank sheet.
+  const tailoredRaw = tailoredVersion?.cv_structured ?? null
+  const tailoredStructured = hasCvContent(tailoredRaw) ? tailoredRaw : null
   const tailoredApp = tailorJobId ? applications.find((a) => a.job_id === tailorJobId) ?? null : null
 
   const profileQuery = useQuery({

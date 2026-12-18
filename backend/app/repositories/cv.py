@@ -18,7 +18,12 @@ from supabase import Client
 from app.deps import get_user_db
 from app.security.personal_data import contains_redaction_token
 from app.services.cv_role_guard import assert_matches_master
-from app.services.cv_structured_shape import CONTRACT_KEYS, normalize_structured
+from app.services.cv_structured_shape import (
+    CONTRACT_KEYS,
+    StructuredWriteRejected,
+    normalize_structured,
+    prepare_structured_for_write,
+)
 from app.services.job_history import attach_jobs
 
 logger = logging.getLogger("myro.cv_repo")
@@ -523,7 +528,9 @@ class CVVersionsRepository:
         from legacy data without one. Repository-level setter, not a general update.
         """
         self._reject_redaction_tokens(cv_structured)
-        self._reject_partial_structured(cv_structured, seam="cv_versions.update_structured")
+        cv_structured = self._prepare_structured(
+            cv_structured, seam="cv_versions.update_structured", allow_empty=False,
+        )
         self._db.table("cv_versions").update(
             {"cv_structured": cv_structured}
         ).eq("id", version_id).execute()
@@ -722,7 +729,9 @@ class CVVersionsRepository:
         patchable. A master CV has no ``job_id`` and so can never be reached.
         """
         self._reject_redaction_tokens(cv_structured, body_text)
-        self._reject_partial_structured(cv_structured, seam="cv_versions.update_job_draft")
+        cv_structured = self._prepare_structured(
+            cv_structured, seam="cv_versions.update_job_draft", allow_empty=False,
+        )
         self._reject_fabricated_roles(user_id, cv_structured, version_id=version_id)
         payload: dict[str, Any] = {"cv_structured": cv_structured, "body_text": body_text}
         if title is not None:
@@ -842,7 +851,9 @@ class CVVersionsRepository:
         Returns the updated master row. Raises 404 if no baseline exists yet.
         """
         self._reject_redaction_tokens(cv_structured, body_text)
-        self._reject_partial_structured(cv_structured, seam="cv_versions.update_master")
+        cv_structured = self._prepare_structured(
+            cv_structured, seam="cv_versions.update_master", allow_empty=False,
+        )
 
         master = self.latest_baseline(user_id)
         if master is None:
@@ -865,7 +876,7 @@ class CVVersionsRepository:
         # 2. Mutate the master. user_id filter is defensive (RLS also scopes).
         patch: dict[str, Any] = {
             "body_text":             body_text,
-            "cv_structured":         cv_structured or {},
+            "cv_structured":         cv_structured,
             "snapshot_hash":         snapshot_hash,
             "confidence_label":      "user-edited",
             "recompute_finished_at": None,
@@ -898,7 +909,12 @@ class CVVersionsRepository:
         """
         self._validate_kind_job_id(spec)
         self._reject_redaction_tokens(spec.cv_structured, spec.body_text, spec.polished_text)
-        self._reject_partial_structured(spec.cv_structured, seam="cv_versions.create")
+        # A new upload stores its text first; its layout is a later write. Every
+        # other row (a tailored copy, a polish, an edit) must carry a CV.
+        structured = self._prepare_structured(
+            spec.cv_structured, seam="cv_versions.create",
+            allow_empty=spec.kind == "baseline_upload",
+        )
 
         parent_row: dict[str, Any] | None = None
         baseline_version_id: int | None = None
@@ -932,7 +948,7 @@ class CVVersionsRepository:
                 )
             if spec.job_id:
                 self._reject_fabricated_roles(
-                    user_id, spec.cv_structured or {},
+                    user_id, structured,
                     baseline_version_id=int(baseline_version_id),
                     parent_row=parent_row,
                 )
@@ -946,7 +962,7 @@ class CVVersionsRepository:
             "parent_version_id":   spec.parent_version_id,
             "baseline_version_id": baseline_version_id,
             "title":               spec.title,
-            "cv_structured":       spec.cv_structured or {},
+            "cv_structured":       structured,
             "skills_detected":     spec.skills_detected,
             "body_text":           spec.body_text,
             "polished_text":       spec.polished_text,
@@ -985,31 +1001,40 @@ class CVVersionsRepository:
             )
 
     @staticmethod
-    def _reject_partial_structured(cv_structured: Any, *, seam: str) -> None:
-        """A stored `cv_structured` is either absent or complete. Never half.
+    def _prepare_structured(cv_structured: Any, *, seam: str, allow_empty: bool) -> dict[str, Any]:
+        """A stored `cv_structured` is absent or a complete CV. Never half, never empty.
 
-        `{}` / NULL is a supported state: the read path rebuilds it from
-        `body_text` on first access. A payload holding SOME of the contract is
-        not — it is truthy enough to satisfy every "do we have one?" check and
-        short of what every reader needs, so it reads as present and behaves as
-        broken. That is exactly how `{"contact": {...}}` rows reached production:
-        a repair script filled one key on rows whose payload was NULL, converting
-        a self-healing state into a permanent 500 on the CV page and the download.
+        The rule lives in `cv_structured_shape.prepare_structured_for_write`;
+        this maps its refusals onto the request.
 
-        Cheap assertion, whole class of defect. The read side of the same rule is
-        pinned in `tests/test_cv_structured_read_never_fails.py`.
+        - `partial` is a writer bug. That is how `{"contact": {...}}` rows
+          reached production: a repair script filled one key on rows whose
+          payload was NULL. It stays a 500.
+        - `empty_content` is a write that would replace a CV with nothing — a
+          job document seeded from a baseline whose layout never arrived (12 such
+          rows on prod, 2026-12-19), or an edit that cleared every section. The
+          person can act on it, so it is a 409 that says what to do.
+
+        The read side of the same rule is pinned in
+        `tests/test_cv_structured_read_never_fails.py`.
         """
-        if not isinstance(cv_structured, dict) or not cv_structured:
-            return
-        missing = sorted(CONTRACT_KEYS - cv_structured.keys())
-        if missing:
+        try:
+            return prepare_structured_for_write(cv_structured, allow_empty=allow_empty)
+        except StructuredWriteRejected as rejected:
+            if rejected.reason == "empty_content":
+                logger.warning("metric cv.empty_structured_blocked seam=%s", seam)
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Your CV is still being formatted. Try again in a moment, or upload it again.",
+                ) from rejected
             logger.error(
-                "metric cv.partial_structured_blocked seam=%s missing=%s", seam, ",".join(missing)
+                "metric cv.partial_structured_blocked seam=%s missing=%s",
+                seam, ",".join(rejected.missing),
             )
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="Could not save your CV.",
-            )
+            ) from rejected
 
     def _reject_fabricated_roles(
         self,

@@ -9,6 +9,7 @@
  */
 import type { CVStructured, CVVersion } from "@/lib/api"
 import type { PdfPageContact } from "@/components/cv/builder/pdf-page"
+import { hasCvContent } from "@/lib/cv/durable-answer"
 
 /** An AI-egress redaction marker is not a value. Treating one as a filled field
  *  is what defeated every fallback below: `name || fullName || "Your name"`
@@ -46,8 +47,8 @@ export function resolveMasterStructured(
   cv: CVStructured | null | undefined,
 ): CVStructured | null {
   const candidate = cv ?? (baseline?.cv_structured as CVStructured | null | undefined) ?? null
-  if (!candidate) return null
-  const normalized: CVStructured = {
+  if (!hasCvContent(candidate)) return null
+  return {
     contact: candidate.contact,
     summary: candidate.summary ?? null,
     education: candidate.education ?? [],
@@ -57,14 +58,6 @@ export function resolveMasterStructured(
     achievements: candidate.achievements ?? [],
     certs: candidate.certs ?? [],
   }
-  const hasContent =
-    normalized.experience.length > 0 ||
-    normalized.education.length > 0 ||
-    normalized.projects.length > 0 ||
-    (normalized.achievements?.length ?? 0) > 0 ||
-    Boolean(normalized.summary) ||
-    Boolean(normalized.skills_line)
-  return hasContent ? normalized : null
 }
 
 /** Printed contact identity for the master sheet: CV contact first, profile

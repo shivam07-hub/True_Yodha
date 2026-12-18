@@ -39,6 +39,13 @@ BLANK_CONTACT: dict[str, str] = {
 # half-finished write looks like.
 _CONTENT_SECTIONS = ("summary", "education", "experience", "projects", "skills_line", "achievements", "certs")
 
+# Sections added after rows already existed. A writer that predates one (an
+# open browser tab, a cached payload) may omit it; the seam fills the default
+# instead of refusing the write. Every other key is required, so a corrupted
+# single-key payload is still refused. Add a section here when it ships.
+OPTIONAL_ADDITIVE_DEFAULTS: dict[str, Any] = {"achievements": []}
+REQUIRED_KEYS = CONTRACT_KEYS - OPTIONAL_ADDITIVE_DEFAULTS.keys()
+
 _MAX_BULLET_CHARS = 300
 
 # A list marker the parser copied from the CV with the line. The renderer draws
@@ -77,6 +84,52 @@ def has_content(structured: Any) -> bool:
     if not isinstance(structured, dict):
         return False
     return any(structured.get(k) for k in _CONTENT_SECTIONS)
+
+
+class StructuredWriteRejected(ValueError):
+    """A payload the write seam refuses. `reason` names the rule it broke.
+
+    `partial`       — keys of the contract are missing: a writer bug.
+    `empty_content` — complete, but no section holds anything: storing it would
+                      replace a CV (and the `body_text` rendered from it) with
+                      nothing.
+    """
+
+    def __init__(self, reason: str, missing: tuple[str, ...] = ()) -> None:
+        self.reason = reason
+        self.missing = missing
+        super().__init__(f"{reason}: {','.join(missing)}" if missing else reason)
+
+
+def prepare_structured_for_write(raw: Any, *, allow_empty: bool) -> dict:
+    """The one rule for what may be stored in `cv_structured`.
+
+    - `{}` / None is "not formatted yet". Legal only where `allow_empty` (a new
+      baseline upload, whose layout is a later write).
+    - A payload missing a required key is refused (`partial`). A payload missing
+      only an additive section gets that section's empty default, so shipping a
+      new section never refuses a writer that predates it.
+    - A complete payload with no content is refused unless `allow_empty`
+      (`empty_content`): an edit, a tailored copy or a re-parse must carry a CV.
+
+    Returns the payload to store. Content is never edited here.
+    """
+    if raw is None or (isinstance(raw, dict) and not raw):
+        if allow_empty:
+            return {}
+        raise StructuredWriteRejected("empty_content")
+    if not isinstance(raw, dict):
+        raise StructuredWriteRejected("partial", tuple(sorted(CONTRACT_KEYS)))
+    missing = tuple(sorted(REQUIRED_KEYS - raw.keys()))
+    if missing:
+        raise StructuredWriteRejected("partial", missing)
+    prepared = dict(raw)
+    for key, default in OPTIONAL_ADDITIVE_DEFAULTS.items():
+        if key not in prepared:
+            prepared[key] = list(default) if isinstance(default, list) else default
+    if not allow_empty and not has_content(prepared):
+        raise StructuredWriteRejected("empty_content")
+    return prepared
 
 
 def normalize_structured(raw: Any) -> dict | None:
