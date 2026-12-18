@@ -28,7 +28,7 @@ const LINE_WIDTHS = ["96%", "88%", "72%", "94%", "63%", "90%", "78%"]
 
 export function CVWorkstationSkeleton() {
   return (
-    <div className="tm-page-canvas tm-page-enter" aria-hidden="true">
+    <div data-testid="cv-workstation-skeleton" className="tm-page-canvas tm-page-enter" aria-hidden="true">
       <SkeletonSkin
         mobile={<CVMobileWorkstationSkeleton />}
         desktop={

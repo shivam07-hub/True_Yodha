@@ -1,16 +1,11 @@
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
 import test from "node:test"
 
 import type { CVStructured } from "../lib/api"
 import { CV_CONTENT_SECTIONS, hasCvContent } from "../lib/cv/durable-answer"
 import { resolveMasterStructured } from "../lib/cv/download-master"
 import { SECTION_KEYS } from "../lib/cv/section-order"
-
-// The shared contract file, also read by backend tests/test_cv_structured_contract.py.
-const contract = JSON.parse(
-  readFileSync(new URL("../lib/cv/structured-contract.json", import.meta.url), "utf8"),
-) as { contractKeys: string[]; contentSections: string[]; optionalAdditiveKeys: string[] }
+import contract from "../lib/cv/structured-contract.json"
 
 const EMPTY: CVStructured = {
   contact: { name: "Ada", title: "", email: "", phone: "", location: "", linkedin: "" },

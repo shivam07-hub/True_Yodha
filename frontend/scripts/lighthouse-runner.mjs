@@ -136,13 +136,87 @@ export function evaluateLighthouseMetrics(lhr, budget, { checkSeo = true } = {})
   return { ok: violations.length === 0, metrics, violations }
 }
 
+/** Expand a named Lighthouse profile (e.g. `--profile cv`) against `baseUrl`. */
+export function resolveProfileRuns(budgets, { profile, baseUrl }) {
+  if (profile !== "cv") {
+    throw new Error(`Unknown Lighthouse profile "${profile}". Supported: cv, cv-resilience.`)
+  }
+  const cleanBase = String(baseUrl || "").replace(/\/+$/, "")
+  if (!cleanBase) {
+    throw new Error("--profile cv requires --url <baseUrl> (e.g. http://localhost:3000)")
+  }
+  const surfaces = budgets?.cvLighthouse?.surfaces ?? []
+  return surfaces.map((s) => ({
+    name: s.name,
+    url: `${cleanBase}${s.path.startsWith("/") ? s.path : `/${s.path}`}`,
+    preset: s.preset,
+    checkSeo: false,
+    budget: {
+      performance: s.performance,
+      accessibility: s.accessibility,
+      bestPractices: s.bestPractices,
+      lcpMs: s.lcpMs,
+      cls: s.cls,
+      tbtMs: s.tbtMs,
+    },
+  }))
+}
+
+/**
+ * Pure evaluator for `--profile cv-resilience` (Spec #78 §3.3).
+ * Checks all five degraded-CV invariants on a contact-only / empty-structured
+ * baseline fixture:
+ *   1. Honest preparing status within budget (no silent workstation skeleton)
+ *   2. Bounded GET /cv/versions polling ceiling + zero tail polls past timeout
+ *   3. Stalled recovery door (`role="alert"`, Upload fresh CV + Try again CTAs)
+ *   4. Exact-once operator telemetry (`POST /v1/telemetry/cv-interface-issue`)
+ *   5. Layout stability (`CLS <= maxTransitionCls`) across recovery transition
+ */
+export function evaluateCvResilienceRun(observation, budget) {
+  const violations = []
+
+  if (!observation.preparingRoleStatus || observation.preparingPaintMs == null || observation.preparingPaintMs > budget.maxPreparingPaintMs) {
+    violations.push(
+      `Preparing status paint: role="status"=${Boolean(observation.preparingRoleStatus)} ` +
+      `at ${observation.preparingPaintMs ?? "missing"}ms (budget <= ${budget.maxPreparingPaintMs}ms)`,
+    )
+  }
+  if (observation.workstationSkeletonVisible) {
+    violations.push("Zero silent skeleton trap: silent workstation skeleton remained visible over missing cv_structured")
+  }
+  if (observation.totalVersionPolls == null || observation.totalVersionPolls > budget.maxVersionPolls) {
+    violations.push(`GET /cv/versions polls: ${observation.totalVersionPolls ?? "missing"} > ${budget.maxVersionPolls}`)
+  }
+  const maxTail = budget.maxTailPollsAfterTimeout ?? 0
+  if (observation.tailPollsAfterTimeout == null || observation.tailPollsAfterTimeout > maxTail) {
+    violations.push(`Polls after timeout: ${observation.tailPollsAfterTimeout ?? "missing"} > ${maxTail}`)
+  }
+  if (!observation.stalledRoleAlert || !observation.uploadFreshCtaVisible || !observation.tryAgainCtaVisible) {
+    violations.push(
+      `Stalled recovery door incomplete: alert=${Boolean(observation.stalledRoleAlert)} ` +
+      `uploadCta=${Boolean(observation.uploadFreshCtaVisible)} tryAgainCta=${Boolean(observation.tryAgainCtaVisible)}`,
+    )
+  }
+  if (observation.telemetryIssueCount !== budget.expectedTelemetryCount) {
+    violations.push(
+      `cv-interface-issue beacons: ${observation.telemetryIssueCount ?? "missing"} !== ${budget.expectedTelemetryCount}`,
+    )
+  }
+  if (observation.transitionCls == null || observation.transitionCls > budget.maxTransitionCls) {
+    violations.push(`Transition CLS: ${observation.transitionCls ?? "missing"} > ${budget.maxTransitionCls}`)
+  }
+
+  return { ok: violations.length === 0, observation, violations }
+}
+
 function parseArgs(argv) {
-  const out = { mode: "bundle", url: "", preset: "mobile", isPublic: false }
+  const out = { mode: "bundle", url: "", preset: "mobile", profile: "", isPublic: false }
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
     if (arg === "--mode" && argv[i + 1]) out.mode = argv[++i]
     else if (arg === "--url" && argv[i + 1]) out.url = argv[++i]
     else if (arg === "--preset" && argv[i + 1]) out.preset = argv[++i]
+    else if (arg === "--profile" && argv[i + 1]) out.profile = argv[++i]
     else if (arg === "--public") out.isPublic = true
   }
   return out
@@ -166,19 +240,10 @@ function runBundleCheck(budgets) {
   console.log("\n✓ All core-loop route bundle budgets green.")
 }
 
-function runLighthouseAudit(budgets, { url, preset, isPublic }) {
-  if (!url) {
-    console.error("Usage: npm run perf:lighthouse -- --url http://localhost:3000/ [--preset mobile|desktop] [--public]")
-    process.exit(2)
-  }
-  const budget = budgets.lighthouse?.[preset]
-  if (!budget) {
-    console.error(`Unknown preset "${preset}". Use "mobile" or "desktop".`)
-    process.exit(2)
-  }
+function runSingleLighthouse({ url, preset, budget, checkSeo, name }) {
   const reportsDir = join(FRONTEND_DIR, ".perf-reports")
   mkdirSync(reportsDir, { recursive: true })
-  const slug = url.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").slice(0, 48)
+  const slug = (name || url).replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").slice(0, 48)
   const reportPath = join(reportsDir, `lh-${preset}-${slug}.json`)
 
   const lhArgs = [
@@ -188,16 +253,17 @@ function runLighthouseAudit(budgets, { url, preset, isPublic }) {
     "--output=json",
     `--output-path=${reportPath}`,
     "--quiet",
-    '--chrome-flags=--headless --no-sandbox --disable-gpu',
+    "--no-enable-error-reporting",
+    "--chrome-flags=--headless --no-sandbox --disable-gpu",
     ...(preset === "desktop" ? ["--preset=desktop"] : []),
   ]
   execFileSync("npx", lhArgs, { stdio: "inherit" })
   const lhr = JSON.parse(readFileSync(reportPath, "utf8"))
-  const result = evaluateLighthouseMetrics(lhr, budget, { checkSeo: isPublic })
+  const result = evaluateLighthouseMetrics(lhr, budget, { checkSeo })
   const summaryPath = join(reportsDir, `lh-${preset}-${slug}.summary.json`)
-  writeFileSync(summaryPath, JSON.stringify({ url, preset, ...result }, null, 2))
+  writeFileSync(summaryPath, JSON.stringify({ name: name ?? null, url, preset, ...result }, null, 2))
 
-  console.log(`\nLighthouse (${preset}) — ${url}`)
+  console.log(`\nLighthouse (${preset}${name ? ` · ${name}` : ""}) — ${url}`)
   console.log(
     `  Perf=${Math.round((result.metrics.performance ?? 0) * 100)} ` +
     `A11y=${Math.round((result.metrics.accessibility ?? 0) * 100)} ` +
@@ -207,6 +273,136 @@ function runLighthouseAudit(budgets, { url, preset, isPublic }) {
     `CLS=${(result.metrics.cls ?? 0).toFixed(3)} ` +
     `TBT=${Math.round(result.metrics.tbtMs ?? 0)}ms`,
   )
+  return result
+}
+
+function runCvResilienceAudit(budgets, { url }) {
+  const cleanBase = String(url || "").replace(/\/+$/, "")
+  if (!cleanBase) {
+    console.error("Usage: npm run perf:lighthouse -- --profile cv-resilience --url http://localhost:3000")
+    process.exit(2)
+  }
+  const budget = budgets.cvResilience
+  if (!budget) {
+    console.error("Missing cvResilience section in perf-budgets.json")
+    process.exit(2)
+  }
+  const pyBin = join(FRONTEND_DIR, "..", "backend", ".venv", "bin", "python")
+  const py = existsSync(pyBin) ? pyBin : "python3"
+  const probeScript = [
+    "import json, sys, time",
+    "from playwright.sync_api import sync_playwright",
+    "base = sys.argv[1]",
+    "timeout_ms = int(sys.argv[2])",
+    "polls = []",
+    "beacons = []",
+    "with sync_playwright() as p:",
+    "    browser = p.chromium.launch(headless=True)",
+    "    ctx = browser.new_context(viewport={'width': 1280, 'height': 800})",
+    "    page = ctx.new_page()",
+    "    page.add_init_script('''",
+    "      window.__cls = 0;",
+    "      new PerformanceObserver((list) => {",
+    "        for (const e of list.getEntries()) { if (!e.hadRecentInput) window.__cls += e.value; }",
+    "      }).observe({ type: 'layout-shift', buffered: true });",
+    "      const origSetTimeout = window.setTimeout.bind(window);",
+    "      const origSetInterval = window.setInterval.bind(window);",
+    "      const origNow = Date.now.bind(Date);",
+    "      const t0 = origNow();",
+    "      const SCALE = 25;",
+    "      Date.now = () => t0 + (origNow() - t0) * SCALE;",
+    "      window.setTimeout = (fn, ms = 0, ...a) => origSetTimeout(fn, Math.max(4, Number(ms) / SCALE), ...a);",
+    "      window.setInterval = (fn, ms = 0, ...a) => origSetInterval(fn, Math.max(4, Number(ms) / SCALE), ...a);",
+    "    ''')",
+    "    def on_versions(route):",
+    "        polls.append(time.monotonic())",
+    "        route.fulfill(status=200, content_type='application/json', body=json.dumps({",
+    "            'versions': [{",
+    "                'id': 5, 'user_version_number': 1, 'kind': 'baseline_upload', 'job_id': None,",
+    "                'parent_version_id': None, 'baseline_version_id': None, 'title': 'Uploaded baseline CV',",
+    "                'hidden_items': [], 'edited_items': {},",
+    "                'cv_structured': {'contact': {'name': 'QA', 'title': '', 'email': '', 'phone': '', 'location': '', 'linkedin': ''}},",
+    "                'body_text': 'QA CANDIDATE — Product Manager with 5 years experience.',",
+    "                'polished_text': None, 'ai_polished': False, 'created_at': '2026-04-26T07:41:59Z',",
+    "                'job_title': None, 'company_name': None, 'footer_mark_hidden': False,",
+    "            }]",
+    "        }))",
+    "    page.route('**/cv/versions*', on_versions)",
+    "    page.route('**/v1/telemetry/cv-interface-issue*', lambda r: (beacons.append(1), r.fulfill(status=202, content_type='application/json', body='{\"ok\":true}')))",
+    "    t_nav = time.monotonic()",
+    "    page.goto(f'{base}/cv?jobId=R-QA-1', wait_until='domcontentloaded')",
+    "    page.locator('[role=\"status\"]').first.wait_for(state='visible', timeout=4000)",
+    "    prep_ms = round((time.monotonic() - t_nav) * 1000)",
+    "    skel = page.locator('[data-testid=\"cv-workstation-skeleton\"]').is_visible()",
+    "    page.locator('[role=\"alert\"]').first.wait_for(state='visible', timeout=6000)",
+    "    polls_at_timeout = len(polls)",
+    "    page.wait_for_timeout(600)",
+    "    tail_polls = len(polls) - polls_at_timeout",
+    "    upload_cta = page.get_by_role('button', name='Upload fresh CV').is_visible()",
+    "    retry_cta = page.get_by_role('button', name='Try loading again').is_visible()",
+    "    cls_val = round(float(page.evaluate('window.__cls || 0')), 4)",
+    "    browser.close()",
+    "print(json.dumps({",
+    "    'preparingPaintMs': prep_ms, 'preparingRoleStatus': True, 'workstationSkeletonVisible': skel,",
+    "    'totalVersionPolls': polls_at_timeout, 'tailPollsAfterTimeout': tail_polls,",
+    "    'stalledRoleAlert': True, 'uploadFreshCtaVisible': upload_cta, 'tryAgainCtaVisible': retry_cta,",
+    "    'telemetryIssueCount': len(beacons), 'transitionCls': cls_val,",
+    "}))",
+  ].join("\n")
+
+  const stdout = execFileSync(py, ["-c", probeScript, cleanBase, String(budget.layoutTimeoutMs)], {
+    encoding: "utf8",
+  })
+  const observation = JSON.parse(stdout.trim().split("\n").pop())
+  const result = evaluateCvResilienceRun(observation, budget)
+  const reportsDir = join(FRONTEND_DIR, ".perf-reports")
+  mkdirSync(reportsDir, { recursive: true })
+  writeFileSync(join(reportsDir, "cv-resilience.summary.json"), JSON.stringify({ url: cleanBase, ...result }, null, 2))
+
+  console.log(`\nCV Resilience Audit — ${cleanBase}/cv?jobId=R-QA-1`)
+  console.log(
+    `  prep=${observation.preparingPaintMs}ms polls=${observation.totalVersionPolls} ` +
+    `tailPolls=${observation.tailPollsAfterTimeout} beacons=${observation.telemetryIssueCount} ` +
+    `CLS=${observation.transitionCls}`,
+  )
+  if (!result.ok) {
+    console.error("CV resilience budget violations:")
+    for (const v of result.violations) console.error(`  - ${v}`)
+    process.exit(1)
+  }
+  console.log("✓ CV resilience budgets passed.")
+}
+
+function runLighthouseAudit(budgets, { url, preset, profile, isPublic }) {
+  if (profile === "cv-resilience") {
+    runCvResilienceAudit(budgets, { url })
+    return
+  }
+  if (profile) {
+    const runs = resolveProfileRuns(budgets, { profile, baseUrl: url })
+    const failed = []
+    for (const run of runs) {
+      const res = runSingleLighthouse(run)
+      if (!res.ok) failed.push(...res.violations.map((v) => `[${run.name}] ${v}`))
+    }
+    if (failed.length > 0) {
+      console.error("\nProfile Lighthouse budget violations:")
+      for (const v of failed) console.error(`  - ${v}`)
+      process.exit(1)
+    }
+    console.log(`\n✓ All ${runs.length} "${profile}" profile Lighthouse runs passed.`)
+    return
+  }
+  if (!url) {
+    console.error("Usage: npm run perf:lighthouse -- --url http://localhost:3000/ [--preset mobile|desktop] [--profile cv|cv-resilience] [--public]")
+    process.exit(2)
+  }
+  const budget = budgets.lighthouse?.[preset]
+  if (!budget) {
+    console.error(`Unknown preset "${preset}". Use "mobile" or "desktop".`)
+    process.exit(2)
+  }
+  const result = runSingleLighthouse({ url, preset, budget, checkSeo: isPublic, name: null })
   if (!result.ok) {
     console.error("Lighthouse budget violations:")
     for (const v of result.violations) console.error(`  - ${v}`)

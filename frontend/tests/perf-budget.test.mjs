@@ -2,7 +2,9 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import {
   evaluateBundleBudgets,
+  evaluateCvResilienceRun,
   evaluateLighthouseMetrics,
+  resolveProfileRuns,
 } from "../scripts/lighthouse-runner.mjs"
 
 test("evaluateBundleBudgets passes when all core routes sit inside JS and CSS ceilings", () => {
@@ -77,4 +79,72 @@ test("evaluateLighthouseMetrics enforces category scores and Core Web Vitals thr
   assert.match(fail.violations[0], /Performance: 65 < 80/)
   assert.match(fail.violations[1], /LCP: 3200ms > 2500ms/)
   assert.match(fail.violations[2], /CLS: 0\.19 > 0\.1/)
+})
+
+test("resolveProfileRuns expands --profile cv against baseUrl with authed non-SEO budgets", () => {
+  const budgets = {
+    cvLighthouse: {
+      surfaces: [
+        { name: "cv_library_mobile", path: "/cv", preset: "mobile", performance: 0.8, accessibility: 0.95, bestPractices: 0.95, lcpMs: 2500, cls: 0.1, tbtMs: 200 },
+        { name: "cv_tailor_desktop", path: "/cv?jobId=R-QA-1", preset: "desktop", performance: 0.85, accessibility: 0.95, bestPractices: 0.95, lcpMs: 2200, cls: 0.1, tbtMs: 200 },
+      ],
+    },
+  }
+  const runs = resolveProfileRuns(budgets, { profile: "cv", baseUrl: "http://localhost:3000/" })
+  assert.equal(runs.length, 2)
+  assert.equal(runs[0].url, "http://localhost:3000/cv")
+  assert.equal(runs[0].preset, "mobile")
+  assert.equal(runs[0].checkSeo, false)
+  assert.equal(runs[1].url, "http://localhost:3000/cv?jobId=R-QA-1")
+  assert.equal(runs[1].budget.lcpMs, 2200)
+})
+
+test("evaluateCvResilienceRun enforces all five degraded-CV invariants", () => {
+  const budget = {
+    maxVersionPolls: 20,
+    maxTailPollsAfterTimeout: 0,
+    maxPreparingPaintMs: 1500,
+    layoutTimeoutMs: 45000,
+    expectedTelemetryCount: 1,
+    maxTransitionCls: 0.1,
+  }
+  const healthy = {
+    preparingPaintMs: 420,
+    preparingRoleStatus: true,
+    workstationSkeletonVisible: false,
+    totalVersionPolls: 18,
+    tailPollsAfterTimeout: 0,
+    stalledRoleAlert: true,
+    uploadFreshCtaVisible: true,
+    tryAgainCtaVisible: true,
+    telemetryIssueCount: 1,
+    transitionCls: 0.02,
+  }
+  const okRes = evaluateCvResilienceRun(healthy, budget)
+  assert.equal(okRes.ok, true)
+  assert.deepEqual(okRes.violations, [])
+
+  const broken = evaluateCvResilienceRun(
+    {
+      preparingPaintMs: 2100,
+      preparingRoleStatus: false,
+      workstationSkeletonVisible: true,
+      totalVersionPolls: 102,
+      tailPollsAfterTimeout: 14,
+      stalledRoleAlert: false,
+      uploadFreshCtaVisible: false,
+      tryAgainCtaVisible: true,
+      telemetryIssueCount: 0,
+      transitionCls: 0.24,
+    },
+    budget,
+  )
+  assert.equal(broken.ok, false)
+  assert.ok(broken.violations.some((v) => /Preparing status paint/.test(v)))
+  assert.ok(broken.violations.some((v) => /silent workstation skeleton/.test(v)))
+  assert.ok(broken.violations.some((v) => /GET \/cv\/versions polls: 102 > 20/.test(v)))
+  assert.ok(broken.violations.some((v) => /Polls after timeout: 14 > 0/.test(v)))
+  assert.ok(broken.violations.some((v) => /Stalled recovery door/.test(v)))
+  assert.ok(broken.violations.some((v) => /cv-interface-issue beacons: 0 !== 1/.test(v)))
+  assert.ok(broken.violations.some((v) => /Transition CLS: 0\.24 > 0\.1/.test(v)))
 })

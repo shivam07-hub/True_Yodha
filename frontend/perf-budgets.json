@@ -30,5 +30,61 @@
       "cls": 0.1,
       "tbtMs": 150
     }
+  },
+  "cvLighthouse": {
+    "surfaces": [
+      {
+        "name": "cv_library_mobile",
+        "path": "/cv",
+        "preset": "mobile",
+        "performance": 0.8,
+        "accessibility": 0.95,
+        "bestPractices": 0.95,
+        "lcpMs": 2500,
+        "cls": 0.1,
+        "tbtMs": 200
+      },
+      {
+        "name": "cv_library_desktop",
+        "path": "/cv",
+        "preset": "desktop",
+        "performance": 0.9,
+        "accessibility": 0.95,
+        "bestPractices": 0.95,
+        "lcpMs": 1800,
+        "cls": 0.05,
+        "tbtMs": 150
+      },
+      {
+        "name": "cv_tailor_desktop",
+        "path": "/cv?jobId=R-QA-1",
+        "preset": "desktop",
+        "performance": 0.85,
+        "accessibility": 0.95,
+        "bestPractices": 0.95,
+        "lcpMs": 2200,
+        "cls": 0.1,
+        "tbtMs": 200
+      },
+      {
+        "name": "cv_export_desktop",
+        "path": "/cv/export?jobId=R-QA-1",
+        "preset": "desktop",
+        "performance": 0.85,
+        "accessibility": 0.95,
+        "bestPractices": 0.95,
+        "lcpMs": 2200,
+        "cls": 0.05,
+        "tbtMs": 150
+      }
+    ]
+  },
+  "cvResilience": {
+    "maxVersionPolls": 20,
+    "maxTailPollsAfterTimeout": 0,
+    "maxPreparingPaintMs": 1500,
+    "layoutTimeoutMs": 45000,
+    "expectedTelemetryCount": 1,
+    "maxTransitionCls": 0.1
   }
 }
