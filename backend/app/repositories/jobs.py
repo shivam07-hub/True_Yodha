@@ -3612,6 +3612,34 @@ class JobsRepository:
         )
         return [row for row in rows if not is_down(row.get("jobs") or {})]
 
+    def mark_verdict_reread_owed(self, user_id: str, job_id: str, mark: str) -> None:
+        """Append a re-read mark (`verdict_currency.READ_WITHOUT_TEXT_MARK`
+        family) to this person's verdict on this job, once. No verdict, or one
+        already marked, is left as it is."""
+        from app.services.matching.verdict_currency import READ_WITHOUT_TEXT_MARK
+
+        rows = (
+            self._admin_db.table("user_job_matches")
+            .select("eval_context_hash")
+            .eq("user_id", user_id)
+            .eq("job_id", job_id)
+            .limit(1)
+            .execute()
+            .data
+            or []
+        )
+        key = str((rows[0] if rows else {}).get("eval_context_hash") or "")
+        if not key or READ_WITHOUT_TEXT_MARK in key:
+            return
+        (
+            self._admin_db.table("user_job_matches")
+            .update({"eval_context_hash": key + mark})
+            .eq("user_id", user_id)
+            .eq("job_id", job_id)
+            .eq("eval_context_hash", key)
+            .execute()
+        )
+
     def get_latest_baseline_id(self, user_id: str) -> int | None:
         result = (
             self._db.table("cv_versions")

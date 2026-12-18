@@ -640,6 +640,17 @@ async def evaluate_job(
     return ModelOutcome.ok(parsed)
 
 
+def prompt_version(profile: dict[str, Any]) -> str:
+    """The rules this person's judge reasons under: v5's `PROMPT_VERSION`, or
+    v6's once the split puts them on it. `eval_context_key` hashes this, so a
+    person moving judges re-reads their list (Verdict Currency)."""
+    from app.services.matching import judge_criteria
+
+    if judge_criteria.active_for(profile):
+        return judge_criteria.PROMPT_VERSION
+    return PROMPT_VERSION
+
+
 def judge_prompt(profile: dict[str, Any]) -> str:
     """The system prompt of the judge this person is on (v5, or v6 once the split
     assigns them: ARCHITECTURE_JUDGE_CRITERIA J4)."""

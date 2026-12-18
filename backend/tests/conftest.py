@@ -107,6 +107,16 @@ def judgment_wallet(monkeypatch: pytest.MonkeyPatch) -> InMemoryJudgmentMeter:
 
 
 @pytest.fixture(autouse=True)
+def judge_split_on_v5(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every test judges on v5 unless it opens the split itself
+    (ARCHITECTURE_JUDGE_CRITERIA J4): a test's made-up user id must not decide
+    which judge, and so which eval key, its fixtures were written under."""
+    from app.services.matching import judge_criteria
+
+    monkeypatch.setattr(judge_criteria, "SPLIT_SHARE_PERCENT", 0)
+
+
+@pytest.fixture(autouse=True)
 def _reset_visitor_gate() -> Any:
     """Keep one test's visitor free-try state out of the next test."""
     from app.security import visitor_gate

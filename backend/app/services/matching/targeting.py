@@ -51,6 +51,8 @@ class MemoryFact:
 class TargetingBrief:
     profile: dict[str, Any]
     facts: list[MemoryFact]
+    #: Whose brief. The ranking profile carries their judge (the split) from it.
+    user_id: str | None = None
 
     def direction(self) -> "Direction":
         """What this person is aiming at — the SAME answer `/users/me` renders.
@@ -81,6 +83,12 @@ class TargetingBrief:
         # ranking path already reads, so a caller cannot scope on nothing
         # without the answer travelling beside it.
         prof["scope_mode"] = self.direction().scope_mode
+        # Which judge this person is on (ARCHITECTURE_JUDGE_CRITERIA J4). Every
+        # ranking profile is built here, so the prompt, the reading and the eval
+        # key cannot disagree about it.
+        from app.services.matching import judge_criteria
+
+        prof["judge"] = judge_criteria.arm_of(self.user_id)
         return prof
 
 
@@ -120,7 +128,9 @@ def for_ranking(jobs_repo: Any, user_id: str) -> TargetingBrief:
     SELECT + cv_markdown; memory joins from the same client when present
     (test fakes without one simply carry no facts)."""
     profile = jobs_repo.get_user_profile_targeting(user_id)
-    return TargetingBrief(profile=profile or {}, facts=_facts(getattr(jobs_repo, "_db", None), user_id))
+    return TargetingBrief(
+        profile=profile or {}, facts=_facts(getattr(jobs_repo, "_db", None), user_id), user_id=user_id,
+    )
 
 
 def for_currency(jobs_repo: Any, user_id: str) -> TargetingBrief:
@@ -130,7 +140,9 @@ def for_currency(jobs_repo: Any, user_id: str) -> TargetingBrief:
     `for_ranking`'s give the same keys, direction and admission; what this one
     leaves out is the CV markdown."""
     profile = jobs_repo.get_list_columns(user_id)
-    return TargetingBrief(profile=profile or {}, facts=_facts(getattr(jobs_repo, "_db", None), user_id))
+    return TargetingBrief(
+        profile=profile or {}, facts=_facts(getattr(jobs_repo, "_db", None), user_id), user_id=user_id,
+    )
 
 
 def for_preflight(db: Any, user_id: str) -> TargetingBrief:
@@ -138,7 +150,7 @@ def for_preflight(db: Any, user_id: str) -> TargetingBrief:
     from app.repositories.users import UsersRepository
 
     profile = UsersRepository(db).get_profile(user_id) or {}
-    return TargetingBrief(profile=profile, facts=_facts(db, user_id))
+    return TargetingBrief(profile=profile, facts=_facts(db, user_id), user_id=user_id)
 
 
 def _facts(db: Any, user_id: str) -> list[MemoryFact]:

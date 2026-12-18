@@ -425,7 +425,7 @@ async def settle_answer(
     patched = patch_requirement_answered(raw, requirement, answer, proven=proven)
     update = patched or mark_stale(raw)
     if update:
-        jobs_repo.upsert_deepening(user_id, job_id, CACHE_PROMPT_KEY, update)
+        _store(jobs_repo, user_id, job_id, update)
 
 
 # ── cache (Preparations room, 2026-07-15) ─────────────────────────────────────
@@ -437,6 +437,16 @@ async def settle_answer(
 #: This store's key lives in the registry — see deepening_keys for why a
 #: literal at a call site is how a cache goes silently missing.
 CACHE_PROMPT_KEY = DeepeningKey.JD_COVERAGE
+
+
+def _store(jobs_repo: Any, user_id: str, job_id: str, payload: str) -> None:
+    """Write the panel, then tell the judge: a v6 verdict on this job scored its
+    must-haves without the panel, so it is owed a re-read that takes the panel's
+    count (ARCHITECTURE_JUDGE_CRITERIA §3.3)."""
+    from app.services.matching import judge_criteria
+
+    jobs_repo.upsert_deepening(user_id, job_id, CACHE_PROMPT_KEY, payload)
+    judge_criteria.panel_landed(jobs_repo, user_id, job_id)
 
 
 STALE_KEY = "stale"
@@ -662,15 +672,11 @@ async def assess_for_job(
                 if result is None:
                     return hit[0], True, hit[1]
                 if result.requirements:
-                    jobs_repo.upsert_deepening(
-                        user_id, job_id, CACHE_PROMPT_KEY, result_to_payload(result),
-                    )
+                    _store(jobs_repo, user_id, job_id, result_to_payload(result))
                 return result, False, ""
         result = await assess(user_id, jd_text, provider, cv_lines=lines)
         if result is None:
             return CoverageResult(), False, ""
         if result.requirements:
-            jobs_repo.upsert_deepening(
-                user_id, job_id, CACHE_PROMPT_KEY, result_to_payload(result),
-            )
+            _store(jobs_repo, user_id, job_id, result_to_payload(result))
         return result, False, ""

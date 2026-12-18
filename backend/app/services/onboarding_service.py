@@ -107,13 +107,14 @@ def eval_context_key(profile: dict[str, Any]) -> str:
     # The prompt is part of what the brain was told. A rule change that can move
     # an answer must invalidate the answers reasoned without it, or "rated once
     # per (user, job), ever" (migration 20260710) means a verdict written under
-    # the old rules can never be revisited. Imported lazily: llm_ranker reaches
-    # back into this module for the key itself.
-    from app.services.llm_ranker import PROMPT_VERSION
+    # the old rules can never be revisited. The version is the person's own
+    # judge's (the split, ARCHITECTURE_JUDGE_CRITERIA J4). Imported lazily:
+    # llm_ranker reaches back into this module for the key itself.
+    from app.services.llm_ranker import prompt_version
 
     raw = json.dumps(
         [
-            PROMPT_VERSION,
+            prompt_version(profile),
             profile.get("baseline_version_id"),
             _key_title(profile).casefold(),
             str(profile.get("target_seniority") or "any").strip().lower(),

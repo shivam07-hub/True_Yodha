@@ -3,7 +3,7 @@
 **Architecture spec, number assigned when Shivam says yes. Written 2026-12-18 by
 Claude from a code walk and prod reads, at Shivam's ask of the same day:** "make
 sure the judge score is on the basis of real criteria", and 0–5 is too small a
-scale. Spec only. Nothing here is built.
+scale. J0–J4 built; J5–J6 wait on the split (§4).
 
 > **VERIFY IN CODE before building.** Paths are from `main` at `fe0fa1d1`. One
 > slice = one commit, six gates green, `git add` only your own files. The
@@ -23,9 +23,22 @@ scale. Spec only. Nothing here is built.
 > stored column is filtered and ordered on in SQL (`get_shown_verdict_keys`,
 > `loop_reach`, the list's order). No count moved: the north star read 4 people,
 > 4 applications before and after J1.
-> **Owed in J3:** C2 taking the coverage panel's count where a job has one
-> (§3.3). Today v6 hands the panel's verdicts to the model as facts, as v5
-> does, and the model still names the proving line.
+> **J4 built 2026-12-18 (Shivam: "Build J4").** `judge_criteria.arm_of` puts
+> each person on v5 or v6 by a hash of their id: random across people, fixed
+> for good, `SPLIT_SHARE_PERCENT = 50` (0 puts everyone back on v5, 100 is J5's
+> switch). The Targeting Brief stamps the arm (`judge`) on every ranking
+> profile, so the prompt, the reading and the eval key answer from one place;
+> `llm_ranker.prompt_version` is what `eval_context_key` hashes, so a person on
+> v6 has their list read stale and re-read as they come back (§5). Those
+> re-reads are charged like any re-read after a version bump (1 coin each);
+> people on v5 have none. The weekly read is `backend/scripts/judge_split.py`
+> (`--user <id>` for the pilot user's own list). No free-help list is named
+> (JD10), so everyone pays as today. C2 now takes the coverage panel's count
+> where a job has one (`decided_by: "panel"`), and a panel landing marks a v6
+> verdict `~panel-landed` so the drain re-reads it (§3.3); the re-read writes
+> the key the verdict was charged under, so it is not charged twice.
+> A dry run on 6 live jobs with the production prompt parsed every answer; the
+> local key then hit the free model's daily limit, so no wider dry run was made.
 
 ---
 
@@ -462,7 +475,7 @@ set on Myro's spend, his call), since anyone else's would mean paying twice.
 | J1 | **Built 2026-12-18.** `fit_bar.py`; every reader in §1 moves to it; constants deleted where they stood; the `suspicious` Admission bar (JD7); the seniority wire traced | Tests: a pre-v6 row reads ×20; `qualified` at 70 equals the old 3.5 on every row; `loop_reach` prints the same north star before and after |
 | J2 | **Applied 2026-12-18** (`20261218120000`). Migration (§3.5) | Applied, `NOTIFY pgrst`, spot-checked |
 | J3 | **Built 2026-12-18, switched off.** Judge v6: the criteria prompt with anchors and numbered CV lines; the reading checks the evidence; the score computed in code; the panel feeding C2 where one exists is owed (§3.3); `PROMPT_VERSION = "v6-criteria"` | Tests on fixtures: every criterion carries evidence, a cited line not on the CV is refused, the weights reweigh over the criteria present |
-| J4 | The split (§4): each person who pulls a search is assigned v5 or v6 for good; both paid by the person as today; free help only for Shivam's list | Both arms writing; §4's table read weekly here |
+| J4 | **Built 2026-12-18.** The split (§4): each person is assigned v5 or v6 for good (`arm_of`); both paid by the person as today; free help only for Shivam's list (none named yet); C2 takes the panel's count (§3.3) | Both arms writing; §4's table read weekly with `scripts/judge_split.py` |
 | J5 | Switch for everyone, once §4 passes. `MatchEval.verdict` on `fit_bar` and C2 (§3.4). The card, the Apply window and the digest show `fit_bar.shown` (7.4 out of 10); criteria chips with their evidence on tap; pay beside the number. DECISIONS APPLY1 restated as "≥ 7.0 of 10 (the same line as 3.5 of 5)" and MATCH1 as "Match is shown out of 10" | Desktop and 375px screenshots; the north star unchanged on the day |
 | J6 | Retire: v5 part fields leave the prompt, parse and schema reads; the dead overlap floor goes. The part columns are dropped later, only on Shivam's yes | No reader of `culture_fit`, `risk_score` or `comp_fit` left in code |
 

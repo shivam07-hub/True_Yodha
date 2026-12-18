@@ -1,12 +1,15 @@
 """Judge v6: criteria with evidence, scored in code (ARCHITECTURE_JUDGE_CRITERIA §3.2).
 
-Built switched off: nobody is on v6 until the split (J4) assigns people.
+The split (J4) puts each person on v5 or v6 for good; the coverage panel, where
+a job has one, owns the must-haves count (§3.3).
 """
 from __future__ import annotations
 
 import asyncio
 import json
 from typing import Any
+
+import pytest
 
 from app.services import llm_ranker
 from app.services.matching import fit_bar, judge_criteria
@@ -83,8 +86,84 @@ def _read(answer: str, job: dict[str, Any] | None = None, profile: dict[str, Any
                                lines=judge_criteria.cv_lines(profile["cv_markdown"]))
 
 
-def test_nobody_is_on_v6_until_the_split() -> None:
+def test_the_profile_carries_the_judge_its_person_is_on() -> None:
     assert judge_criteria.active_for(PROFILE) is False
+    assert judge_criteria.active_for({**PROFILE, "judge": "v6"}) is True
+
+
+@pytest.fixture
+def split_open(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(judge_criteria, "SPLIT_SHARE_PERCENT", 50)
+
+
+def test_the_split_is_fixed_per_person_and_near_its_share(split_open: None) -> None:
+    ids = [f"user-{n}" for n in range(2000)]
+    arms = [judge_criteria.arm_of(uid) for uid in ids]
+    assert arms == [judge_criteria.arm_of(uid) for uid in ids]  # for good
+    share = arms.count("v6") / len(arms) * 100
+    assert abs(share - 50) < 5
+    assert judge_criteria.arm_of(None) == "v5"
+
+
+def test_the_split_share_is_the_switch(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(judge_criteria, "SPLIT_SHARE_PERCENT", 0)
+    assert {judge_criteria.arm_of(f"u{n}") for n in range(200)} == {"v5"}
+    monkeypatch.setattr(judge_criteria, "SPLIT_SHARE_PERCENT", 100)
+    assert {judge_criteria.arm_of(f"u{n}") for n in range(200)} == {"v6"}
+
+
+def test_the_seam_answers_from_the_persons_judge() -> None:
+    v6 = {**PROFILE, "judge": "v6"}
+    assert llm_ranker.prompt_version(PROFILE) == llm_ranker.PROMPT_VERSION
+    assert llm_ranker.prompt_version(v6) == judge_criteria.PROMPT_VERSION
+    assert "L2:" in llm_ranker.judge_prompt(v6)
+    assert "L2:" not in llm_ranker.judge_prompt(PROFILE)
+
+
+def test_moving_judges_moves_the_eval_key() -> None:
+    from app.services import onboarding_service
+
+    v5_key = onboarding_service.eval_context_key({**PROFILE, "judge": "v5"})
+    assert v5_key == onboarding_service.eval_context_key(PROFILE)
+    assert onboarding_service.eval_context_key({**PROFILE, "judge": "v6"}) != v5_key
+
+
+def test_the_targeting_brief_stamps_the_judge(split_open: None) -> None:
+    from app.services.matching.targeting import TargetingBrief
+
+    uid = next(f"u{n}" for n in range(500) if judge_criteria.arm_of(f"u{n}") == "v6")
+    assert TargetingBrief(profile={}, facts=[], user_id=uid).ranking_profile()["judge"] == "v6"
+    assert TargetingBrief(profile={}, facts=[]).ranking_profile()["judge"] == "v5"
+
+
+def test_a_job_with_a_coverage_panel_takes_the_panels_count() -> None:
+    panel = [("team leadership", "Led a 12-person team"), ("SQL", None), ("Mandarin", None)]
+    job = {**JOB, "coverage": panel}
+    assert "coverage panel" in judge_criteria.job_message(job)
+    verdict = _read(_answer(), job=job)  # the model's own 3-of-4 is ignored
+    must = next(c for c in verdict["criteria"] if c["key"] == "must_haves")
+    assert must["score"] == 33 and must["decided_by"] == "panel"
+    assert must["evidence"]["asks"][0] == {"ask": "team leadership", "cv": "Led a 12-person team"}
+
+
+class _Marks:
+    def __init__(self) -> None:
+        self.marked: list[tuple[str, str, str]] = []
+
+    def mark_verdict_reread_owed(self, user_id: str, job_id: str, mark: str) -> None:
+        self.marked.append((user_id, job_id, mark))
+
+
+def test_a_landed_panel_owes_a_v6_verdict_a_re_read_and_leaves_v5_alone(split_open: None) -> None:
+    v6 = next(f"u{n}" for n in range(500) if judge_criteria.arm_of(f"u{n}") == "v6")
+    v5 = next(f"u{n}" for n in range(500) if judge_criteria.arm_of(f"u{n}") == "v5")
+    repo = _Marks()
+    judge_criteria.panel_landed(repo, v6, "j1")
+    judge_criteria.panel_landed(repo, v5, "j1")
+    assert repo.marked == [(v6, "j1", judge_criteria.PANEL_LANDED_MARK)]
+    from app.services.matching import verdict_currency
+
+    assert verdict_currency.read_without_text({"eval_context_hash": "abc" + judge_criteria.PANEL_LANDED_MARK})
 
 
 def test_cv_lines_are_numbered_evidence_without_markup() -> None:
@@ -202,3 +281,30 @@ def test_evaluate_job_returns_a_permanent_outcome_when_there_is_nothing_to_judge
     assert (outcome.kind, outcome.detail) == ("invalid_input", "not_enough_to_judge")
     ok = asyncio.run(judge_criteria.evaluate_job(JOB, judge_criteria.build_system_prompt(PROFILE, CV), _Provider(), PROFILE))
     assert ok.kind == "ok" and ok.value["fit_score"] is not None
+
+
+def test_the_re_read_mark_is_appended_once_and_only_to_a_verdict() -> None:
+    from app.repositories.jobs import JobsRepository
+    from tests.supabase_fake import InMemorySupabase
+
+    db = InMemorySupabase({"user_job_matches": [
+        {"user_id": "u", "job_id": "j1", "eval_context_hash": "k1"},
+        {"user_id": "u", "job_id": "j2", "eval_context_hash": "k2~text-landed"},
+    ]})
+    repo = JobsRepository(db)
+    for job in ("j1", "j1", "j2", "j3"):
+        repo.mark_verdict_reread_owed("u", job, judge_criteria.PANEL_LANDED_MARK)
+    keys = {row["job_id"]: row["eval_context_hash"] for row in db.tables["user_job_matches"]}
+    assert keys == {"j1": "k1~panel-landed", "j2": "k2~text-landed"}
+
+
+def test_a_person_on_v6_is_judged_by_v6_through_the_batch_seam() -> None:
+    class _Provider:
+        async def complete(self, messages: Any, **_kw: Any) -> str:
+            assert "L2:" in messages[0]["content"]  # the v6 prompt
+            return _answer()
+
+    v6 = {**PROFILE, "judge": "v6"}
+    out = asyncio.run(llm_ranker.evaluate_all(v6, [JOB], _Provider()))
+    columns = llm_ranker.verdict_columns(out["j1"])
+    assert columns["fit_score"] == out["j1"]["fit_score"] and columns["criteria"]

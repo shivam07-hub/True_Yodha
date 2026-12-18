@@ -16,16 +16,18 @@ JD2), a whole number 0–100 read through `fit_bar`. Pay is not a criterion
 (JD3): it shows beside the score. A suspicious posting is Admission's to hide
 (JD7). With neither must-haves nor a level to stand on, there is no score.
 
-Built switched off: `active_for` answers False for everyone until the split
-(slice J4) assigns people. `llm_ranker.judge_prompt` / `judge_job` are the one
-seam that consults it.
+The split (J4): `arm_of` puts each person on v5 or v6 for good, and
+`llm_ranker.judge_prompt` / `judge_job` / `prompt_version` are the one seam that
+consults it. A job with a coverage panel takes the panel's count for C2
+(§3.3): the panel owns proof, the model does not rule it again.
 """
 from __future__ import annotations
 
+import hashlib
 import logging
 import re
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from app.services import llm_ranker
 from app.services.job_eligibility import (
@@ -63,14 +65,45 @@ _NEAR_YEARS = 2.0
 _BULLET = re.compile(r"^(?:#+|[-*•·▪◦]|\d+[.)])\s*")
 
 
-def active_for(profile: dict[str, Any]) -> bool:
-    """Whether this person is judged by v6. Nobody, until the split (J4).
+#: The split (§4, slice J4): the share of people judged by v6, in percent.
+#: Each person's arm is a hash of their id, so it is random across people and
+#: fixed for good: one person never sees two judges. 0 puts everyone back on v5;
+#: 100 is the switch for everyone (J5).
+SPLIT_SHARE_PERCENT = 50
+_SPLIT_SALT = "judge-split-v6"
 
-    When J4 turns this on for a person it must also make
-    `onboarding_service.eval_context_key` hash this module's `PROMPT_VERSION`
-    for them, so moving judges re-reads their list (Verdict Currency).
-    """
-    return False
+Arm = Literal["v5", "v6"]
+
+
+def arm_of(user_id: str | None) -> Arm:
+    """Which judge this person is on. No id, no split: v5."""
+    if not user_id:
+        return "v5"
+    digest = hashlib.sha256(f"{_SPLIT_SALT}:{user_id}".encode()).hexdigest()
+    return "v6" if int(digest[:8], 16) % 100 < SPLIT_SHARE_PERCENT else "v5"
+
+
+def active_for(profile: dict[str, Any]) -> bool:
+    """Whether this profile is judged by v6. The Targeting Brief stamps the arm
+    (`judge`) on every ranking profile it builds, so the prompt, the reading and
+    `onboarding_service.eval_context_key` all answer from the same arm."""
+    return profile.get("judge") == "v6"
+
+
+#: Appended to a verdict's eval key when a coverage panel lands for its job, so
+#: Verdict Currency reads it stale and the drain re-reads it (the same mark
+#: family as `~text-landed`). The re-read writes the key the verdict was already
+#: charged under, so the meter does not charge it twice.
+PANEL_LANDED_MARK = "~panel-landed"
+
+
+def panel_landed(jobs_repo: Any, user_id: str, job_id: str) -> None:
+    """A coverage panel was written for this job. For a person on v6, whose C2
+    takes the panel's count, the stored verdict is owed a re-read. v5 reads the
+    panel as sentences and is left as it is."""
+    if arm_of(user_id) != "v6" or not hasattr(jobs_repo, "mark_verdict_reread_owed"):
+        return
+    jobs_repo.mark_verdict_reread_owed(user_id, job_id, PANEL_LANDED_MARK)
 
 
 # ── the CV as numbered evidence ─────────────────────────────────────────────
@@ -161,6 +194,8 @@ def job_message(job: dict[str, Any]) -> str:
         level = "Level: decided by Myro from the listing. Return level as null."
     else:
         level = "Level: the listing states none. Judge it from the JD, or return null."
+    if _panel_asks(job):
+        level += "\nMust-haves: decided by Myro's coverage panel below. Return must_haves as []."
     reflection = str(job.get("jd_reflection") or "").strip()
     reflection_block = f"\n\n{reflection}" if reflection else ""
     return f"""Job Title: {job.get('title')}
@@ -247,9 +282,28 @@ def _line_number(value: Any, count: int) -> int | None:
     return None
 
 
-def _must_haves(obj: dict[str, Any], job: dict[str, Any], lines: list[str]) -> tuple[int | None, list[dict[str, Any]]]:
+def _panel_asks(job: dict[str, Any]) -> list[dict[str, Any]]:
+    """The coverage panel's verdicts for this job, when it has a panel (§3.3)."""
+    raw = job.get("coverage")
+    asks: list[dict[str, Any]] = []
+    for item in raw if isinstance(raw, list) else []:
+        if isinstance(item, (list, tuple)) and len(item) == 2 and str(item[0] or "").strip():
+            asks.append({"ask": str(item[0]).strip()[:200], "cv": item[1] or None})
+    return asks
+
+
+def _must_haves(
+    obj: dict[str, Any], job: dict[str, Any], lines: list[str],
+) -> tuple[int | None, list[dict[str, Any]], str | None]:
+    """C2: the share of must-haves a CV line proves, its asks, and who decided.
+    A job with a coverage panel takes the panel's count; the model does not rule
+    proof again."""
+    panel = _panel_asks(job)
+    if panel:
+        proven = sum(1 for ask in panel if ask["cv"])
+        return round(100 * proven / len(panel)), panel, "panel"
     if not has_description(_jd_of(job)):
-        return None, []
+        return None, [], None
     raw = obj.get("must_haves")
     asks: list[dict[str, Any]] = []
     for item in raw if isinstance(raw, list) else []:
@@ -263,9 +317,9 @@ def _must_haves(obj: dict[str, Any], job: dict[str, Any], lines: list[str]) -> t
         if len(asks) == MAX_ASKS:
             break
     if not asks:
-        return None, []
+        return None, [], None
     proven = sum(1 for ask in asks if ask["cv"])
-    return round(100 * proven / len(asks)), asks
+    return round(100 * proven / len(asks)), asks, "model"
 
 
 def _grade(fit: int) -> str:
@@ -285,7 +339,7 @@ def reading(text: str, *, job: dict[str, Any], profile: dict[str, Any], lines: l
     if role is None:
         return Reading(None, "unparseable")
 
-    must, asks = _must_haves(obj, job, lines)
+    must, asks, must_by = _must_haves(obj, job, lines)
 
     level, level_evidence = level_by_rule(profile, job)
     level_by = "rule" if level is not None else None
@@ -311,7 +365,7 @@ def reading(text: str, *, job: dict[str, Any], profile: dict[str, Any], lines: l
         {"key": "role", "score": role, "weight": WEIGHTS["role"],
          "evidence": {"jd": role_part.get("jd")}, "decided_by": "model"},
         {"key": "must_haves", "score": must, "weight": WEIGHTS["must_haves"],
-         "evidence": {"asks": asks}, "decided_by": "model" if must is not None else None},
+         "evidence": {"asks": asks}, "decided_by": must_by},
         {"key": "level", "score": level, "weight": WEIGHTS["level"],
          "evidence": level_evidence, "decided_by": level_by},
         {"key": "growth", "score": growth, "weight": WEIGHTS["growth"],
