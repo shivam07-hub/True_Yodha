@@ -93,10 +93,11 @@ function Paragraph({ token, paragraph }: { token: string; paragraph: PersonaPara
         <div className="tm-pc-edit-actions">
           <Button
             size="sm"
-            disabled={!draft.trim() || save.isPending}
+            disabled={!draft.trim()}
+            loading={save.isPending}
             onClick={() => save.mutate()}
           >
-            Save — becomes yours
+            {save.isPending ? "Saving" : "Save — becomes yours"}
           </Button>
           <Button
             variant="ghost"
