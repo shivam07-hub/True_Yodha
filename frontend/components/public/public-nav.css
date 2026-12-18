@@ -73,6 +73,11 @@
   flex-shrink: 0;
 }
 
+/* The phone's one-word name for Live Job Data; desktop has room for all of it. */
+.tm-public-nav-short {
+  display: none;
+}
+
 /* Pulsing live dot — mirrors .tm-intel-live-dot from the hero so the "live,
    collecting now" signal reads the same in the nav as on the page. */
 .tm-public-nav-livedot {
@@ -226,6 +231,25 @@
     height: 38px;
     font-size: var(--tm-fs-body);
     border-radius: var(--tm-button-radius);
+  }
+}
+
+/* Phone: Live Job Data reads as dot + word, because an icon alone did not say what
+   it opens. Under 360px the word pushes Sign up off screen, so the icon stays. */
+@media (min-width: 360px) and (max-width: 720px) {
+  .tm-public-nav-link-live {
+    gap: 5px;
+    padding: 0 6px;
+    width: auto;
+  }
+
+  .tm-public-nav-link-live .tm-public-nav-glyph {
+    display: none;
+  }
+
+  .tm-public-nav-link-live .tm-public-nav-livedot,
+  .tm-public-nav-short {
+    display: inline-block;
   }
 }
 
