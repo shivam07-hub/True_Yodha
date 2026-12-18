@@ -67,7 +67,7 @@ export function MobileCVHub({
         cv={cv}
         initialSection={editorSection}
         onClose={() => setMode("hub")}
-        job={openJob ? { jobId: openJob.jobId, save: openJob.save } : undefined}
+        job={openJob ? { jobId: openJob.jobId, hidden: openJob.hiddenItems, save: openJob.save } : undefined}
       />
     )
   }
