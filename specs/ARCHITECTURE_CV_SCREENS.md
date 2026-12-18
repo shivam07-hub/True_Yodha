@@ -113,6 +113,11 @@ recruiters in India compute total years from the dates.
 Screen 5 needs the previous version's text; read it from the versions list the
 CV page already loads. If none is loaded, skip the screen and say so.
 
+## After S3
+
+Gemini's next build is B1–B3 of [ARCHITECTURE_JUDGE_BUILD.md](ARCHITECTURE_JUDGE_BUILD.md)
+(approved by Shivam 2026-12-18), in that order.
+
 ## S4 · later, not in this spec's slices
 
 - The separate **Quality** number beside Match (PRD "two scores"). Build it once

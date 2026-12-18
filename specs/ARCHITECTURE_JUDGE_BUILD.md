@@ -17,7 +17,7 @@ how to build what is left, in five slices.
 
 | Slice | May start |
 |---|---|
-| B1, B2, B3 (refactors) | When Shivam picks them. They change no number anyone sees. Build in order: B1, then B2, then B3. |
+| B1, B2, B3 (refactors) | **Approved by Shivam 2026-12-18:** start once S1–S3 of [ARCHITECTURE_CV_SCREENS.md](ARCHITECTURE_CV_SCREENS.md) are on `main`. They change no number anyone sees. Build in order: B1, then B2, then B3. |
 | B4 (J5, the switch) | **Only after** the split passes the table in ARCHITECTURE_JUDGE_CRITERIA §4 (read with `backend/scripts/judge_split.py`, weekly) **and** Shivam says switch. Not before, whatever the calendar says. |
 | B5 (J6, retire v5) | Only after B4 has been live for 7 days with no stored v5 verdict left on anyone's shown list. Dropping the database columns is Shivam's yes alone (destructive). |
 
