@@ -26,6 +26,7 @@ import "../mobile/mobile-cv-hub.css"
 import "../mobile/mobile-cv-editor.css"
 import { LinkedInCheckCard } from "@/components/apply-pack/linkedin-check-card"
 import { PackOffer } from "@/components/apply-pack/pack-offer"
+import { CvLayoutStatusBanner, CvStructuredRecovery } from "@/components/cv/cv-structured-recovery"
 
 type View = "cv" | "stories" | "memory"
 
@@ -42,11 +43,15 @@ interface LibraryViewProps {
   /** Phone: the tailored CV that is open. Absent on the Main CV. */
   openJob?: OpenJobCv | null
   onCloseJob?: () => void
+  /** Structured layout wait/recovery state when `cv` is null. */
+  layoutTimedOut?: boolean
+  layoutRetrying?: boolean
+  onRetryLayout?: () => void
 }
 
 export function LibraryView({
   token, cv, currentBaseline, allVersions, applications, profile, onOpenJob, onReplaceCV, onEditMaster,
-  openJob = null, onCloseJob,
+  openJob = null, onCloseJob, layoutTimedOut = false, layoutRetrying = false, onRetryLayout,
 }: LibraryViewProps) {
   const searchParams = useSearchParams()
   const { isDesktop } = useViewport()
@@ -109,9 +114,27 @@ export function LibraryView({
               </>
             )}
           />
-          {text ? (
-            <pre className="whitespace-pre-wrap p-4 text-sm leading-6 text-[var(--tm-text)]">{text}</pre>
-          ) : null}
+          <div className="p-4">
+            {text ? (
+              <>
+                <CvLayoutStatusBanner
+                  mode={layoutTimedOut ? "stalled" : "preparing"}
+                  isRetrying={layoutRetrying}
+                  onRetry={() => { onRetryLayout?.() }}
+                  onReplaceCV={onReplaceCV}
+                />
+                <pre className="whitespace-pre-wrap text-sm leading-6 text-[var(--tm-text)]">{text}</pre>
+              </>
+            ) : (
+              <CvStructuredRecovery
+                mode={layoutTimedOut ? "stalled" : "preparing"}
+                context="library"
+                isRetrying={layoutRetrying}
+                onRetry={() => { onRetryLayout?.() }}
+                onReplaceCV={onReplaceCV}
+              />
+            )}
+          </div>
         </div>
       )
     }
@@ -154,6 +177,10 @@ export function LibraryView({
                 profile={profile}
                 onEditMaster={onEditMaster}
                 onOpenJob={onOpenJob}
+                onReplaceCV={onReplaceCV}
+                layoutTimedOut={layoutTimedOut}
+                layoutRetrying={layoutRetrying}
+                onRetryLayout={onRetryLayout}
                 showHistory={false}
               />
               {cv ? <PackOffer token={token} /> : null}

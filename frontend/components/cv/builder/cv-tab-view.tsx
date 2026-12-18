@@ -29,6 +29,10 @@ interface CvTabViewProps {
   profile: UserProfile | null
   onEditMaster: () => void
   onOpenJob: (jobId: string) => void
+  onReplaceCV?: () => void
+  layoutTimedOut?: boolean
+  layoutRetrying?: boolean
+  onRetryLayout?: () => void
   /** Version-history toggle owned by the flow ribbon above (library-view). */
   showHistory: boolean
 }
@@ -54,7 +58,8 @@ function firstBulletOf(structured: CVStructured | null): string | null {
 }
 
 export function CvTabView({
-  token, cv, currentBaseline, applications, profile, onEditMaster, onOpenJob, showHistory,
+  token, cv, currentBaseline, applications, profile, onEditMaster, onOpenJob,
+  onReplaceCV, layoutTimedOut = false, layoutRetrying = false, onRetryLayout, showHistory,
 }: CvTabViewProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -177,6 +182,10 @@ export function CvTabView({
             cv={cv}
             profile={profile}
             onEditMaster={onEditMaster}
+            onReplaceCV={onReplaceCV}
+            layoutTimedOut={layoutTimedOut}
+            layoutRetrying={layoutRetrying}
+            onRetryLayout={onRetryLayout}
             showHistory={showHistory}
             onBulletClick={handleBulletClick}
             selectedBulletId={selectedBulletId}

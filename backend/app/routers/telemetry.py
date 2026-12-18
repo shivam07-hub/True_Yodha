@@ -286,3 +286,59 @@ def record_cv_upload_phase(
     """
     background_tasks.add_task(_persist_cv_upload_phase, payload, principal.id)
     return {"ok": True}
+
+
+class CVInterfaceIssuePayload(BaseModel):
+    #: Client-visible CV interface stall or recovery event. Closes the blind
+    #: spot where a user sits on a skeleton or plain-text fallback while every
+    #: API request returns 200 OK (like baseline #5 on 2026-12-18).
+    surface: Literal[
+        "cv_library", "cv_tailor", "cv_master_edit", "cv_export", "onboarding_cv"
+    ]
+    reason: Literal["layout_timeout", "versions_error", "empty_structured"]
+    baseline_version_id: int | None = None
+    job_id: str | None = Field(default=None, max_length=200)
+    waited_ms: int | None = Field(default=None, ge=0, le=3_600_000)
+    detail: str | None = Field(default=None, max_length=300)
+
+
+CV_INTERFACE_SURFACES: tuple[str, ...] = get_args(
+    CVInterfaceIssuePayload.model_fields["surface"].annotation
+)
+CV_INTERFACE_REASONS: tuple[str, ...] = get_args(
+    CVInterfaceIssuePayload.model_fields["reason"].annotation
+)
+
+
+def _record_cv_interface_issue(payload: CVInterfaceIssuePayload, user_id: str) -> None:
+    _log.warning(
+        "metric cv.interface_stall surface=%s reason=%s user=%s baseline=%s job_id=%s waited_ms=%s detail=%s",
+        payload.surface,
+        payload.reason,
+        user_id,
+        payload.baseline_version_id,
+        payload.job_id or "",
+        payload.waited_ms if payload.waited_ms is not None else -1,
+        (payload.detail or "")[:120],
+    )
+    try:
+        excluded = test_accounts.excluded_user_ids(get_supabase_admin())
+    except Exception:  # noqa: BLE001 — fail-open so alerting never drops on a cache miss
+        excluded = frozenset()
+    if user_id in excluded:
+        return
+    from app.notice.types import Sighting
+    from app.notice.wiring import observe
+
+    observe(Sighting.upload_guarantee(break_kind="cv_interface_stalled"))
+
+
+@router.post("/cv-interface-issue", status_code=202)
+def record_cv_interface_issue(
+    payload: CVInterfaceIssuePayload,
+    background_tasks: BackgroundTasks,
+    principal: Principal = Depends(get_principal),
+) -> dict:
+    """Record a client-visible CV stall and open an operator Notice off-path."""
+    background_tasks.add_task(_record_cv_interface_issue, payload, principal.id)
+    return {"ok": True}

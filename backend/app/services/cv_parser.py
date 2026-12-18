@@ -843,6 +843,6 @@ async def reparse_structured_only(raw_text: str) -> ModelOutcome:
         logger.warning("metric cv.redaction_echo path=structured_reparse")
         return ModelOutcome.malformed("redaction_echo")
     payload = attach_contact(_validate_structured(parsed), raw_text)
-    if not isinstance(payload, dict):
+    if not isinstance(payload, dict) or not has_content(payload):
         return ModelOutcome.malformed("empty_structure")
     return ModelOutcome.ok(payload)

@@ -55,6 +55,15 @@ CLAIM_TTL_SECONDS = 24 * 60 * 60
 #: A baseline shorter than this is a failed parse, not a career.
 MIN_BANKABLE_CHARS = 200
 
+#: Cooldown between structured-layout heal enqueues for the same baseline.
+#: Short enough that a returning user gets another attempt after a transient
+#: provider miss, long enough that a 2.5s poll loop never fans out N jobs.
+STRUCTURED_HEAL_COOLDOWN_SECONDS = 5 * 60
+
+#: Grace window for a fresh upload whose own `cv_structured_enrich` job is
+#: already in flight on the fast lane — do not double-enqueue or open a Notice.
+STRUCTURED_GRACE_SECONDS = 60
+
 
 def _claim(name: str, user_id: str) -> bool:
     return debounce.claim(f"forward_pass:{name}:{user_id}", CLAIM_TTL_SECONDS)
@@ -267,9 +276,112 @@ def read_years_from_banked_cv(user_id: str) -> float | None:
 #: `baseline_bank` moved off `/cv` onto `on_story_reservoir_needed` (Tailor Order,
 #: Prep Room, and Stories Reservoir) so bounce CV uploaders and plain CV viewers
 #: never fan out `story_ingest` + OpenRouter embeddings unasked.
+def _baseline_age_seconds(created_at: Any) -> float | None:
+    if not created_at:
+        return None
+    from datetime import datetime, timezone
+
+    if isinstance(created_at, datetime):
+        dt = created_at
+    else:
+        raw = str(created_at).strip()
+        if not raw:
+            return None
+        try:
+            dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return (datetime.now(timezone.utc) - dt).total_seconds()
+
+
+def enrich_missing_structured(
+    user_id: str,
+    baseline: dict[str, Any] | None = None,
+) -> bool:
+    """Rebuild `cv_structured` from `body_text` for a baseline that has none.
+
+    A returning user whose baseline pre-dates structured parsing (or whose
+    initial `cv_structured_enrich` job failed or wrote a contact-only shell)
+    used to stall forever on `/cv?jobId=...` because nothing ever re-enqueued
+    the layout write. When `baseline` is passed in from a read that already
+    loaded it (`GET /cv/versions`), healthy users pay zero DB and zero Redis
+    round trips.
+    """
+    try:
+        from app.services.cv_structured_shape import has_content
+
+        if baseline is not None and has_content(baseline.get("cv_structured")):
+            return False
+
+        if baseline is None:
+            if not debounce.claim(
+                f"forward_pass:cv_structured_check:{user_id}",
+                STRUCTURED_HEAL_COOLDOWN_SECONDS,
+            ):
+                return False
+            from app.database import get_supabase_admin
+            from app.repositories.cv import CVVersionsRepository
+
+            baseline = CVVersionsRepository(get_supabase_admin()).latest_baseline(user_id)
+            if not baseline or has_content(baseline.get("cv_structured")):
+                return False
+
+        baseline_id = baseline.get("id")
+        if baseline_id is None:
+            return False
+
+        from app.services.cv_parser import MIN_CV_TEXT_CHARS
+
+        text = str(baseline.get("body_text") or "").strip()
+        if len(text) < MIN_CV_TEXT_CHARS:
+            return False
+
+        age_s = _baseline_age_seconds(baseline.get("created_at"))
+        if age_s is not None and age_s < STRUCTURED_GRACE_SECONDS:
+            return False
+
+        if not debounce.claim(
+            f"forward_pass:cv_structured:{baseline_id}",
+            STRUCTURED_HEAL_COOLDOWN_SECONDS,
+        ):
+            return False
+
+        from app.notice.types import Sighting
+        from app.notice.wiring import observe
+        from app.services import background
+
+        background.enqueue(
+            background.LANE_FAST,
+            "cv_structured_enrich",
+            payload={
+                "user_id": user_id,
+                "raw_text": text,
+                "baseline_version_id": int(baseline_id),
+            },
+            correlation_id=f"structured:{baseline_id}",
+        )
+        observe(Sighting.upload_guarantee(break_kind="cv_layout_missing"))
+        logger.warning(
+            "metric forward_pass.cv_structured_enqueued user=%s baseline=%s chars=%d",
+            user_id,
+            baseline_id,
+            len(text),
+        )
+        return True
+    except Exception as exc:  # noqa: BLE001 — a read must never fail on a forward pass
+        logger.warning(
+            "metric forward_pass.failed pass=cv_structured user=%s reason=%s",
+            user_id, exc.__class__.__name__,
+        )
+        return False
+
+
 PASSES: tuple[tuple[str, Any], ...] = (
     ("stray_skills", drop_stray_cv_skills),
     ("cv_source", retag_file_billed_as_text),
+    ("cv_structured", enrich_missing_structured),
 )
 
 

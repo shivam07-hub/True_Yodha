@@ -24,8 +24,11 @@ import { domainLabel } from "@/lib/domain-labels"
 import {
   CVUploadFailure,
   beginCVUpload,
+  type CVInterfaceIssueReason,
+  type CVInterfaceSurface,
   type CVUploadFallbackSubmissionResponse,
   cv,
+  emitCvInterfaceIssue,
   jobs as jobsApi,
   getPersistedCVUploadJobId,
   recordCVUploadPickRejected,
@@ -134,6 +137,53 @@ function CVPage() {
 
   const editParam = searchParams.get("edit")
   const view: ViewMode = jobId ? "playground" : editParam === "1" ? "master-edit" : "baseline"
+
+  // Report client-visible CV interface stalls or load errors once per
+  // (surface, reason, baseline, jobId) so silent failures open an operator Notice.
+  const reportedIssueRef = useRef<Set<string>>(new Set())
+  useEffect(() => {
+    if (!ready || !token || playground.versionsLoading) return
+    const surface: CVInterfaceSurface =
+      view === "playground" ? "cv_tailor" : view === "master-edit" ? "cv_master_edit" : "cv_library"
+    const baselineId = playground.currentBaseline?.id ?? null
+    let reason: CVInterfaceIssueReason | null = null
+    let waitedMs: number | null = null
+    let detail: string | null = null
+
+    if (playground.versionsError) {
+      reason = "versions_error"
+      detail = "cv_versions_query_error"
+    } else if (hasBaseline && !cvData && playground.layoutTimedOut) {
+      reason = "layout_timeout"
+      waitedMs = playground.layoutWaitedMs
+      detail = bodyText ? "body_text_present_structured_empty" : "body_text_and_structured_empty"
+    }
+    if (!reason) return
+    const key = `${surface}:${reason}:${baselineId ?? "none"}:${jobId ?? ""}`
+    if (reportedIssueRef.current.has(key)) return
+    reportedIssueRef.current.add(key)
+    emitCvInterfaceIssue(token, {
+      surface,
+      reason,
+      baselineVersionId: baselineId,
+      jobId,
+      waitedMs,
+      detail,
+    })
+  }, [
+    ready,
+    token,
+    playground.versionsLoading,
+    playground.versionsError,
+    playground.currentBaseline?.id,
+    playground.layoutTimedOut,
+    playground.layoutWaitedMs,
+    hasBaseline,
+    cvData,
+    bodyText,
+    view,
+    jobId,
+  ])
 
   // The old Applications tab (?view=active, legacy ?filter=closed) moved to its
   // own surface — /preparations (grill 2026-07-15). Redirect so deep links and
@@ -551,7 +601,7 @@ function CVPage() {
             so the two don't stack a double inset (the dead gap above the toggle). */}
         <div className={`cvb-page${hasBaseline && (view === "baseline" || phoneJob) ? " cvb-page--flush" : ""}`}>
           {/* No baseline yet — onboarding empty state */}
-          {!hasBaseline && (
+          {!hasBaseline && !playground.versionsError && (
             <>
               <div className="cvb-page-head">
                 <div>
@@ -592,10 +642,24 @@ function CVPage() {
             </>
           )}
 
-          {/* A workstation whose CV has not arrived yet shows the workstation
-              skeleton, NOT the library. Rendering a real, different screen for
-              that window reads as "it went somewhere else and came back". */}
-          {hasBaseline && view !== "baseline" && (!cvData || (view === "playground" && !settled)) && <CVWorkstationSkeleton />}
+          {/* Viewport still settling for a ready CV — brief skeleton only while
+              viewport settles. Never trap a user whose cv_structured is missing
+              behind a silent skeleton; show honest preparing/recovery UI instead. */}
+          {hasBaseline && view === "playground" && cvData && !settled && <CVWorkstationSkeleton />}
+
+          {hasBaseline && view !== "baseline" && !cvData && (
+            <div className="px-4 py-12">
+              <CvStructuredRecovery
+                mode={playground.layoutTimedOut ? "stalled" : "preparing"}
+                context={view === "playground" ? "tailor" : "edit"}
+                isRetrying={playground.versionsFetching}
+                onRetry={playground.retryLayout}
+                onReplaceCV={openFilePicker}
+                backHref="/cv"
+                backLabel="Back to Main CV"
+              />
+            </div>
+          )}
 
           {hasBaseline && (view === "baseline" || phoneJob) && (
             <LibraryView
@@ -610,6 +674,9 @@ function CVPage() {
               onEditMaster={openMasterEdit}
               openJob={phoneOpenJob}
               onCloseJob={backToBaseline}
+              layoutTimedOut={playground.layoutTimedOut}
+              layoutRetrying={playground.versionsFetching}
+              onRetryLayout={playground.retryLayout}
             />
           )}
 
@@ -639,10 +706,15 @@ function CVPage() {
           )}
 
           {playground.versionsError && !hasBaseline && !bodyText && (
-            <CvStructuredRecovery
-              isRetrying={playground.versionsLoading}
-              onRetry={() => { playground.refetchVersions() }}
-            />
+            <div className="px-4 py-12">
+              <CvStructuredRecovery
+                mode="stalled"
+                context="library"
+                isRetrying={playground.versionsFetching}
+                onRetry={() => { playground.refetchVersions() }}
+                onReplaceCV={openFilePicker}
+              />
+            </div>
           )}
 
         </div>

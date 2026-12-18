@@ -756,12 +756,27 @@ async def _cv_structured_enrich_handler(
     """Enrich CV layout after the latency-sensitive skill path is complete."""
     outcome = await cv_parser.reparse_structured_only(payload["raw_text"])
     retry_transient(outcome, allow_retry=allow_retry)
-    if outcome.kind != "ok" or not isinstance(outcome.value, dict):
+    if (
+        outcome.kind != "ok"
+        or not isinstance(outcome.value, dict)
+        or not cv_parser.has_content(outcome.value)
+    ):
         _log.warning(
-            "Structured CV enrichment settled kind=%s baseline=%s",
+            "Structured CV enrichment settled kind=%s detail=%s baseline=%s",
             outcome.kind,
+            outcome.detail,
             payload["baseline_version_id"],
         )
+        if outcome.kind != "invalid_input":
+            from app.notice.types import Sighting
+            from app.notice.wiring import observe
+
+            observe(
+                Sighting.work_lane(
+                    job_type="cv_structured_enrich",
+                    terminal_class=f"layout_{outcome.detail or outcome.kind}",
+                )
+            )
         return
     CVVersionsRepository(get_supabase_admin()).update_structured(
         int(payload["baseline_version_id"]), outcome.value

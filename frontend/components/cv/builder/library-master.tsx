@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { DownloadCVButton } from "@/components/cv/download-cv-button"
+import { CvLayoutStatusBanner, CvStructuredRecovery } from "@/components/cv/cv-structured-recovery"
 import type { CVStructured, CVVersion, UserProfile } from "@/lib/api"
 import { CvCommandBar } from "./cv-command-bar"
 import { CVExportView } from "./cv-export-view"
@@ -18,6 +19,10 @@ interface MasterCVPanelProps {
   profile: UserProfile | null
   /** Enter the full-bleed master editor (a page-level view, not a nested card). */
   onEditMaster: () => void
+  onReplaceCV?: () => void
+  layoutTimedOut?: boolean
+  layoutRetrying?: boolean
+  onRetryLayout?: () => void
   /** Version-history toggle lives on the flow ribbon, above this panel — owned
    *  by the parent so it can sit next to Edit/Replace in one action row. */
   showHistory: boolean
@@ -43,7 +48,8 @@ function masterContact(cv: CVStructured | null, profile: UserProfile | null) {
 }
 
 export function MasterCVPanel({
-  token, baseline, cv, profile, onEditMaster, showHistory,
+  token, baseline, cv, profile, onEditMaster, onReplaceCV,
+  layoutTimedOut = false, layoutRetrying = false, onRetryLayout, showHistory,
   onBulletClick, selectedBulletId = null,
 }: MasterCVPanelProps) {
   const fallbackText = baseline?.body_text?.trim() ?? ""
@@ -115,10 +121,26 @@ export function MasterCVPanel({
             )}
           />
         ) : fallbackText ? (
-          <pre className="tm-lib-master-panel-text">
-            {fallbackText}
-          </pre>
-        ) : null}
+          <>
+            <CvLayoutStatusBanner
+              mode={layoutTimedOut ? "stalled" : "preparing"}
+              isRetrying={layoutRetrying}
+              onRetry={() => { onRetryLayout?.() }}
+              onReplaceCV={onReplaceCV}
+            />
+            <pre className="tm-lib-master-panel-text">
+              {fallbackText}
+            </pre>
+          </>
+        ) : (
+          <CvStructuredRecovery
+            mode={layoutTimedOut ? "stalled" : "preparing"}
+            context="library"
+            isRetrying={layoutRetrying}
+            onRetry={() => { onRetryLayout?.() }}
+            onReplaceCV={onReplaceCV}
+          />
+        )}
       </div>
     </section>
   )

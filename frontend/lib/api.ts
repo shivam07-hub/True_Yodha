@@ -2286,6 +2286,45 @@ export function emitLoopStep(
   }).catch(() => {})
 }
 
+/** Client-visible CV stall or load failure telemetry — tied to
+ *  `CVInterfaceIssuePayload` in routers/telemetry.py by
+ *  `test_telemetry_vocabulary` — keep these unions on one line. */
+export type CVInterfaceSurface = "cv_library" | "cv_tailor" | "cv_master_edit" | "cv_export" | "onboarding_cv"
+export type CVInterfaceIssueReason = "layout_timeout" | "versions_error" | "empty_structured"
+
+const CV_INTERFACE_ISSUE_PATH = "/v1/telemetry/cv-interface-issue"
+
+/**
+ * Report a client-visible CV stall or failure so it logs a structured metric
+ * and opens an operator Notice for real users. Fire-and-forget and `keepalive`.
+ */
+export function emitCvInterfaceIssue(
+  token: string | null | undefined,
+  payload: {
+    surface: CVInterfaceSurface
+    reason: CVInterfaceIssueReason
+    baselineVersionId?: number | null
+    jobId?: string | null
+    waitedMs?: number | null
+    detail?: string | null
+  },
+): void {
+  if (!BASE || !token) return
+  fetch(`${BASE}${CV_INTERFACE_ISSUE_PATH}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({
+      surface: payload.surface,
+      reason: payload.reason,
+      baseline_version_id: payload.baselineVersionId ?? null,
+      job_id: payload.jobId ?? null,
+      waited_ms: payload.waitedMs != null ? Math.max(0, Math.round(payload.waitedMs)) : null,
+      detail: payload.detail ?? null,
+    }),
+    keepalive: true,
+  }).catch(() => {})
+}
+
 function _emitCVUploadTelemetry(
   token: string,
   payload: {

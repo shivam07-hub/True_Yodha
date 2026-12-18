@@ -23,6 +23,8 @@ import pytest
 from app.routers.telemetry import (
     CORE_LOOP_BEACON_STEPS,
     CORE_LOOP_STEPS,
+    CV_INTERFACE_REASONS,
+    CV_INTERFACE_SURFACES,
     CV_UPLOAD_OUTCOMES,
     CV_UPLOAD_PHASES,
 )
@@ -131,3 +133,9 @@ def test_a_client_cannot_send_the_applied_step() -> None:
     """`applied` is the north star's door count; one forged beacon would move it."""
     assert "applied" in CORE_LOOP_STEPS
     assert "applied" not in CORE_LOOP_BEACON_STEPS
+
+
+def test_cv_interface_issue_vocabulary_matches_typescript() -> None:
+    """Keep CV interface stall surfaces and reasons aligned across TS and Python."""
+    assert _ts_union("CVInterfaceSurface") == set(CV_INTERFACE_SURFACES)
+    assert _ts_union("CVInterfaceIssueReason") == set(CV_INTERFACE_REASONS)

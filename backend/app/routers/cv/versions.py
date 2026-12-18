@@ -29,6 +29,7 @@ from app.repositories.cv import (
 from app.services import (
     cv_compose,
     cv_section_order,
+    forward_pass,
 )
 from app.services.job_path._db import _get_job
 from app.routers.cv.structured import CVStructuredResponse
@@ -132,6 +133,18 @@ def _auto_title(kind: str, n: int) -> str:
 # ── Endpoints ─────────────────────────────────────────────────────────────────
 
 
+def _latest_baseline_row(rows: list[dict[str, Any]]) -> dict[str, Any] | None:
+    best: dict[str, Any] | None = None
+    for row in rows:
+        if row.get("kind") != "baseline_upload":
+            continue
+        if best is None or int(row.get("user_version_number") or 0) > int(
+            best.get("user_version_number") or 0
+        ):
+            best = row
+    return best
+
+
 @router.get("", response_model=CVVersionListResponse)
 def list_cv_versions(
     job_id: str | None = None,
@@ -149,6 +162,9 @@ def list_cv_versions(
         if job_id is not None
         else cv_repo.list_all(user_id)
     )
+    baseline = _latest_baseline_row(rows)
+    if baseline is not None:
+        forward_pass.enrich_missing_structured(user_id, baseline=baseline)
     return CVVersionListResponse(versions=[_to_response(r) for r in rows])
 
 
