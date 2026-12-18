@@ -1,5 +1,6 @@
 import type { CVContact, CVStructured } from "@/lib/api"
 import type { UserProfile } from "@/lib/api"
+import type { Issue } from "@/components/cv/builder/issue-model"
 import type { PdfPageContact } from "@/components/cv/builder/pdf-page"
 import { primaryLocation } from "@/lib/career-target"
 
@@ -68,4 +69,16 @@ export function moveItem<T>(items: T[], from: number, direction: -1 | 1): T[] {
   const [item] = next.splice(from, 1)
   next.splice(to, 0, item)
   return next
+}
+
+/** Map a CV diagnosis issue to the mobile editor tab that fixes it (spec #77 C2). */
+export function sectionOf(issue: Issue): MobileCVSection | null {
+  if (issue.target === "certs") return "certifications"
+  if (issue.target === "achievements") return "achievements"
+  if (issue.target) return issue.target
+  if (issue.fix) {
+    const kind = issue.fix.iid.split(":")[0]
+    return kind === "summary" ? "summary" : kind === "proj_bullet" ? "projects" : "experience"
+  }
+  return null
 }

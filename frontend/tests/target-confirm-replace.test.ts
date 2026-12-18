@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 
-import { initialDirectionStepIndex } from "../components/onboarding/target-confirm"
+import { initialDirectionStepIndex } from "../lib/career-target"
 
 test("first-run user with no answers opens on Field (step 0: band)", () => {
   const index = initialDirectionStepIndex({

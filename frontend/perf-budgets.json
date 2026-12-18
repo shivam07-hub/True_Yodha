@@ -1,0 +1,33 @@
+{
+  "$schema": "specs/ARCHITECTURE_FRONTEND_CI_AND_PERF_RUNNER.md",
+  "measuredAt": "2026-12-19",
+  "bundleBudgets": {
+    "/": { "maxJsKb": 345, "maxCssKb": 30 },
+    "/onboarding": { "maxJsKb": 260, "maxCssKb": 20 },
+    "/partners": { "maxJsKb": 325, "maxCssKb": 20 },
+    "/preparations": { "maxJsKb": 360, "maxCssKb": 28 },
+    "/preparations/[jobId]": { "maxJsKb": 360, "maxCssKb": 28 },
+    "/market": { "maxJsKb": 415, "maxCssKb": 45 },
+    "/cv": { "maxJsKb": 480, "maxCssKb": 52 }
+  },
+  "lighthouse": {
+    "mobile": {
+      "performance": 0.8,
+      "accessibility": 0.95,
+      "bestPractices": 0.95,
+      "seo": 0.9,
+      "lcpMs": 2500,
+      "cls": 0.1,
+      "tbtMs": 200
+    },
+    "desktop": {
+      "performance": 0.9,
+      "accessibility": 0.95,
+      "bestPractices": 0.95,
+      "seo": 0.9,
+      "lcpMs": 2000,
+      "cls": 0.1,
+      "tbtMs": 150
+    }
+  }
+}

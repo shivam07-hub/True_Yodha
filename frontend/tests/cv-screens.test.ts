@@ -9,7 +9,7 @@ import {
 } from "../lib/cv/screens"
 import { buildFixes } from "../components/cv/builder/fix-model"
 import { buildIssues } from "../components/cv/builder/issue-model"
-import { sectionOf } from "../components/cv/mobile/mobile-main-editor"
+import { sectionOf } from "../components/cv/mobile/mobile-cv-model"
 import { itemId } from "../lib/cv-compose"
 
 const FIXED_NOW = new Date("2026-01-15T00:00:00Z")

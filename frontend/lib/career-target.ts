@@ -20,3 +20,21 @@ export function primaryLocation(profile: { target_locations?: string[] | null } 
   const first = (profile?.target_locations ?? []).find((place) => place.trim())
   return first ? first.trim() : ""
 }
+
+/** Five onboarding Direction screens, in the order they narrow the search:
+ *  the field bounds what can be suggested, the work defines it, the level
+ *  bounds it, the place filters it, and the rest only colours it. */
+export const DIRECTION_STEP_KEYS = ["band", "work", "level", "where", "about"] as const
+export type DirectionStepKey = (typeof DIRECTION_STEP_KEYS)[number]
+
+/**
+ * First unanswered Direction step, or "The work" (`work`) when every field
+ * already has a stored answer (e.g. a returning user confirming/changing Target
+ * Direction after replacing their Main CV). Unlike Myro Search's final "Sign
+ * off" card, Direction's last step (`about`) hides the role picker — opening on
+ * `work` puts the current Target Role and the new CV's role suggestions first.
+ */
+export function initialDirectionStepIndex(needs: Record<DirectionStepKey, boolean>): number {
+  const first = DIRECTION_STEP_KEYS.findIndex((key) => needs[key])
+  return first === -1 ? DIRECTION_STEP_KEYS.indexOf("work") : first
+}

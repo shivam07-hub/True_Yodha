@@ -35,7 +35,9 @@ jobs:
 
   cv-pdf-golden:
     name: CV Artifact PDF Golden (ADR-0020)
-    runs-on: ubuntu-latest
+    # Pinned to Ubuntu 24.04 (spec #77 C3): Ubuntu 26.04 removed the virtual
+    # `libasound2` package name expected by the locked Playwright release.
+    runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v4

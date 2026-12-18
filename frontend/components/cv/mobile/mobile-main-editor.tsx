@@ -29,10 +29,12 @@ import type { SectionKey } from "@/lib/cv/section-order"
 import { MobileDocumentPreview } from "./mobile-document-preview"
 import {
   previewContact,
+  sectionOf,
   sectionSummary,
   type MobileCVSection,
   withContact,
 } from "./mobile-cv-model"
+export { sectionOf } from "./mobile-cv-model"
 
 const SESSION_SECTION_KEY = "myro-mobile-cv-section-v1"
 const NO_HIDDEN: Set<string> = new Set()
@@ -336,17 +338,6 @@ function MobileEditorFrame({
 }
 
 /** The CV section an issue is about, so "Fix this line" lands where the line lives. */
-export function sectionOf(issue: Issue): MobileCVSection | null {
-  if (issue.target === "certs") return "certifications"
-  if (issue.target === "achievements") return "achievements"
-  if (issue.target) return issue.target
-  if (issue.fix) {
-    const kind = issue.fix.iid.split(":")[0]
-    return kind === "summary" ? "summary" : kind === "proj_bullet" ? "projects" : "experience"
-  }
-  return null
-}
-
 /**
  * The phone's Fixes queue — the same issues, order and actions as the desktop
  * rail (one scan, `useCvDiagnosis`), laid out as full-width rows. A row opens the

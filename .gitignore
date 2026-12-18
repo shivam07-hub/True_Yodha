@@ -95,6 +95,9 @@ skills-lock.json
 frontend/Black_futuristist_frontend/
 archon-install.sh
 
+# Local performance & Lighthouse runner reports (spec #77 C4)
+frontend/.perf-reports/
+
 # Local reference workspace — codebases/images for design and agent context only
 reference/
 

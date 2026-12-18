@@ -27,7 +27,13 @@ import { StickyOnboardingActionBar } from "@/components/onboarding/sticky-action
 import {
   BandStep, DirectionStep, LevelStep, RoleStep, WhereStep,
 } from "@/components/onboarding/target-steps"
-import { MAX_TARGET_ROLES } from "@/lib/career-target"
+import {
+  DIRECTION_STEP_KEYS,
+  type DirectionStepKey,
+  initialDirectionStepIndex,
+  MAX_TARGET_ROLES,
+} from "@/lib/career-target"
+export { initialDirectionStepIndex } from "@/lib/career-target"
 import { invalidateTargetRoleData } from "@/lib/domain-data"
 import { useCareerBandOptions } from "@/lib/hooks/use-career-bands"
 import {
@@ -81,25 +87,10 @@ function withRealPrimary(picks: RoleFamily[]): RoleFamily[] {
   return [picks[index], ...picks.slice(0, index), ...picks.slice(index + 1)]
 }
 
-/** Five screens, in the order they narrow the search: the field bounds what can
- *  be suggested at all, the work defines it, the level bounds it, the place
- *  filters it, and the rest only colours it. */
-const STEP_KEYS = ["band", "work", "level", "where", "about"] as const
-type StepKey = (typeof STEP_KEYS)[number]
+const STEP_KEYS = DIRECTION_STEP_KEYS
+type StepKey = DirectionStepKey
 const STEP_TITLE: Record<StepKey, string> = {
   band: "Field", work: "The work", level: "Level", where: "Where", about: "About you",
-}
-
-/**
- * First unanswered step, or "The work" (`work`) when every field already has a
- * stored answer (e.g. a returning user confirming/changing Target Direction
- * after replacing their Main CV). Unlike Myro Search's final "Sign off" card,
- * Direction's last step (`about`) hides the role picker — opening on `work`
- * puts the current Target Role and the new CV's role suggestions on screen first.
- */
-export function initialDirectionStepIndex(needs: Record<StepKey, boolean>): number {
-  const first = STEP_KEYS.findIndex((key) => needs[key])
-  return first === -1 ? STEP_KEYS.indexOf("work") : first
 }
 
 export function TargetConfirm({ token, result, onConfirmed, onBack, onForward }: Props) {

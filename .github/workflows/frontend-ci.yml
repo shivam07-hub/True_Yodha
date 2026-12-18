@@ -56,3 +56,6 @@ jobs:
 
       - name: Build
         run: cd frontend && npm run build
+
+      - name: Performance bundle budgets
+        run: cd frontend && npm run check:perf-budget
