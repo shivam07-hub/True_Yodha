@@ -134,7 +134,7 @@ function FactCard({ token, spec, raw, onSaved }: {
           </span>
         )}
         <div className="tm-cp-card-actions">
-          <Button size="sm" disabled={save.isPending} onClick={() => save.mutate(draft)}>Save</Button>
+          <Button size="sm" loading={save.isPending} onClick={() => save.mutate(draft)}>{save.isPending ? "Saving" : "Save"}</Button>
           <button type="button" className="tm-cp-link" onClick={() => { setEditing(false); setDraft(spec.type === "bool" ? Boolean(raw) : toInput(raw)) }}>
             Cancel
           </button>
@@ -250,8 +250,8 @@ function AddDetailsForm({ token, specs, onSaved }: {
         </fieldset>
       ))}
       <div className="tm-cp-actions">
-        <Button type="submit" size="sm" disabled={!dirty.size || save.isPending}>
-          {save.isPending ? "Saving…" : "Save"}
+        <Button type="submit" size="sm" disabled={!dirty.size} loading={save.isPending}>
+          {save.isPending ? "Saving" : "Save"}
         </Button>
         {save.isError && <span className="tm-cp-err" role="alert">Couldn’t save — try again.</span>}
       </div>

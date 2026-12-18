@@ -61,7 +61,7 @@ function FactRow({ token, fact }: { token: string; fact: MemoryFact }) {
             onChange={(e) => setDraft(e.target.value)}
           />
           <div className="tm-mem-fact-actions">
-            <Button size="sm" disabled={!draft.trim() || save.isPending} onClick={() => save.mutate()}>Save</Button>
+            <Button size="sm" disabled={!draft.trim()} loading={save.isPending} onClick={() => save.mutate()}>{save.isPending ? "Saving" : "Save"}</Button>
             <Button variant="ghost" size="sm" onClick={() => { setEditing(false); setDraft(fact.text) }}>Cancel</Button>
           </div>
         </div>
@@ -200,8 +200,8 @@ export function MemoryPanel({ token }: { token: string }) {
             onSubmit={() => { if (text.trim()) add.mutate() }}
             aria-label="Tell Myro something to remember"
           />
-          <Button type="submit" size="sm" disabled={!text.trim() || add.isPending}>
-            Remember
+          <Button type="submit" size="sm" disabled={!text.trim()} loading={add.isPending}>
+            {add.isPending ? "Remembering" : "Remember"}
           </Button>
         </form>
 
