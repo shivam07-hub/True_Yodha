@@ -1,9 +1,12 @@
 "use client"
 
-import { useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { LoaderCircle, Upload } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { CV_UPLOAD_ACCEPT, CV_UPLOAD_FORMATS, preflightCVUploadFile } from "@/lib/cv-file-detect"
 import { cn } from "@/lib/utils"
+
+const STALL_MS = 8000
 
 const STEPS = [
   { n: "01", label: "Upload your CV" },
@@ -14,6 +17,8 @@ const STEPS = [
 interface CVUploadStepProps {
   busy: boolean
   error?: string | null
+  /** The failure in `error` could succeed if the same file is sent again. Shows Try again. */
+  retryable?: boolean
   inputSource?: string
   /** Bytes-sent percentage of the in-flight transfer, when the caller has one. */
   progressPct?: number | null
@@ -38,10 +43,23 @@ interface CVUploadStepProps {
  * flow and the direct CV Hub use this visual contract; their alternate paths
  * (description vs. anonymous paste) are supplied as children.
  */
-export function CVUploadStep({ busy, error = null, inputSource, progressPct = null, showSteps = true, onUpload, onReject, children }: CVUploadStepProps) {
+export function CVUploadStep({ busy, error = null, retryable = false, inputSource, progressPct = null, showSteps = true, onUpload, onReject, children }: CVUploadStepProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [fileError, setFileError] = useState<string | null>(null)
   const [dragOver, setDragOver] = useState(false)
+  const [stalled, setStalled] = useState(false)
+  // The last file that passed preflight, so Try again re-sends it instead of
+  // making someone on a weak connection find and pick it a second time.
+  const lastFile = useRef<File | null>(null)
+
+  // A transfer that has not moved for this long is not "sending" any more — say so
+  // while it is still going, instead of leaving 0% until it finally fails.
+  useEffect(() => {
+    setStalled(false)
+    if (!busy) return
+    const timer = window.setTimeout(() => setStalled(true), STALL_MS)
+    return () => window.clearTimeout(timer)
+  }, [busy, progressPct])
 
   async function accept(file: File) {
     const check = await preflightCVUploadFile(file)
@@ -54,6 +72,7 @@ export function CVUploadStep({ busy, error = null, inputSource, progressPct = nu
       ? file
       : new File([file], check.safeName, { type: check.mime })
     setFileError(null)
+    lastFile.current = safeFile
     onUpload(safeFile)
   }
 
@@ -136,7 +155,15 @@ export function CVUploadStep({ busy, error = null, inputSource, progressPct = nu
         />
       </div>
 
+      {busy && stalled && (
+        <p role="status" className="mt-3 text-sm text-[var(--tm-text-muted)]">Still sending. Your connection looks slow. Keep this page open.</p>
+      )}
       {message && <p role="alert" className="mt-3 text-sm text-[var(--tm-danger)]">{message}</p>}
+      {!busy && !fileError && error && retryable && lastFile.current && (
+        <Button type="button" variant="outline" className="mt-3 min-h-12 w-full" onClick={() => onUpload(lastFile.current!)}>
+          Try again
+        </Button>
+      )}
       {children}
     </section>
   )

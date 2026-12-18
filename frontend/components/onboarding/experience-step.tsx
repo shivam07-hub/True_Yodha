@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { ExternalLink, FileText } from "lucide-react"
 import { CVUploadStep } from "@/components/cv/cv-upload-step"
@@ -11,6 +11,9 @@ interface Props {
   token: string | null
   busy: boolean
   error: string | null
+  /** Backend code of the failure in `error`; "unreadable_text" opens the typed path. */
+  errorCode?: string | null
+  retryable?: boolean
   progressPct?: number | null
   onUpload: (file: File) => void
   onReject?: (rejection: { file: File; code: string; message: string }) => void
@@ -19,19 +22,22 @@ interface Props {
   onGuideMe: () => void
 }
 
-export function ExperienceStep({ token, busy, error, progressPct = null, onUpload, onReject, onDescribe, onGuideMe }: Props) {
+export function ExperienceStep({ token, busy, error, errorCode = null, retryable = false, progressPct = null, onUpload, onReject, onDescribe, onGuideMe }: Props) {
   // The upload was on screen. Without this, someone who never uploads is
   // indistinguishable from someone who never reached this step (R6).
   useLoopStepOnce(token, "upload_shown", "onboarding", "onboarding")
   const [describing, setDescribing] = useState(false)
   const [description, setDescription] = useState("")
+  // A file with no readable text will fail the same way again. The error already says
+  // to type instead, so put the box where they are reading rather than make them find it.
+  useEffect(() => { if (errorCode === "unreadable_text") setDescribing(true) }, [errorCode, error])
   const words = description.trim().split(/\s+/).filter(Boolean).length
 
   return (
     // `showSteps={false}`: onboarding's rail is `JourneyProgress`, rendered by the
     // page above this. Two rails on consecutive screens made progress look like
     // it reset when the user moved from upload to review.
-    <CVUploadStep busy={busy} error={error} progressPct={progressPct} inputSource="onboarding_upload" showSteps={false} onUpload={onUpload} onReject={onReject}>
+    <CVUploadStep busy={busy} error={error} retryable={retryable} progressPct={progressPct} inputSource="onboarding_upload" showSteps={false} onUpload={onUpload} onReject={onReject}>
       {describing && (
         <div className="mt-5">
           <label htmlFor="experience-description" className="text-sm font-medium text-[var(--tm-text)]">Describe your experience instead</label>
@@ -54,11 +60,11 @@ export function ExperienceStep({ token, busy, error, progressPct = null, onUploa
       {!busy && (
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
           {!describing && (
-            <Button type="button" variant="outline" onClick={() => setDescribing(true)}>
+            <Button type="button" variant="outline" className="min-h-11" onClick={() => setDescribing(true)}>
               No CV? Describe your experience
             </Button>
           )}
-          <Button variant="outline" render={<Link href="/market" target="_blank" rel="opener" />}>
+          <Button variant="outline" className="min-h-11" render={<Link href="/market" target="_blank" rel="opener" />}>
             Browse jobs instead <ExternalLink className="size-4" aria-hidden="true" />
           </Button>
         </div>

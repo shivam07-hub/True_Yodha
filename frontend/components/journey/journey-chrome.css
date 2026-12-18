@@ -32,7 +32,8 @@
 .jr-seg::after {
   content: "";
   position: absolute;
-  inset: -11px 0;
+  /* 3px bar, 45px target: a ribbon you can hit with a thumb. */
+  inset: -21px 0;
 }
 .jr-seg[data-state="done"]    { background: color-mix(in oklab, var(--tm-interactive) 55%, var(--tm-border)); }
 .jr-seg[data-state="current"] { background: var(--tm-interactive); }
@@ -149,7 +150,7 @@
 .jr-secondary {
   appearance: none;
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -172,8 +173,9 @@
   background: transparent;
   border: 0;
   cursor: pointer;
-  padding: 6px;
-  margin: 0 0 0 -6px;
+  /* 18px icon in a 44px target; negative margin keeps the layout where it was. */
+  padding: 13px;
+  margin: -7px 0 -7px -13px;
   display: inline-flex;
   color: var(--tm-interactive-rest);
   border-radius: var(--tm-radius-sm);
