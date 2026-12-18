@@ -45,8 +45,11 @@ import { ClosingPanel } from "./closing-panel"
 import { HumanCheckLine } from "@/components/apply-pack/human-check-line"
 import { PackOffer } from "@/components/apply-pack/pack-offer"
 import { useHumanChecks } from "@/components/apply-pack/use-human-checks"
-import { LevelRows, nextLevel } from "./level-rows"
+import { LevelRows, nextLevel, type PracticeRequest } from "./level-rows"
 import { StepCard, CLEAR } from "./step-card"
+import { pickUpskillFocus } from "./prep-actions-model"
+import { JobApplyBottomDock, JobApplyLaneCard, UpskillLaneCard } from "./prep-action-deck"
+import type { ShelfRow } from "./training-shelf"
 
 const RING_CIRCUMFERENCE = 195
 
@@ -80,7 +83,7 @@ function stepSubs(room: LadderRoom | undefined): string[] {
         ? `All ${evidence.total} requirements answered`
         : `${evidence.answered} of ${evidence.total} requirements answered`
       : "Every requirement this job states, against the stories you have banked",
-    "The levels this job tests, and where you actually are",
+    "Practice 5-min skill drills or open matched Finlatics courses",
     rehearsal && rehearsal.total > 0
       ? `Your ${rehearsal.total} answers, asked back as interview questions`
       : "Your answers, asked back as the interview questions they become",
@@ -94,7 +97,9 @@ export function PrepRoom({
   room,
   totals,
   behind,
+  training = [],
   onOpenRoom,
+  onOpenProgram,
   initialStep = null,
   focusSkill = null,
 }: {
@@ -104,9 +109,11 @@ export function PrepRoom({
   totals: LadderTotals | undefined
   /** The room the cross-room footer sends people to. */
   behind: LadderRoom | null
+  training?: readonly ShelfRow[]
   /** Open another room in place — same screen, same read, no route change.
    *  The href names the room and step; the shell reads both back off the URL. */
   onOpenRoom: (href: string) => void
+  onOpenProgram?: (programId: string) => void
   /** `?step=N` — the step a cross-room link asked to open. */
   initialStep?: number | null
   /** `&skill=KEY` — the step-2 row a rail asks link opened on (ONE_PREP P4). */
@@ -121,6 +128,8 @@ export function PrepRoom({
   // rows, so each card owns its own disclosure. `null` = the room has not been
   // touched yet and still shows its default.
   const [opened, setOpened] = React.useState<ReadonlySet<number> | null>(null)
+  const [practiceReq, setPracticeReq] = React.useState<PracticeRequest | null>(null)
+  const nonceRef = React.useRef(0)
   // A `?step=` link is a request, not a permanent mode: once the reader opens a
   // different card themselves, their choice wins.
   // The room no longer remounts between jobs, so anything the reader opened in
@@ -130,6 +139,7 @@ export function PrepRoom({
   React.useEffect(() => {
     setOpened(null)
     setPickerOpen(false)
+    setPracticeReq(null)
   }, [app.job_id, initialStep, focusSkill])
   const now = new Date()
 
@@ -152,6 +162,21 @@ export function PrepRoom({
       return next
     })
   }
+  function openStep(stepNumber: number) {
+    const idx = stepNumber - 1
+    setOpened((prev) => {
+      const next = new Set(prev ?? fallback)
+      next.add(idx)
+      return next
+    })
+  }
+  function startDrillNow(skillKey: string, levelNumber: number) {
+    // Focus Step 2 alone so the inline quiz opens right below the deck without
+    // an open Step 1 Evidence list pushing it below the fold.
+    setOpened(new Set([1]))
+    nonceRef.current += 1
+    setPracticeReq({ key: skillKey, level: levelNumber, nonce: nonceRef.current })
+  }
 
   const versionsQ = useQuery({
     queryKey: dataKeys.cvVersions(null),
@@ -166,18 +191,31 @@ export function PrepRoom({
     if (status !== app.status) updateStatus.mutate({ jobId: app.job_id, status })
   }
 
+  const upskillFocus = React.useMemo(
+    () => pickUpskillFocus(room?.levels ?? [], training),
+    [room?.levels, training],
+  )
   const followUp = stage === "applied" ? followUpLine(app, now) : null
   const stageCheck = stage === "applied" && needsStageCheck(app, now)
   const days = daysInStage(app, now)
   const subs = stepSubs(room)
   const startAt = nextLevel(room?.levels ?? [])
-  const ctas = [undefined, startAt ? `Start L${startAt}` : undefined, undefined, undefined]
+  const ctas = [undefined, startAt ? `Practice L${startAt}` : undefined, undefined, undefined]
   // Only steps 1 and 3 count anything. Step 2's state is the level rows and
   // step 4's is one artefact, so neither gets a tally it would have to invent.
   const counts = [room?.evidence, undefined, room?.rehearsal, undefined]
   const bodies = [
     <CoveragePanel key="c" token={token} jobId={app.job_id} />,
-    <LevelRows key="l" rows={room?.levels ?? []} token={token} jobId={app.job_id} focusKey={focusSkill} />,
+    <LevelRows
+      key="l"
+      rows={room?.levels ?? []}
+      token={token}
+      jobId={app.job_id}
+      focusKey={focusSkill}
+      requestedPractice={practiceReq}
+      inlineCourses={upskillFocus.inlineCourses}
+      onOpenProgram={onOpenProgram}
+    />,
     <RehearsePanel key="r" token={token} jobId={app.job_id} />,
     <BriefCard key="b" token={token} jobId={app.job_id} />,
   ]
@@ -190,7 +228,7 @@ export function PrepRoom({
           <h1 className="prp-room-role">{displayJobTitle(app.title, app.company)}</h1>
           <p className="prp-room-company">
             {app.company ?? "Unknown company"} · {stageMeta?.label ?? app.status} ·{" "}
-            {days === 0 ? "today" : `${days} days in stage`}
+            {days === 0 ? "today" : days === 1 ? "1 day in stage" : `${days} days in stage`}
             {cvVersion ? (
               <>
                 {" · CV they have "}
@@ -202,6 +240,14 @@ export function PrepRoom({
           </p>
         </div>
         <div className="prp-room-stage">
+          <Button
+            variant="neutral"
+            size="sm"
+            nativeButton={false}
+            render={<Link href={`/cv?jobId=${encodeURIComponent(app.job_id)}`} />}
+          >
+            {cvVersion ? `CV v${cvVersion.user_version_number}` : "Tailor CV"}
+          </Button>
           <Button
             variant="neutral"
             size="sm"
@@ -234,11 +280,28 @@ export function PrepRoom({
         </section>
       ) : (
         <>
-          <div className="prp-band">
-            <ReadinessRing pct={room?.pct ?? 0} />
+          {/* Above-the-fold Two-Lane Action Workstation (Upskill Next | Ready to Apply). */}
+          <div className="prp-deck">
+            <UpskillLaneCard
+              focus={upskillFocus}
+              onStartDrill={startDrillNow}
+              onOpenProgram={onOpenProgram}
+              onOpenStep={openStep}
+            />
+            <JobApplyLaneCard
+              token={token}
+              app={app}
+              room={room}
+              cvVersionNumber={cvVersion?.user_version_number ?? null}
+              ring={<ReadinessRing pct={room?.pct ?? 0} size={58} />}
+              onOpenStep={openStep}
+            />
+          </div>
+
+          <div className="prp-band prp-band-compact">
             <div className="prp-band-copy">
               <div className="prp-band-kicker">
-                Ready for this {stage === "interviewing" ? "interview" : "application"}
+                Preparation checklist · {stage === "interviewing" ? "interview" : "application"}
               </div>
               <div className="prp-band-line">
                 {current === 1 && steps[0] === 0
@@ -278,6 +341,14 @@ export function PrepRoom({
               </StepCard>
             ))}
           </div>
+
+          {/* Bottom Apply progression dock for saved rooms (Option A). */}
+          <JobApplyBottomDock
+            token={token}
+            app={app}
+            room={room}
+            cvVersionNumber={cvVersion?.user_version_number ?? null}
+          />
 
           {/* ONE_PREP P3: the offer under the steps, about this job. */}
           <PackOffer token={token} surface="room" jobId={app.job_id} />

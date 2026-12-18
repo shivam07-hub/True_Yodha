@@ -16,19 +16,24 @@
 import * as React from "react"
 import Link from "next/link"
 import { useQuery } from "@tanstack/react-query"
+import { ArrowRight } from "lucide-react"
 import { CompanyAvatar } from "@/components/cv/builder/library-shared"
 import { PackOffer } from "@/components/apply-pack/pack-offer"
 import { BandPercentileLine } from "@/components/skills/band-percentile-line"
 import { ScoreRing } from "@/components/skills/score-ring"
-import { scores } from "@/lib/api"
+import { Button } from "@/components/ui/button"
+import { scores, type ApplicationResponse } from "@/lib/api"
 import { dataKeys } from "@/lib/domain-data"
 import { prepHref } from "@/lib/prep-href"
 import { SENIORITY_LABEL, type SkillPathCard } from "@/lib/career-skill-path"
 import { STEP_LABELS } from "./prep-model"
 import { ReadinessRing } from "./prep-room"
-import { LevelRows, nextLevel } from "./level-rows"
+import { LevelRows, nextLevel, type PracticeRequest } from "./level-rows"
 import { StepCard } from "./step-card"
 import { bandLine, topMove, type RoleRoom as RoleRoomData } from "./role-room-model"
+import { pickUpskillFocus, roleSkillAction } from "./prep-actions-model"
+import { RoleApplyLaneCard, UpskillLaneCard } from "./prep-action-deck"
+import type { ShelfRow } from "./training-shelf"
 
 const EVIDENCE: Record<SkillPathCard["state"], { glyph: string; cls: string; label: string }> = {
   on_cv: { glyph: "●", cls: "covered", label: "On your CV" },
@@ -39,7 +44,17 @@ const EVIDENCE: Record<SkillPathCard["state"], { glyph: string; cls: string; lab
 /** Shown first: what is missing, then what practice proved, then the CV. */
 const EVIDENCE_ORDER: SkillPathCard["state"][] = ["not_evidenced", "practised", "on_cv"]
 
-function RoleEvidence({ cards }: { cards: SkillPathCard[] }) {
+function RoleEvidence({
+  cards,
+  matchedCourse,
+  onStartDrill,
+  onOpenProgram,
+}: {
+  cards: SkillPathCard[]
+  matchedCourse: ShelfRow | null
+  onStartDrill: (skillKey: string, level: number) => void
+  onOpenProgram?: (programId: string) => void
+}) {
   if (cards.length === 0) {
     return <p className="prp-quiet">No live jobs at this level name their skills yet.</p>
   }
@@ -53,6 +68,7 @@ function RoleEvidence({ cards }: { cards: SkillPathCard[] }) {
         const asked = card.demand
           ? `${card.demand.skill_job_count} of ${card.demand.band_job_count} jobs ask for it`
           : null
+        const action = roleSkillAction(card, matchedCourse)
         return (
           <div key={card.taxonomy_key} className="prp-req">
             <span className={`prp-req-marker ${mark.cls}`} aria-hidden>{mark.glyph}</span>
@@ -64,7 +80,38 @@ function RoleEvidence({ cards }: { cards: SkillPathCard[] }) {
                   : asked}
               </div>
             </div>
-            <span className="prp-req-banked">{mark.label}</span>
+            {action ? (
+              <span className="prp-req-actions">
+                {action.kind === "practice" ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onStartDrill(card.taxonomy_key, action.level)}
+                  >
+                    {action.label} →
+                  </Button>
+                ) : action.kind === "course" && onOpenProgram ? (
+                  <Button
+                    variant="neutral"
+                    size="sm"
+                    onClick={() => onOpenProgram(action.programId)}
+                  >
+                    {action.label} →
+                  </Button>
+                ) : (
+                  <Button
+                    variant="neutral"
+                    size="sm"
+                    nativeButton={false}
+                    render={<Link href="/cv?edit=1" />}
+                  >
+                    {action.label}
+                  </Button>
+                )}
+              </span>
+            ) : (
+              <span className="prp-req-banked">{mark.label}</span>
+            )}
           </div>
         )
       })}
@@ -104,23 +151,59 @@ function ScoreHead({ token }: { token: string }) {
   )
 }
 
-function NeedsAJob({ what }: { what: string }) {
+function NeedsAJob({
+  what,
+  roleTitle,
+  savedApp,
+  onOpenRoom,
+}: {
+  what: string
+  roleTitle: string
+  savedApp: ApplicationResponse | null
+  onOpenRoom?: (href: string) => void
+}) {
   return (
-    <p className="prp-quiet">
-      {what}{" "}
-      <Link href="/market" className="tm-link tm-control-focus">Find a job →</Link>
-    </p>
+    <div className="prp-needs-job">
+      <p className="prp-quiet">{what}</p>
+      <div className="prp-needs-job-actions">
+        {savedApp && onOpenRoom ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onOpenRoom(`/preparations/${encodeURIComponent(savedApp.job_id)}?step=3`)}
+          >
+            Rehearse for {savedApp.company ?? savedApp.title}
+            <ArrowRight size={13} aria-hidden strokeWidth={1.5} />
+          </Button>
+        ) : null}
+        <Button variant="neutral" size="sm" nativeButton={false} render={<Link href="/market" />}>
+          Pick a live {roleTitle} job
+          <ArrowRight size={13} aria-hidden strokeWidth={1.5} />
+        </Button>
+      </div>
+    </div>
   )
 }
 
 export function RoleRoom({
   token,
   room,
+  apps = [],
+  locations = null,
+  training = [],
+  onOpenProgram,
+  onOpenRoom,
   initialStep = null,
   focusSkill = null,
 }: {
   token: string
   room: RoleRoomData
+  /** Tracked applications so the Apply lane and steps 3–4 can bridge straight to saved rooms. */
+  apps?: readonly ApplicationResponse[]
+  locations?: readonly string[] | null
+  training?: readonly ShelfRow[]
+  onOpenProgram?: (programId: string) => void
+  onOpenRoom?: (href: string) => void
   /** `?step=N` — the step a link asked to open. */
   initialStep?: number | null
   /** `&skill=KEY` — the step-2 row a rail asks link opened on (ONE_PREP P4). */
@@ -133,6 +216,8 @@ export function RoleRoom({
     [initialStep, current],
   )
   const [opened, setOpened] = React.useState<ReadonlySet<number> | null>(null)
+  const [practiceReq, setPracticeReq] = React.useState<PracticeRequest | null>(null)
+  const nonceRef = React.useRef(0)
   // A link asking for a step or a skill is a new request: back to its default.
   React.useEffect(() => {
     setOpened(null)
@@ -146,24 +231,70 @@ export function RoleRoom({
       return next
     })
   }
+  function openStep(stepNumber: number) {
+    const idx = stepNumber - 1
+    setOpened((prev) => {
+      const next = new Set(prev ?? fallback)
+      next.add(idx)
+      return next
+    })
+  }
+  function startDrillNow(skillKey: string, levelNumber: number) {
+    // Focus Step 2 alone so the inline quiz opens right below the deck without
+    // an open Step 1 Evidence list pushing it below the fold.
+    setOpened(new Set([1]))
+    nonceRef.current += 1
+    setPracticeReq({ key: skillKey, level: levelNumber, nonce: nonceRef.current })
+  }
 
+  const upskillFocus = React.useMemo(
+    () => pickUpskillFocus(room.levels, training, room.cards),
+    [room.levels, training, room.cards],
+  )
+  const topSaved = apps.find((a) => a.status === "saved" || a.status === "applied" || a.status === "interviewing") ?? null
   const startAt = nextLevel(room.levels)
   const subs = [
     room.evidence.total > 0
       ? `${room.evidence.answered} of ${room.evidence.total} skills this role asks for already show`
       : "The skills this role asks for, against your CV and practice",
-    "The levels this role asks for, and where you actually are",
+    "Practice 5-min skill drills or open matched Finlatics courses",
     "Your answers to a job's requirements, asked back as interview questions",
     "One page for the day: lead-with stories, likely questions, a plan",
   ]
   const bodies = [
     <React.Fragment key="e">
       <ScoreHead token={token} />
-      <RoleEvidence cards={room.cards} />
+      <RoleEvidence
+        cards={room.cards}
+        matchedCourse={upskillFocus.matchedCourse}
+        onStartDrill={startDrillNow}
+        onOpenProgram={onOpenProgram}
+      />
     </React.Fragment>,
-    <LevelRows key="l" rows={room.levels} token={token} jobId={null} focusKey={focusSkill} />,
-    <NeedsAJob key="r" what="Rehearsal is built from a job's requirements." />,
-    <NeedsAJob key="b" what="The brief is written for one job." />,
+    <LevelRows
+      key="l"
+      rows={room.levels}
+      token={token}
+      jobId={null}
+      focusKey={focusSkill}
+      requestedPractice={practiceReq}
+      inlineCourses={upskillFocus.inlineCourses}
+      onOpenProgram={onOpenProgram}
+    />,
+    <NeedsAJob
+      key="r"
+      what="Rehearsal is built from a specific job's requirements."
+      roleTitle={room.title}
+      savedApp={topSaved}
+      onOpenRoom={onOpenRoom}
+    />,
+    <NeedsAJob
+      key="b"
+      what="The day-of brief is written for one specific job."
+      roleTitle={room.title}
+      savedApp={topSaved}
+      onOpenRoom={onOpenRoom}
+    />,
   ]
   const level = room.seniority ? SENIORITY_LABEL[room.seniority] : null
 
@@ -178,12 +309,35 @@ export function RoleRoom({
             {room.jobCount ? ` · read from ${room.jobCount} live jobs` : ""}
           </p>
         </div>
+        <div className="prp-room-head-actions">
+          <Button variant="neutral" size="sm" nativeButton={false} render={<Link href="/onboarding" />}>
+            Switch target role
+          </Button>
+        </div>
       </div>
 
-      <div className="prp-band">
-        <ReadinessRing pct={room.pct} />
+      {/* Above-the-fold Two-Lane Action Workstation (Option B + Option C courses pairing). */}
+      <div className="prp-deck">
+        <UpskillLaneCard
+          focus={upskillFocus}
+          onStartDrill={startDrillNow}
+          onOpenProgram={onOpenProgram}
+          onOpenStep={openStep}
+        />
+        <RoleApplyLaneCard
+          token={token}
+          roleTitle={room.title}
+          jobCount={room.jobCount}
+          apps={apps}
+          locations={locations}
+          onOpenRoom={onOpenRoom}
+        />
+      </div>
+
+      <div className="prp-band prp-band-compact">
+        <ReadinessRing pct={room.pct} size={58} />
         <div className="prp-band-copy">
-          <div className="prp-band-kicker">Ready for this role</div>
+          <div className="prp-band-kicker">Preparation checklist</div>
           <div className="prp-band-line">{bandLine(steps, current)}</div>
           <div className="prp-band-sub">
             Same four steps as every job room — <b>what you clear here carries</b>.
@@ -208,7 +362,7 @@ export function RoleRoom({
             currentStep={current}
             sub={subs[i]}
             count={i === 0 ? room.evidence : undefined}
-            cta={i === 1 && startAt ? `Start L${startAt}` : i >= 2 ? "Open" : undefined}
+            cta={i === 1 && startAt ? `Practice L${startAt}` : i >= 2 ? "Pick a job" : undefined}
             state={i >= 2 ? "needs a job" : undefined}
             open={open.has(i)}
             onToggle={() => toggleStep(i)}

@@ -23,12 +23,14 @@
 
 import * as React from "react"
 import { useQuery } from "@tanstack/react-query"
+import { ExternalLink } from "lucide-react"
 import { upskilling, type LevelRow } from "@/lib/api"
 import { dataKeys } from "@/lib/domain-data"
 import { useLearningPathRequest } from "@/lib/hooks/use-career-skill-path"
 import { Button } from "@/components/ui/button"
 import { askedRow, norm, type ShownRow } from "./asked-row"
 import { LevelPractice } from "./level-practice"
+import type { ShelfRow } from "./training-shelf"
 
 
 const LADDER = [1, 2, 3, 4, 5]
@@ -59,19 +61,81 @@ export function nextLevel(rows: LevelRow[]): number | null {
   return open ? Math.min(open.held + 1, open.required) : null
 }
 
-/** 2b's only in-room Finlatics mention, and it is conditional: it exists to
- *  explain a row Myro cannot serve. Named after the skill that has no drill, so
- *  the sentence answers the question the row above it just raised. */
-function NoDrillFooter({ rows }: { rows: LevelRow[] }) {
+/** 2b's in-room Finlatics bridge for unserved skills. Fixed broken anchor
+ *  (`#prp-shelf-title`) and wired direct in-place open when `onOpenProgram` is available. */
+function NoDrillFooter({
+  rows,
+  matchedCourse,
+  onOpenProgram,
+}: {
+  rows: LevelRow[]
+  matchedCourse: ShelfRow | null
+  onOpenProgram?: (programId: string) => void
+}) {
   const unserved = rows.find((r) => !r.has_drill)
   if (!unserved) return null
   return (
     <p className="prp-level-foot">
-      {unserved.name} has no drill yet. A Finlatics programme in the rail covers it.{" "}
-      <a className="tm-link tm-control-focus" href="#prp-train-title">
-        See the three matched to you →
-      </a>
+      {unserved.name} has no drill yet.{" "}
+      {matchedCourse && onOpenProgram ? (
+        <>
+          {matchedCourse.program.title} covers it.{" "}
+          <Button
+            variant="inline"
+            size="sm"
+            onClick={() => onOpenProgram(matchedCourse.program.id)}
+          >
+            Open {matchedCourse.program.title} →
+          </Button>
+        </>
+      ) : (
+        <>
+          A Finlatics programme in the rail covers it.{" "}
+          <a className="tm-link tm-control-focus" href="#prp-shelf-title">
+            See matched courses →
+          </a>
+        </>
+      )}
     </p>
+  )
+}
+
+/** Inline matched Finlatics courses paired right alongside Step 2's drills
+ *  (Option C pairing) so users never have to hunt the bottom of the rail. */
+function InlineCoursesStrip({
+  courses,
+  onOpenProgram,
+}: {
+  courses: readonly ShelfRow[]
+  onOpenProgram?: (programId: string) => void
+}) {
+  if (!onOpenProgram || courses.length === 0) return null
+  return (
+    <div className="prp-courses-inline" aria-label="Guided courses for this room">
+      <div className="prp-courses-head">
+        <span className="prp-courses-kicker">Guided courses · Finlatics</span>
+        <span className="prp-courses-sub">Case-based upskilling for un-drilled &amp; deeper skills</span>
+      </div>
+      <div className="prp-courses-grid">
+        {courses.map((row) => (
+          <div key={row.program.id} className="prp-course-card">
+            <span className="prp-shelf-mark" aria-hidden>{row.program.mark}</span>
+            <div className="prp-course-copy">
+              <span className="prp-course-name">{row.program.title}</span>
+              {row.why ? <span className="prp-course-why">{row.why}</span> : null}
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onOpenProgram(row.program.id)}
+            >
+              Open
+              <ExternalLink size={12} aria-hidden strokeWidth={1.5} />
+            </Button>
+          </div>
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -91,11 +155,20 @@ function RequestPath({ skillKey }: { skillKey: string }) {
   )
 }
 
+export interface PracticeRequest {
+  key: string
+  level: number
+  nonce: number
+}
+
 export function LevelRows({
   rows,
   token,
   jobId,
   focusKey = null,
+  requestedPractice = null,
+  inlineCourses = [],
+  onOpenProgram,
 }: {
   rows: LevelRow[]
   token: string
@@ -105,8 +178,32 @@ export function LevelRows({
    *  Start focused — one press from practising, never started by the link
    *  itself (a set is a write). */
   focusKey?: string | null
+  /** Explicit click from the Upskill Next hero card or a Step 1 skill button:
+   *  starts the inline quiz immediately without requiring a second click. */
+  requestedPractice?: PracticeRequest | null
+  /** Matched Finlatics courses to surface inline beside un-drilled skills. */
+  inlineCourses?: readonly ShelfRow[]
+  onOpenProgram?: (programId: string) => void
 }) {
   const [practising, setPractising] = React.useState<{ key: string; level: number } | null>(null)
+  const practiceRef = React.useRef<HTMLDivElement>(null)
+  const lastNonce = React.useRef<number>(0)
+  React.useEffect(() => {
+    if (!requestedPractice || requestedPractice.nonce === lastNonce.current) return
+    lastNonce.current = requestedPractice.nonce
+    const match = rows.find(
+      (r) => norm(r.key) === norm(requestedPractice.key) || norm(r.name) === norm(requestedPractice.key),
+    )
+    setPractising({
+      key: match?.key ?? requestedPractice.key,
+      level: requestedPractice.level,
+    })
+  }, [requestedPractice, rows])
+  React.useEffect(() => {
+    if (!practising || !practiceRef.current) return
+    practiceRef.current.scrollIntoView({ block: "center", behavior: "smooth" })
+  }, [practising])
+
   const wanted = focusKey?.trim() ? focusKey : null
   const ownRow = wanted
     ? rows.some((r) => norm(r.key) === norm(wanted) || norm(r.name) === norm(wanted))
@@ -130,11 +227,15 @@ export function LevelRows({
   }, [focusRowKey])
   if (shown.length === 0) {
     return (
-      <p className="prp-quiet">
-        This job lists no levelled skills, so there is no gap to close here.
-      </p>
+      <div className="prp-levels">
+        <p className="prp-quiet">
+          This job lists no levelled skills, so there is no gap to close here.
+        </p>
+        <InlineCoursesStrip courses={inlineCourses} onOpenProgram={onOpenProgram} />
+      </div>
     )
   }
+  const topCourse = inlineCourses[0] ?? null
   return (
     <div className="prp-levels">
       {shown.map((row) => {
@@ -161,15 +262,27 @@ export function LevelRows({
                   <span className="prp-level-met">met</span>
                 ) : open ? null : (
                   <Button size="sm" onClick={() => setPractising({ key: row.key, level: next })}>
-                    Start L{next}
+                    Practice L{next}
                   </Button>
                 )
               ) : row.unknown ? null : (
-                <RequestPath skillKey={row.key} />
+                <span className="prp-level-unserved">
+                  {topCourse && onOpenProgram ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => onOpenProgram(topCourse.program.id)}
+                    >
+                      Upskill course
+                      <ExternalLink size={12} aria-hidden strokeWidth={1.5} />
+                    </Button>
+                  ) : null}
+                  <RequestPath skillKey={row.key} />
+                </span>
               )}
             </div>
             {open && practising ? (
-              <div className="prp-level-practice">
+              <div className="prp-level-practice" ref={practiceRef}>
                 <LevelPractice
                   token={token}
                   skillKey={row.key}
@@ -183,7 +296,8 @@ export function LevelRows({
           </React.Fragment>
         )
       })}
-      <NoDrillFooter rows={shown} />
+      <NoDrillFooter rows={shown} matchedCourse={topCourse} onOpenProgram={onOpenProgram} />
+      <InlineCoursesStrip courses={inlineCourses} onOpenProgram={onOpenProgram} />
     </div>
   )
 }

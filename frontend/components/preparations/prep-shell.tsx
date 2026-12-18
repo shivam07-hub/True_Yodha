@@ -188,7 +188,18 @@ export function PrepShell({ token }: { token: string }) {
             </>
           ) : roleOpen ? (
             role ? (
-              <RoleRoom key={role.title} token={token} room={role} initialStep={chosen.step} focusSkill={chosen.skill} />
+              <RoleRoom
+                key={role.title}
+                token={token}
+                room={role}
+                apps={ordered}
+                locations={skillPathQ.data?.snapshot?.locations}
+                training={training}
+                onOpenProgram={openProgram}
+                onOpenRoom={openRoom}
+                initialStep={chosen.step}
+                focusSkill={chosen.skill}
+              />
             ) : skillPathQ.isLoading ? null : (
               <div className="prp-empty">
                 <Link href="/onboarding">Pick your target role</Link>
@@ -201,7 +212,9 @@ export function PrepShell({ token }: { token: string }) {
               room={room}
               totals={totals}
               behind={behind}
+              training={training}
               onOpenRoom={openRoom}
+              onOpenProgram={openProgram}
               initialStep={chosen.step}
               focusSkill={chosen.skill}
             />
