@@ -8,7 +8,7 @@ import {
   CV_LAYOUT_WAIT_TIMEOUT_MS,
   layoutReadiness,
   nextLayoutPollInterval,
-} from "../lib/cv/durable-answer"
+} from "../lib/cv/layout-readiness"
 import { CvLayoutStatusBanner, CvStructuredRecovery } from "../components/cv/cv-structured-recovery"
 
 function makeVersion(overrides: Partial<CVVersion> = {}): CVVersion {

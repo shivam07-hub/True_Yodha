@@ -24,11 +24,9 @@ import { domainLabel } from "@/lib/domain-labels"
 import {
   CVUploadFailure,
   beginCVUpload,
-  type CVInterfaceIssueReason,
   type CVInterfaceSurface,
   type CVUploadFallbackSubmissionResponse,
   cv,
-  emitCvInterfaceIssue,
   jobs as jobsApi,
   getPersistedCVUploadJobId,
   recordCVUploadPickRejected,
@@ -115,7 +113,12 @@ function CVPage() {
     if (!uploadResult) cvResultFiredRef.current = false
   }, [uploadResult, fireMoment])
 
-  const playground = useCVPlayground({ token, jobId, enabled: !!ready && !!token })
+  const editParam = searchParams.get("edit")
+  const view: ViewMode = jobId ? "playground" : editParam === "1" ? "master-edit" : "baseline"
+  const surface: CVInterfaceSurface =
+    view === "playground" ? "cv_tailor" : view === "master-edit" ? "cv_master_edit" : "cv_library"
+
+  const playground = useCVPlayground({ token, jobId, enabled: !!ready && !!token, surface })
   const baselines = playground.baselines
   const hasBaseline = baselines.length > 0
   const cvData = playground.structured
@@ -134,56 +137,6 @@ function CVPage() {
     enabled: !!ready && !!token,
     staleTime: 2 * 60 * 1000,
   })
-
-  const editParam = searchParams.get("edit")
-  const view: ViewMode = jobId ? "playground" : editParam === "1" ? "master-edit" : "baseline"
-
-  // Report client-visible CV interface stalls or load errors once per
-  // (surface, reason, baseline, jobId) so silent failures open an operator Notice.
-  const reportedIssueRef = useRef<Set<string>>(new Set())
-  useEffect(() => {
-    if (!ready || !token || playground.versionsLoading) return
-    const surface: CVInterfaceSurface =
-      view === "playground" ? "cv_tailor" : view === "master-edit" ? "cv_master_edit" : "cv_library"
-    const baselineId = playground.currentBaseline?.id ?? null
-    let reason: CVInterfaceIssueReason | null = null
-    let waitedMs: number | null = null
-    let detail: string | null = null
-
-    if (playground.versionsError) {
-      reason = "versions_error"
-      detail = "cv_versions_query_error"
-    } else if (hasBaseline && !cvData && playground.layoutTimedOut) {
-      reason = "layout_timeout"
-      waitedMs = playground.layoutWaitedMs
-      detail = bodyText ? "body_text_present_structured_empty" : "body_text_and_structured_empty"
-    }
-    if (!reason) return
-    const key = `${surface}:${reason}:${baselineId ?? "none"}:${jobId ?? ""}`
-    if (reportedIssueRef.current.has(key)) return
-    reportedIssueRef.current.add(key)
-    emitCvInterfaceIssue(token, {
-      surface,
-      reason,
-      baselineVersionId: baselineId,
-      jobId,
-      waitedMs,
-      detail,
-    })
-  }, [
-    ready,
-    token,
-    playground.versionsLoading,
-    playground.versionsError,
-    playground.currentBaseline?.id,
-    playground.layoutTimedOut,
-    playground.layoutWaitedMs,
-    hasBaseline,
-    cvData,
-    bodyText,
-    view,
-    jobId,
-  ])
 
   // The old Applications tab (?view=active, legacy ?filter=closed) moved to its
   // own surface — /preparations (grill 2026-07-15). Redirect so deep links and

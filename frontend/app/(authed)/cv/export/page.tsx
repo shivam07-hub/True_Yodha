@@ -8,13 +8,13 @@
  */
 "use client"
 
-import { Suspense, useEffect, useMemo, useRef } from "react"
+import { Suspense, useEffect, useMemo } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { CVExportView } from "@/components/cv/builder/cv-export-view"
 import { CvStructuredRecovery } from "@/components/cv/cv-structured-recovery"
 import { CVExportSkeleton } from "@/components/loading/route-loading/skeleton-mirrors/cv-export-skeleton"
-import { emitCvInterfaceIssue, jobs as jobsApi, users } from "@/lib/api"
+import { jobs as jobsApi, users } from "@/lib/api"
 import { dataKeys } from "@/lib/domain-data"
 import { useAuth } from "@/lib/hooks/use-auth"
 import { useCVPlayground } from "@/lib/hooks/use-cv-playground"
@@ -32,39 +32,11 @@ function CVExportPage() {
   const jobId = searchParams.get("jobId")
   const matchScore = Number(searchParams.get("score") ?? 0)
 
-  const playground = useCVPlayground({ token, jobId, enabled: !!ready && !!token && !!jobId })
+  const playground = useCVPlayground({
+    token, jobId, enabled: !!ready && !!token && !!jobId, surface: "cv_export",
+  })
   const cvData = playground.structured
   const hasBaseline = playground.baselines.length > 0
-
-  const reportedIssueRef = useRef<Set<string>>(new Set())
-  useEffect(() => {
-    if (!ready || !token || playground.versionsLoading || !hasBaseline || cvData) return
-    if (!playground.layoutTimedOut && !playground.versionsError) return
-    const reason = playground.versionsError ? "versions_error" : "layout_timeout"
-    const baselineId = playground.currentBaseline?.id ?? null
-    const key = `${reason}:${baselineId ?? "none"}:${jobId ?? ""}`
-    if (reportedIssueRef.current.has(key)) return
-    reportedIssueRef.current.add(key)
-    emitCvInterfaceIssue(token, {
-      surface: "cv_export",
-      reason,
-      baselineVersionId: baselineId,
-      jobId,
-      waitedMs: playground.layoutTimedOut ? playground.layoutWaitedMs : null,
-      detail: playground.versionsError ? "export_versions_error" : "export_layout_timeout",
-    })
-  }, [
-    ready,
-    token,
-    playground.versionsLoading,
-    playground.versionsError,
-    playground.layoutTimedOut,
-    playground.layoutWaitedMs,
-    playground.currentBaseline?.id,
-    hasBaseline,
-    cvData,
-    jobId,
-  ])
 
   const profileQuery = useQuery({
     queryKey: dataKeys.profile(),

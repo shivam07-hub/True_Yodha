@@ -1,16 +1,9 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
-import { useQuery } from "@tanstack/react-query"
-import { cv, emitCvInterfaceIssue, type CVStructured } from "@/lib/api"
+import { type CVStructured } from "@/lib/api"
 import { isBlank } from "@/lib/cv-compose"
-import {
-  CV_LAYOUT_WAIT_TIMEOUT_MS,
-  hasCvContent,
-  latestBaseline,
-  nextLayoutPollInterval,
-} from "@/lib/cv/durable-answer"
-import { dataKeys } from "@/lib/domain-data"
+import { hasCvContent, latestBaseline } from "@/lib/cv/durable-answer"
+import { useCvVersionsRead } from "@/lib/hooks/use-cv-versions-read"
 import { CvLayoutStatusBanner, CvStructuredRecovery } from "@/components/cv/cv-structured-recovery"
 import { Skeleton } from "@/components/ui/skeleton"
 
@@ -147,81 +140,15 @@ export function FirstRunCvPane({ token }: { token: string }) {
   // (`cv_structured`) is a later FAST-lane write — paint the extracted CV now,
   // upgrade the paper when that row arrives. Never call GET /cv/structured:
   // that endpoint returns stored JSON or 404. It does not run a model.
-  const waitStartRef = useRef<number | null>(null)
-  const [layoutTimedOut, setLayoutTimedOut] = useState(false)
-  const [layoutWaitedMs, setLayoutWaitedMs] = useState(0)
-  const [retryNonce, setRetryNonce] = useState(0)
-  const reportedIssueRef = useRef<Set<string>>(new Set())
-
-  const versions = useQuery({
-    queryKey: dataKeys.cvVersions(null),
-    queryFn: () => cv.versions.list(token, null),
-    staleTime: 10 * 1000,
-    refetchInterval: (query) => {
-      const list = query.state.data?.versions
-      const b = latestBaseline(list)
-      if (b && !hasCvContent(b.cv_structured) && waitStartRef.current == null) {
-        waitStartRef.current = Date.now()
-      }
-      return nextLayoutPollInterval(list, waitStartRef.current)
-    },
+  const { query: versions, layout } = useCvVersionsRead({
+    token, jobId: null, enabled: true, surface: "onboarding_cv", staleTime: 10 * 1000,
   })
   const baseline = latestBaseline(versions.data?.versions)
-  const baselineId = baseline?.id ?? null
   const structured = baseline?.cv_structured
   const hasReadyStructured = hasCvContent(structured)
   const bodyText = baseline?.body_text?.trim() ?? ""
   const waitingOnRow = versions.isFetching && !baseline
-  const needsLayout = baselineId != null && !hasReadyStructured
-
-  useEffect(() => {
-    if (!needsLayout) {
-      waitStartRef.current = null
-      setLayoutTimedOut(false)
-      setLayoutWaitedMs(0)
-      return
-    }
-    if (waitStartRef.current == null) {
-      waitStartRef.current = Date.now()
-    }
-    const startedAt = waitStartRef.current
-    const elapsed = Date.now() - startedAt
-    const remaining = CV_LAYOUT_WAIT_TIMEOUT_MS - elapsed
-    if (remaining <= 0) {
-      setLayoutWaitedMs(elapsed)
-      setLayoutTimedOut(true)
-      return
-    }
-    setLayoutTimedOut(false)
-    const timer = setTimeout(() => {
-      setLayoutWaitedMs(Date.now() - startedAt)
-      setLayoutTimedOut(true)
-    }, remaining)
-    return () => clearTimeout(timer)
-  }, [needsLayout, baselineId, retryNonce])
-
-  useEffect(() => {
-    if (!layoutTimedOut || baselineId == null || hasReadyStructured) return
-    const key = `onboarding_cv:layout_timeout:${baselineId}`
-    if (reportedIssueRef.current.has(key)) return
-    reportedIssueRef.current.add(key)
-    emitCvInterfaceIssue(token, {
-      surface: "onboarding_cv",
-      reason: "layout_timeout",
-      baselineVersionId: baselineId,
-      waitedMs: layoutWaitedMs,
-      detail: bodyText ? "onboarding_body_text_only" : "onboarding_empty",
-    })
-  }, [token, layoutTimedOut, layoutWaitedMs, baselineId, hasReadyStructured, bodyText])
-
-  const refetchVersions = versions.refetch
-  const retryLayout = useCallback(() => {
-    waitStartRef.current = Date.now()
-    setLayoutTimedOut(false)
-    setLayoutWaitedMs(0)
-    setRetryNonce((n) => n + 1)
-    void refetchVersions()
-  }, [refetchVersions])
+  const mode = layout.timedOut ? "stalled" : "preparing"
 
   return (
     <section className="cvb-v2-editor" aria-label="Your CV" aria-busy={waitingOnRow}>
@@ -234,9 +161,9 @@ export function FirstRunCvPane({ token }: { token: string }) {
         ) : bodyText ? (
           <>
             <CvLayoutStatusBanner
-              mode={layoutTimedOut ? "stalled" : "preparing"}
+              mode={mode}
               isRetrying={versions.isFetching}
-              onRetry={retryLayout}
+              onRetry={layout.retry}
             />
             <FirstRunCvBody text={bodyText} />
           </>
@@ -244,10 +171,10 @@ export function FirstRunCvPane({ token }: { token: string }) {
           <FirstRunCvPaperSkeleton />
         ) : (
           <CvStructuredRecovery
-            mode={baseline ? (layoutTimedOut ? "stalled" : "preparing") : "stalled"}
+            mode={baseline ? mode : "stalled"}
             context="library"
             isRetrying={versions.isFetching}
-            onRetry={retryLayout}
+            onRetry={layout.retry}
           />
         )}
       </div>

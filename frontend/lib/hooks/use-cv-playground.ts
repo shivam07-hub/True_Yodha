@@ -16,16 +16,12 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { cv } from "@/lib/api"
-import type { CVStructured, CVVersion } from "@/lib/api"
+import type { CVInterfaceSurface, CVStructured, CVVersion } from "@/lib/api"
 import { renderDeterministic } from "@/lib/cv-compose"
-import {
-  CV_LAYOUT_WAIT_TIMEOUT_MS,
-  hasCvContent,
-  latestBaseline,
-  nextLayoutPollInterval,
-} from "@/lib/cv/durable-answer"
+import { hasCvContent, latestBaseline } from "@/lib/cv/durable-answer"
+import { useCvVersionsRead } from "@/lib/hooks/use-cv-versions-read"
 import { dataKeys } from "@/lib/domain-data"
 import { normalizeSectionOrder, type SectionKey } from "@/lib/cv/section-order"
 import { projectionChanged } from "@/lib/cv/projection-save"
@@ -40,6 +36,8 @@ interface UseCVPlaygroundArgs {
   token: string | null
   jobId: string | null
   enabled: boolean
+  /** Where the person is; a stalled layout is reported under this name. */
+  surface: CVInterfaceSurface
 }
 
 export interface CVPlaygroundState {
@@ -175,7 +173,7 @@ export function resolvePlaygroundScope({
   }
 }
 
-export function useCVPlayground({ token, jobId, enabled }: UseCVPlaygroundArgs): CVPlaygroundState {
+export function useCVPlayground({ token, jobId, enabled, surface }: UseCVPlaygroundArgs): CVPlaygroundState {
   const queryClient = useQueryClient()
   const [selectedVersionId, setSelectedVersionId] = useState<number | null>(null)
   const [hiddenItems, setHiddenItems] = useState<Set<string>>(new Set())
@@ -193,28 +191,19 @@ export function useCVPlayground({ token, jobId, enabled }: UseCVPlaygroundArgs):
   const lastSavedRef = useRef<string | null>(null)
   const prevJobIdRef = useRef<string | null>(jobId)
   const [autosaved, setAutosaved] = useState(false)
-  const layoutWaitStartRef = useRef<number | null>(null)
-  const prevLayoutBaselineIdRef = useRef<number | null>(null)
-  const [layoutTimedOut, setLayoutTimedOut] = useState(false)
-  const [layoutWaitedMs, setLayoutWaitedMs] = useState(0)
-  const [layoutRetryNonce, setLayoutRetryNonce] = useState(0)
 
   const serializeProjection = (hidden: Iterable<string>, order: SectionKey[]) =>
     `${Array.from(hidden).sort().join(",")}|${order.join(",")}`
 
-  const versionsQuery = useQuery({
-    queryKey: dataKeys.cvVersions(jobId),
-    queryFn: () => cv.versions.list(token!, jobId),
-    enabled: enabled && !!token,
-    staleTime: 30 * 1000,
-    refetchInterval: (query) => {
-      const versions = query.state.data?.versions
-      const baseline = latestBaseline(versions)
-      if (baseline && !hasCvContent(baseline.cv_structured) && layoutWaitStartRef.current == null) {
-        layoutWaitStartRef.current = Date.now()
-      }
-      return nextLayoutPollInterval(versions, layoutWaitStartRef.current)
-    },
+  // "Can the person see a CV?" on this surface is the playground's own answer:
+  // on a job, the job's paper counts even while the baseline's layout is late.
+  const isRenderable = useCallback(
+    (versions: CVVersion[] | undefined) =>
+      resolvePlaygroundScope({ allVersions: versions ?? [], jobId, selectedVersionId }).structured != null,
+    [jobId, selectedVersionId],
+  )
+  const { query: versionsQuery, layout } = useCvVersionsRead({
+    token, jobId, enabled, surface, isRenderable,
   })
 
   const allVersions = useMemo(
@@ -233,48 +222,6 @@ export function useCVPlayground({ token, jobId, enabled }: UseCVPlaygroundArgs):
     selectedVersion,
     structured,
   } = scope
-
-  const baselineId = currentBaseline?.id ?? null
-  const needsLayout = baselineId != null && !structured
-
-  useEffect(() => {
-    if (!enabled || !needsLayout) {
-      layoutWaitStartRef.current = null
-      prevLayoutBaselineIdRef.current = baselineId
-      setLayoutTimedOut(false)
-      setLayoutWaitedMs(0)
-      return
-    }
-    if (prevLayoutBaselineIdRef.current !== baselineId) {
-      prevLayoutBaselineIdRef.current = baselineId
-      layoutWaitStartRef.current = Date.now()
-    } else if (layoutWaitStartRef.current == null) {
-      layoutWaitStartRef.current = Date.now()
-    }
-    const startedAt = layoutWaitStartRef.current
-    const elapsed = Date.now() - startedAt
-    const remaining = CV_LAYOUT_WAIT_TIMEOUT_MS - elapsed
-    if (remaining <= 0) {
-      setLayoutWaitedMs(elapsed)
-      setLayoutTimedOut(true)
-      return
-    }
-    setLayoutTimedOut(false)
-    const timer = setTimeout(() => {
-      setLayoutWaitedMs(Date.now() - startedAt)
-      setLayoutTimedOut(true)
-    }, remaining)
-    return () => clearTimeout(timer)
-  }, [enabled, needsLayout, baselineId, layoutRetryNonce])
-
-  const refetchVersionsQuery = versionsQuery.refetch
-  const retryLayout = useCallback(() => {
-    layoutWaitStartRef.current = Date.now()
-    setLayoutTimedOut(false)
-    setLayoutWaitedMs(0)
-    setLayoutRetryNonce((n) => n + 1)
-    void refetchVersionsQuery()
-  }, [refetchVersionsQuery])
 
   // Reset scope selection whenever the route switches between Main CV (`jobId=null`)
   // and a per-job thread (`jobId="…"`), or between two jobs, without unmounting CVPage.
@@ -573,10 +520,10 @@ export function useCVPlayground({ token, jobId, enabled }: UseCVPlaygroundArgs):
     versionsFetching: versionsQuery.isFetching,
     versionsError: versionsQuery.isError,
     refetchVersions: () => { void versionsQuery.refetch() },
-    layoutPending: needsLayout && !layoutTimedOut,
-    layoutTimedOut: needsLayout && layoutTimedOut,
-    layoutWaitedMs: needsLayout && layoutTimedOut ? layoutWaitedMs : 0,
-    retryLayout,
+    layoutPending: layout.pending,
+    layoutTimedOut: layout.timedOut,
+    layoutWaitedMs: layout.waitedMs,
+    retryLayout: layout.retry,
     allVersions,
     baselines,
     currentBaseline,
