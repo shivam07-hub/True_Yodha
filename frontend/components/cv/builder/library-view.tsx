@@ -13,14 +13,16 @@ import { useSearchParams } from "next/navigation"
 import Link from "next/link"
 import type { ApplicationResponse, CVStructured, CVVersion, UserProfile } from "@/lib/api"
 import type { OpenJobCv } from "@/lib/cv/open-document"
+import dynamic from "next/dynamic"
 import { CvTabView } from "./cv-tab-view"
-import { MemoryPanel } from "./memory-panel"
-import { ReservoirProfile } from "./reservoir-profile"
 import { ForwardPassPanel } from "./forward-pass-panel"
 import { DesktopCvFlowRibbon, FlowRibbon } from "./flow-ribbon"
 import { I, LIcon } from "./library-icons"
-import { MobileCVHub } from "../mobile/mobile-cv-hub"
 import { useViewport } from "@/mobile"
+
+const MemoryPanel = dynamic(() => import("./memory-panel").then((m) => m.MemoryPanel))
+const ReservoirProfile = dynamic(() => import("./reservoir-profile").then((m) => m.ReservoirProfile))
+const MobileCVHub = dynamic(() => import("../mobile/mobile-cv-hub").then((m) => m.MobileCVHub))
 import "./library-view.css"
 import "../mobile/mobile-cv-hub.css"
 import "../mobile/mobile-cv-editor.css"

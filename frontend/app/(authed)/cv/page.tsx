@@ -13,10 +13,18 @@ import { claimPendingAnonCv, hasPendingAnonCvClaim } from "@/lib/anon-cv-claim"
 import { CVBaselineSkeleton } from "@/components/loading/route-loading/skeleton-mirrors/cv-baseline-skeleton"
 import { CVRouteSkeleton } from "@/components/loading/route-loading/skeleton-mirrors/cv-route-skeleton"
 import { CVWorkstationSkeleton } from "@/components/loading/route-loading/skeleton-mirrors/cv-workstation-skeleton"
+import dynamic from "next/dynamic"
 import { displayCompany } from "@/components/cv/builder/keyword-utils"
-import { PlaygroundView } from "@/components/cv/builder/playground-view"
-import { MasterWorkspace } from "@/components/cv/builder/master-workspace"
 import { LibraryView } from "@/components/cv/builder/library-view"
+
+const PlaygroundView = dynamic(
+  () => import("@/components/cv/builder/playground-view").then((m) => m.PlaygroundView),
+  { loading: () => <CVWorkstationSkeleton /> },
+)
+const MasterWorkspace = dynamic(
+  () => import("@/components/cv/builder/master-workspace").then((m) => m.MasterWorkspace),
+  { loading: () => <CVWorkstationSkeleton /> },
+)
 import { Icon } from "@/components/cv/builder/icons"
 import { runContentChecks } from "@/components/cv/builder/content-checks"
 import { runCvScreens } from "@/lib/cv/screens"

@@ -8,7 +8,8 @@
     "/preparations": { "maxJsKb": 360, "maxCssKb": 28 },
     "/preparations/[jobId]": { "maxJsKb": 360, "maxCssKb": 28 },
     "/market": { "maxJsKb": 415, "maxCssKb": 45 },
-    "/cv": { "maxJsKb": 480, "maxCssKb": 52 }
+    "/cv": { "maxJsKb": 360, "maxCssKb": 40 },
+    "/cv/export": { "maxJsKb": 275, "maxCssKb": 15 }
   },
   "lighthouse": {
     "mobile": {

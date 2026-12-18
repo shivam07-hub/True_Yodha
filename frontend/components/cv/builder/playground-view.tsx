@@ -22,10 +22,12 @@ import { useRouter } from "next/navigation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { CVStructured, CVVersion, UserProfile } from "@/lib/api"
 import { cv as cvApi, emitLoopStep, jobs as jobsApi, users } from "@/lib/api"
+import dynamic from "next/dynamic"
 import { Button } from "@/components/ui/button"
-import { GapSession } from "./gap-session"
-import { TailorWeave } from "./tailor-weave"
 import "./tailor-weave.css"
+
+const GapSession = dynamic(() => import("./gap-session").then((m) => m.GapSession))
+const TailorWeave = dynamic(() => import("./tailor-weave").then((m) => m.TailorWeave))
 import { TrimConfirm } from "./trim-confirm"
 import { PlaygroundHeader } from "./playground-header"
 import { PdfPage, type PdfPageContact } from "./pdf-page"
