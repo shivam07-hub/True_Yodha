@@ -9,6 +9,7 @@ import pytest
 from app.repositories.cv import CVVersionsRepository, CVVersionWriteSpec
 from app.services.cv_role_guard import FabricatedRoleError, assert_matches_master, drop_invented
 from app.services.cv_structured_shape import BLANK_CONTACT
+from tests.supabase_fake import InMemorySupabase
 
 
 def _cv(*experience: dict[str, Any]) -> dict[str, Any]:
@@ -19,6 +20,7 @@ def _cv(*experience: dict[str, Any]) -> dict[str, Any]:
         "experience": list(experience),
         "projects": [],
         "skills_line": None,
+        "achievements": [],
         "certs": [],
     }
 
@@ -69,77 +71,8 @@ def test_a_model_write_drops_the_invented_role_and_logs_it(caplog: pytest.LogCap
     assert "E.L.I.T.E Manager" in caplog.text
 
 
-class _Result:
-    def __init__(self, data: list[dict[str, Any]]) -> None:
-        self.data = data
-
-
-class _Query:
-    def __init__(self, db: "_DB") -> None:
-        self._db = db
-        self._op = "select"
-        self._cols = ""
-        self._filters: dict[str, Any] = {}
-        self._payload: dict[str, Any] | None = None
-
-    def select(self, cols: str, *_a: Any, **_k: Any) -> "_Query":
-        self._cols = cols
-        return self
-
-    def eq(self, key: str, value: Any) -> "_Query":
-        self._filters[key] = value
-        return self
-
-    def order(self, *_a: Any, **_k: Any) -> "_Query":
-        return self
-
-    def limit(self, *_a: Any, **_k: Any) -> "_Query":
-        return self
-
-    def insert(self, payload: dict[str, Any]) -> "_Query":
-        self._op = "insert"
-        self._payload = payload
-        return self
-
-    def update(self, payload: dict[str, Any]) -> "_Query":
-        self._op = "update"
-        self._payload = payload
-        return self
-
-    @property
-    def not_(self) -> "_Query":
-        return self
-
-    def is_(self, *_a: Any, **_k: Any) -> "_Query":
-        return self
-
-    def execute(self) -> _Result:
-        if self._op == "insert":
-            assert self._payload is not None
-            self._db.inserted.append(self._payload)
-            return _Result([{**self._payload, "id": 9}])
-        if self._op == "update":
-            assert self._payload is not None
-            self._db.updated.append(self._payload)
-            return _Result([{"id": self._filters.get("id", 2)}])
-        if self._cols == "user_version_number":
-            return _Result([])
-        row = self._db.rows.get(self._filters.get("id"))
-        return _Result([row] if row else [])
-
-
-class _DB:
-    def __init__(self, rows: dict[int, dict[str, Any]]) -> None:
-        self.rows = rows
-        self.inserted: list[dict[str, Any]] = []
-        self.updated: list[dict[str, Any]] = []
-
-    def table(self, _name: str) -> _Query:
-        return _Query(self)
-
-
-def _repo(rows: dict[int, dict[str, Any]]) -> tuple[CVVersionsRepository, _DB]:
-    db = _DB(rows)
+def _repo(rows: dict[int, dict[str, Any]]) -> tuple[CVVersionsRepository, InMemorySupabase]:
+    db = InMemorySupabase({"cv_versions": list(rows.values())}, strict_filters=False)
     repo = CVVersionsRepository(db)  # type: ignore[arg-type]
     return repo, db
 
@@ -162,7 +95,7 @@ def test_the_write_seam_refuses_an_invented_role_and_accepts_one_on_the_master()
     )
     with pytest.raises(FabricatedRoleError):
         repo.create("u1", invented)
-    assert db.inserted == []
+    assert db.inserted.get("cv_versions", []) == []
 
     repo.create("u1", CVVersionWriteSpec(
         kind="deterministic",
@@ -171,4 +104,4 @@ def test_the_write_seam_refuses_an_invented_role_and_accepts_one_on_the_master()
         body_text="tailored",
         cv_structured=_cv(held),
     ))
-    assert db.inserted[0]["cv_structured"]["experience"][0]["role"] == "Intern"
+    assert db.inserted["cv_versions"][0]["cv_structured"]["experience"][0]["role"] == "Intern"

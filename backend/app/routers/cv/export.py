@@ -81,6 +81,7 @@ class VisibleCV(BaseModel):
     projects: list[VisibleProject] = Field(default_factory=list)
     education: list[VisibleEducation] = Field(default_factory=list)
     skills_line: str = ""
+    achievements: list[str] = Field(default_factory=list)
     certs: list[str] = Field(default_factory=list)
     #: Section order the preview used. Missing from this model until 2026-09-29,
     #: so pydantic dropped it and every .docx came out in the default order.

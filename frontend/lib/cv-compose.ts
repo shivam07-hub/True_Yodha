@@ -32,6 +32,7 @@ export interface PlaygroundItem {
     | "proj_bullet"
     | "edu"
     | "skills_line"
+    | "achievement"
     | "cert"
   content: string
   // Provenance for badge computation / preview rendering
@@ -80,6 +81,10 @@ export function collectItems(cv: CVStructured): PlaygroundItem[] {
     items.push({ id: itemId("skills_line", 0, cv.skills_line), sectionType: "skills_line", content: cv.skills_line })
   }
 
+  ;(cv.achievements ?? []).forEach((ach, i) => {
+    items.push({ id: itemId("achievement", i, ach), sectionType: "achievement", content: ach })
+  })
+
   cv.certs.forEach((cert, i) => {
     items.push({ id: itemId("cert", i, cert), sectionType: "cert", content: cert })
   })
@@ -92,7 +97,7 @@ export function isBlank(value: unknown): boolean {
   return !String(value ?? "").trim()
 }
 
-/** Headings the seven contract keys already render. Mirror of cv_compose._KNOWN_HEADINGS. */
+/** Headings the eight contract keys already render. Mirror of cv_compose._KNOWN_HEADINGS. */
 const KNOWN_HEADINGS = new Set([
   "summary", "professional summary", "profile", "objective", "about",
   "experience", "work experience", "professional experience", "employment",
@@ -101,7 +106,15 @@ const KNOWN_HEADINGS = new Set([
   "skills", "technical skills", "core skills", "key skills", "competencies",
   "core competencies",
   "projects", "personal projects", "academic projects",
+  "achievements",
   "certifications", "certificates", "licenses",
+])
+
+const ACHIEVEMENT_ALIASES = new Set([
+  "awards", "honors", "honours", "leadership", "leadership roles",
+  "positions of responsibility", "position of responsibility",
+  "recognitions achievements", "awards activities",
+  "extracurricular activities", "co curricular activities",
 ])
 
 const SECTION_WORDS = new Set([
@@ -149,8 +162,11 @@ function isBlockHeading(line: string, next: string | null): boolean {
   return Boolean(next && isBullet(next) && isTitleLabel(stripped))
 }
 
-/** Sections a CV holds that the seven keys cannot. Verbatim, original order. */
-export function unknownSections(previousBodyText: string | null | undefined): string {
+/** Sections a CV holds that the contract keys cannot. Verbatim, original order. */
+export function unknownSections(
+  previousBodyText: string | null | undefined,
+  extraKnown?: ReadonlySet<string>,
+): string {
   if (!previousBodyText) return ""
   const lines = previousBodyText.split("\n")
   const starts: number[] = []
@@ -160,7 +176,8 @@ export function unknownSections(previousBodyText: string | null | undefined): st
   })
   const blocks: string[] = []
   starts.forEach((start, position) => {
-    if (KNOWN_HEADINGS.has(normHeading(lines[start]))) return
+    const heading = normHeading(lines[start])
+    if (KNOWN_HEADINGS.has(heading) || extraKnown?.has(heading)) return
     const end = position + 1 < starts.length ? starts[position + 1] : lines.length
     const chunk = lines.slice(start, end).join("\n").trim()
     if (chunk) blocks.push(chunk)
@@ -261,6 +278,17 @@ export function renderDeterministic(
     }
   }
 
+  const keptAchievements: string[] = []
+  ;(cv.achievements ?? []).forEach((ach, i) => {
+    const iid = itemId("achievement", i, ach)
+    if (keep(iid) && !isBlank(ach)) keptAchievements.push(ach)
+  })
+  if (keptAchievements.length) {
+    lines.push("ACHIEVEMENTS")
+    lines.push(...keptAchievements.map(a => `• ${a}`))
+    lines.push("")
+  }
+
   const keptCerts: string[] = []
   cv.certs.forEach((cert, i) => {
     const iid = itemId("cert", i, cert)
@@ -272,7 +300,8 @@ export function renderDeterministic(
     lines.push("")
   }
 
-  const carried = unknownSections(carryUnknownFrom)
+  const hasAchievements = (cv.achievements ?? []).some(a => !isBlank(a))
+  const carried = unknownSections(carryUnknownFrom, hasAchievements ? ACHIEVEMENT_ALIASES : undefined)
   const rendered = lines.join("\n").trimEnd()
   return (carried ? `${rendered}\n\n${carried}` : rendered) + "\n"
 }

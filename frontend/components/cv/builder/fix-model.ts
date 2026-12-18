@@ -111,6 +111,10 @@ function contentCard(f: ContentFinding): { kind: V2FixKind; title: string } {
       kind: "Fix",
       title: `${quote(first)} repeats in ${f.occurrences ?? 2} lines`,
     },
+    "misplaced-section": {
+      kind: "Fix",
+      title: "Leadership and awards in Summary",
+    },
   }
   return map[f.category]
 }

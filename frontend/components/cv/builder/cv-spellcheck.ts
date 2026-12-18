@@ -112,6 +112,7 @@ function cvProse(cv: CVStructured): string {
   if (cv.summary) parts.push(cv.summary)
   for (const e of cv.experience) parts.push(...e.bullets)
   for (const p of cv.projects) parts.push(...p.bullets)
+  parts.push(...(cv.achievements ?? []))
   parts.push(...cv.certs)
   return parts.join("\n")
 }

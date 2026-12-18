@@ -11,6 +11,7 @@ export const SECTION_KEYS = [
   "projects",
   "skills_line",
   "education",
+  "achievements",
   "certs",
 ] as const
 

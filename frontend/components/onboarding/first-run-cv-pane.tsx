@@ -12,6 +12,7 @@ export function FirstRunCvPaper({ cv: raw }: { cv: CVStructured }) {
   const experience = raw.experience ?? []
   const projects = raw.projects ?? []
   const education = raw.education ?? []
+  const achievements = (raw.achievements ?? []).filter((ach) => !isBlank(ach))
   const certs = (raw.certs ?? []).filter((cert) => !isBlank(cert))
   const contact = raw.contact
   const name = contact?.name?.trim() || "Your name"
@@ -83,6 +84,15 @@ export function FirstRunCvPaper({ cv: raw }: { cv: CVStructured }) {
           <p className="text-pretty text-sm leading-6 text-[var(--tm-text)]">{raw.skills_line}</p>
         </>
       ) : null}
+
+      {achievements.length > 0 ? <div className="cvb-pgc-section">ACHIEVEMENTS</div> : null}
+      {achievements.map((ach, index) => (
+        <div key={`ach-${index}`} className="cvb-pgc-role-block">
+          <div className="cvb-pgc-role-head">
+            <span className="cvb-pgc-role-title">{ach}</span>
+          </div>
+        </div>
+      ))}
 
       {certs.length > 0 ? <div className="cvb-pgc-section">CERTIFICATIONS</div> : null}
       {certs.map((cert) => (

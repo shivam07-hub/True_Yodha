@@ -18,6 +18,7 @@ export const DEFAULT_SECTION_TITLES: Record<SectionKey, string> = {
   projects: "Projects",
   skills_line: "Skills",
   education: "Education",
+  achievements: "Achievements",
   certs: "Certifications",
 }
 

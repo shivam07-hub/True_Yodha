@@ -1074,6 +1074,7 @@ export interface CVStructured {
   experience: CVExperienceItem[]
   projects: CVProjectItem[]
   skills_line: string | null
+  achievements?: string[]
   certs: string[]
 }
 

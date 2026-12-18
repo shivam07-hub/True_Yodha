@@ -10,6 +10,7 @@ export type MobileCVSection =
   | "projects"
   | "skills"
   | "education"
+  | "achievements"
   | "certifications"
 
 export const EMPTY_CONTACT: CVContact = {
@@ -53,6 +54,10 @@ export function sectionSummary(section: MobileCVSection, cv: CVStructured): stri
     return `${count} ${count === 1 ? "skill" : "skills"}`
   }
   if (section === "education") return `${cv.education.length} ${cv.education.length === 1 ? "entry" : "entries"}`
+  if (section === "achievements") {
+    const count = (cv.achievements ?? []).length
+    return `${count} ${count === 1 ? "achievement" : "achievements"}`
+  }
   return `${cv.certs.length} ${cv.certs.length === 1 ? "certification" : "certifications"}`
 }
 

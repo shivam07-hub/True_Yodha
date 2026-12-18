@@ -271,6 +271,11 @@ def _render(structured: Mapping[str, Any]) -> str:
                     lines.append(text)
         elif str(item).strip():
             lines.append(str(item).strip())
+    achievements = structured.get("achievements")
+    if isinstance(achievements, str) and achievements.strip():
+        lines.append(achievements.strip())
+    elif isinstance(achievements, list):
+        lines.extend(str(item).strip() for item in achievements if str(item).strip())
     certs = structured.get("certs")
     if isinstance(certs, str) and certs.strip():
         lines.append(certs.strip())

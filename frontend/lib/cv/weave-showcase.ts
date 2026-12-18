@@ -17,6 +17,7 @@ export type ShowcaseKind =
   | "experience"
   | "projects"
   | "education"
+  | "achievements"
   | "certs"
 
 export type ShowcaseGroup = "top" | "experience" | "projects_credentials"
@@ -151,6 +152,23 @@ export function buildShowcaseItems(
       sectionIndex: i,
       title,
       subtitle,
+      mode: "verbatim",
+      itemIds: [id],
+      selected: !hidden.has(id),
+      coreBlock: false,
+    })
+  })
+
+  ;(cv.achievements ?? []).forEach((ach, i) => {
+    if (isBlank(ach)) return
+    const id = itemId("achievement", i, ach)
+    items.push({
+      key: `achievements:${i}`,
+      kind: "achievements",
+      group: "projects_credentials",
+      sectionIndex: i,
+      title: ach.trim(),
+      subtitle: "Achievement",
       mode: "verbatim",
       itemIds: [id],
       selected: !hidden.has(id),

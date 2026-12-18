@@ -518,12 +518,13 @@ async def _score_anon_cv(
     if structured:
         contact = AnonContact(**(structured.get("contact") or {}))
         cv_body = {
-            "summary":     structured.get("summary"),
-            "education":   structured.get("education") or [],
-            "experience":  structured.get("experience") or [],
-            "projects":    structured.get("projects") or [],
-            "skills_line": structured.get("skills_line"),
-            "certs":       structured.get("certs") or [],
+            "summary":      structured.get("summary"),
+            "education":    structured.get("education") or [],
+            "experience":   structured.get("experience") or [],
+            "projects":     structured.get("projects") or [],
+            "skills_line":  structured.get("skills_line"),
+            "achievements": structured.get("achievements") or [],
+            "certs":        structured.get("certs") or [],
         }
 
     preview = AnonScoreResponse(

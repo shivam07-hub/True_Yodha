@@ -55,6 +55,7 @@ export function isPaperStructureChange(before: CVStructured, after: CVStructured
   if (sigRoles(before.experience) !== sigRoles(after.experience)) return true
   if (sigProjects(before.projects) !== sigProjects(after.projects)) return true
   if (before.education.length !== after.education.length) return true
+  if ((before.achievements ?? []).join("\0") !== (after.achievements ?? []).join("\0")) return true
   if (before.certs.join("\0") !== after.certs.join("\0")) return true
   return false
 }

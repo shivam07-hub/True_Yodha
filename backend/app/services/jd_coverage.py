@@ -194,6 +194,7 @@ def evidence_lines(cv_structured: dict | None) -> list[str]:
         line = _joined(block, ("degree", "institution", "dates", "grade"))
         if line:
             lines.append(line)
+    lines.extend(text for text in (str(a or "").strip() for a in cv.get("achievements") or []) if text)
     lines.extend(text for text in (str(c or "").strip() for c in cv.get("certs") or []) if text)
     return lines
 

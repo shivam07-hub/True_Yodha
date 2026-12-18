@@ -94,11 +94,11 @@ test("hidden pointers leave the list — they are not struck ghosts", () => {
 
 test("section order pins identity and keeps every other block", () => {
   assert.deepEqual(normalizeSectionOrder(["certs", "nope", "summary"]), [
-    "certs", "summary", "experience", "projects", "skills_line", "education",
+    "certs", "summary", "experience", "projects", "skills_line", "education", "achievements",
   ])
   assert.deepEqual(
-    moveSection(["summary", "experience", "projects", "skills_line", "education", "certs"], 1, 0),
-    ["experience", "summary", "projects", "skills_line", "education", "certs"],
+    moveSection(["summary", "experience", "projects", "skills_line", "education", "achievements", "certs"], 1, 0),
+    ["experience", "summary", "projects", "skills_line", "education", "achievements", "certs"],
   )
 })
 

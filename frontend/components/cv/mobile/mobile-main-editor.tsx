@@ -36,6 +36,7 @@ const HEADING_KEY: Partial<Record<MobileCVSection, SectionKey>> = {
   projects: "projects",
   skills: "skills_line",
   education: "education",
+  achievements: "achievements",
   certifications: "certs",
 }
 
@@ -46,6 +47,7 @@ const SECTIONS: { key: MobileCVSection; label: string; icon: IconName }[] = [
   { key: "projects", label: "Projects", icon: "folder" },
   { key: "skills", label: "Skills", icon: "skills" },
   { key: "education", label: "Education", icon: "diamond" },
+  { key: "achievements", label: "Achievements", icon: "award" },
   { key: "certifications", label: "Certifications", icon: "check" },
 ]
 
@@ -269,6 +271,7 @@ export function sectionOf(issue: Issue): MobileCVSection | null {
     return kind === "summary" ? "summary" : kind === "proj_bullet" ? "projects" : "experience"
   }
   if (issue.target === "certs") return "certifications"
+  if (issue.target === "achievements") return "achievements"
   return issue.target
 }
 
@@ -312,7 +315,7 @@ export function MobileFixQueue({ issues, onApply, onOpenSection, onDismiss }: {
               <CvFixBrief
                 brief={issue.brief}
                 severity={issue.severity}
-                jumpLabel={issue.apply ? "Fix all" : issue.fix ? "Fix this line" : issue.action === "Add" ? "Add it" : "Open it"}
+                jumpLabel={issue.applyLabel ?? (issue.apply ? "Fix all" : issue.fix ? "Fix this line" : issue.action === "Add" ? "Add it" : "Open it")}
                 onJump={issue.apply || target ? () => (issue.apply ? onApply(issue) : target && onOpenSection(target)) : undefined}
                 onDismiss={issue.fix ? () => onDismiss(issue) : undefined}
               />

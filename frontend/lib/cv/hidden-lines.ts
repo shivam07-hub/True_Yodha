@@ -26,6 +26,7 @@ export function collectHiddenLines(cv: CVStructured, hidden: Set<string>): Hidde
     const line = [ed.institution, ed.degree, ed.dates].filter(Boolean).join(" · ")
     push(itemId("edu", i, line), line)
   })
+  ;(cv.achievements ?? []).forEach((a, i) => push(itemId("achievement", i, a), a))
   cv.certs.forEach((c, i) => push(itemId("cert", i, c), c))
   return out
 }

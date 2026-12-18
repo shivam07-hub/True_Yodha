@@ -265,9 +265,10 @@ export function WorkstationShell(props: WorkstationShellProps) {
   }, [history])
 
   const next = issues[0]
-  const nextLabel = next?.fix
-    ? "Fix this line"
-    : next?.action === "Add" ? "Add it" : next?.action === "Fix all" ? "Fix all" : "Open it"
+  const nextLabel = next?.applyLabel
+    ?? (next?.fix
+      ? "Fix this line"
+      : next?.action === "Add" ? "Add it" : next?.action === "Fix all" ? "Fix all" : "Open it")
 
   return (
     <div className={`cvb-v2${className ? ` ${className}` : ""}`} data-tab={mode}>
@@ -347,6 +348,12 @@ export function WorkstationShell(props: WorkstationShellProps) {
                         setFixedCount(n => n + 1)
                         closeCard()
                       }}
+                      onOneTap={issue.apply && onPatch ? () => {
+                        wrapPatch(issue.apply!)
+                        setFixedCount(n => n + 1)
+                        closeCard()
+                      } : undefined}
+                      oneTapLabel={issue.applyLabel}
                       onEdit={() => {
                         setOpenFixId(null)
                         setEditRequest(p => ({ iid, n: (p?.n ?? 0) + 1 }))

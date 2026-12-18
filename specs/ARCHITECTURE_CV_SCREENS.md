@@ -39,7 +39,7 @@ national fest… state-level basketball; Armed Forces Scholarship". The parser h
 no other key for it, so the first section that accepts prose took it, and
 tailored versions then dropped it.
 
-## S1 · #48 — Achievements & leadership get their own section
+## S1 · #48 — Achievements & leadership get their own section (Built 2026-12-18)
 
 1. Add `achievements` to both `SECTION_KEYS`, after `education`. Shape on
    `cv_structured`: `achievements: list[str]` (one line each). An optional

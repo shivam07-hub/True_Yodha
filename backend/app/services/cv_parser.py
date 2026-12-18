@@ -326,12 +326,13 @@ Return JSON only — no prose, no markdown fences. Top-level shape:
 {
   "skills":     [{"taxonomy_key": "...", "signal_type": "...", "evidence": "..."}],
   "structured": {
-    "summary":     "string | null",
-    "education":   [{"institution":"...","degree":"...","dates":"...","grade":"...","location":"...","bullets":["...", "..."]}],
-    "experience":  [{"company":"...","role":"...","dates":"...","location":"...","bullets":["...", "..."]}],
-    "projects":    [{"name":"...","dates":"...","bullets":["...", "..."]}],
-    "skills_line": "string | null",
-    "certs":       ["...", "..."]
+    "summary":      "string | null",
+    "education":    [{"institution":"...","degree":"...","dates":"...","grade":"...","location":"...","bullets":["...", "..."]}],
+    "experience":   [{"company":"...","role":"...","dates":"...","location":"...","bullets":["...", "..."]}],
+    "projects":     [{"name":"...","dates":"...","bullets":["...", "..."]}],
+    "skills_line":  "string | null",
+    "achievements": ["...", "..."],
+    "certs":        ["...", "..."]
   }
 }
 
@@ -353,11 +354,12 @@ Skill rules:
   - Use proper Lightcast capitalisation (e.g. "Apache Spark", "Amazon Web Services (AWS)")
 
 Structured-section rules:
-  - "summary": the opening paragraph / objective if present, else null
+  - "summary": a profile paragraph about the person's work, else null. Do NOT put leadership roles, awards, scholarships, sports, or competitions in summary — put those in "achievements".
   - "education": every degree row. Use empty string for missing fields, not omission. dates as printed (e.g. "March 2024", "Jun 2020")
   - "experience": every role. Preserve role order top→bottom of CV. "bullets" = each "•" / "-" / numbered line under that role, verbatim, ≤300 chars each. No bullet-merging. If a role has no bullets, return [].
   - "projects": only true "Projects" / "Personal Projects" sections. Do NOT duplicate role-level work as projects.
   - "skills_line": the single skills paragraph (comma/pipe-separated list) verbatim, or null if no dedicated skills section
+  - "achievements": positions of responsibility, leadership, awards, scholarships, sports, competitions — each as a single string. Empty array if none.
   - "certs": each certification as a single string. Empty array if none.
   - Do NOT invent fields, dates, or bullets. Extract only what is present in the CV text."""
 
@@ -629,7 +631,7 @@ async def parse_cv_text(raw_text: str, provider: LLMProvider | None = None) -> d
 
     Result keys:
         skills_detected  — validated skill list (may be empty)
-        cv_structured    — {summary, education[], experience[], projects[], skills_line, certs[]} or None
+        cv_structured    — {summary, education[], experience[], projects[], skills_line, achievements[], certs[]} or None
         raw_text         — original input
         provider_failed  — True when every LLM provider errored or returned
                            unparseable output; False when at least one responded
@@ -747,20 +749,22 @@ _STRUCTURED_ONLY_PROMPT = """You are an expert CV analyst. Given a candidate's C
 
 Return JSON only — no prose, no markdown fences. Shape:
 {
-  "summary":     "string | null",
-  "education":   [{"institution":"...","degree":"...","dates":"...","grade":"...","location":"...","bullets":["...", "..."]}],
-  "experience":  [{"company":"...","role":"...","dates":"...","location":"...","bullets":["...", "..."]}],
-  "projects":    [{"name":"...","dates":"...","bullets":["...", "..."]}],
-  "skills_line": "string | null",
-  "certs":       ["...", "..."]
+  "summary":      "string | null",
+  "education":    [{"institution":"...","degree":"...","dates":"...","grade":"...","location":"...","bullets":["...", "..."]}],
+  "experience":   [{"company":"...","role":"...","dates":"...","location":"...","bullets":["...", "..."]}],
+  "projects":     [{"name":"...","dates":"...","bullets":["...", "..."]}],
+  "skills_line":  "string | null",
+  "achievements": ["...", "..."],
+  "certs":        ["...", "..."]
 }
 
 Rules:
-  - "summary": opening paragraph / objective if present, else null
+  - "summary": a profile paragraph about the person's work, else null. Do NOT put leadership roles, awards, scholarships, sports, or competitions in summary — put those in "achievements".
   - "education": every degree row with dates, grade/CGPA/percentage, and "bullets" for any achievements, clubs, PORs, scholarships, or academic highlights under that degree (empty list if none). Use empty string for missing text fields.
   - "experience": every role. Preserve order. "bullets" = each "•" / "-" / numbered line under that role, verbatim, ≤300 chars each. No bullet-merging.
   - "projects": only true "Projects" sections — do NOT duplicate role-level work.
   - "skills_line": dedicated skills paragraph verbatim, or null
+  - "achievements": positions of responsibility, leadership, awards, scholarships, sports, competitions — each as a single string (empty list if none)
   - "certs": each certification as a single string
   - Do NOT invent fields, dates, or bullets."""
 

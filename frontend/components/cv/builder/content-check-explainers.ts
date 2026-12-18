@@ -103,6 +103,17 @@ export const CHECK_EXPLAINERS: Record<ContentCategory, CheckExplainer> = {
       after: "Led the retail migration. Repeated it for finance in half the time.",
     },
   },
+  "misplaced-section": {
+    title: "Why separate achievements from summary",
+    reasons: [
+      "Recruiters read the summary for your role, years, and domain.",
+      "Awards, scholarships, and campus roles stand out under Achievements and survive job tailoring.",
+    ],
+    example: {
+      before: "Product analyst with 3 years in payments. Fest coordinator; state-level swimmer; merit scholarship.",
+      after: "Summary: Product analyst with 3 years in payments. · Achievements: Fest coordinator; State-level swimmer; Merit scholarship.",
+    },
+  },
 }
 
 /**
@@ -145,6 +156,9 @@ export const SECTION_EXPLAINERS: Record<string, string[]> = {
   ],
   education: [
     "Some filters require a degree field before a CV reaches a human.",
+  ],
+  achievements: [
+    "Leadership roles, awards, scholarships, and competitions belong under their own heading.",
   ],
   certs: [
     "Worth a line only when a certificate names a tool the job asks for.",

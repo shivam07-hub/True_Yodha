@@ -42,6 +42,7 @@ const CATEGORY_SEVERITY: Record<ContentCategory, Severity> = {
   "weak-verb": "weak",
   buzzword: "weak",
   repetition: "weak",
+  "misplaced-section": "weak",
 }
 
 export function findingSeverity(f: ContentFinding): Severity {

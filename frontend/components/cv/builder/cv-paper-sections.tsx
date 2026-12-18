@@ -53,6 +53,7 @@ export function PaperSection({ section, bind }: { section: SectionKey; bind: Pap
   if (section === "projects") return <ProjectsBody bind={bind} />
   if (section === "skills_line") return <SkillsBody bind={bind} />
   if (section === "education") return <CvTailSections cv={bind.cv} onPatch={bind.onPatch} only="education" />
+  if (section === "achievements") return <CvTailSections cv={bind.cv} onPatch={bind.onPatch} only="achievements" />
   return <CvTailSections cv={bind.cv} onPatch={bind.onPatch} only="certs" />
 }
 

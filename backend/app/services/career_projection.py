@@ -237,6 +237,7 @@ def compose_projection(
         "projects": projects,
         "education": baseline_cv.get("education") or [],
         "skills_line": baseline_cv.get("skills_line"),
+        "achievements": baseline_cv.get("achievements") or [],
         "certs": baseline_cv.get("certs") or [],
     })
 

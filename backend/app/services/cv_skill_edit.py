@@ -69,7 +69,7 @@ async def _skill_retag_exhausted(payload: dict[str, Any]) -> None:
 
 
 # Editable section kinds per SE15. Education stays out — multi-field row.
-EDITABLE_SECTIONS = {"summary", "exp_bullet", "proj_bullet", "skills_line", "cert"}
+EDITABLE_SECTIONS = {"summary", "exp_bullet", "proj_bullet", "skills_line", "achievement", "cert"}
 
 
 # ── Public dataclasses ────────────────────────────────────────────────────────
@@ -119,6 +119,11 @@ def _walk_locations(cv_structured: dict[str, Any]) -> list[BulletLocation]:
     skills_line = (cv_structured.get("skills_line") or "").strip()
     if skills_line:
         out.append(BulletLocation("skills_line", 0, 0, skills_line, "Skills line"))
+
+    for i, ach in enumerate(cv_structured.get("achievements") or []):
+        ach = (ach or "").strip()
+        if ach:
+            out.append(BulletLocation("achievement", i, 0, ach, f"Achievement · {ach[:40]}"))
 
     for i, cert in enumerate(cv_structured.get("certs") or []):
         cert = (cert or "").strip()
@@ -214,6 +219,8 @@ def apply_bullet_edit(
         fresh["experience"][location.item_index]["bullets"][location.bullet_index] = text
     elif location.section == "proj_bullet":
         fresh["projects"][location.item_index]["bullets"][location.bullet_index] = text
+    elif location.section == "achievement":
+        fresh["achievements"][location.item_index] = text
     elif location.section == "cert":
         fresh["certs"][location.item_index] = text
     else:

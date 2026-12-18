@@ -21,6 +21,7 @@ export interface VisibleCV {
   projects: VisibleProject[]
   education: VisibleEducation[]
   skills_line: string
+  achievements: string[]
   certs: string[]
   order: SectionKey[]
   /** The person's renamed headings; the DOCX prints what the sheet showed. */
@@ -57,6 +58,7 @@ export function selectVisibleCV(
 
   const summaryHidden = cv.summary ? hidden.has(itemId("summary", 0, cv.summary)) : true
   const skillsHidden = cv.skills_line ? hidden.has(itemId("skills_line", 0, cv.skills_line)) : true
+  const achievements = (cv.achievements ?? []).filter((a, i) => !hidden.has(itemId("achievement", i, a)))
   const certs = cv.certs.filter((c, i) => !hidden.has(itemId("cert", i, c)))
 
   return {
@@ -65,6 +67,7 @@ export function selectVisibleCV(
     projects,
     education,
     skills_line: skillsHidden ? "" : (cv.skills_line ?? ""),
+    achievements,
     certs,
     order: normalizeSectionOrder(sectionOrder),
     titles: titles ?? {},

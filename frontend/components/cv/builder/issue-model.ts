@@ -18,6 +18,7 @@
  * old ATS tab buried the two rows that mattered under eight that did not.
  */
 import type { CVStructured } from "@/lib/api"
+import { moveMisplacedSummaryAchievements } from "@/lib/cv/misplaced-achievements"
 import type { AtsCheck, AtsFixTarget } from "./ats-checks"
 import type { V2Fix } from "./fix-model"
 import type { ContentCategory } from "./content-checks"
@@ -32,7 +33,7 @@ import { SEVERITY_ORDER, atsSeverity, type Severity } from "./cv-severity"
 export type IssueKind = "line" | "ats" | "section"
 /** Where a non-line issue lands in the CV pane. Widens the ATS targets with the
  *  two master-owned sections the pane can also render empty. */
-export type IssueTarget = AtsFixTarget | "education" | "certs"
+export type IssueTarget = AtsFixTarget | "education" | "achievements" | "certs"
 
 /**
  * The free half of a row. Authored, static, instant — never a model call.
@@ -62,9 +63,11 @@ export interface Issue {
   target: IssueTarget | null
   /** Why this matters, free and instant. Never empty. */
   brief: IssueBrief
-  /** Action word on a non-line row. `null` on line rows — those say
+  /** Action word on a non-line row (or one-tap line move). `null` on line rows — those say
    *  "open on the line →" when active and nothing when not. */
-  action: "Fix" | "Fix all" | "Add" | null
+  action: "Fix" | "Fix all" | "Add" | "Move" | null
+  /** Label for the one-tap button when `apply` is present (defaults to "Fix all"). */
+  applyLabel?: string
   /** Set when one tap fixes the issue: the shell applies it through the open
    *  document's editor instead of jumping to `target`. */
   apply?: (cv: CVStructured) => CVStructured
@@ -107,20 +110,25 @@ export function buildIssues({
   cv, fixes, atsChecks, sectionInvites = true,
 }: BuildIssuesInput): Issue[] {
   const own = cvLines(cv)
-  const issues: Issue[] = fixes.map(f => ({
-    id: f.id,
-    kind: "line" as const,
-    severity: f.severity,
-    title: f.title,
-    provenance: f.provenance,
-    fix: f,
-    target: null,
-    action: null,
-    brief: {
-      reasons: CHECK_EXPLAINERS[f.category].reasons,
-      example: exampleFor(f.category, own),
-    },
-  }))
+  const issues: Issue[] = fixes.map(f => {
+    const isMisplaced = f.category === "misplaced-section"
+    return {
+      id: f.id,
+      kind: "line" as const,
+      severity: f.severity,
+      title: f.title,
+      provenance: f.provenance,
+      fix: f,
+      target: null,
+      action: isMisplaced ? "Move" : null,
+      applyLabel: isMisplaced ? "Move to Achievements" : undefined,
+      apply: isMisplaced ? moveMisplacedSummaryAchievements : undefined,
+      brief: {
+        reasons: CHECK_EXPLAINERS[f.category].reasons,
+        example: exampleFor(f.category, own),
+      },
+    }
+  })
 
   for (const c of atsChecks) {
     if (c.pass) continue

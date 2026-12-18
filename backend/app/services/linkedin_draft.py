@@ -73,6 +73,7 @@ def _prompt(structured: dict[str, Any], grounding: str) -> str:
         "projects": structured.get("projects") or [],
         "education": structured.get("education") or [],
         "skills_line": structured.get("skills_line"),
+        "achievements": structured.get("achievements") or [],
         "certs": structured.get("certs") or [],
     }
     parts = [f"CV:\n{json.dumps(cv, ensure_ascii=False)}"]

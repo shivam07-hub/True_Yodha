@@ -193,6 +193,39 @@ export function MobileCVSectionEditor({ token, section, cv, accountEmail, onChan
     )
   }
 
+  if (section === "achievements") {
+    const list = cv.achievements ?? []
+    return (
+      <EntryCollection
+        label="achievement"
+        count={list.length}
+        onAdd={() => patch(draft => { draft.achievements = [...(draft.achievements ?? []), ""] })}
+      >
+        {list.map((achievement, index) => (
+          <div className="tm-mcv-cert" key={`${achievement}-${index}`}>
+            <TextField
+              label={`Achievement ${index + 1}`}
+              value={achievement}
+              onChange={value => patch(draft => {
+                const next = [...(draft.achievements ?? [])]
+                next[index] = value
+                draft.achievements = next
+              })}
+            />
+            <DeleteButton
+              label={`achievement ${index + 1}`}
+              onDelete={() => patch(draft => {
+                const next = [...(draft.achievements ?? [])]
+                next.splice(index, 1)
+                draft.achievements = next
+              })}
+            />
+          </div>
+        ))}
+      </EntryCollection>
+    )
+  }
+
   return (
     <EntryCollection label="certification" count={cv.certs.length} onAdd={() => patch(draft => { draft.certs.push("") })}>
       {cv.certs.map((certification, index) => (

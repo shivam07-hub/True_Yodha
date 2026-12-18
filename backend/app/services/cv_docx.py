@@ -177,6 +177,13 @@ def generate_cv_docx(visible: dict[str, Any], contact: dict[str, Any], template:
         kr.font.size = Pt(s["body"])
         kr.font.color.rgb = _BODY
 
+    def emit_achievements() -> None:
+        achievements = [a for a in (visible.get("achievements") or []) if not is_blank(a)]
+        if not achievements:
+            return
+        heading(section_title("achievements", titles))
+        bullets(achievements)
+
     def emit_certs() -> None:
         certs = [c for c in (visible.get("certs") or []) if not is_blank(c)]
         if not certs:
@@ -190,6 +197,7 @@ def generate_cv_docx(visible: dict[str, Any], contact: dict[str, Any], template:
         "projects": emit_projects,
         "skills_line": emit_skills,
         "education": emit_education,
+        "achievements": emit_achievements,
         "certs": emit_certs,
     }
     for key in normalize_section_order(visible.get("order")):

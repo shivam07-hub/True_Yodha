@@ -28,7 +28,7 @@ import re
 from typing import Any
 
 CONTRACT_KEYS = frozenset(
-    {"contact", "summary", "education", "experience", "projects", "skills_line", "certs"}
+    {"contact", "summary", "education", "experience", "projects", "skills_line", "achievements", "certs"}
 )
 
 BLANK_CONTACT: dict[str, str] = {
@@ -37,7 +37,7 @@ BLANK_CONTACT: dict[str, str] = {
 
 # `contact` is excluded: a payload with only an identity block is what a failed or
 # half-finished write looks like.
-_CONTENT_SECTIONS = ("summary", "education", "experience", "projects", "skills_line", "certs")
+_CONTENT_SECTIONS = ("summary", "education", "experience", "projects", "skills_line", "achievements", "certs")
 
 _MAX_BULLET_CHARS = 300
 
@@ -184,10 +184,11 @@ def coerce_sections(raw: dict, *, ingest: bool = False) -> dict:
     ]
 
     return {
-        "summary":     _optional_text(raw.get("summary")),
-        "education":   education,
-        "experience":  experience,
-        "projects":    projects,
-        "skills_line": _optional_text(raw.get("skills_line")),
-        "certs":       _items(raw.get("certs")),
+        "summary":      _optional_text(raw.get("summary")),
+        "education":    education,
+        "experience":   experience,
+        "projects":     projects,
+        "skills_line":  _optional_text(raw.get("skills_line")),
+        "achievements": _items(raw.get("achievements")),
+        "certs":        _items(raw.get("certs")),
     }

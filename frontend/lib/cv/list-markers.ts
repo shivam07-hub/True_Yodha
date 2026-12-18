@@ -33,11 +33,12 @@ function marked(line: string): boolean {
   return withoutMarker(line) !== line.trim()
 }
 
-/** How many bullets and certifications carry a copied marker. */
+/** How many bullets, achievements and certifications carry a copied marker. */
 export function markedLineCount(cv: CVStructured): number {
   const lines = [
     ...cv.experience.flatMap(e => e.bullets),
     ...cv.projects.flatMap(p => p.bullets),
+    ...(cv.achievements ?? []),
     ...cv.certs,
   ]
   return lines.filter(marked).length
@@ -54,6 +55,7 @@ export function stripCopiedMarkers(cv: CVStructured): CVStructured {
     ...cv,
     experience: cv.experience.map(e => ({ ...e, bullets: clean(e.bullets) })),
     projects: cv.projects.map(p => ({ ...p, bullets: clean(p.bullets) })),
+    ...(cv.achievements !== undefined ? { achievements: clean(cv.achievements) } : {}),
     certs: clean(cv.certs),
   }
 }

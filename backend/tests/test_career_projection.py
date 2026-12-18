@@ -126,7 +126,7 @@ def test_projection_emits_the_whole_contract_even_when_sections_are_empty():
     cv = cp.compose_projection(baseline, roles, [_story("s1", role_id="A")], {"s1": "Shipped it."})
 
     assert set(cv) == {
-        "contact", "summary", "education", "experience", "projects", "skills_line", "certs",
+        "contact", "summary", "education", "experience", "projects", "skills_line", "achievements", "certs",
     }
     assert cv["education"] == [] and cv["certs"] == [] and cv["summary"] is None
     assert cv["contact"]["name"] == "Shivam"

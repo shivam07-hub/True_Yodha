@@ -54,12 +54,14 @@ export function resolveMasterStructured(
     experience: candidate.experience ?? [],
     projects: candidate.projects ?? [],
     skills_line: candidate.skills_line ?? null,
+    achievements: candidate.achievements ?? [],
     certs: candidate.certs ?? [],
   }
   const hasContent =
     normalized.experience.length > 0 ||
     normalized.education.length > 0 ||
     normalized.projects.length > 0 ||
+    (normalized.achievements?.length ?? 0) > 0 ||
     Boolean(normalized.summary) ||
     Boolean(normalized.skills_line)
   return hasContent ? normalized : null

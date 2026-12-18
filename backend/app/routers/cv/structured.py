@@ -45,13 +45,14 @@ class ContactItem(BaseModel):
 
 
 class CVStructuredResponse(BaseModel):
-    contact:     ContactItem = Field(default_factory=ContactItem)
-    summary:     str | None
-    education:   list[EducationItem]
-    experience:  list[ExperienceItem]
-    projects:    list[ProjectItem]
-    skills_line: str | None
-    certs:       list[str]
+    contact:      ContactItem = Field(default_factory=ContactItem)
+    summary:      str | None
+    education:    list[EducationItem]
+    experience:   list[ExperienceItem]
+    projects:     list[ProjectItem]
+    skills_line:  str | None
+    achievements: list[str] = Field(default_factory=list)
+    certs:        list[str]
 
 
 class MasterSaveResponse(BaseModel):

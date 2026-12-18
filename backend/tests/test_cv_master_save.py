@@ -20,6 +20,7 @@ def _structured(summary: str) -> dict:
         "experience": [],
         "projects": [],
         "skills_line": None,
+        "achievements": [],
         "certs": [],
     }
 

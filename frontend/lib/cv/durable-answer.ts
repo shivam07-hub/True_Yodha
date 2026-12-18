@@ -9,6 +9,7 @@ export function hasCvContent(value: CVStructured | null | undefined): value is C
     || (value.experience ?? []).length
     || (value.projects ?? []).length
     || (value.education ?? []).length
+    || (value.achievements ?? []).length
     || (value.certs ?? []).length,
   )
 }

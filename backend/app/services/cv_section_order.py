@@ -18,6 +18,7 @@ SECTION_KEYS: tuple[str, ...] = (
     "projects",
     "skills_line",
     "education",
+    "achievements",
     "certs",
 )
 
@@ -40,6 +41,7 @@ DEFAULT_SECTION_TITLES: dict[str, str] = {
     "projects": "Projects",
     "skills_line": "Skills",
     "education": "Education",
+    "achievements": "Achievements",
     "certs": "Certifications",
 }
 

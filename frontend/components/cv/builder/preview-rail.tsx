@@ -46,6 +46,7 @@ export function V2Sheet({ cv, hidden, contact, compact }: V2SheetProps) {
     const idLine = [ed.institution, ed.degree, ed.dates].filter(Boolean).join(" · ")
     return !hidden.has(itemId("edu", i, idLine))
   })
+  const achievements = (cv.achievements ?? []).filter((a, i) => a.trim() && !hidden.has(itemId("achievement", i, a)))
   const certs = cv.certs.filter((c, i) => !hidden.has(itemId("cert", i, c)))
 
   return (
@@ -111,6 +112,17 @@ export function V2Sheet({ cv, hidden, contact, compact }: V2SheetProps) {
             <span className="cvb-v2-sheet-roletitle">{title("skills_line")}</span>
           </div>
           <p className="cvb-v2-sheet-skills">{cv.skills_line}</p>
+        </div>
+      )}
+
+      {achievements.length > 0 && (
+        <div className="cvb-v2-sheet-role">
+          <div className="cvb-v2-sheet-rolehead">
+            <span className="cvb-v2-sheet-roletitle">{title("achievements")}</span>
+          </div>
+          <ul className="cvb-v2-sheet-bullets">
+            {achievements.map((a, i) => <li key={i}>{a}</li>)}
+          </ul>
         </div>
       )}
 

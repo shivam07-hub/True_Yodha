@@ -104,6 +104,7 @@ export function PdfPage({
 
   const summaryHidden = cv.summary ? hidden.has(itemId("summary", 0, cv.summary)) : true
   const skillsHidden = cv.skills_line ? hidden.has(itemId("skills_line", 0, cv.skills_line)) : true
+  const visibleAchievements = (cv.achievements ?? []).filter((a, i) => !isBlank(a) && !hidden.has(itemId("achievement", i, a)))
   const visibleCerts = cv.certs.filter((c, i) => !isBlank(c) && !hidden.has(itemId("cert", i, c)))
 
   return (
@@ -205,6 +206,14 @@ export function PdfPage({
             <div key={key}>
               <h2>{title("skills_line")}</h2>
               <div className="pdf-skills-line">{cv.skills_line}</div>
+            </div>
+          )
+        }
+        if (key === "achievements" && visibleAchievements.length > 0) {
+          return (
+            <div key={key}>
+              <h2>{title("achievements")}</h2>
+              <ul>{visibleAchievements.map((a, i) => <li key={i}>{a}</li>)}</ul>
             </div>
           )
         }

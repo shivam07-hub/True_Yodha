@@ -16,10 +16,16 @@
  */
 import type { CVStructured } from "@/lib/api"
 import { itemId } from "@/lib/cv-compose"
+import { findMisplacedSummaryAchievements } from "@/lib/cv/misplaced-achievements"
 import { BUZZWORDS, WEAK_OPENERS } from "./cv-buzzwords"
 
 export type ContentCheckKind = "Cut" | "Quantify" | "Fix"
-export type ContentCategory = "buzzword" | "unquantified" | "repetition" | "weak-verb"
+export type ContentCategory =
+  | "buzzword"
+  | "unquantified"
+  | "repetition"
+  | "weak-verb"
+  | "misplaced-section"
 
 /** Where a finding lives in the CV. `itemIndex`/`bulletIndex` are -1 for the
  *  single summary / skills blocks (no per-bullet grain). */
@@ -56,6 +62,7 @@ const CATEGORY_META: Record<ContentCategory, { kind: ContentCheckKind; label: st
   "weak-verb": { kind: "Fix", label: "Weak openers" },
   unquantified: { kind: "Quantify", label: "Unquantified impact" },
   repetition: { kind: "Fix", label: "Repeated phrases" },
+  "misplaced-section": { kind: "Fix", label: "Misplaced achievements" },
 }
 
 /**
@@ -71,6 +78,7 @@ const CATEGORY_PENALTY: Record<ContentCategory, number> = {
   buzzword: 2,
   "weak-verb": 2,
   repetition: 2,
+  "misplaced-section": 2,
 }
 
 /** A finding's category weight: what it costs a recruiter's read. Orders the fix
@@ -246,6 +254,22 @@ function collectUnits(cv: CVStructured, hiddenIids?: Set<string>): BulletUnit[] 
 export function runContentChecks(cv: CVStructured, hiddenIids?: Set<string>): ContentFinding[] {
   const units = collectUnits(cv, hiddenIids)
   const findings: ContentFinding[] = []
+
+  // misplaced achievements/leadership sitting in Summary (#48 forward pass)
+  for (const u of units) {
+    if (u.section !== "summary") continue
+    const misplaced = findMisplacedSummaryAchievements(u.text)
+    if (misplaced.length >= 2) {
+      findings.push({
+        ...u,
+        id: `misplaced-section:${refId(u)}`,
+        kind: "Fix",
+        category: "misplaced-section",
+        offenders: misplaced,
+        detail: "Move leadership and awards to Achievements",
+      })
+    }
+  }
 
   // buzzwords — summary + every experience/project bullet
   for (const u of units) {

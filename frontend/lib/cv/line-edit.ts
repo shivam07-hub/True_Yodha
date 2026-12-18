@@ -56,6 +56,9 @@ export function replaceLineText(
 
   if ((cv.skills_line ?? "").trim() === oldText) return { ...cv, skills_line: newText }
 
+  const achievements = replaceIn(cv.achievements ?? [], oldText, newText)
+  if (achievements) return { ...cv, achievements }
+
   const certs = replaceIn(cv.certs ?? [], oldText, newText)
   if (certs) return { ...cv, certs }
 

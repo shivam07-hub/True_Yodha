@@ -31,6 +31,8 @@ interface CvLineFixProps {
   bullet: string
   applying?: boolean
   onApply: (text: string) => void
+  onOneTap?: () => void
+  oneTapLabel?: string
   onEdit: () => void
   onDismiss?: () => void
   onDiscard: () => void
@@ -41,7 +43,7 @@ interface CvLineFixProps {
 }
 
 export function CvLineFix({
-  fix, brief, makeFetcher, bullet, applying, onApply, onEdit, onDismiss, onDiscard,
+  fix, brief, makeFetcher, bullet, applying, onApply, onOneTap, oneTapLabel, onEdit, onDismiss, onDiscard,
   position, onNext,
 }: CvLineFixProps) {
   const [asked, setAsked] = useState(false)
@@ -62,7 +64,9 @@ export function CvLineFix({
         <CvFixBrief
           brief={brief}
           severity={fix.severity}
-          onRewrite={() => setAsked(true)}
+          onJump={onOneTap}
+          jumpLabel={oneTapLabel}
+          onRewrite={onOneTap ? undefined : () => setAsked(true)}
           onEdit={onEdit}
           onDismiss={onDismiss}
         />

@@ -16,7 +16,7 @@ from app.services.cv_contact import is_section_heading
 from app.services.cv_section_order import normalize_section_order
 from app.services.cv_structured_shape import is_blank
 
-#: Headings the seven contract keys already render. An alias of one of them
+#: Headings the eight contract keys already render. An alias of one of them
 #: stays with that key. Anything else the person wrote is carried verbatim.
 _KNOWN_HEADINGS = frozenset({
     "summary", "professional summary", "profile", "objective", "about",
@@ -26,7 +26,16 @@ _KNOWN_HEADINGS = frozenset({
     "skills", "technical skills", "core skills", "key skills", "competencies",
     "core competencies",
     "projects", "personal projects", "academic projects",
+    "achievements",
     "certifications", "certificates", "licenses",
+})
+#: Aliases that pre-S1 CVs stored only in body_text. Treated as known only when
+#: cv_structured already holds `achievements`, so an un-reparsed CV never loses them.
+_ACHIEVEMENT_ALIASES = frozenset({
+    "awards", "honors", "honours", "leadership", "leadership roles",
+    "positions of responsibility", "position of responsibility",
+    "recognitions achievements", "awards activities",
+    "extracurricular activities", "co curricular activities",
 })
 _JOINERS = frozenset({"and", "of", "the", "for"})
 
@@ -100,14 +109,19 @@ def _is_block_heading(line: str, nxt: str | None) -> bool:
     return bool(nxt and _is_bullet(nxt) and _is_title_label(stripped))
 
 
-def unknown_sections(previous_body_text: str | None) -> str:
-    """Blocks from a CV whose heading is not one of the seven contract sections.
+def unknown_sections(
+    previous_body_text: str | None,
+    *,
+    extra_known: frozenset[str] = frozenset(),
+) -> str:
+    """Blocks from a CV whose heading is not one of the contract sections.
 
     Kept verbatim, in the order they were written. A second rewrite of the
     text this returns does not repeat them: the same heading is found once.
     """
     if not previous_body_text:
         return ""
+    known = _KNOWN_HEADINGS | extra_known
     lines = previous_body_text.splitlines()
     starts = [
         index for index, line in enumerate(lines)
@@ -116,7 +130,7 @@ def unknown_sections(previous_body_text: str | None) -> str:
     blocks: list[str] = []
     for position, start in enumerate(starts):
         heading = _norm_heading(lines[start])
-        if heading in _KNOWN_HEADINGS:
+        if heading in known:
             continue
         end = starts[position + 1] if position + 1 < len(starts) else len(lines)
         chunk = "\n".join(lines[start:end]).strip()
@@ -234,6 +248,18 @@ def render_deterministic(
             return []
         return ["SKILLS", text_of(iid, cv_structured["skills_line"]), ""]
 
+    def achievements_block() -> list[str]:
+        achievements = cv_structured.get("achievements") or []
+        kept_achievements: list[str] = []
+        for i, ach in enumerate(achievements):
+            iid = item_id("achievement", i, ach)
+            text = text_of(iid, ach)
+            if keep(iid) and not is_blank(text):
+                kept_achievements.append(text)
+        if not kept_achievements:
+            return []
+        return ["ACHIEVEMENTS", *(f"• {a}" for a in kept_achievements), ""]
+
     def certs_block() -> list[str]:
         certs = cv_structured.get("certs") or []
         kept_certs: list[str] = []
@@ -252,6 +278,7 @@ def render_deterministic(
         "projects": projects_block,
         "skills_line": skills_block,
         "education": education_block,
+        "achievements": achievements_block,
         "certs": certs_block,
     }
 
@@ -278,7 +305,11 @@ def render_deterministic(
         lines.extend(emitters[key]())
 
     rendered = "\n".join(lines).rstrip()
-    carried = unknown_sections(carry_unknown_from)
+    has_achievements = any(not is_blank(a) for a in (cv_structured.get("achievements") or []))
+    carried = unknown_sections(
+        carry_unknown_from,
+        extra_known=_ACHIEVEMENT_ALIASES if has_achievements else frozenset(),
+    )
     if carried:
         rendered = f"{rendered}\n\n{carried}"
     return rendered + "\n"
