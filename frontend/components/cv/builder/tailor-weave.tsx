@@ -484,6 +484,8 @@ export function TailorWeave({
 
           {act === "review" && proposal && (
             <WeaveReview
+              doubt={proposal.doubt ?? ""}
+              pitch={proposal.pitch ?? ""}
               steps={steps}
               idx={landing.idx}
               originals={landing.originals}

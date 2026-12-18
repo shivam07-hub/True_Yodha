@@ -43,7 +43,13 @@ export function WeaveReview({
   onTakeAll,
   onBack,
   onDone,
+  doubt = "",
+  pitch = "",
 }: {
+  /** What this job's hiring manager doubts, and the candidate's answer — the
+   *  frame every card below was written to. Shown on the first card only. */
+  doubt?: string
+  pitch?: string
   steps: WeaveStep[]
   idx: number
   originals: Set<number>
@@ -117,6 +123,13 @@ export function WeaveReview({
           </Button>
         )}
       </div>
+
+      {idx === 0 && doubt && pitch && (
+        <div className="tw-lens">
+          <p className="tw-lens-row"><span className="tw-lens-k">Their doubt</span>{doubt}</p>
+          <p className="tw-lens-row"><span className="tw-lens-k">Your answer</span>{pitch}</p>
+        </div>
+      )}
 
       {step.kind === "extras" ? (
         <WeaveExtrasCard

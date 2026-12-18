@@ -1585,11 +1585,13 @@ def test_build_interview_mines_and_recommends_two_strong_cv_lines_when_no_story(
     assert all(o.kind == "cv" and o.recommended for o in questions[0].options)
 
 
-def test_weave_prompt_instructs_jd_mirrored_candidate_pitch():
-    """The weave prompt must actively pitch the strongest truthful candidate
-    mirrored to the JD rather than passive synonym swaps, while keeping guards."""
-    assert "JD-mirrored" in cv_weave._TASK
-    assert "highest-leverage JD proof FIRST" in cv_weave._TASK
+def test_weave_prompt_answers_the_hiring_managers_doubt_and_never_mirrors_the_ad():
+    """2026-12-18: "mirror the JD's vocabulary" made the weave wear the ad's
+    phrases as claims. The pitch now answers the one doubt a hiring manager has,
+    leads with its proof, and keeps the guards."""
+    assert '"doubt"' in cv_weave._TASK and '"pitch"' in cv_weave._TASK
+    assert "FIRST line is the strongest honest proof against the doubt" in cv_weave._TASK
+    assert "mirror" not in cv_weave._TASK
     assert "CARRY-THROUGH (unbreakable)" in cv_weave._TASK
     assert "ACCOUNTING (unbreakable)" in cv_weave._TASK
 
@@ -2079,3 +2081,49 @@ def test_router_weave_reads_the_settled_claims(monkeypatch):
         assert seen["claims"] == _signed_claims() or set(seen["claims"]) == set(_signed_claims())
     finally:
         app.dependency_overrides.clear()
+
+
+# ── the hiring manager's doubt (step 3, 2026-12-18) ───────────────────────────
+
+_AD = "Own the middle mile from a qualified conversation to a close-ready opportunity. Sell Azure."
+
+
+def test_a_role_wearing_the_ads_phrase_is_refused_and_told_which():
+    old = [CAPGEMINI_LINES[1]]
+    entry = _entry(CAPGEMINI_LINES[1].rstrip(".") + ", moving each to a close-ready opportunity.", [0], [])
+    assert cv_weave.role_guard_refusal(old, entry, "", "", "", _AD) == "jd_echo"
+    note, refused = cv_weave.repair_note(
+        {"roles": [{"role_index": 0, **entry}]}, cv_weave.experience_blocks(CV_REAL), "", None, _AD,
+    )
+    assert refused == [0] and '"close ready opportunity"' in note
+
+
+def test_the_doubt_and_the_pitch_reach_the_review():
+    raw = json.dumps({
+        "doubt": "Wants 7 years carrying a quota; the CV shows about 1.5.",
+        "pitch": "The person who co-sells Data & AI with Microsoft, Snowflake and Qlik.",
+        "summary": None, "skills_line": None,
+        "roles": [_role(1, ["Built the GTM strategy for EV charging and MaaS platforms for a South Korean client."], [[0]])],
+    })
+    proposal = _weave(_ScriptedProvider(raw))
+    assert proposal["doubt"] == "Wants 7 years carrying a quota; the CV shows about 1.5."
+    assert proposal["pitch"] == "The person who co-sells Data & AI with Microsoft, Snowflake and Qlik."
+
+
+def test_a_pitch_the_cv_cannot_back_is_dropped_with_its_doubt():
+    raw = json.dumps({
+        "doubt": "No Digital Native accounts.",
+        "pitch": "The person who sold Azure to Digital Native founders.",
+        "summary": None, "skills_line": None,
+        "roles": [_role(1, ["Built the GTM strategy for EV charging and MaaS platforms for a South Korean client."], [[0]])],
+    })
+    proposal = _weave(_ScriptedProvider(raw))
+    assert proposal["pitch"] == "" and proposal["doubt"] == ""
+
+
+def test_a_summary_wearing_the_ad_is_not_shown():
+    ad = "Own the middle mile from a qualified conversation to a close-ready opportunity."
+    parsed = {"summary": "GTM manager at Capgemini who takes deals to a close-ready opportunity.",
+              "skills_line": "Sales, GTM", "roles": []}
+    proposal = cv_weave.build_proposal(CV_REAL, parsed, [], [], [], jd_text=ad)
+    assert proposal["summary"] is None

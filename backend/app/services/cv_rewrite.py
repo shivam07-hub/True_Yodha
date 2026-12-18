@@ -238,6 +238,85 @@ def gains_foreign_names(source: str, rewrite: str, allowed_text: str = "") -> bo
     return bool(added_names(source, rewrite, allowed_text))
 
 
+# ── job-ad echo (the mirror instruction's side effect) ───────────────────────
+# Told to "mirror the JD's language", the weave wrote "maintaining continuous
+# momentum from lead to close-ready opportunity" for a candidate whose lines say
+# nothing of the kind (2026-12-18 replay): the job ad's phrase, worn as a claim.
+# A run of three words from the job ad, two of them content words and at least
+# one of those a word the person's material never uses, is an echo.
+
+_STOP = frozenset(
+    "a an the and or of to in on for with by at from as into across their our your "
+    "its is are was were be been this that these those who which while than then "
+    "over under per via all any each every more most".split()
+)
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r"[a-z0-9]+", plain_text(text).lower().replace("&", " and ").replace("-", " "))
+
+
+def _trigrams(words: list[str]) -> set[tuple[str, ...]]:
+    return {tuple(words[i:i + 3]) for i in range(len(words) - 2)}
+
+
+def echoed_phrases(source: str, rewrite: str, jd_text: str, allowed_text: str = "") -> list[str]:
+    """Job-ad phrases the rewrite copies that the person's material never says,
+    as the runs they form in the rewrite."""
+    jd = _trigrams(_words(jd_text))
+    own_words = _words(f"{source} {allowed_text}")
+    own, vocab = _trigrams(own_words), set(own_words)
+    words = _words(rewrite)
+    covered = [False] * len(words)
+    for i in range(len(words) - 2):
+        gram = tuple(words[i:i + 3])
+        content = [w for w in gram if w not in _STOP]
+        # The person's own words rearranged into the ad's order ("AI GTM sales"
+        # from "AI sales playbook" and "AI GTM Engine") are theirs; an echo
+        # brings in a word their material never uses.
+        if gram in jd and gram not in own and len(content) >= 2 and any(w not in vocab for w in content):
+            covered[i:i + 3] = [True, True, True]
+    out: list[str] = []
+    run: list[str] = []
+    for word, hit in zip(words + [""], covered + [False]):
+        if hit:
+            run.append(word)
+            continue
+        while run and run[0] in _STOP:
+            run.pop(0)
+        while run and run[-1] in _STOP:
+            run.pop()
+        if run:
+            out.append(" ".join(run))
+        run = []
+    return out
+
+
+# Told to answer a hiring manager's doubt ("structured discovery and stakeholder
+# mapping"), the weave wrote that doubt's own words into a role as proof:
+# "delivering structured stakeholder maps and sustained follow-up cadences" — not
+# one of which the person's lines say (2026-12-18 replay). One or two of the
+# ad's words are keywords; three or more new ones in a role are borrowed proof.
+BORROWED_LIMIT = 3
+
+
+def _fold(word: str) -> str:
+    return word[:-1] if len(word) > 4 and word.endswith("s") else word
+
+
+def borrowed_words(source: str, rewrite: str, jd_text: str, allowed_text: str = "") -> list[str]:
+    """Content words the rewrite takes from the job ad that the person's own
+    material never uses, in rewrite order."""
+    jd = {_fold(w) for w in _words(jd_text)}
+    own = {_fold(w) for w in _words(f"{source} {allowed_text}")}
+    out: list[str] = []
+    for word in _words(rewrite):
+        key = _fold(word)
+        if len(word) >= 4 and word not in _STOP and not word.isdigit() and key in jd and key not in own and key not in out:
+            out.append(key)
+    return out
+
+
 def dropped_specifics(source: str, rewrite: str) -> list[str]:
     """The receipts for an eyes-open substance-loss card: display-cased named
     entities and raw number tokens present in `source` but missing from `rewrite`,

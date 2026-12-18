@@ -164,6 +164,10 @@ class WeaveProposal(BaseModel):
     scope_key: str = ""
     summary: str | None = None
     skills_line: str | None = None
+    #: The one reason this job's hiring manager would pass, and the candidate's
+    #: honest answer to it ("the person who…"). Empty when the pitch failed a guard.
+    doubt: str = ""
+    pitch: str = ""
     roles: list[WeaveRole]
     changed_roles: int
     requirements_total: int

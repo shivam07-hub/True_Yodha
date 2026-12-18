@@ -418,3 +418,15 @@ button.tw-prov-chip:hover { color: var(--tm-text); border-color: var(--tm-int-bo
   border-left: 2px solid var(--tm-border); padding-left: 8px;
 }
 .tw-claim-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* The hiring manager's doubt and the candidate's answer (weave-review.tsx) */
+.tw-lens {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 10px 12px; border-radius: 10px;
+  background: var(--tm-int-bg-wash); border: 1px solid var(--tm-int-border);
+}
+.tw-lens-row { margin: 0; font-size: 0.8125rem; line-height: 1.45; color: var(--tm-text); }
+.tw-lens-k {
+  display: inline-block; min-width: 88px; margin-right: 6px;
+  font-weight: 600; color: var(--tm-text-muted);
+}

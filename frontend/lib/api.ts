@@ -1516,6 +1516,9 @@ export interface WeaveProposal {
   scope_key?: string
   summary: string | null
   skills_line: string | null
+  /** The one reason this job's hiring manager would pass, and the honest answer. */
+  doubt?: string
+  pitch?: string
   roles: WeaveRole[]
   changed_roles: number
   requirements_total: number

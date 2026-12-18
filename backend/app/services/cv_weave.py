@@ -32,8 +32,11 @@ import re
 from typing import Any
 
 from app.services.cv_rewrite import (
+    BORROWED_LIMIT,
     added_names,
+    borrowed_words,
     dropped_specifics,
+    echoed_phrases,
     gains_foreign_names,
     gains_foreign_numbers,
     loses_metrics,
@@ -174,12 +177,23 @@ _TASK = (
     "ONE target job. You get the CV's experience roles (bullets indexed per role), "
     "the job description, the job's parsed requirements, their own banked career "
     "stories, and their interview answers.\n"
-    "Write a high-conviction, JD-mirrored CV pitch — NOT minimal synonym swaps:\n"
-    "- mirror the target JD's exact priorities, domain vocabulary, and seniority "
-    "framing honestly across every role so a hiring manager scanning the CV sees "
-    "an immediate match to the JD\n"
-    "- rework EACH role's bullets into its strongest 2-4 outcome-led lines for "
-    "THIS job, ordered with the highest-leverage JD proof FIRST\n"
+    "First decide two things from the JD's must-haves against the CV, and return them:\n"
+    "- \"doubt\": the one reason this job's hiring manager would pass on this "
+    "candidate after a ten-second read (years, the job's core motion, the domain, "
+    "the buyer, seniority). One plain sentence about the gap, never about their worth.\n"
+    "- \"pitch\": the honest answer in the hiring manager's terms, finishing \"the "
+    "person who…\", built only from what the CV, stories and answers prove.\n"
+    "Then rework the CV to answer that doubt — NOT minimal synonym swaps:\n"
+    "- the current role's FIRST line is the strongest honest proof against the "
+    "doubt; order every role's lines by how directly they answer it\n"
+    "- answer the doubt ONLY with what the lines, stories and answers already "
+    "state. Where nothing proves it, leave it unanswered: never describe an "
+    "activity, method, meeting or artefact the candidate's material does not name\n"
+    "- rework EACH role's bullets into its strongest 2-4 outcome-led lines for THIS job\n"
+    "- use the JD's words only for skills, tools and domains the candidate already "
+    "has, so screening software finds them; never copy its phrases about qualities "
+    "or ways of working (\"middle mile\", \"challenger mindset\", \"close-ready "
+    "opportunity\") — say what the candidate did, in plain words\n"
     "- merge overlapping bullets and fuse relevant banked stories + interview "
     "answers into crisp action → scope → measurable-outcome lines where they "
     "genuinely belong (best-fit role)\n"
@@ -197,14 +211,13 @@ _TASK = (
     "appear either in some new line's \"from\" list or in that role's \"dropped\" "
     "list. Nothing vanishes silently.\n"
     "Return ONLY minified JSON:\n"
-    '{"summary": str|null, "skills_line": str|null, "roles": [{"role_index": int, '
+    '{"doubt": str, "pitch": str, "summary": str|null, "skills_line": str|null, "roles": [{"role_index": int, '
     '"why": str, "bullets": [{"text": str, "from": [int], "story_ids": [str], '
     '"used_answer": bool}], "dropped": [int]}]}\n'
     "summary/skills_line: actively tailor both to pitch the candidate directly "
     "against this JD's core asks whenever their proven experience supports a "
-    "sharper fit (else null). The summary leads with the current seat, then the "
-    "highest-impact motions the requirements list marks as proven, in the JD's own "
-    "language. Do not leave "
+    "sharper fit (else null). The summary leads with the current seat, then gives "
+    "the pitch in the candidate's own words, never the JD's adjectives. Do not leave "
     "an unrelated opening in place of that. Front-load skills_line with the "
     "candidate's proven skills/tools that this JD prioritizes.\n"
     "\"why\" = one plain sentence addressed TO the candidate as \"you\", saying "
@@ -384,12 +397,21 @@ def parse_weave_response(raw: str, blocks: list[dict[str, Any]]) -> dict | None:
     if not roles_out and not summary and not skills_line:
         return None
     return {
+        "doubt": _one_line(obj.get("doubt")),
+        "pitch": _one_line(obj.get("pitch")),
         "summary": plain_text(str(summary)).strip() if isinstance(summary, str) and summary.strip() else None,
         "skills_line": plain_text(str(skills_line)).strip() if isinstance(skills_line, str) and skills_line.strip() else None,
         "roles": roles_out,
     }
 
 
+
+
+def _one_line(value: Any, cap: int = 240) -> str:
+    """A model sentence as one plain line, or "" — never a crash on a bad type."""
+    if not isinstance(value, str):
+        return ""
+    return " ".join(plain_text(value).split())[:cap]
 
 
 def edit_kind(old_bullets: list[str], new_texts: list[str], dropped: list[int]) -> str:
@@ -574,6 +596,17 @@ def skills_guard_ok(text: str | None, own_material: str, cv_text: str = "") -> b
     )
 
 
+def _echoes(text: str | None, cv_structured: dict | None, jd_text: str, own_material: str) -> bool:
+    """A CV-wide line (summary, pitch) that wears the job ad: a copied phrase, or
+    the ad's words for work the CV never states."""
+    if not text or not jd_text:
+        return False
+    cv_text = _cv_text(cv_structured)
+    return bool(echoed_phrases(cv_text, text, jd_text, own_material)) or (
+        len(borrowed_words(cv_text, text, jd_text, own_material)) >= BORROWED_LIMIT
+    )
+
+
 def _cv_text(value: Any) -> str:
     """Every string the person put on their CV — education, titles, skills — so a
     summary may name what the CV names anywhere, not only in bullets."""
@@ -596,7 +629,7 @@ def allowed_material(stories: list[StoryMaterial], answers: list[dict[str, str]]
 
 def role_guard_refusal(
     old_bullets: list[str], entry: dict[str, Any], allowed_text: str, header: str = "",
-    claim_words: str = "",
+    claim_words: str = "", jd_text: str = "",
 ) -> str | None:
     """The structural honesty floor, per role: the law a rewrite broke, or None
     when it broke none. Source = the old lines this entry claims (dropped lines
@@ -616,6 +649,13 @@ def role_guard_refusal(
     # "pitched" may not become "won", nor "moved" "selected", unless confirmed.
     if cv_claims.upgrades(" ".join(old_bullets), new, claim_words):
         return "claim_upgraded"
+    # The job ad's phrases are the hiring manager's words, not the candidate's record.
+    own = " ".join(old_bullets) + " " + header
+    if jd_text and (
+        echoed_phrases(own, new, jd_text, allowed_text)
+        or len(borrowed_words(own, new, jd_text, allowed_text)) >= BORROWED_LIMIT
+    ):
+        return "jd_echo"
     if loses_metrics(src, new):
         return "number_lost"
     if loses_substance(src, new):
@@ -634,6 +674,7 @@ def build_proposal(
     *,
     scope: WeaveScope | None = None,
     claims: dict[str, Any] | None = None,
+    jd_text: str = "",
 ) -> dict | None:
     """Every weaveable block (experience roles + projects), in CV order, changed
     or not — the accept stepper renders straight from this. Guard-failing blocks
@@ -670,7 +711,7 @@ def build_proposal(
         if entry and b["bullets"]:
             refusal = role_guard_refusal(
                 b["bullets"], entry, allowed_text, _header(b),
-                cv_claims.allowed_words(claims, b["company"]),
+                cv_claims.allowed_words(claims, b["company"]), jd_text,
             )
             if refusal is None:
                 kind = edit_kind(b["bullets"], [nb["text"] for nb in entry["bullets"]], entry["dropped"])
@@ -719,7 +760,7 @@ def build_proposal(
         summary = raw_summary.strip() if isinstance(raw_summary, str) and raw_summary.strip() else None
         if not summary_guard_ok(
             summary, own_material, _cv_text(cv_structured), cv_claims.allowed_words(claims),
-        ):
+        ) or _echoes(summary, cv_structured, jd_text, own_material):
             summary = None
             logger.warning("metric cv_weave.extras_guard_failed field=summary")
         company = _current_company(cv_structured)
@@ -751,6 +792,19 @@ def build_proposal(
             skills_line = None
             logger.warning("metric cv_weave.extras_guard_failed field=skills_line")
 
+    # The hiring manager's doubt, and the candidate's answer to it, shown above the
+    # review. The pitch is a claim about the person, so it meets the summary's floor.
+    pitch = parsed.get("pitch") or ""
+    if pitch and not (
+        summary_guard_ok(pitch, own_material, _cv_text(cv_structured), cv_claims.allowed_words(claims))
+        and not _echoes(pitch, cv_structured, jd_text, own_material)
+    ):
+        logger.warning("metric cv_weave.extras_guard_failed field=pitch")
+        pitch = ""
+    doubt = parsed.get("doubt") or ""
+    if _TAG_LEAK.search(doubt):
+        doubt = ""
+
     if changed_count == 0 and not summary and not skills_line:
         logger.warning("metric cv_weave.nothing_survived roles=%d", len(roles_out))
         return None
@@ -759,6 +813,8 @@ def build_proposal(
         "scope_key": scope_fingerprint(scope),
         "summary": summary,
         "skills_line": skills_line,
+        "doubt": doubt if pitch else "",
+        "pitch": pitch,
         "roles": roles_out,
         "changed_roles": changed_count,
         "requirements_total": len(coverage_items),
@@ -804,7 +860,7 @@ async def weave(
     if parsed is None:
         logger.warning("cv_weave: unparseable proposal")
         return None
-    note, refused = repair_note(parsed, selected_blocks, allowed_material(stories, answers), claims)
+    note, refused = repair_note(parsed, selected_blocks, allowed_material(stories, answers), claims, jd_text)
     if refused:
         # A refused role used to fall back to its original lines in silence — on a
         # real CV, the current role, the one the job reads first (2026-12-14). One
@@ -821,7 +877,9 @@ async def weave(
         if repaired:
             fixed = {e["role_index"]: e for e in repaired["roles"] if e["role_index"] in refused}
             parsed["roles"] = [fixed.get(e["role_index"], e) for e in parsed["roles"]]
-    return build_proposal(cv_structured, parsed, stories, answers, coverage_items, scope=scope, claims=claims)
+    return build_proposal(
+        cv_structured, parsed, stories, answers, coverage_items, scope=scope, claims=claims, jd_text=jd_text,
+    )
 
 
 def _header(block: dict[str, Any]) -> str:
@@ -830,6 +888,7 @@ def _header(block: dict[str, Any]) -> str:
 
 def repair_note(
     parsed: dict, blocks: list[dict[str, Any]], allowed_text: str, claims: dict[str, Any] | None = None,
+    jd_text: str = "",
 ) -> tuple[str, list[int]]:
     """The correction for every role the guards would refuse, in the model's terms:
     which names or figures it dropped, which it brought in. ("", []) when none."""
@@ -841,7 +900,7 @@ def repair_note(
         if not block:
             continue
         claim_words = cv_claims.allowed_words(claims, block["company"])
-        refusal = role_guard_refusal(block["bullets"], entry, allowed_text, _header(block), claim_words)
+        refusal = role_guard_refusal(block["bullets"], entry, allowed_text, _header(block), claim_words, jd_text)
         if refusal is None:
             continue
         refused.append(entry["role_index"])
@@ -860,6 +919,18 @@ def repair_note(
             problems.append(
                 "you wrote " + ", ".join(f'"{w}"' for w in upgraded)
                 + ", which the candidate never confirmed — keep the verb their line uses"
+            )
+        echoed = echoed_phrases(" ".join(olds) + " " + _header(block), new, jd_text, allowed_text) if jd_text else []
+        if echoed:
+            problems.append(
+                "you copied the job ad's " + ", ".join(f'"{e}"' for e in echoed)
+                + " — say what the candidate did, in plain words"
+            )
+        borrowed = borrowed_words(" ".join(olds) + " " + _header(block), new, jd_text, allowed_text) if jd_text else []
+        if len(borrowed) >= BORROWED_LIMIT:
+            problems.append(
+                "you described work the lines never state, in the job ad's words ("
+                + ", ".join(borrowed) + ") — keep only what the lines say"
             )
         if refusal == "foreign_number":
             problems.append("you wrote a figure the candidate never stated — use only their figures")

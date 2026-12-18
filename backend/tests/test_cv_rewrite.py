@@ -561,3 +561,32 @@ def test_a_single_line_rewrite_never_ships_a_filler_tail():
     )
     assert out["mode"] == "rewrite"
     assert out["rewritten_text"] == "Cut client costs ~20% via expense-tracking KPIs."
+
+
+# ── job-ad echo (2026-12-18) ──────────────────────────────────────────────────
+
+_MEESHO_JD = ("You own the middle mile of the deal: the stretch between a qualified conversation "
+              "and a close-ready opportunity. Run structured discovery conversations.")
+
+
+def test_a_job_ad_phrase_worn_as_a_claim_is_an_echo():
+    src = "Managed Meta Ads campaigns, tracked ROI and recruited 10+ distribution partners."
+    new = ("Managed Meta Ads campaigns, tracked ROI and recruited 10+ distribution partners, "
+           "keeping momentum to a close-ready opportunity.")
+    assert cv_rewrite.echoed_phrases(src, new, _MEESHO_JD) == ["close ready opportunity"]
+
+
+def test_the_persons_own_words_in_the_ads_order_are_not_an_echo():
+    src = "Ran structured discovery with directors; held qualified conversations with GCC clients."
+    new = "Ran structured discovery conversations with directors at GCC clients."
+    assert cv_rewrite.echoed_phrases(src, new, _MEESHO_JD) == []
+
+
+def test_proof_described_in_the_ads_words_is_borrowed():
+    jd = ("Map client org structures; identify decision-makers and stakeholders. Own the follow-up "
+          "cadence after every conversation. Comfort with enterprise sales.")
+    src = "Negotiated and signed $2M+ multi-year contracts, including a cross-BU deal for an Energy MNC."
+    invented = src.rstrip(".") + ", by delivering structured stakeholder maps and a follow-up cadence."
+    assert len(cv_rewrite.borrowed_words(src, invented, jd)) >= cv_rewrite.BORROWED_LIMIT
+    keyword = "Negotiated and signed $2M+ multi-year enterprise contracts, including a cross-BU deal for an Energy MNC."
+    assert cv_rewrite.borrowed_words(src, keyword, jd) == ["enterprise"]
