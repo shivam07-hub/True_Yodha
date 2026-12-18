@@ -37,8 +37,8 @@ Using the architecture glossary (`Module`, `Interface`, `Implementation`, `Depth
 
 ### Candidate 3 · Deterministic Chromium Runner Seam in Backend CI (`C3`)
 - **Module:** `.github/workflows/backend-ci.yml` (`cv-pdf-golden` job, `ADR-0020` + `ADR-0028` Rule 2).
-- **Problem:** Pinning `runs-on: ubuntu-latest` coupled Playwright's OS apt dependency list (`libasound2`) to GitHub's rolling Ubuntu runner image upgrades, causing silent infra breakage when `ubuntu-latest` advanced to `26.04`.
-- **Solution:** Pin `cv-pdf-golden` to `runs-on: ubuntu-24.04` while keeping `REQUIRE_CHROMIUM=1` strict.
+- **Problem:** `playwright install --with-deps chromium` in the locked Playwright release requests retired Debian/Ubuntu package name `libasound2`, which was replaced by `libasound2t64` starting in Ubuntu 24.04 (`noble`) and 26.04 (`resolute`), causing exit code `100` before pytest ever runs.
+- **Solution:** Pin `cv-pdf-golden` to `runs-on: ubuntu-24.04`, install the explicit t64 Chromium runtime shared libraries (`libasound2t64`, `libatk1.0-0t64`, `libatk-bridge2.0-0t64`, `libcups2t64`, `libnss3`, `libgbm1`, etc.) via `apt-get`, and run `python -m playwright install chromium` while keeping `REQUIRE_CHROMIUM=1` strict.
 
 ---
 

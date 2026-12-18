@@ -751,19 +751,20 @@ Endpoints never write to `cv_versions` directly. If a new flow needs to create a
 
 ## CV Structured Contract
 
-`cv_versions.cv_structured` has exactly seven keys — `contact`, `summary`, `education`, `experience`, `projects`, `skills_line`, `certs` — defined once in `app/services/cv_structured_shape.py` and shared by the response model, the parser and the repository. A payload is **absent or complete. Never half.**
+`cv_versions.cv_structured` has eight keys — `contact`, `summary`, `education`, `experience`, `projects`, `skills_line`, `achievements`, `certs` — defined once in `app/services/cv_structured_shape.py` (`CONTRACT_KEYS`) and shared by the response model, the parser, the repository, and the frontend (`frontend/lib/cv/durable-answer.ts`). A payload is **absent or complete. Never half, and never an all-empty content shell on non-baseline or edit writes.**
 
-Three rules, in the order a payload meets them:
+Four rules, in the order a payload meets them:
 
-- **Read — normalize.** `CVVersionsRepository` normalizes `cv_structured` on the way out (`latest_baseline`, `find`, `find_by_content_hash`, `find_master_revision`), so no reader can fail on the shape of what an earlier writer left behind. Structural only: fill missing sections, coerce types, **never alter content** — trimming and the 300-char bullet cap are ingest hygiene (`coerce_sections(ingest=True)`), and applying them on read would silently shorten a bullet the user typed.
-- **"Do we have a CV?" — `has_content`, not truthiness.** Everything is truthy after normalization, and a payload holding only `contact` is an identity header, not a CV. `has_content` is what the 409 gates in weave / merge / skill-edit / gap-plan / reservoir ask.
-- **Write — reject a partial.** `create`, `update_structured` and `update_master` refuse a payload missing any contract key. `{}` / NULL stays legal: it means "not parsed yet". Display reads `body_text` from `GET /cv/versions` and upgrades when `cv_structured` has content. `GET /cv/structured` returns stored JSON or 404 — never a model.
+- **Read — normalize.** `CVVersionsRepository` normalizes `cv_structured` on the way out (`latest_baseline`, `find`, `find_by_content_hash`, `find_master_revision`), so no reader can fail on the shape of what an earlier writer left behind. Structural only: fill missing sections (including newly added optional sections like `achievements`), coerce types, **never alter content** — trimming and the 300-char bullet cap are ingest hygiene (`coerce_sections(ingest=True)`), and applying them on read would silently shorten a bullet the user typed.
+- **"Do we have a CV?" — `has_content`, not truthiness.** Everything is truthy after normalization, and a payload holding only `contact` (or 8 empty keys) is not a CV. `has_content` (Python) and `hasCvContent` (TypeScript) are the single gates every 409 check, editor, sheet, and download must ask.
+- **Read-time Forward Pass — heal missing structure, bound client waits.** When a returning user's baseline has `body_text` (`>= 50` chars) but `not has_content(cv_structured)`, `GET /cv/versions` (and `GET /cv/structured`) runs `forward_pass.enrich_missing_structured` (0 extra DB/Redis ops on healthy rows; claim-gated `LANE_FAST` enqueue + `upload_guarantee:cv_layout_missing` Notice on empty rows). Frontend polling is bounded to 45s (`CV_LAYOUT_WAIT_TIMEOUT_MS`); stalling renders explicit recovery UI (**Upload fresh CV** + **Try loading again**) and fires `POST /v1/telemetry/cv-interface-issue` (`upload_guarantee:cv_interface_stalled`).
+- **Write — reject partials & empty shells; evolve safely.** `{}` / `NULL` is legal only on initial `baseline_upload` before `cv_structured_enrich` finishes. Non-baseline writes, master/job-draft edits, and `cv_structured_enrich` must carry real content (`has_content`) and normalize additive optional keys rather than 500-ing older clients during schema upgrades. Full deepening & Lighthouse/polling-ceiling spec: [ARCHITECTURE_CV_RESILIENCE_AND_PERF.md](specs/ARCHITECTURE_CV_RESILIENCE_AND_PERF.md) (#78, slices `R-CV1`–`R-CV5`).
 
 Why normalization lives on read and not only on write: the incident that produced this contract came from an **offline repair script writing to the table directly**. A guarantee that binds only callers who went through the repository is not a guarantee. Migrations, admin updates and scripts are all upstream of the write seam and downstream of the read one.
 
-`body_text` is the Durable Answer when layout JSON has no content. Display reads it. The editor does not open on an empty paper — autosave would overwrite `body_text` with a rendering of that emptiness.
+`body_text` is the Durable Answer when layout JSON has no content. Display reads it with an explicit status/recovery banner. The editor does not open on an empty paper — autosave would overwrite `body_text` with a rendering of that emptiness.
 
-Pinned by `tests/test_cv_structured_read_never_fails.py` and `tests/test_cv_structured_contract.py`.
+Pinned by `tests/test_cv_structured_read_never_fails.py`, `tests/test_cv_structured_contract.py`, `tests/test_cv_structured_heal.py`, and `frontend/tests/cv-layout-recovery.test.tsx`.
 
 ---
 
@@ -771,9 +772,9 @@ Pinned by `tests/test_cv_structured_read_never_fails.py` and `tests/test_cv_stru
 
 What a user-facing read is allowed to return: rows already written. `body_text` / `cv_structured` when `has_content`, a Match Eval / Match Verdict, persona paragraphs and timeline, `mirror_scores`.
 
-A GET may enqueue a named write. It must never run or wait on a model. If the Durable Answer is missing, the surface stays truthful and the user acts (upload a CV, add points, drop stories) — never a sentence covering a silent LLM.
+A GET may enqueue a named write (such as `forward_pass.enrich_missing_structured` on `GET /cv/versions`). It must never run or wait on a model. If the Durable Answer is missing, the surface stays truthful, bounds any poll window, alerts via Notice if stalled, and lets the user act (upload a fresh CV, add points, drop stories) — never an infinite skeleton or a sentence covering a silent LLM.
 
-_Avoid_: live LLM on GET, backfill-on-read, heal-on-poll, "still loading" copy in front of stored text.
+_Avoid_: live LLM on GET, backfill-on-read, unbounded 2.5s polling, silent skeleton traps over missing `cv_structured`, "still loading" copy in front of stored text.
 
 ---
 

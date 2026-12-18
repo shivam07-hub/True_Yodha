@@ -35,8 +35,9 @@ jobs:
 
   cv-pdf-golden:
     name: CV Artifact PDF Golden (ADR-0020)
-    # Pinned to Ubuntu 24.04 (spec #77 C3): Ubuntu 26.04 removed the virtual
-    # `libasound2` package name expected by the locked Playwright release.
+    # Pinned to Ubuntu 24.04 with explicit t64 Chromium runtime libs (spec #77 C3):
+    # `playwright install --with-deps` in the locked Playwright release requests
+    # retired `libasound2` instead of `libasound2t64`.
     runs-on: ubuntu-24.04
 
     steps:
@@ -48,9 +49,15 @@ jobs:
 
       - name: Install dependencies + Chromium
         run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libnss3 libnspr4 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 \
+            libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 \
+            libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2 \
+            fonts-liberation
           cd backend
           pip install --require-hashes -r requirements.lock
-          python -m playwright install --with-deps chromium
+          python -m playwright install chromium
 
       - name: Verify WYSIWYG CV PDF golden suite (non-skipping)
         env:
