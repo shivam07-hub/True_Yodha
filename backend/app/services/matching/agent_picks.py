@@ -26,6 +26,7 @@ from app.services.listing_liveness import is_live
 from app.services.matching import (
     admission,
     direction_fit,
+    fit_bar,
     passed_on as passed_on_read,
     targeting,
     verdict_currency,
@@ -34,14 +35,13 @@ from app.services.matching import (
 logger = logging.getLogger(__name__)
 
 # Editorial gate — only genuinely-strong evals become picks (never padded).
-# 4.0, not the 3.5 credibility floor (Shivam, 2026-09-16). Upstream career-ops
+# `fit_bar.LEAD` (8.0 of 10, the old 4.0), not the qualified line (Shivam,
+# 2026-09-16). Upstream career-ops
 # applies at 4.0 and calls 3.5–3.9 "decent but not ideal, apply only if you have
 # a specific reason"; a band that says "apply to these" cannot be built out of
 # roles whose own verdict is a shrug. The feed keeps 3.5 for its verdict word —
 # that answers "how good is this", a different question from "should you spend
 # an application on it".
-PICK_SCORE = 4.0            # user_job_matches.overall_score is 0–5
-BULLSEYE_SCORE = 4.3        # a pick this strong is a "bullseye", else "strong"
 MAX_PICKS = 8               # the band is a shortlist, not a second feed
 
 # A thin band is filled with REACH, and reach is on-direction only.
@@ -58,7 +58,7 @@ MAX_PICKS = 8               # the band is a shortlist, not a second feed
 # least this is the work you asked for"; filling it with a role we cannot say
 # that about would make the tier a lie and hand back the Data Engineer this gate
 # exists to stop.
-REACH_SCORE = 3.5           # the credibility floor — below it nothing is shown at all
+# Reach starts at `fit_bar.QUALIFIED`: below it nothing is shown at all.
 MIN_PICKS = 3               # a band thinner than this is topped up, never padded past it
 
 # Aspiration outranks the score, and the score orders within it (Shivam's call,
@@ -75,11 +75,8 @@ _DIRECTION_RANK = {"on_direction": 2, "unknown": 1, "off_direction": 0}
 _APPLY_VERDICTS = {"Apply", "Negotiate"}
 # Career-Ops' current blocked legitimacy verdict plus legacy persisted values.
 # Keep the older vocabulary readable so historical match rows remain safe.
-_BLOCKED_LEGITIMACY_TIERS = {"suspicious", "scam", "ghost", "spam"}
-
-
 def _tier_for(score: float) -> str:
-    return "bullseye" if score >= BULLSEYE_SCORE else "strong"
+    return "bullseye" if fit_bar.at_least(score, fit_bar.BULLSEYE) else "strong"
 
 
 def select_agent_picks(
@@ -91,12 +88,12 @@ def select_agent_picks(
 ) -> list[dict[str, Any]]:
     """Pure selection: durable match rows → ranked pick dicts (no I/O).
 
-    A row qualifies only if the brain rated it a real apply (score ≥ PICK_SCORE
+    A row qualifies only if the brain rated it a real apply (at `fit_bar.LEAD`
     + an Apply/Negotiate verdict), it isn't legitimacy-flagged junk, its job is
     still active, and it carries a real grounded summary to quote.
 
     When fewer than MIN_PICKS clear that bar, the band is topped up with
-    on-direction roles at REACH_SCORE..PICK_SCORE, tiered `reach`. They always
+    on-direction roles between the qualified and lead lines, tiered `reach`. They always
     sit below every real pick, and a row that is off-direction or ungradable is
     never used to fill.
 
@@ -116,14 +113,9 @@ def select_agent_picks(
     dropped_passed_on = 0
     for row in stack:
         score = row.get("overall_score")
-        if score is None or float(score) < REACH_SCORE:
+        if not fit_bar.qualified(score):
             continue
         if row.get("recommendation") not in _APPLY_VERDICTS:
-            continue
-        if (
-            str(row.get("legitimacy_tier") or "").strip().lower()
-            in _BLOCKED_LEGITIMACY_TIERS
-        ):
             continue
         job = row.get("jobs") or {}
         if not is_live(job):
@@ -150,7 +142,7 @@ def select_agent_picks(
             "_score": float(score),
             "direction": fit.verdict,
         }
-        if float(score) >= PICK_SCORE:
+        if fit_bar.lead(score):
             qualified.append((
                 _DIRECTION_RANK.get(fit.verdict, 1),
                 float(score),

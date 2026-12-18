@@ -1,9 +1,10 @@
 """The /market list is the career-ops judgment, not the overlap sieve.
 
-A job is on the list when this person's judge scored it at least 3.5 and said
-Apply or Negotiate. Skips stay stored and do not pad the page. Unscored jobs
-are the pending pile. The notice names the larger cut: a thin aspiration
-pool, or the skills the skipped roles asked for.
+A job is on the list when this person's judge scored it at the qualified line
+(`fit_bar.QUALIFIED`, 7.0 of 10) and said Apply or Negotiate. Skips stay stored
+and do not pad the page. Unscored jobs are the pending pile. The notice names
+the larger cut: a thin aspiration pool, or the skills the skipped roles asked
+for.
 """
 from __future__ import annotations
 
@@ -12,8 +13,8 @@ from typing import Any
 
 from app.services.internships import hosted_fields
 from app.services.listing_time import verdict as listing_time
+from app.services.matching import fit_bar
 
-SHOW_FLOOR = 3.5
 WORTH = frozenset({"Apply", "Negotiate"})
 # A full list: what the drain reads until (List Reading, ADR-0027) and what
 # decides which sentence the notice leads with. Never a pad and never a display
@@ -25,11 +26,7 @@ LIST_FULL = 15
 
 
 def worth_showing(overall: Any, recommendation: Any) -> bool:
-    try:
-        score = float(overall)
-    except (TypeError, ValueError):
-        return False
-    if score < SHOW_FLOOR:
+    if not fit_bar.qualified(overall):
         return False
     rec = str(recommendation or "").strip()
     return not rec or rec in WORTH

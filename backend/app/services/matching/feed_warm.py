@@ -34,7 +34,7 @@ from typing import Any
 from app.services import direction
 from app.services import background, llm_ranker, onboarding_service
 from app.services.llm_provider import LLMProvider
-from app.services.matching import judgment_meter, list_reading, on_demand, pile, published_list, ranking, targeting
+from app.services.matching import fit_bar, judgment_meter, list_reading, on_demand, pile, published_list, ranking, targeting
 
 logger = logging.getLogger(__name__)
 
@@ -273,7 +273,7 @@ def _shown_stale(repo: Any, user_id: str, profile: dict[str, Any]) -> list[str]:
 
     currency = verdict_currency.for_profile(profile)
     rows = [
-        row for row in repo.get_shown_verdict_keys(user_id, floor=published_list.SHOW_FLOOR)
+        row for row in repo.get_shown_verdict_keys(user_id, floor=fit_bar.stored(fit_bar.QUALIFIED))
         if currency.of(row) == "stale"
         and published_list.worth_showing(row.get("overall_score"), row.get("recommendation"))
     ]

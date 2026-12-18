@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.services.matching import agent_picks
+from app.services.matching import agent_picks, fit_bar
 
 
 def _row(
@@ -61,25 +61,16 @@ def test_ranks_by_score_and_assigns_tiers() -> None:
     assert [p["tier"] for p in picks] == ["bullseye", "bullseye", "strong"]
 
 
-def test_drops_junk_legitimacy_and_inactive_jobs() -> None:
+def test_drops_inactive_jobs() -> None:
+    # Legitimacy is Admission's question now (`test_admission.py`); the parser
+    # stores only high_confidence / caution / suspicious, and Admission bars the
+    # last before the selector sees it.
     stack = [
         _row("good", score=4.5),
-        _row("scam", score=4.9, tier="scam"),       # flagged junk → out even if high
         _row("delisted", score=4.4, active=False),   # job gone → out
         _row("uncertain", score=4.8, listing_confidence="uncertain"),
     ]
     picks = agent_picks.select_agent_picks(stack)
-    assert [p["job_id"] for p in picks] == ["good"]
-
-
-def test_drops_career_ops_suspicious_legitimacy_verdict() -> None:
-    stack = [
-        _row("good", score=4.5, tier="high_confidence"),
-        _row("suspicious", score=4.9, tier="suspicious"),
-    ]
-
-    picks = agent_picks.select_agent_picks(stack)
-
     assert [p["job_id"] for p in picks] == ["good"]
 
 
@@ -208,8 +199,10 @@ def test_without_a_direction_every_pick_is_unknown_and_the_score_orders() -> Non
     assert {p["direction"] for p in picks} == {"unknown"}
 
 
-def test_the_apply_bar_is_four() -> None:
-    assert agent_picks.PICK_SCORE == 4.0
+def test_the_apply_bar_is_the_lead_line() -> None:
+    # A suspicious posting never reaches the selector: Admission bars it
+    # (`test_admission.py`), and the selector reads only an admitted stack.
+    assert fit_bar.LEAD == 80
     stack = [_row("just_under", score=3.99), _row("at_bar", score=4.0)]
     assert [p["job_id"] for p in agent_picks.select_agent_picks(stack)] == ["at_bar"]
 

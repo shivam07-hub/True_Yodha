@@ -68,6 +68,7 @@ def _shape_single_job(
         "industry": meta.get("industry"),
         "location": meta.get("location"),
         "description": (meta.get("job_description") or "")[:800],
+        **job_matcher.listing_fields(meta),
         "matched_skills": list(dict.fromkeys(matched)),
         "missing_skills": missing,
         "overlap_score": overlap,

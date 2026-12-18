@@ -35,6 +35,7 @@ from supabase import Client
 from app.services import deal_breakers, reader_voice
 from app.services.listing_description import has_description
 from app.services.llm_provider import LLMProvider, LLMProviderError
+from app.services.matching import fit_bar
 from app.services.model_outcome import ModelOutcome
 from app.services import direction
 
@@ -508,8 +509,9 @@ def _clamp(value: Any, lo: float, hi: float, default: float | None) -> float | N
         return default
 
 
-def parse_eval(text: str) -> dict[str, Any] | None:
-    """Extract and validate one evaluation JSON object from the LLM response."""
+def extract_json(text: str) -> dict[str, Any] | None:
+    """The one JSON object in a judge's answer, or None. Shared by every judge
+    version, so a model's wrapping (think tags, code fences) is unwrapped once."""
     # Strip <think>…</think> emitted by reasoning-distilled models (no-op if absent).
     text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
     if "```" in text:
@@ -523,17 +525,22 @@ def parse_eval(text: str) -> dict[str, Any] | None:
         obj, _ = json.JSONDecoder().raw_decode(text, start)
     except json.JSONDecodeError:
         return None
-    if not isinstance(obj, dict):
+    return obj if isinstance(obj, dict) else None
+
+
+def parse_eval(text: str) -> dict[str, Any] | None:
+    """Extract and validate one evaluation JSON object from the LLM response."""
+    obj = extract_json(text)
+    if obj is None:
         return None
 
     rec = obj.get("recommendation")
     overall = _clamp(obj.get("overall_score"), 0.0, 5.0, None)
-    # Enforce the Skip-below-3.5 rule even if the model forgot it.
-    if overall is not None and overall < 3.5:
+    # Enforce the Skip-below-the-line rule even if the model forgot it.
+    if overall is not None and not fit_bar.qualified(overall):
         rec = "Skip"
     if rec not in _RECOMMENDATIONS:
         rec = None
-    band = _ctc_band(obj.get("ctc_lpa"))
 
     return {
         "overall_score": overall,
@@ -543,10 +550,19 @@ def parse_eval(text: str) -> dict[str, Any] | None:
         "growth_fit": _clamp(obj.get("growth_fit"), 0.0, 5.0, None),
         "culture_fit": _clamp(obj.get("culture_fit"), 0.0, 5.0, None),
         "risk_score": _clamp(obj.get("risk_score"), 0.0, 5.0, None),
+        "recommendation": rec,
+        **shared_fields(obj),
+    }
+
+
+def shared_fields(obj: dict[str, Any]) -> dict[str, Any]:
+    """The verdict fields every judge version answers the same way: the reader's
+    line, the strategy block, legitimacy, the pay band and the broken lines."""
+    band = _ctc_band(obj.get("ctc_lpa"))
+    return {
         "summary": (obj.get("summary") or None),
         "strengths": [str(s) for s in (obj.get("strengths") or [])][:5],
         "concerns": [str(c) for c in (obj.get("concerns") or [])][:5],
-        "recommendation": rec,
         "application_angle": (obj.get("application_angle") or None),
         "archetype": (str(obj["archetype"]).strip()[:60] or None) if obj.get("archetype") else None,
         "legitimacy_tier": (
@@ -624,6 +640,32 @@ async def evaluate_job(
     return ModelOutcome.ok(parsed)
 
 
+def judge_prompt(profile: dict[str, Any]) -> str:
+    """The system prompt of the judge this person is on (v5, or v6 once the split
+    assigns them: ARCHITECTURE_JUDGE_CRITERIA J4)."""
+    from app.services.matching import judge_criteria
+
+    cv = profile.get("cv_markdown") or ""
+    if judge_criteria.active_for(profile):
+        return judge_criteria.build_system_prompt(profile, cv)
+    return build_system_prompt(profile, cv)
+
+
+async def judge_job(
+    job: dict[str, Any],
+    system_prompt: str,
+    provider: LLMProvider,
+    profile: dict[str, Any],
+) -> ModelOutcome:
+    """Judge one job with the judge this person is on. The one seam both entry
+    points (the batch `evaluate_all`, the single `ranking.rank_one`) go through."""
+    from app.services.matching import judge_criteria
+
+    if judge_criteria.active_for(profile):
+        return await judge_criteria.evaluate_job(job, system_prompt, provider, profile)
+    return await evaluate_job(job, system_prompt, provider)
+
+
 RankProgressCb = Callable[[int, int, dict[str, Any]], None]
 
 
@@ -646,7 +688,7 @@ async def evaluate_all(
     completion order) — powers the ADR-0009 per-job refresh reveal. Best-effort:
     a raising callback never breaks ranking.
     """
-    system_prompt = build_system_prompt(profile, profile.get("cv_markdown") or "")
+    system_prompt = judge_prompt(profile)
     sem = asyncio.Semaphore(max(1, concurrency))
     total = len(top_jobs)
     done = 0
@@ -654,7 +696,7 @@ async def evaluate_all(
     async def _one(job: dict[str, Any]) -> tuple[str, dict[str, Any] | None]:
         nonlocal done
         async with sem:
-            outcome = await evaluate_job(job, system_prompt, provider)
+            outcome = await judge_job(job, system_prompt, provider, profile)
         done += 1  # single-threaded event loop → increment is atomic
         if on_progress is not None:
             try:
@@ -705,6 +747,11 @@ def verdict_columns(ev: dict[str, Any]) -> dict[str, Any]:
         "ctc_high_lpa": ev.get("ctc_high_lpa"),
         "ctc_basis": ev.get("ctc_basis"),
         "breaks": ev.get("breaks") or [],
+        # v6 (ARCHITECTURE_JUDGE_CRITERIA): the computed fit and its evidence. A v6
+        # verdict also carries `overall_score = fit_bar.mirror(fit_score)` above, so
+        # every read of the stored 0–5 column keeps working. Null on a v5 verdict.
+        "fit_score": ev.get("fit_score"),
+        "criteria": ev.get("criteria"),
     }
 
 

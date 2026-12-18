@@ -84,7 +84,7 @@ def get_collection(
         match_rows=[
             row for row in match_rows
             if str(row.get("job_id")) in saved
-            or (currency.of(row) != "foreign" and admission.admit(profile, row.get("jobs") or {}).admitted)
+            or (currency.of(row) != "foreign" and admission.admit(profile, row.get("jobs") or {}, row).admitted)
         ],
         dismissed_job_ids=dismissed,
         tailored_by_job=reads["tailored"] or {},

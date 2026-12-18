@@ -27,7 +27,7 @@ Aspiration reranking:
 Anti-bias cap:
   No single company exceeds 30% of top_n results.
 """
-from typing import Callable
+from typing import Any, Callable
 
 # Retained only for the level fallback below. The main/side split itself is
 # gone: `is_primary` was TRUE on 94.2% of rows.
@@ -130,6 +130,29 @@ def overlap(
     return score_wanted(
         wanted_skills(job_skill_rows), _with_paper_skills(user_lower, paper_skills),
     )
+
+
+#: How much of a JD the v6 judge reads. The v5 job message reads `description`,
+#: which every shaper cuts to 800 characters (ARCHITECTURE_JUDGE_CRITERIA §1).
+FULL_JD_CHARS = 6000
+
+
+def listing_fields(meta: dict[str, Any]) -> dict[str, Any]:
+    """What a listing states, carried onto every shortlisted job.
+
+    `seniority_for_job` and `stated_range_admits` read the level and years from
+    the job the judge is handed. All three shapers (this module, `candidate_pool`,
+    `on_demand`) used to drop them, so 86% of verdicts stored
+    `seniority_compatibility = unknown` for jobs whose row said the level
+    (ARCHITECTURE_JUDGE_CRITERIA §1). `description_full` is the JD the v6 judge
+    reads; `description` stays the 800-character cut the v5 judge reads.
+    """
+    return {
+        "seniority_level": meta.get("seniority_level"),
+        "min_years_experience": meta.get("min_years_experience"),
+        "max_years_experience": meta.get("max_years_experience"),
+        "description_full": (meta.get("job_description") or "")[:FULL_JD_CHARS],
+    }
 
 
 def get_top_matches(
@@ -240,6 +263,7 @@ def get_top_matches(
             "industry": meta.get("industry"),
             "apply_url": meta.get("apply_url"),
             "description": (meta.get("job_description") or "")[:800],
+            **listing_fields(meta),
             "overlap_score": job["overlap_score"],
             "boosted_score": boosted,
             "matched_skills": job["matched_skills"],

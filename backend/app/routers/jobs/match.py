@@ -268,8 +268,9 @@ def get_agent_picks(
     # /market card.
     kept = []
     for row in rows:
-        standing = currency.of(brain_evals.get(str(row.get("job_id"))) or {})
-        if standing == "foreign" or not admission.admit(profile, row).admitted:
+        verdict = brain_evals.get(str(row.get("job_id"))) or {}
+        standing = currency.of(verdict)
+        if standing == "foreign" or not admission.admit(profile, row, verdict).admitted:
             continue
         row["rereading"] = standing == "stale"
         row["title_only"] = not has_description(row.get("job_description"))

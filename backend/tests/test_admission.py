@@ -80,3 +80,24 @@ def test_admitted_reads_the_jobs_embed_of_each_row() -> None:
         {"job_id": "pune", "jobs": _job(location="Pune, India", location_city="Pune")},
     ]
     assert [r["job_id"] for r in admission.admitted(_PROFILE, rows)] == ["keep"]
+
+
+def test_a_posting_the_judge_found_suspicious_is_barred_whatever_its_score() -> None:
+    """JD7 (Shivam, 2026-12-18): a suspicious posting is hidden entirely."""
+    verdict = {"overall_score": 4.6, "legitimacy_tier": "suspicious"}
+    assert admission.admit(_PROFILE, _job(), verdict).barred_by == "suspicious"
+    assert admission.admit(_PROFILE, _job(), {"legitimacy_tier": "Caution"}).admitted
+    assert admission.admit(_PROFILE, _job()).admitted
+
+
+def test_a_closed_listing_reads_closed_before_suspicious() -> None:
+    verdict = {"legitimacy_tier": "suspicious"}
+    assert admission.admit(_PROFILE, _job(is_active=False), verdict).barred_by == "closed"
+
+
+def test_admitted_reads_each_rows_own_verdict() -> None:
+    rows = [
+        {"job_id": "keep", "legitimacy_tier": "high_confidence", "jobs": _job()},
+        {"job_id": "fishy", "legitimacy_tier": "suspicious", "jobs": _job()},
+    ]
+    assert [r["job_id"] for r in admission.admitted(_PROFILE, rows)] == ["keep"]

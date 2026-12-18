@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from app.services import job_matcher
 from app.services.job_eligibility import job_is_eligible
 
 logger = logging.getLogger(__name__)
@@ -37,6 +38,7 @@ def _shape_title_only(meta: dict[str, Any]) -> dict[str, Any]:
         "industry": meta.get("industry"),
         "apply_url": meta.get("apply_url"),
         "description": (meta.get("job_description") or "")[:800],
+        **job_matcher.listing_fields(meta),
         "overlap_score": 0.0,
         "matched_skills": [],
         "missing_skills": [],

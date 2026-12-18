@@ -24,6 +24,8 @@ import sys
 from datetime import datetime, timedelta, timezone
 from typing import Any, NamedTuple
 
+from app.services.matching import fit_bar
+
 
 class Within(NamedTuple):
     """A rolling window on a timestamp column: inside the last `days` days, or —
@@ -132,14 +134,15 @@ def _count(
     return len(seen - excluded)
 
 
-#: The judge's bar for a QUALIFIED application (CLAUDE.md north star).
-QUALIFIED_SCORE = 3.5
+#: The judge's bar for a QUALIFIED application (CLAUDE.md north star), as
+#: people read it. The line itself is `fit_bar.QUALIFIED`.
+QUALIFIED_SHOWN = f"{fit_bar.QUALIFIED / 10:.1f}/10"
 
 
 def _tailored_qualified_applyouts(db: Any, excluded: frozenset[str]) -> tuple[int, int]:
     """The leading number beside the north star: (people, clicks) where an
     Apply click went out with a tailored CV for THAT job, on a job the judge
-    rated >= 3.5. Needs nothing from the user — the north star itself stays
+    rated at the qualified line. Needs nothing from the user — the north star itself stays
     their own Yes (2026-10-13). Small tables; joined here, not in SQL, so the
     instrument reads the same rows the product writes.
     """
@@ -158,7 +161,7 @@ def _tailored_qualified_applyouts(db: Any, excluded: frozenset[str]) -> tuple[in
         (str(r["user_id"]), str(r["job_id"]))
         for r in (
             db.table("user_job_matches").select("user_id, job_id")
-            .in_("job_id", job_ids).gte("overall_score", QUALIFIED_SCORE).execute().data or []
+            .in_("job_id", job_ids).gte("overall_score", fit_bar.stored(fit_bar.QUALIFIED)).execute().data or []
         )
     }
     hits = [(str(r["user_id"]), str(r["job_id"])) for r in intents]
@@ -168,7 +171,7 @@ def _tailored_qualified_applyouts(db: Any, excluded: frozenset[str]) -> tuple[in
 
 def _qualified_yeses(db: Any, excluded: frozenset[str]) -> tuple[int, int, int]:
     """THE north star: (people, applications) where the person's own Yes is on a
-    job the judge rated >= 3.5 for THEM — plus how many Yeses are not rated yet.
+    job the judge rated at the qualified line for THEM — plus how many Yeses are not rated yet.
     An unrated Yes is not a verdict; the forward pass rates it when they return.
     """
     yeses = {
@@ -193,7 +196,7 @@ def _qualified_yeses(db: Any, excluded: frozenset[str]) -> tuple[int, int, int]:
     }
     qualified = [
         pair for pair in yeses
-        if scores.get(pair) is not None and float(scores[pair]) >= QUALIFIED_SCORE
+        if fit_bar.qualified(scores.get(pair))
     ]
     unrated = sum(1 for pair in yeses if scores.get(pair) is None)
     return len({user for user, _ in qualified}), len(qualified), unrated
@@ -238,12 +241,12 @@ def main() -> int:
 
     people, sent, unrated = _qualified_yeses(db, excluded)
     print(
-        f"\nNORTH STAR — qualified applications sent (their Yes, on a job rated >= {QUALIFIED_SCORE}):"
+        f"\nNORTH STAR — qualified applications sent (their Yes, on a job rated >= {QUALIFIED_SHOWN}):"
         f"\n  {people} people, {sent} applications ({unrated} Yeses not rated yet)"
     )
     people, clicks = _tailored_qualified_applyouts(db, excluded)
     print(
-        f"\nLEADING NUMBER — Apply clicks with a tailored CV on a job rated >= {QUALIFIED_SCORE}:"
+        f"\nLEADING NUMBER — Apply clicks with a tailored CV on a job rated >= {QUALIFIED_SHOWN}:"
         f"\n  {people} people, {clicks} clicks"
     )
 

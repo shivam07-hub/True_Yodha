@@ -4,8 +4,8 @@ A filing Yes is not an application. `applied` stays the person's confirmed
 submission, and a later worker may write it only after the company page
 returns a receipt. This module decides the Yes. It does no I/O.
 
-The judge score is `user_job_matches.overall_score`, 0–5. 3.5 is the
-qualified-application floor (APPLY1), not the 4.0 Agent Picks bar.
+The judge's score is read through `fit_bar`: the qualified-application line
+(APPLY1, `fit_bar.QUALIFIED`), not the Agent Picks lead line.
 
 The listing clock is `listing_time.verdict`. A crawler sighting is not a
 check, so it cannot clear the gate.
@@ -20,8 +20,8 @@ from urllib.parse import urlparse
 
 from app.services.cv_seat_exclusivity import overlapping_seats
 from app.services.listing_time import verdict
+from app.services.matching import fit_bar
 
-QUALIFIED_SCORE = 3.5
 MIN_RECEIPT_CHARS = 12
 
 LISTING_CLOSED = "listing_closed"
@@ -79,7 +79,7 @@ def decide(
         blocks.append(LISTING_UNCONFIRMED)
 
     score = _score(facts.judge_score)
-    if score is None or score < QUALIFIED_SCORE:
+    if not fit_bar.qualified(score):
         blocks.append(BELOW_JUDGE)
 
     cv_id = _cv_id(facts.tailored_cv_id)

@@ -15,7 +15,6 @@ from app.services.apply_filing import (
     LISTING_UNCONFIRMED,
     NO_TAILORED_CV,
     NO_YES,
-    QUALIFIED_SCORE,
     RECEIPT_HOST,
     RECEIPT_TEXT,
     SIDE_ROLE_OVERLAP,
@@ -26,6 +25,7 @@ from app.services.apply_filing import (
     with_stored_cv,
 )
 from app.services.listing_time import CONFIRM_WITHIN
+from app.services.matching import fit_bar
 
 NOW = datetime(2026, 10, 15, 12, 0, tzinfo=timezone.utc)
 ROOT = Path(__file__).resolve().parents[2]
@@ -49,7 +49,7 @@ def _live(**overrides: object) -> dict:
 def _facts(**overrides: object) -> FilingFacts:
     base = {
         "listing": _live(),
-        "judge_score": QUALIFIED_SCORE,
+        "judge_score": fit_bar.stored(fit_bar.QUALIFIED),
         "tailored_cv_id": 12,
         "cv_experience": (),
     }
@@ -67,7 +67,7 @@ def test_a_confirmed_open_judged_tailored_role_can_be_approved() -> None:
     assert decision.ready is True
     assert decision.blocks == ()
     assert decision.cv_version_id == 12
-    assert decision.judge_score == QUALIFIED_SCORE
+    assert decision.judge_score == fit_bar.stored(fit_bar.QUALIFIED)
 
 
 def test_a_read_does_not_demand_the_yes() -> None:

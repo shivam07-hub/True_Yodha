@@ -477,14 +477,16 @@ def test_the_endpoint_takes_no_filters() -> None:
 
 
 def test_an_unscored_job_is_not_on_the_market_list() -> None:
-    """The list is the judge's keep. A skip, and a job with no score, stay off it."""
+    """The list is the judge's keep. A skip, a job with no score, and a posting the
+    judge found suspicious (JD7, 2026-12-18: hidden whatever its score) stay off it."""
     repo = _ListRepo([
         _judged(
             "j1", "DE", "Acme",
-            grade="A", legitimacy_tier="suspicious",
-            legitimacy_reason="no scope", archetype="Data Engineer",
+            grade="A", legitimacy_tier="caution",
+            legitimacy_reason="thin scope", archetype="Data Engineer",
         ),
         _judged("j2", "SRE", "Beta", overall_score=2.1, recommendation="Skip"),
+        _judged("j4", "PM", "Delta", legitimacy_tier="suspicious", legitimacy_reason="upfront fee"),
         {
             "job_id": "j3",
             "overall_score": None,
@@ -498,7 +500,7 @@ def test_an_unscored_job_is_not_on_the_market_list() -> None:
     j1 = body["jobs"][0]
     assert j1["grade"] == "A"
     assert j1["recommendation"] == "Apply"
-    assert j1["legitimacy_tier"] == "suspicious"
+    assert j1["legitimacy_tier"] == "caution"
     assert j1["archetype"] == "Data Engineer"
     assert body["ranked_count"] == 1
     assert "checking" not in {job.get("verdict") for job in body["jobs"]}

@@ -7,6 +7,7 @@ from typing import Any
 from app.schemas.jobs import SeniorityCompat
 from app.services.job_eligibility import seniority_fit, seniority_for_job
 from app.services.location_vocab import is_country, is_state, metro_cities, state_of
+from app.services.matching import fit_bar
 from app.services.onboarding_service import context_key
 from app.services import direction
 
@@ -139,7 +140,7 @@ def evaluate_credibility(
     overall_score: float | None,
     recommendation: str | None,
 ) -> Credibility:
-    if overall_score is not None and overall_score < 3.5:
+    if overall_score is not None and not fit_bar.qualified(overall_score):
         recommendation = "Skip"
     seniority = str(profile.get("target_seniority") or "any").strip().lower()
     # F5: the hash is a SCOPING key — "which direction was this verdict computed
@@ -154,13 +155,12 @@ def evaluate_credibility(
     seniority_fit = seniority_compatibility(seniority, job)
     if seniority_fit == "unknown":
         # F3: the source seniority field is missing. Defer to the brain — a strong
-        # Apply/Negotiate at >=3.5 already encodes an at-level judgment, so a blank
+        # Apply/Negotiate at the qualified line already encodes an at-level judgment, so a blank
         # Firecrawl field must not structurally bar a genuinely strong match. A
         # weak/absent verdict leaves it "unknown" (honest — no forced compatibility).
         if (
             recommendation in {"Apply", "Negotiate"}
-            and overall_score is not None
-            and overall_score >= 3.5
+            and fit_bar.qualified(overall_score)
         ):
             seniority_fit = "compatible"
     # Every gate here answers "is this a good, safe recommendation". The scoping
@@ -173,8 +173,7 @@ def evaluate_credibility(
     # offered "Review score gaps" instead of "Tailor for {role} at {company}" —
     # the 10-minute-CV core loop, withheld from 152 of 153 users by a null column.
     credible = bool(
-        overall_score is not None
-        and overall_score >= 3.5
+        fit_bar.qualified(overall_score)
         and recommendation in {"Apply", "Negotiate"}
         and seniority_fit == "compatible"
         and location_compatible(profile, job)

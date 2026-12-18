@@ -3548,7 +3548,7 @@ class JobsRepository:
             self._db,
             table="user_job_matches",
             columns=(
-                "job_id, overall_score, recommendation, baseline_version_id, "
+                "job_id, overall_score, recommendation, legitimacy_tier, baseline_version_id, "
                 "eval_context_hash, target_context_hash, jobs(is_active, listing_confidence)"
             ),
             query_builder=lambda q: q.eq("user_id", user_id).gte("overall_score", floor),
@@ -3603,7 +3603,7 @@ class JobsRepository:
             self._db,
             table="user_job_matches",
             columns=(
-                "job_id, overall_score, recommendation, baseline_version_id, "
+                "job_id, overall_score, recommendation, legitimacy_tier, baseline_version_id, "
                 "eval_context_hash, target_context_hash, jobs(is_active, listing_confidence)"
             ),
             query_builder=lambda q: q.eq("user_id", user_id).like(

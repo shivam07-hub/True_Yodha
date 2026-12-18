@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.services.matching import fit_bar
+
 # Single source of type truth for the matcher's seniority verdict. Declared once
 # here and reused by the matcher's Credibility output, the MatchEval read model,
 # and JobMatchResponse — so the write side and read side can never disagree about
@@ -24,12 +26,11 @@ MatchVerdict = Literal["strong", "worth_it", "stretch", "checking"]
 #: from company and competitor bands (`deal_breakers`, prompt v4).
 CtcBasis = Literal["stated", "estimated"]
 
-# Thresholds on the brain's 0–5 overall_score (see MatchEval.match_score/verdict).
-# The overlap floor is the hard guarantee behind "cannot read strong with 2/8
-# skills even if the brain is generous" — the number is the brain's holistic view,
-# the verdict word is gated by real skill coverage.
-_VERDICT_STRONG_MIN = 3.5
-_VERDICT_WORTH_MIN = 3.0
+# The verdict words read the judge's lines from `fit_bar` (Strong from the
+# qualified line, Worth it from WORTH_IT). The overlap floor is the hard
+# guarantee behind "cannot read strong with 2/8 skills even if the brain is
+# generous" — the number is the brain's holistic view, the verdict word is gated
+# by real skill coverage.
 _VERDICT_STRONG_OVERLAP_FLOOR = 40.0
 _STRONG_RECOMMENDATIONS = frozenset({"apply", "negotiate"})
 
@@ -135,9 +136,10 @@ class MatchEval(BaseModel):
         reads *low*, fixing the old '82% shouts but it's a bad match'. Before the
         brain runs (overall_score is None) the number is overlap-only, provisional
         (verdict == 'checking'), and upgrades in place when the brain lands."""
-        if self.overall_score is None:
+        judged = fit_bar.fit(self.overall_score)
+        if judged is None:
             return round(max(0.0, min(100.0, self.overlap_score)))
-        return round(max(0.0, min(100.0, self.overall_score / 5.0 * 100.0)))
+        return judged
 
     @property
     def verdict(self) -> MatchVerdict:
@@ -154,14 +156,14 @@ class MatchEval(BaseModel):
             return "checking"
         rec = (self.recommendation or "").strip().lower()
         if (
-            self.overall_score >= _VERDICT_STRONG_MIN
+            fit_bar.qualified(self.overall_score)
             and rec in _STRONG_RECOMMENDATIONS
             and self.seniority_compatibility == "compatible"
             and self.overlap_score >= _VERDICT_STRONG_OVERLAP_FLOOR
         ):
             return "strong"
         if (
-            self.overall_score >= _VERDICT_WORTH_MIN
+            fit_bar.at_least(self.overall_score, fit_bar.WORTH_IT)
             and self.seniority_compatibility != "incompatible"
         ):
             return "worth_it"
