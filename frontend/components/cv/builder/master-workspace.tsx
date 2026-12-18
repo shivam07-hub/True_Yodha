@@ -39,6 +39,7 @@ import { usePlaygroundModel } from "./use-playground-model"
 import { useDismissedFixes } from "./use-dismissed-fixes"
 import { useMeasuredPageFill } from "@/lib/cv/use-measured-page-fill"
 import { careerSkillPath, certificateCvLine } from "@/lib/career-skill-path"
+import { previousVersionTextFor } from "@/lib/cv/screens"
 
 // Master CV has no per-job projection — every line renders.
 const NO_HIDDEN: Set<string> = new Set()
@@ -46,13 +47,14 @@ const NO_HIDDEN: Set<string> = new Set()
 interface MasterWorkspaceProps {
   token: string
   baseline: CVVersion | null
+  allVersions?: readonly CVVersion[]
   /** Saved master, shown until the autosave draft hydrates. */
   cv: CVStructured
   profile: UserProfile | null
   onDone: () => void
 }
 
-export function MasterWorkspace({ token, baseline, cv, profile, onDone }: MasterWorkspaceProps) {
+export function MasterWorkspace({ token, baseline, allVersions, cv, profile, onDone }: MasterWorkspaceProps) {
   const userKey = profile?.ninja_name?.trim() || profile?.email?.trim() || "anon"
   const autosave = useMasterAutosave({ token, enabled: true, userKey, seed: cv })
   const searchParams = useSearchParams()
@@ -101,9 +103,19 @@ export function MasterWorkspace({ token, baseline, cv, profile, onDone }: Master
     () => runAtsChecks(draft, profile, filename),
     [draft, profile, filename],
   )
+  const previousVersionText = useMemo(
+    () => previousVersionTextFor(allVersions, baseline?.id, null),
+    [allVersions, baseline?.id],
+  )
   // ONE scan per change — and this surface autosaves on every keystroke, so it
   // is the one that most needs there to be exactly one.
-  const diagnosis = useCvDiagnosis({ cv: draft, hidden: NO_HIDDEN, atsChecks, dismissed })
+  const diagnosis = useCvDiagnosis({
+    cv: draft,
+    hidden: NO_HIDDEN,
+    atsChecks,
+    dismissed,
+    previousVersionText,
+  })
   const m = usePlaygroundModel(token, "", draft, profile, NO_HIDDEN, {
     mode: "master",
     masterScore: myroScore,

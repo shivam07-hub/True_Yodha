@@ -2,7 +2,17 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
-import type { CVStructured, UserProfile } from "@/lib/api"
+import { useQuery } from "@tanstack/react-query"
+import {
+  cv as cvApi,
+  jobs as jobsApi,
+  type CVStructured,
+  type CVVersion,
+  type JDCoverageResponse,
+  type UserProfile,
+} from "@/lib/api"
+import { dataKeys } from "@/lib/domain-data"
+import { previousVersionTextFor, type CvScreensJobContext } from "@/lib/cv/screens"
 import { runAtsChecks } from "@/components/cv/builder/ats-checks"
 import { CvFixBrief } from "@/components/cv/builder/cv-fix-brief"
 import type { Issue } from "@/components/cv/builder/issue-model"
@@ -57,8 +67,17 @@ interface MobileMainEditorProps {
   onClose: () => void
   initialSection?: MobileCVSection | null
   cv: CVStructured
+  allVersions?: readonly CVVersion[]
+  baselineId?: number | null
   /** Set when the open CV is a job document. Edits then save there, not on the Main CV. */
-  job?: { jobId: string; hidden?: string[]; save: (cv: CVStructured) => Promise<void> }
+  job?: {
+    jobId: string
+    versionId?: number | null
+    locationCity?: string | null
+    locationMode?: string | null
+    hidden?: string[]
+    save: (cv: CVStructured) => Promise<void>
+  }
 }
 
 export function MobileMainEditor(props: MobileMainEditorProps) {
@@ -70,7 +89,7 @@ function userKeyOf(profile: UserProfile | null): string {
   return profile?.ninja_name?.trim() || profile?.email?.trim() || "anon"
 }
 
-function MobileJobEditor({ token, profile, onClose, initialSection = null, cv: seed, job }: MobileMainEditorProps & { job: NonNullable<MobileMainEditorProps["job"]> }) {
+function MobileJobEditor({ token, profile, onClose, initialSection = null, cv: seed, allVersions, job }: MobileMainEditorProps & { job: NonNullable<MobileMainEditorProps["job"]> }) {
   const autosave = useJobDraftAutosave({
     enabled: true,
     seed,
@@ -78,6 +97,40 @@ function MobileJobEditor({ token, profile, onClose, initialSection = null, cv: s
     save: job.save,
   })
   const hidden = useMemo(() => new Set(job.hidden ?? []), [job.hidden])
+  const jobPathQuery = useQuery({
+    queryKey: dataKeys.jobPath(job.jobId),
+    queryFn: () => jobsApi.path(token, job.jobId),
+    staleTime: 5 * 60 * 1000,
+  })
+  const coverageQuery = useQuery<JDCoverageResponse>({
+    queryKey: ["jd-coverage", job.jobId],
+    queryFn: () => cvApi.career.jdCoverage(token, job.jobId),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  })
+  const previousVersionText = useMemo(
+    () => previousVersionTextFor(allVersions, job.versionId, job.jobId),
+    [allVersions, job.versionId, job.jobId],
+  )
+  const jobContext = useMemo<CvScreensJobContext>(
+    () => ({
+      jobCity:
+        job.locationCity ??
+        jobPathQuery.data?.location_city ??
+        jobPathQuery.data?.location ??
+        null,
+      locationMode: job.locationMode ?? jobPathQuery.data?.location_mode ?? null,
+      coverageRows: coverageQuery.data?.requirements,
+    }),
+    [
+      job.locationCity,
+      job.locationMode,
+      jobPathQuery.data?.location_city,
+      jobPathQuery.data?.location,
+      jobPathQuery.data?.location_mode,
+      coverageQuery.data?.requirements,
+    ],
+  )
   return (
     <MobileEditorFrame
       token={token}
@@ -90,6 +143,8 @@ function MobileJobEditor({ token, profile, onClose, initialSection = null, cv: s
       dismissScope={`job:${job.jobId}`}
       hidden={hidden}
       sectionInvites={false}
+      previousVersionText={previousVersionText}
+      jobContext={jobContext}
       draft={autosave.draft}
       status={autosave.status}
       recomputePending={false}
@@ -99,13 +154,17 @@ function MobileJobEditor({ token, profile, onClose, initialSection = null, cv: s
   )
 }
 
-function MobileMasterEditor({ token, profile, onClose, initialSection = null, cv: seed }: MobileMainEditorProps) {
+function MobileMasterEditor({ token, profile, onClose, initialSection = null, cv: seed, allVersions, baselineId }: MobileMainEditorProps) {
   const autosave = useMasterAutosave({
     token,
     enabled: true,
     userKey: userKeyOf(profile),
     seed,
   })
+  const previousVersionText = useMemo(
+    () => previousVersionTextFor(allVersions, baselineId, null),
+    [allVersions, baselineId],
+  )
   return (
     <MobileEditorFrame
       token={token}
@@ -117,6 +176,7 @@ function MobileMasterEditor({ token, profile, onClose, initialSection = null, cv
       dismissScope="master"
       hidden={NO_HIDDEN}
       sectionInvites
+      previousVersionText={previousVersionText}
       draft={autosave.draft}
       status={autosave.status}
       recomputePending={autosave.recomputePending}
@@ -128,7 +188,7 @@ function MobileMasterEditor({ token, profile, onClose, initialSection = null, cv
 
 function MobileEditorFrame({
   token, profile, onClose, initialSection = null, seed, heading, sectionStorageKey = SESSION_SECTION_KEY,
-  dismissScope, hidden, sectionInvites, draft, status, recomputePending, update, saveNow,
+  dismissScope, hidden, sectionInvites, previousVersionText, jobContext, draft, status, recomputePending, update, saveNow,
 }: {
   token: string
   profile: UserProfile | null
@@ -143,6 +203,8 @@ function MobileEditorFrame({
   hidden: Set<string>
   /** Empty sections only invite where this editor can fill them (the Main CV). */
   sectionInvites: boolean
+  previousVersionText?: string | null
+  jobContext?: CvScreensJobContext | null
   draft: CVStructured | null
   status: SaveStatus
   recomputePending: boolean
@@ -155,7 +217,15 @@ function MobileEditorFrame({
   const cv = useMemo(() => withContact(draft ?? seed), [draft, seed])
   const atsChecks = useMemo(() => runAtsChecks(cv, profile, "cv.pdf"), [cv, profile])
   const { dismissed, dismiss } = useDismissedFixes(dismissScope)
-  const diagnosis = useCvDiagnosis({ cv, hidden, atsChecks, dismissed, sectionInvites })
+  const diagnosis = useCvDiagnosis({
+    cv,
+    hidden,
+    atsChecks,
+    dismissed,
+    sectionInvites,
+    previousVersionText,
+    job: jobContext,
+  })
 
   useEffect(() => {
     try {
@@ -228,6 +298,7 @@ function MobileEditorFrame({
           <nav className="tm-mcv-section-list" aria-label="CV sections">
             <MobileFixQueue
               issues={diagnosis.issues}
+              skippedNotes={diagnosis.skippedScreens.map(s => s.reason)}
               onApply={issue => issue.apply && update(issue.apply(cv))}
               onOpenSection={openSection}
               onDismiss={issue => issue.fix && dismiss(issue.fix.id, new Set(diagnosis.fixes.map(f => f.id)))}
@@ -266,13 +337,14 @@ function MobileEditorFrame({
 
 /** The CV section an issue is about, so "Fix this line" lands where the line lives. */
 export function sectionOf(issue: Issue): MobileCVSection | null {
+  if (issue.target === "certs") return "certifications"
+  if (issue.target === "achievements") return "achievements"
+  if (issue.target) return issue.target
   if (issue.fix) {
     const kind = issue.fix.iid.split(":")[0]
     return kind === "summary" ? "summary" : kind === "proj_bullet" ? "projects" : "experience"
   }
-  if (issue.target === "certs") return "certifications"
-  if (issue.target === "achievements") return "achievements"
-  return issue.target
+  return null
 }
 
 /**
@@ -280,8 +352,9 @@ export function sectionOf(issue: Issue): MobileCVSection | null {
  * rail (one scan, `useCvDiagnosis`), laid out as full-width rows. A row opens the
  * free brief; its button either applies the one-tap fix or opens the section.
  */
-export function MobileFixQueue({ issues, onApply, onOpenSection, onDismiss }: {
+export function MobileFixQueue({ issues, skippedNotes, onApply, onOpenSection, onDismiss }: {
   issues: Issue[]
+  skippedNotes?: readonly string[]
   onApply: (issue: Issue) => void
   onOpenSection: (section: MobileCVSection) => void
   onDismiss: (issue: Issue) => void
@@ -296,6 +369,14 @@ export function MobileFixQueue({ issues, onApply, onOpenSection, onDismiss }: {
       {shown.map(issue => {
         const open = issue.id === openId
         const target = sectionOf(issue)
+        const jumpLabel = issue.applyLabel
+          ?? (issue.apply
+            ? "Fix all"
+            : issue.target
+              ? (issue.action === "Add" ? "Add it" : "Open it")
+              : issue.fix
+                ? "Fix this line"
+                : "Open it")
         return (
           <div key={issue.id} className="tm-mcv-queue-item" data-sev={issue.severity}>
             <button
@@ -315,7 +396,7 @@ export function MobileFixQueue({ issues, onApply, onOpenSection, onDismiss }: {
               <CvFixBrief
                 brief={issue.brief}
                 severity={issue.severity}
-                jumpLabel={issue.applyLabel ?? (issue.apply ? "Fix all" : issue.fix ? "Fix this line" : issue.action === "Add" ? "Add it" : "Open it")}
+                jumpLabel={jumpLabel}
                 onJump={issue.apply || target ? () => (issue.apply ? onApply(issue) : target && onOpenSection(target)) : undefined}
                 onDismiss={issue.fix ? () => onDismiss(issue) : undefined}
               />
@@ -328,6 +409,9 @@ export function MobileFixQueue({ issues, onApply, onOpenSection, onDismiss }: {
           {showAll ? "Show fewer" : `Show all ${issues.length}`}
         </Button>
       ) : null}
+      {skippedNotes?.map(note => (
+        <p key={note} className="cvw-issue-prov">{note}</p>
+      ))}
     </section>
   )
 }

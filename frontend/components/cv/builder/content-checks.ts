@@ -28,11 +28,21 @@ export type ContentCategory =
   | "repetition"
   | "weak-verb"
   | "misplaced-section"
+  | "location-mismatch"
+  | "unsupported-title"
+  | "role-overlap"
+  | "restated-figure"
+  | "contradicted-figure"
+  | "duplicate-win"
+  | "course-as-cert"
+  | "stale-period"
+  | "unanswered-ask"
+  | "years-claimed"
 
 /** Where a finding lives in the CV. `itemIndex`/`bulletIndex` are -1 for the
  *  single summary / skills blocks (no per-bullet grain). */
 export interface ContentBulletRef {
-  section: "summary" | "experience" | "projects" | "skills"
+  section: "contact" | "summary" | "experience" | "projects" | "skills" | "certs"
   itemIndex: number
   bulletIndex: number
 }
@@ -66,6 +76,16 @@ const CATEGORY_META: Record<ContentCategory, { kind: ContentCheckKind; label: st
   "scope-only": { kind: "Fix", label: "Size without outcome" },
   repetition: { kind: "Fix", label: "Repeated phrases" },
   "misplaced-section": { kind: "Fix", label: "Misplaced achievements" },
+  "location-mismatch": { kind: "Fix", label: "City mismatch" },
+  "unsupported-title": { kind: "Fix", label: "Unsupported title" },
+  "role-overlap": { kind: "Fix", label: "Overlapping dates" },
+  "restated-figure": { kind: "Fix", label: "Restated figure" },
+  "contradicted-figure": { kind: "Fix", label: "Changed figure" },
+  "duplicate-win": { kind: "Fix", label: "Duplicate win" },
+  "course-as-cert": { kind: "Fix", label: "Course in certifications" },
+  "stale-period": { kind: "Fix", label: "Stale timeframe" },
+  "unanswered-ask": { kind: "Fix", label: "Missing JD ask" },
+  "years-claimed": { kind: "Fix", label: "Years mismatch" },
 }
 
 /**
@@ -83,6 +103,16 @@ const CATEGORY_PENALTY: Record<ContentCategory, number> = {
   "weak-verb": 2,
   repetition: 2,
   "misplaced-section": 2,
+  "location-mismatch": 3,
+  "unsupported-title": 2,
+  "role-overlap": 2,
+  "restated-figure": 2,
+  "contradicted-figure": 3,
+  "duplicate-win": 2,
+  "course-as-cert": 2,
+  "stale-period": 2,
+  "unanswered-ask": 3,
+  "years-claimed": 3,
 }
 
 /** A finding's category weight: what it costs a recruiter's read. Orders the fix

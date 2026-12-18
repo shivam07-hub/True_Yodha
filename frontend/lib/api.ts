@@ -3609,6 +3609,9 @@ export interface JobPathResponse {
   listing_venue?: "career_page" | "myro" | string | null
   listing_confidence?: "active" | "uncertain" | "likely_closed" | "closed" | null
   job_description?: string | null
+  location?: string | null
+  location_city?: string | null
+  location_mode?: string | null
   readiness_pct: number
   readiness_tier: Record<string, unknown>
   target_skills: JobPathTarget[]

@@ -54,16 +54,33 @@ export interface V2Fix {
 }
 
 function findingBulletText(cv: CVStructured, f: ContentFinding): string | null {
+  if (f.section === "contact") {
+    return f.bulletIndex === 1 ? (cv.contact?.location ?? "") : (cv.contact?.title ?? "")
+  }
   if (f.section === "summary") return cv.summary
-  if (f.section === "experience") return cv.experience[f.itemIndex]?.bullets[f.bulletIndex] ?? null
-  if (f.section === "projects") return cv.projects[f.itemIndex]?.bullets[f.bulletIndex] ?? null
+  if (f.section === "experience") {
+    const e = cv.experience[f.itemIndex]
+    if (!e) return null
+    if (f.bulletIndex < 0) return [e.role, e.company, e.dates].filter(Boolean).join(" · ")
+    return e.bullets[f.bulletIndex] ?? null
+  }
+  if (f.section === "projects") {
+    if (f.bulletIndex < 0) return null
+    return cv.projects[f.itemIndex]?.bullets[f.bulletIndex] ?? null
+  }
+  if (f.section === "certs") return cv.certs[f.itemIndex] ?? null
+  if (f.section === "skills") return cv.skills_line ?? ""
   return null
 }
 
 function findingIid(cv: CVStructured, f: ContentFinding): string | null {
   const text = findingBulletText(cv, f)
   if (text == null) return null
+  if (f.section === "contact") return f.bulletIndex === 1 ? "sec:contact:location" : "sec:contact:title"
   if (f.section === "summary") return itemId("summary", 0, text)
+  if (f.section === "experience" && f.bulletIndex < 0) return `sec:experience:${f.itemIndex}`
+  if (f.section === "certs") return `sec:certs:${f.itemIndex}`
+  if (f.section === "skills") return "sec:skills"
   const kind = f.section === "projects" ? "proj_bullet" : "exp_bullet"
   return itemId(kind, f.itemIndex * 100 + f.bulletIndex, text)
 }
@@ -77,13 +94,17 @@ function findingIid(cv: CVStructured, f: ContentFinding): string | null {
  *  cannot tell which line each one opens. The title already carries the scope
  *  ("repeats in 3 lines"); provenance is the only thing left to say WHICH. */
 function findingProvenance(cv: CVStructured, f: ContentFinding): string {
+  if (f.section === "contact") return f.bulletIndex === 1 ? "header · location" : "header · title"
   if (f.section === "summary") return "summary"
+  if (f.section === "certs") return `certifications · line ${f.itemIndex + 1}`
+  if (f.section === "skills") return f.category === "unanswered-ask" ? "jd · must-have" : "skills"
   if (f.section === "projects") {
     const p = cv.projects[f.itemIndex]
     return [p?.name, `line ${f.bulletIndex + 1}`].filter(Boolean).join(" · ")
   }
   const e = cv.experience[f.itemIndex]
   const where = e?.company?.trim() || e?.role?.trim() || "experience"
+  if (f.bulletIndex < 0) return `${where} · dates`
   return `${where} · line ${f.bulletIndex + 1}`
 }
 
@@ -118,6 +139,46 @@ function contentCard(f: ContentFinding): { kind: V2FixKind; title: string } {
     "misplaced-section": {
       kind: "Fix",
       title: "Leadership and awards in Summary",
+    },
+    "location-mismatch": {
+      kind: "Fix",
+      title: f.detail,
+    },
+    "unsupported-title": {
+      kind: "Fix",
+      title: f.detail,
+    },
+    "role-overlap": {
+      kind: "Fix",
+      title: f.detail,
+    },
+    "restated-figure": {
+      kind: "Fix",
+      title: f.detail,
+    },
+    "contradicted-figure": {
+      kind: "Fix",
+      title: f.detail,
+    },
+    "duplicate-win": {
+      kind: "Fix",
+      title: f.detail,
+    },
+    "course-as-cert": {
+      kind: "Fix",
+      title: f.detail,
+    },
+    "stale-period": {
+      kind: "Fix",
+      title: f.detail,
+    },
+    "unanswered-ask": {
+      kind: "Fix",
+      title: f.detail,
+    },
+    "years-claimed": {
+      kind: "Fix",
+      title: f.detail,
     },
   }
   return map[f.category]

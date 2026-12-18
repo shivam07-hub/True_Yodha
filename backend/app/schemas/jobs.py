@@ -542,6 +542,9 @@ class JobPathResponse(BaseModel):
     listing_venue: str | None = None
     listing_confidence: str | None = None
     job_description: str | None = None
+    location: str | None = None
+    location_city: str | None = None
+    location_mode: str | None = None
     readiness_pct: int
     readiness_tier: dict
     target_skills: list[JobPathSkillTarget]

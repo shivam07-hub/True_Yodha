@@ -178,16 +178,19 @@ export function WorkstationShell(props: WorkstationShellProps) {
     // puts the same three reasons and the same example on screen twice.
     setOpenIssueId(null)
     setMode("edit")
+    if (issue.target) {
+      setOpenFixId(null)
+      const domId = issue.target === "skills" ? "skills_line" : issue.target
+      document.getElementById(`cvw-sec-${domId}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" })
+      return
+    }
     if (issue.fix) {
       setOpenFixId(issue.fix.id)
       jump(issue.fix.iid)
       return
     }
     setOpenFixId(null)
-    if (issue.target) {
-      document.getElementById(`cvw-sec-${issue.target}`)
-        ?.scrollIntoView({ behavior: "smooth", block: "start" })
-    }
   }
   /** The line's own verdict button. No fix was named, so open the worst one on
    *  that line — buildFixes is already severity-ordered. */
@@ -266,9 +269,11 @@ export function WorkstationShell(props: WorkstationShellProps) {
 
   const next = issues[0]
   const nextLabel = next?.applyLabel
-    ?? (next?.fix
-      ? "Fix this line"
-      : next?.action === "Add" ? "Add it" : next?.action === "Fix all" ? "Fix all" : "Open it")
+    ?? (next?.target
+      ? (next.action === "Add" ? "Add it" : next.action === "Fix all" ? "Fix all" : "Open it")
+      : next?.fix
+        ? "Fix this line"
+        : "Open it")
 
   return (
     <div className={`cvb-v2${className ? ` ${className}` : ""}`} data-tab={mode}>
@@ -386,6 +391,7 @@ export function WorkstationShell(props: WorkstationShellProps) {
           atsChecks={atsChecks}
           atsPassed={atsPassed}
           fixedCount={fixedCount}
+          skippedNotes={diagnosis.skippedScreens.map(s => s.reason)}
           terminal={terminal}
           footer={railFooter}
         />

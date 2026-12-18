@@ -88,7 +88,7 @@ tailored versions then dropped it.
      "Signed $2M+ in multi-year contracts." · "Cut bounce rate 15% in two weeks."
    - none: "Presented the roadmap to the CEO."
 
-## S3 · #54 — the nine screens, plus one
+## S3 · #54 — the nine screens, plus one (Built 2026-12-18)
 
 Pure functions in `frontend/lib/cv/screens.ts` returning findings in the same
 shape as `runContentChecks`, so the rail renders them with no second path. JD

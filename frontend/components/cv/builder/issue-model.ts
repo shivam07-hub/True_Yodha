@@ -106,12 +106,21 @@ function cvLines(cv: CVStructured): Set<string> {
 const KIND_ORDER: Record<IssueKind, number> = { line: 0, ats: 1, section: 2 }
 const SEVERITY_RANK: Record<Severity, number> = { blocking: 0, weak: 1, optional: 2 }
 
+function sectionTargetForFix(f: V2Fix): IssueTarget | null {
+  if (f.iid.startsWith("sec:contact")) return "contact"
+  if (f.iid.startsWith("sec:experience")) return "experience"
+  if (f.iid.startsWith("sec:certs")) return "certs"
+  if (f.iid.startsWith("sec:skills")) return "skills"
+  return null
+}
+
 export function buildIssues({
   cv, fixes, atsChecks, sectionInvites = true,
 }: BuildIssuesInput): Issue[] {
   const own = cvLines(cv)
   const issues: Issue[] = fixes.map(f => {
     const isMisplaced = f.category === "misplaced-section"
+    const sectionTarget = sectionTargetForFix(f)
     return {
       id: f.id,
       kind: "line" as const,
@@ -119,8 +128,8 @@ export function buildIssues({
       title: f.title,
       provenance: f.provenance,
       fix: f,
-      target: null,
-      action: isMisplaced ? "Move" : null,
+      target: sectionTarget,
+      action: isMisplaced ? "Move" : sectionTarget ? "Fix" : null,
       applyLabel: isMisplaced ? "Move to Achievements" : undefined,
       apply: isMisplaced ? moveMisplacedSummaryAchievements : undefined,
       brief: {

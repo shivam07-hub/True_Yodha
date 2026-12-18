@@ -50,6 +50,8 @@ export interface WorkstationRailProps {
   onFilter: (severity: Severity | null) => void
   /** Fixes closed this session — the clear strip's receipt. */
   fixedCount: number
+  /** Screens skipped for missing context (e.g. no earlier CV version loaded). */
+  skippedNotes?: readonly string[]
   /** Rendered in place of the queue when everything is clear and there is no
    *  Skills lane to hand the rail to. */
   terminal?: ReactNode
@@ -60,7 +62,7 @@ export function WorkstationRail({
   ariaLabel, tab, onTab, skillsLabel, skillsPane, issues, counts,
   activeIssueId, openIssueId, onToggleIssue, onGoIssue, onDismissIssue,
   atsChecks, atsPassed, filter, onFilter,
-  fixedCount, terminal, footer,
+  fixedCount, skippedNotes, terminal, footer,
 }: WorkstationRailProps) {
   const [reviewing, setReviewing] = useState(false)
   const clear = issues.length === 0
@@ -97,6 +99,9 @@ export function WorkstationRail({
         {clear ? (
           <>
             {reviewing && <CvAtsStrip checks={atsChecks} passed={atsPassed} />}
+            {skippedNotes?.map(note => (
+              <p key={note} className="cvw-issue-prov px-3 py-1.5">{note}</p>
+            ))}
             {skillsPane ?? terminal}
           </>
         ) : tab === "skills" && skillsPane ? (
@@ -114,6 +119,9 @@ export function WorkstationRail({
               emptyNote={filter ? `Nothing ${filter} left — clear the filter to see the rest.` : undefined}
             />
             <CvAtsStrip checks={atsChecks} passed={atsPassed} />
+            {skippedNotes?.map(note => (
+              <p key={note} className="cvw-issue-prov px-3 py-1.5">{note}</p>
+            ))}
           </>
         )}
       </div>

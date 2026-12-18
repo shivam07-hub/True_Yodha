@@ -33,6 +33,7 @@ interface LibraryViewProps {
   token: string
   cv: CVStructured | null
   currentBaseline: CVVersion | null
+  allVersions?: readonly CVVersion[]
   applications: ApplicationResponse[]
   profile: UserProfile | null
   onOpenJob: (jobId: string) => void
@@ -44,7 +45,7 @@ interface LibraryViewProps {
 }
 
 export function LibraryView({
-  token, cv, currentBaseline, applications, profile, onOpenJob, onReplaceCV, onEditMaster,
+  token, cv, currentBaseline, allVersions, applications, profile, onOpenJob, onReplaceCV, onEditMaster,
   openJob = null, onCloseJob,
 }: LibraryViewProps) {
   const searchParams = useSearchParams()
@@ -84,6 +85,7 @@ export function LibraryView({
           token={token}
           cv={cv}
           currentBaseline={currentBaseline}
+          allVersions={allVersions}
           profile={profile}
           onOpenJob={onOpenJob}
           onReplaceCV={onReplaceCV}
@@ -118,6 +120,7 @@ export function LibraryView({
         token={token}
         cv={cv}
         currentBaseline={currentBaseline}
+        allVersions={allVersions}
         profile={profile}
         onOpenJob={onOpenJob}
         onReplaceCV={onReplaceCV}

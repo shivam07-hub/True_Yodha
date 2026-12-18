@@ -28,6 +28,7 @@ interface Props {
   token: string
   cv: CVStructured
   currentBaseline: CVVersion | null
+  allVersions?: readonly CVVersion[]
   profile: UserProfile | null
   onOpenJob: (jobId: string) => void
   onReplaceCV: () => void
@@ -40,6 +41,7 @@ export function MobileCVHub({
   token,
   cv: rawCv,
   currentBaseline,
+  allVersions,
   profile,
   onOpenJob,
   onReplaceCV,
@@ -65,9 +67,18 @@ export function MobileCVHub({
         token={token}
         profile={profile}
         cv={cv}
+        allVersions={allVersions}
+        baselineId={currentBaseline?.id ?? null}
         initialSection={editorSection}
         onClose={() => setMode("hub")}
-        job={openJob ? { jobId: openJob.jobId, hidden: openJob.hiddenItems, save: openJob.save } : undefined}
+        job={openJob ? {
+          jobId: openJob.jobId,
+          versionId: openJob.versionId,
+          locationCity: openJob.locationCity,
+          locationMode: openJob.locationMode,
+          hidden: openJob.hiddenItems,
+          save: openJob.save,
+        } : undefined}
       />
     )
   }

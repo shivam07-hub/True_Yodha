@@ -23,6 +23,11 @@
 
 import { useMemo } from "react"
 import type { CVStructured } from "@/lib/api"
+import {
+  runCvScreensWithMeta,
+  type CvScreensJobContext,
+  type SkippedScreen,
+} from "@/lib/cv/screens"
 import type { AtsCheck } from "./ats-checks"
 import { runContentChecks, type ContentFinding } from "./content-checks"
 import { buildFixes, type V2Fix } from "./fix-model"
@@ -47,6 +52,8 @@ export interface CvDiagnosis {
   counts: TriageCounts
   atsPassed: number
   atsTotal: number
+  /** Screens skipped for missing context (e.g. no earlier CV version loaded). */
+  skippedScreens: readonly SkippedScreen[]
 }
 
 export interface CvDiagnosisInput {
@@ -58,13 +65,18 @@ export interface CvDiagnosisInput {
   dismissed?: Set<string>
   /** Empty sections only invite where this surface can actually fill them. */
   sectionInvites?: boolean
+  /** Earlier CV version text for Screen 5 (contradicted figure). */
+  previousVersionText?: string | null
+  /** Job context for JD-only screens (#1 Location, #9 Unanswered ask). Never set on master. */
+  job?: CvScreensJobContext | null
 }
 
 export function useCvDiagnosis({
-  cv, hidden, atsChecks, dismissed, sectionInvites = true,
+  cv, hidden, atsChecks, dismissed, sectionInvites = true, previousVersionText, job,
 }: CvDiagnosisInput): CvDiagnosis {
   return useMemo(() => {
-    const allFindings = runContentChecks(cv, hidden)
+    const screenRun = runCvScreensWithMeta(cv, { hiddenIids: hidden, previousVersionText, job })
+    const allFindings = [...runContentChecks(cv, hidden), ...screenRun.findings]
     const open = dismissed?.size
       ? allFindings.filter(f => !dismissed.has(f.id))
       : allFindings
@@ -79,6 +91,7 @@ export function useCvDiagnosis({
       counts: triageCounts(issues),
       atsPassed: passed,
       atsTotal: total,
+      skippedScreens: screenRun.skippedScreens,
     }
-  }, [cv, hidden, atsChecks, dismissed, sectionInvites])
+  }, [cv, hidden, atsChecks, dismissed, sectionInvites, previousVersionText, job])
 }

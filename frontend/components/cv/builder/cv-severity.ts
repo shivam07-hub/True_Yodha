@@ -44,6 +44,16 @@ const CATEGORY_SEVERITY: Record<ContentCategory, Severity> = {
   buzzword: "weak",
   repetition: "weak",
   "misplaced-section": "weak",
+  "location-mismatch": "blocking",
+  "unsupported-title": "weak",
+  "role-overlap": "weak",
+  "restated-figure": "weak",
+  "contradicted-figure": "blocking",
+  "duplicate-win": "weak",
+  "course-as-cert": "weak",
+  "stale-period": "weak",
+  "unanswered-ask": "blocking",
+  "years-claimed": "blocking",
 }
 
 export function findingSeverity(f: ContentFinding): Severity {
@@ -147,10 +157,12 @@ function findingIid(cv: CVStructured, f: ContentFinding): string | null {
     return cv.summary ? itemId("summary", 0, cv.summary) : null
   }
   if (f.section === "experience") {
+    if (f.bulletIndex < 0) return null
     const b = cv.experience[f.itemIndex]?.bullets[f.bulletIndex]
     return b == null ? null : itemId("exp_bullet", f.itemIndex * 100 + f.bulletIndex, b)
   }
   if (f.section === "projects") {
+    if (f.bulletIndex < 0) return null
     const b = cv.projects[f.itemIndex]?.bullets[f.bulletIndex]
     return b == null ? null : itemId("proj_bullet", f.itemIndex * 100 + f.bulletIndex, b)
   }

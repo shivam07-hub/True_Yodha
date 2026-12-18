@@ -16,6 +16,8 @@ export interface OpenJobCv {
   title: string
   versionId: number | null
   versionBelongsToJob: boolean
+  locationCity?: string | null
+  locationMode?: string | null
   hiddenItems: string[]
   sectionOrder: string[]
   footerMarkHidden: boolean

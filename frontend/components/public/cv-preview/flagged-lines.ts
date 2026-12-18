@@ -1,11 +1,23 @@
 import type { CVStructured } from "@/lib/api"
 import { runContentChecks, type ContentBulletRef } from "@/components/cv/builder/content-checks"
 
-const SECTION_ORDER: Record<ContentBulletRef["section"], number> = { summary: 0, experience: 1, projects: 2, skills: 3 }
+const SECTION_ORDER: Record<ContentBulletRef["section"], number> = {
+  contact: 0,
+  summary: 1,
+  experience: 2,
+  projects: 3,
+  skills: 4,
+  certs: 5,
+}
 
 function lineText(cv: CVStructured, ref: ContentBulletRef): string {
+  if (ref.section === "contact") {
+    return ref.bulletIndex === 1 ? (cv.contact?.location ?? "") : (cv.contact?.title ?? "")
+  }
   if (ref.section === "summary") return cv.summary ?? ""
   if (ref.section === "skills") return cv.skills_line ?? ""
+  if (ref.section === "certs") return cv.certs[ref.itemIndex] ?? ""
+  if (ref.bulletIndex < 0) return ""
   return cv[ref.section][ref.itemIndex]?.bullets[ref.bulletIndex] ?? ""
 }
 

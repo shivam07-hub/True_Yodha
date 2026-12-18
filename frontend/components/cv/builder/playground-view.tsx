@@ -60,6 +60,7 @@ import { ApplyCapturePrompt } from "@/components/jobs/apply-capture-prompt"
 import { similarRolesHref } from "@/lib/jobs/similar-roles"
 import { applyRoleMove, remapRoleHiddenIids } from "./cv-pointer-order"
 import { primaryLocation } from "@/lib/career-target"
+import { previousVersionTextFor, type CvScreensJobContext } from "@/lib/cv/screens"
 
 /** Last-picked export template, shared with the master export surface. */
 function readTemplatePref(): CVTemplate {
@@ -129,10 +130,46 @@ export function PlaygroundView({
     () => runAtsChecks(cv, profile, masterFilename(cv.contact?.name ?? profile?.full_name ?? null)),
     [cv, profile],
   )
-  // ONE scan of the CV per change, shared by the score model and the shell.
-  const diagnosis = useCvDiagnosis({ cv, hidden: hiddenItems, atsChecks, dismissed })
-
   const m = usePlaygroundModel(token, jobId, cv, profile, hiddenItems, {})
+  const previousVersionText = useMemo(
+    () => previousVersionTextFor(allVersions, selectedVersion?.id, jobId),
+    [allVersions, selectedVersion?.id, jobId],
+  )
+  const jobContext = useMemo<CvScreensJobContext>(
+    () => ({
+      jobCity:
+        m.application?.location_city ??
+        m.application?.location ??
+        m.job.location_city ??
+        m.job.location ??
+        null,
+      locationMode:
+        m.application?.location_mode ??
+        m.application?.work_mode ??
+        m.job.location_mode ??
+        null,
+      coverageRows: m.coverageQuery.data?.requirements,
+    }),
+    [
+      m.application?.location_city,
+      m.application?.location,
+      m.application?.location_mode,
+      m.application?.work_mode,
+      m.job.location_city,
+      m.job.location,
+      m.job.location_mode,
+      m.coverageQuery.data?.requirements,
+    ],
+  )
+  // ONE scan of the CV per change, shared by the score model and the shell.
+  const diagnosis = useCvDiagnosis({
+    cv,
+    hidden: hiddenItems,
+    atsChecks,
+    dismissed,
+    previousVersionText,
+    job: jobContext,
+  })
   // The asks-proved count when this job's page first read it. The header shows
   // what this visit added; a new job starts its own floor.
   const [provedFloor, setProvedFloor] = useState<{ jobId: string; proved: number } | null>(null)

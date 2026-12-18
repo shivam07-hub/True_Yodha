@@ -19,7 +19,8 @@ def _get_job(db: Client, job_id: str) -> dict[str, Any]:
         db.table("jobs")
         .select(
             "job_id, job_title, company_name, apply_url, source_url, "
-            "listing_venue, listing_confidence, job_description, main_skills, side_skills"
+            "listing_venue, listing_confidence, job_description, "
+            "location, location_city, location_mode, main_skills, side_skills"
         )
         .eq("job_id", job_id)
         .limit(1)

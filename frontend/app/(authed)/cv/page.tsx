@@ -19,6 +19,7 @@ import { MasterWorkspace } from "@/components/cv/builder/master-workspace"
 import { LibraryView } from "@/components/cv/builder/library-view"
 import { Icon } from "@/components/cv/builder/icons"
 import { runContentChecks } from "@/components/cv/builder/content-checks"
+import { runCvScreens } from "@/lib/cv/screens"
 import { domainLabel } from "@/lib/domain-labels"
 import {
   CVUploadFailure,
@@ -534,6 +535,8 @@ function CVPage() {
     title: playground.selectedVersion?.job_title || jobApp?.title || "",
     versionId: playground.selectedVersion?.id ?? null,
     versionBelongsToJob: Boolean(playground.selectedVersion?.job_id),
+    locationCity: jobApp?.location_city ?? jobApp?.location ?? null,
+    locationMode: jobApp?.location_mode ?? jobApp?.work_mode ?? null,
     hiddenItems: Array.from(playground.hiddenItems),
     sectionOrder: playground.sectionOrder,
     footerMarkHidden: playground.selectedVersion?.footer_mark_hidden ?? false,
@@ -599,6 +602,7 @@ function CVPage() {
               token={token!}
               cv={cvData}
               currentBaseline={playground.currentBaseline}
+              allVersions={playground.allVersions}
               applications={applicationsQuery.data ?? []}
               profile={profileQuery.data ?? null}
               onOpenJob={openJob}
@@ -613,6 +617,7 @@ function CVPage() {
             <MasterWorkspace
               token={token!}
               baseline={playground.currentBaseline}
+              allVersions={playground.allVersions}
               cv={cvData}
               profile={profileQuery.data ?? null}
               onDone={backToBaseline}
@@ -695,7 +700,7 @@ function CVPage() {
                   // Career Path is how a product reads as broken.
                   needsTarget: !(profileQuery.data?.direction?.is_set ?? false),
                   reveal: cvData ? {
-                    fixCount: runContentChecks(cvData).length,
+                    fixCount: runContentChecks(cvData).length + runCvScreens(cvData).length,
                     strongDomain: strongWeakFromCache().strong,
                     weakDomain: strongWeakFromCache().weak,
                   } : undefined,

@@ -78,7 +78,7 @@ export function CvIssueQueue({
                 brief={issue.brief}
                 severity={issue.severity}
                 onJump={() => onGo(issue)}
-                jumpLabel={issue.applyLabel ?? (issue.apply ? "Fix all" : undefined)}
+                jumpLabel={issue.applyLabel ?? (issue.apply ? "Fix all" : issue.target ? "Open it" : undefined)}
                 onDismiss={onDismiss && issue.fix ? () => onDismiss(issue) : undefined}
               />
             )}
