@@ -3,7 +3,8 @@
 **Architecture spec, number assigned when Shivam says yes. Written 2026-12-18 by
 Claude from a code walk and prod reads, at Shivam's ask of the same day:** "make
 sure the judge score is on the basis of real criteria", and 0–5 is too small a
-scale. J0–J4 built; J5–J6 wait on the split (§4).
+scale. J0–J4 built; J5–J6 wait on the split (§4). The rest is built from
+[ARCHITECTURE_JUDGE_BUILD.md](ARCHITECTURE_JUDGE_BUILD.md) (Gemini, from 2026-12-18).
 
 > **VERIFY IN CODE before building.** Paths are from `main` at `fe0fa1d1`. One
 > slice = one commit, six gates green, `git add` only your own files. The
