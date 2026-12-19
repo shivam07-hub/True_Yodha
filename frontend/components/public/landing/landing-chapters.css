@@ -144,6 +144,18 @@
   background: var(--lp-bg);
 }
 
+.lp-bridge[data-ready="false"] .lp-bridge-inner {
+  visibility: hidden;
+}
+
+.lp-skel-inline {
+  display: inline-block;
+  height: 1em;
+  border-radius: 4px;
+  background: var(--lp-surface-2);
+  vertical-align: middle;
+}
+
 .lp-bridge-inner {
   display: flex;
   align-items: center;

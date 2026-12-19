@@ -59,18 +59,20 @@ export function BridgeRail() {
     }
   }, [])
 
-  if (progress.steps < 2) return null
-  const done = progress.filled >= progress.steps
+  const ready = progress.steps >= 2
+  const done = ready && progress.filled >= progress.steps
 
   return (
-    <div className="lp-bridge" aria-hidden="true">
+    <div className="lp-bridge" aria-hidden="true" data-ready={ready ? "true" : "false"}>
       <div className="lp-wrap lp-bridge-inner">
         <span className="lp-bridge-end">Your CV</span>
         <span className="lp-bridge-dot" data-on="true" />
         <span className="lp-bridge-line">
-          {Array.from({ length: progress.steps }, (_, i) => (
-            <span key={i} className="lp-bridge-seg" data-on={i < progress.filled ? "true" : "false"} />
-          ))}
+          {ready
+            ? Array.from({ length: progress.steps }, (_, i) => (
+                <span key={i} className="lp-bridge-seg" data-on={i < progress.filled ? "true" : "false"} />
+              ))
+            : null}
         </span>
         <span className="lp-bridge-dot" data-on={done ? "true" : "false"} />
         <span className="lp-bridge-end">The job you want</span>

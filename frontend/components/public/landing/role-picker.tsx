@@ -8,7 +8,10 @@ import { roleLabel } from "./role-match"
 import { RoleSearch } from "./role-search"
 
 const HOUR = 60 * 60 * 1000
-const SKELETON_CHIPS = 8
+/** Realistic role-chip widths matching live corpus labels so desktop (2-row wrap)
+ *  and mobile (1-row horizontal strip) reserve identical height before and after
+ *  `/public/landing-roles` resolves (zero CLS). */
+const SKELETON_CHIP_WIDTHS = [146, 180, 74, 150, 166, 148, 150, 166] as const
 
 /** The six bands, as a person says their experience. Order and keys are the
  *  backend's `PERSON_YEAR_SPAN_BY_BAND`. */
@@ -108,6 +111,19 @@ export function useChapterRoles(pick: RolePick | null): LandingRole[] | null {
   return chapterRoles(roles, picked)
 }
 
+/** Chapter roles paired with loading state so chapters 2 and 3 can hold their
+ *  structural layout while `/public/landing-roles` is in flight (zero CLS). */
+export function useChapterRolesState(pick: RolePick | null): {
+  roles: LandingRole[] | null
+  isPending: boolean
+} {
+  const { data: roles, isPending } = useLandingRoles()
+  const picked = usePickedRole(pick?.family)
+  if (isPending) return { roles: null, isPending: true }
+  if (!roles || roles.length === 0) return { roles: null, isPending: false }
+  return { roles: chapterRoles(roles, picked), isPending: false }
+}
+
 /** One role chip, pressed when it is the role in view. The hero's picker and
  *  chapter 3's role switch are the same control, so they share this. */
 export function RoleChip({
@@ -145,21 +161,10 @@ export function RolePicker({ pick, onPick, onUnsure }: RolePickerProps) {
   const queryClient = useQueryClient()
   const pool = useMemo(() => (offer ? [...offer.roles, ...offer.more] : []), [offer])
 
-  if (isPending) {
-    return (
-      <div className="lp-roles" aria-hidden="true">
-        <div className="lp-role-chips">
-          {Array.from({ length: SKELETON_CHIPS }, (_, i) => (
-            <span key={i} className="lp-role-chip is-skel" />
-          ))}
-        </div>
-      </div>
-    )
-  }
-  if (!offer || offer.roles.length === 0) return null
+  if (!isPending && (!offer || offer.roles.length === 0)) return null
 
-  const chips = offer.roles
-  const searched = pick && !chips.some((role) => role.family === pick.family) ? pick.family : null
+  const chips = offer?.roles ?? []
+  const searched = !isPending && pick && !chips.some((role) => role.family === pick.family) ? pick.family : null
 
   /** The level picked carries to the new role when that role has a market there. */
   function keptBand(role: LandingRole): LandingBand | null {
@@ -181,20 +186,29 @@ export function RolePicker({ pick, onPick, onUnsure }: RolePickerProps) {
   }
 
   return (
-    <div className="lp-roles">
+    <div className="lp-roles" aria-busy={isPending}>
       <p className="lp-eyebrow lp-roles-label" id="lp-roles-label">
         The job you want
       </p>
       <div className="lp-role-chips" role="group" aria-labelledby="lp-roles-label">
         <div className="lp-role-chip-row">
-          {chips.map((role) => (
-            <RoleChip
-              key={role.family}
-              family={role.family}
-              pressed={role.family === pick?.family}
-              onSelect={() => onPick({ family: role.family, band: keptBand(role) }, "chip")}
-            />
-          ))}
+          {isPending
+            ? SKELETON_CHIP_WIDTHS.map((width, i) => (
+                <span
+                  key={i}
+                  className="lp-role-chip is-skel"
+                  aria-hidden="true"
+                  style={{ width: `${width}px` }}
+                />
+              ))
+            : chips.map((role) => (
+                <RoleChip
+                  key={role.family}
+                  family={role.family}
+                  pressed={role.family === pick?.family}
+                  onSelect={() => onPick({ family: role.family, band: keptBand(role) }, "chip")}
+                />
+              ))}
           {searched ? <RoleChip family={searched} pressed onSelect={() => undefined} /> : null}
         </div>
         <div className="lp-role-controls">

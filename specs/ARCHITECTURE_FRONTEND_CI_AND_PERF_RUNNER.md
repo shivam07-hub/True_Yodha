@@ -70,7 +70,16 @@ One deep runner module with two execution modes behind a single budget contract 
    - Runs Lighthouse CLI (`npx lighthouse`) in headless Chrome for mobile (`375px` preset) and desktop (`1280px` preset) against any running URL (`http://localhost:3000` or `https://www.himyro.com`), writing JSON reports under `frontend/.perf-reports/` (gitignored) and checking the Core Web Vitals + category floors from `frontend/perf-budgets.json`:
      - **Categories:** Performance `≥ 0.80` (mobile) / `≥ 0.90` (desktop), Accessibility `≥ 0.95`, Best Practices `≥ 0.95`, SEO `≥ 0.90` (public routes).
      - **Core Web Vitals:** LCP `≤ 2500ms`, CLS `≤ 0.10`, TBT `≤ 200ms`.
-   - Exits non-zero when any category or metric regresses past budget, printing a compact pass/fail table.
+   - Exits non-zero when any category or metric regresses past budget, printing a compact pass/fail table, and passes `--no-enable-error-reporting` so headless/CI runs never pause on interactive prompts.
+
+   **Measured Lighthouse CWV audit (2026-12-19):**
+
+   | Surface | Preset | Before `C5` | After `C5` | Status |
+   |---|---|---|---|---|
+   | `/` (Front door) | Desktop (`1350×940`) | Perf `67` · LCP `1728ms` · **CLS `0.465`** · TBT `0ms` *(failed)* | **Perf `100`** · A11y `97` · BP `96` · SEO `100` · LCP `467ms` · **CLS `0.000`** · TBT `0ms` | ✓ green |
+   | `/` (Front door) | Mobile (`375×812`) | Perf `90` · LCP `1873ms` · **CLS `0.169`** · TBT `56ms` *(failed)* | **Perf `100`** · A11y `97` · BP `96` · SEO `100` · LCP `1526ms` · **CLS `0.000`** · TBT `0ms` | ✓ green |
+   | `/partners` (live prod) | Desktop (`1350×940`) | — | **Perf `97`** · A11y `100` · BP `100` · SEO `100` · LCP `1156ms` · **CLS `0.000`** · TBT `0ms` | ✓ green |
+   | `/partners` (live prod) | Mobile (`375×812`) | — | **Perf `97`** · A11y `100` · BP `100` · SEO `100` · LCP `1985ms` · **CLS `0.000`** · TBT `44ms` | ✓ green |
 
 3. **Interface Contract Tests (`frontend/tests/perf-budget.test.mjs`):**
    - Tests the runner's pure evaluation seam (`evaluateBundleBudgets`, `evaluateLighthouseMetrics`) directly — verifying passes, JS/CSS budget breaches, missing-route detection, and Lighthouse CWV threshold enforcement without spawning Chrome in unit tests.
@@ -82,6 +91,7 @@ One deep runner module with two execution modes behind a single budget contract 
 | Chunk | Scope | State |
 |---|---|---|
 | **C1 · Dual ESM+CJS CSS test adapter** | Add CommonJS `.css` adapter (`createRequire().extensions[".css"]`) to `frontend/tests/css-noop-loader.mjs`, add `frontend/tests/css-noop-loader.test.mjs`, amend `docs/adr/0028-interface-testing-and-module-depth.md` | built 2026-12-19 on `main` |
-| **C2 · Pure-domain seam deepening** | Move `sectionOf` → `frontend/components/cv/mobile/mobile-cv-model.ts` and `initialDirectionStepIndex` → `frontend/lib/career-target.ts` (re-export from UI modules; update `cv-screens.test.ts` & `target-confirm-replace.test.ts`) | built 2026-12-19 on `main` |
-| **C3 · Backend CI Chromium runner pin** | Pin `cv-pdf-golden` in `.github/workflows/backend-ci.yml` to `ubuntu-24.04` so `libasound2` resolves deterministically under `REQUIRE_CHROMIUM=1` | built 2026-12-19 on `main` |
-| **C4 · Frontend Performance & Lighthouse Runner** | Add `frontend/perf-budgets.json`, `frontend/scripts/lighthouse-runner.mjs`, `npm run check:perf-budget`, `npm run perf:lighthouse`, `frontend/tests/perf-budget.test.mjs`, wire `check:perf-budget` into `.github/workflows/frontend-ci.yml`, gitignore `.perf-reports/` | built 2026-12-19 on `main` |
+| **C2 · Pure-domain seam deepening** | Move `sectionOf` → `frontend/components/cv/mobile/mobile-cv-model.ts` and `initialDirectionStepIndex` → `frontend/lib/career-target.ts` (re-export from UI modules; update `cv-screens.test.ts`, `mobile-cv-queue.test.tsx`, & `target-confirm-replace.test.ts`) | built 2026-12-19 on `main` |
+| **C3 · Backend CI Chromium runner pin** | Pin `cv-pdf-golden` in `.github/workflows/backend-ci.yml` to `ubuntu-24.04` with explicit t64 Chromium runtime packages (`libasound2t64`, `libatk1.0-0t64`, `libatk-bridge2.0-0t64`, `libcups2t64`, etc.) + `python -m playwright install chromium` under `REQUIRE_CHROMIUM=1` | built 2026-12-19 on `main` |
+| **C4 · Frontend Performance & Lighthouse Runner** | Add `frontend/perf-budgets.json`, `frontend/scripts/lighthouse-runner.mjs` (`--no-enable-error-reporting`), `npm run check:perf-budget`, `npm run perf:lighthouse`, `frontend/tests/perf-budget.test.mjs`, wire `check:perf-budget` into `.github/workflows/frontend-ci.yml`, gitignore `.perf-reports/` | built 2026-12-19 on `main` |
+| **C5 · Front-Door Structural CLS Stabilization** | Reserve SSR height in `BridgeRail`, unify `RolePicker` pending/loaded DOM (`SKELETON_CHIP_WIDTHS` + `.lp-role-chip-row` + `.lp-role-controls`), hold structural `[data-bridge-step]` chapter skeletons in `LandingOpenJobs` & `LandingRoleSkills` (`useChapterRolesState`), and pin with `frontend/tests/landing-cls-stability.test.tsx` (`/` CLS `0.465 → 0.000` desktop, `0.169 → 0.000` mobile; Perf `67 → 100`) | built 2026-12-19 on `main` |

@@ -368,3 +368,90 @@ def test_the_sync_writes_only_a_canonical_direction(monkeypatch, snapshot_writes
 
     asyncio.run(career_target._career_target_sync({"user_id": "canonical"}, True))
     assert [params["p_role_title"] for _, params in snapshot_writes.calls] == ["Software Development"]
+
+
+# ── Spec #78 R-CV5: 5-point Forward-Pass Enhancement Contract ────────────────
+
+
+@pytest.mark.parametrize("pass_name,run", list(forward_pass.PASSES))
+def test_every_cv_forward_pass_claims_before_touching_database(
+    monkeypatch: pytest.MonkeyPatch, pass_name: str, run: Any,
+) -> None:
+    """A polled CV read must never fan out DB queries once the cooldown claim is held."""
+    import app.database as database_mod
+
+    monkeypatch.setattr(forward_pass.debounce, "claim", lambda _key, _ttl: False)
+    monkeypatch.setattr(
+        database_mod,
+        "get_supabase_admin",
+        lambda: pytest.fail(f"pass {pass_name!r} queried Supabase before winning debounce.claim"),
+    )
+    assert run("u1") is False
+
+
+@pytest.mark.parametrize("pass_name,run", list(forward_pass.PASSES))
+def test_every_cv_forward_pass_fails_soft_and_logs_structured_metric(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    pass_name: str,
+    run: Any,
+) -> None:
+    """No forward pass may break the user-facing read it rides, nor fail in silence."""
+    import logging
+    import app.database as database_mod
+
+    monkeypatch.setattr(forward_pass.debounce, "claim", lambda _key, _ttl: True)
+
+    def _boom() -> Any:
+        raise RuntimeError("postgrest outage")
+
+    monkeypatch.setattr(database_mod, "get_supabase_admin", _boom)
+    with caplog.at_level(logging.WARNING):
+        assert run("u1") is False
+    assert any(
+        f"metric forward_pass.failed pass={pass_name}" in rec.getMessage()
+        for rec in caplog.records
+    ), f"pass {pass_name!r} swallowed an exception without logging metric forward_pass.failed"
+
+
+def test_healthy_legacy_7key_baseline_pays_zero_redis_and_zero_db_ops(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A pre-`achievements` 7-key baseline normalized on read already has content
+    and must cost 0 Redis claims and 0 Supabase queries on `GET /cv/versions`."""
+    import app.database as database_mod
+    from app.services.cv_structured_shape import normalize_structured
+
+    legacy_7key = normalize_structured({
+        "contact": {"name": "Ada"},
+        "summary": "Distributed systems engineer with 6 years experience.",
+        "education": [],
+        "experience": [],
+        "projects": [],
+        "skills_line": None,
+        "certs": [],
+    })
+    monkeypatch.setattr(
+        forward_pass.debounce, "claim",
+        lambda *_a: pytest.fail("healthy baseline must not touch Redis"),
+    )
+    monkeypatch.setattr(
+        database_mod, "get_supabase_admin",
+        lambda: pytest.fail("healthy baseline must not touch Supabase"),
+    )
+    assert forward_pass.enrich_missing_structured("u1", baseline={"id": 9, "cv_structured": legacy_7key}) is False
+
+
+def test_cv_forward_pass_routes_and_notice_fingerprints_stay_registered() -> None:
+    """Every CV read driving `forward_pass` stays registered under `_FORWARD` in
+    `AI_PRICES`, and both CV break kinds produce valid Notice sightings."""
+    from app.notice.fingerprint import cause_key_for
+    from app.notice.types import Sighting
+    from app.services.xp_policy import AI_PRICES
+
+    forward_routes = set(AI_PRICES["forward_pass_reads"].routes)
+    assert {"GET /cv/versions", "GET /cv/structured"} <= forward_routes
+    assert AI_PRICES["forward_pass_reads"].exempt is not None
+
+    for kind in ("cv_layout_missing", "cv_interface_stalled"):
+        assert cause_key_for(Sighting.upload_guarantee(break_kind=kind)) == f"upload_guarantee:{kind}"

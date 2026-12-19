@@ -11,7 +11,8 @@ import { runContentChecks } from "../components/cv/builder/content-checks"
 import { CvFixBrief } from "../components/cv/builder/cv-fix-brief"
 import { buildFixes } from "../components/cv/builder/fix-model"
 import { buildIssues, type Issue } from "../components/cv/builder/issue-model"
-import { MobileFixQueue, sectionOf } from "../components/cv/mobile/mobile-main-editor"
+import { MobileFixQueue } from "../components/cv/mobile/mobile-main-editor"
+import { sectionOf } from "../components/cv/mobile/mobile-cv-model"
 
 function sampleCv(overrides: Partial<CVStructured> = {}): CVStructured {
   return {
