@@ -1,11 +1,15 @@
 "use client"
 
+import { useMemo } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { jobs, publicStats, type PublicStatsResponse } from "@/lib/api"
+import { publicStats, type PublicStatsResponse } from "@/lib/api"
 import { LANDING_FLOORS, displayCount } from "@/lib/public-stats-display"
+import { useLandingOffer } from "./role-picker"
 
 /* Chapter 2's live line and company rail. No user count: `/public/stats`
-   returns `seekers`, and the landing never shows it (spec #66 §5). */
+   returns `seekers`, and the landing never shows it (spec #66 §5).
+   Company names ride the already-cached `/public/landing-roles` snapshot
+   instead of pulling the 275 KB `/jobs/analytics` corpus dump on `/` (spec #77 C5). */
 export interface LandingData {
   stats: PublicStatsResponse | null
   companiesMonitored: number
@@ -16,12 +20,7 @@ export interface LandingData {
 const HOUR = 60 * 60 * 1000
 
 export function useLandingData(): LandingData {
-  const analyticsQ = useQuery({
-    queryKey: ["landing", "analytics"],
-    queryFn: () => jobs.analytics(),
-    staleTime: 10 * 60 * 1000,
-    retry: 1,
-  })
+  const offerQ = useLandingOffer()
 
   const statsQ = useQuery({
     queryKey: ["landing", "public-stats"],
@@ -35,16 +34,25 @@ export function useLandingData(): LandingData {
     retry: 1,
   })
 
-  const analytics = analyticsQ.data ?? null
   const stats = statsQ.data ?? null
+  const marqueeNames = useMemo(() => {
+    const roles = offerQ.data?.roles ?? []
+    const names = new Set<string>()
+    for (const role of roles) {
+      for (const company of role.top_companies) {
+        if (company.name) names.add(company.name)
+      }
+    }
+    return Array.from(names).slice(0, 24)
+  }, [offerQ.data])
 
   return {
     stats,
     companiesMonitored: displayCount(
-      stats?.companies_monitored ?? analytics?.total_companies,
+      stats?.companies_monitored,
       LANDING_FLOORS.companies,
       10,
     ),
-    marqueeNames: (analytics?.by_company ?? []).slice(0, 24).map((c) => c.name),
+    marqueeNames,
   }
 }

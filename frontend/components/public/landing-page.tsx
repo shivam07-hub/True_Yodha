@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
 import { PublicTopNav } from "@/components/public/top-nav"
 import { PublicFooter } from "@/components/public/public-footer"
@@ -9,10 +10,17 @@ import { LandingOpenJobs } from "@/components/public/landing/open-jobs"
 import { LandingRoleSkills } from "@/components/public/landing/role-skills"
 import { LandingGapExample } from "@/components/public/landing/gap-example"
 import { LandingFillGap } from "@/components/public/landing/fill-gap"
-import { LandingOutcomes } from "@/components/public/landing/outcomes"
-import { LandingReviewer } from "@/components/public/landing/reviewer"
-import { LandingClose } from "@/components/public/landing/close"
 import { BridgeRail } from "@/components/public/landing/bridge-rail"
+
+const LandingOutcomes = dynamic(() =>
+  import("@/components/public/landing/outcomes").then((m) => m.LandingOutcomes),
+)
+const LandingReviewer = dynamic(() =>
+  import("@/components/public/landing/reviewer").then((m) => m.LandingReviewer),
+)
+const LandingClose = dynamic(() =>
+  import("@/components/public/landing/close").then((m) => m.LandingClose),
+)
 import type { RolePick } from "@/components/public/landing/role-picker"
 import { useLandingData } from "@/components/public/landing/use-landing-data"
 import { getAccessToken, getRefreshToken } from "@/lib/session"

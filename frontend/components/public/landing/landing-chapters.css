@@ -8,6 +8,12 @@
   border-bottom: 1px solid var(--lp-border);
 }
 
+/* Defer initial layout & paint of off-screen chapters below y=1400px (spec #77 C5). */
+main > .lp-chapter:nth-child(n + 4) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 32rem;
+}
+
 .lp-chapter .lp-section-head { margin-bottom: 24px; }
 
 /* A chapter's sub-line names what the rows are (the example's role, the live
